@@ -1,0 +1,34 @@
+// fhscript test: overlays of shape sets with their attributes (union, symmetric difference, identity, uncovered),
+// cleaning of overlapping polygons and generalization with shared borders, checked by their areas
+double AreaOf(Shapes@ s) { return AttributeTable(GeometryAttributes(s)).Stat("area","sum"); }
+void Near(double a, double b, double rel, string what) { Assert(abs(a - b) <= rel * abs(b) + 1e-6,what + ": " + a + " and " + b); }
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    Shapes@ districts = LoadVector(data + "districts.geojson");
+    Shapes@ zone = Buffer(LoadVector(data + "river.geojson"),150.0);
+    double a = AreaOf(districts), b = AreaOf(zone), ab = AreaOf(Intersection(districts,zone));
+    Assert(ab > 0.0,"the zone crosses the districts");
+    Shapes@ u = Union(districts,zone);
+    Table@ ut = AttributeTable(u);
+    Assert(ut.HasColumn("source") && ut.HasColumn("name"),"the attributes and the source");
+    Near(AreaOf(u),a + b - ab,0.001,"union = A + B - A and B");
+    Near(AreaOf(SymmetricDifference(districts,zone)),a + b - 2.0 * ab,0.001,"xor = A + B - 2 A and B");
+    Near(AreaOf(Identity(districts,zone)),a,0.001,"identity = A");
+    //the uncovered part of the bounding box
+    Shapes@ un = Uncovered(districts,zone,null,0.0);
+    Assert(AreaOf(un) >= 0.0,"uncovered area");
+    //overlapping circles cleaned into a coverage: the same area as their union, no overlaps
+    Shapes@ circles = Buffer(LoadVector(data + "rain_gauges.geojson"),900.0);
+    Shapes@ clean = CleanPolygons(circles,1.0,"largest",true);
+    Near(AreaOf(clean),AreaOf(Dissolve(circles,"")),0.001,"clean polygons cover the union once");
+    //the land use as polygons, generalized with shared borders: no gaps or overlaps appear
+    Map landuse = LoadMap(data + "landuse.tif");
+    Shapes@ polys = Polygonize(landuse);
+    double before = AreaOf(polys);
+    Shapes@ gen = GeneralizeCoverage(polys,"douglas",40.0,2);
+    double after = AreaOf(gen);
+    Near(after,before,0.02,"the area after generalization");
+    Near(AreaOf(Dissolve(gen,"")),after,0.001,"no overlaps after generalization");
+    Print("overlays ok");
+}

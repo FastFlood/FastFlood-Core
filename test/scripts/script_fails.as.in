@@ -1,0 +1,6 @@
+// fhscript test: a script that fails (an Assert that does not hold) ends with exit code 1 (the test expects that)
+void main()
+{
+    Map m = LoadMap("@FH_TEST_DATA_DIR@/examples/data/valley_dem.tif");
+    Assert(Average(m) < 0.0,"this check fails on purpose");
+}

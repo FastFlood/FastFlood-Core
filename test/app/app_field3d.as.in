@@ -1,0 +1,21 @@
+// feature test of the application (fh -run): the 3D field window (slices, transects, volume rendering)
+void main()
+{
+    UIAutoShow(false);
+    Map dem = LoadMap("@FH_TEST_DATA_DIR@/examples/data/valley_dem.tif");
+    DataAdd("ground",dem,"Test");
+    array<double> heights = {2.0, 10.0, 50.0, 200.0};
+    array<string> levels;
+    for(uint i = 0; i < heights.length(); i++)
+    {
+        Map v = (dem - Minimum(dem)) * 0.1 + heights[i] * 0.05;
+        DataAdd("level " + i,v,"Test");
+        levels.InsertLast("level " + i);
+    }
+    Assert(Field3DShow(levels,heights,"ground","test field",true),"the field is shown");
+    Assert(Field3DView("slice=1.5; transect=y:0.4; volume=on; opacity=4; threshold=0.1; yaw=40; pitch=30"),"settings");
+    Sleep(2.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/field3d.png"),"screenshot");
+    Sleep(1.0);
+    Print("field3d ok");
+}

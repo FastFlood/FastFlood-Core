@@ -1,0 +1,37 @@
+// fhscript test: the script engine itself: maps returned by the map functions (WindowAverage, sin, MapTotal, ...) are
+// counted correctly when they pass through parallel runs and arrays, an exception caught with try/catch does not fail
+// the run, and MapLive / ChartSave / SimulationHistoryOpen do nothing without a window
+Map@ g_dem;
+Map@ Smoothed(const string &in size) { return WindowAverage(g_dem, ParseNumber(size)); }
+void main()
+{
+    @g_dem = LoadMap("@FH_TEST_DATA_DIR@/examples/data/valley_dem.tif");
+    //a map of a map function kept in an array of a parallel run, then used after the run (freed too early before)
+    array<string> sizes = {"20", "50", "100"};
+    array<Map@>@ sm = ParallelMaps(Smoothed, sizes, 2);
+    Assert(sm.length() == 3,"three maps");
+    Map d = sm[2] - g_dem;
+    Assert(d.Rows() == g_dem.Rows() && abs(Average(d)) < 5.0,"the smoothed map minus the elevation: " + Average(d));
+    for(int i = 0; i < 20; i++)
+    {
+        Map@ s = sin(g_dem);
+        Map@ t = MapTotal(g_dem);
+        Assert(s.Rows() == g_dem.Rows() && t.Rows() == g_dem.Rows(),"maps of map functions");
+    }
+    //an error caught by the script
+    bool caught = false;
+    try
+    {
+        Map m = LoadMap("there_is_no_such_file.tif");
+    }
+    catch
+    {
+        caught = true;
+    }
+    Assert(caught,"the error is caught");
+    //without a window: nothing to show, no error
+    Assert(!MapLive("live", g_dem),"MapLive without a window");
+    ChartShow("chart", "x,y\n1,2\n2,3\n", "");
+    Assert(!ChartSave("chart", "chart.png"),"ChartSave without a window");
+    Print("engine ok");
+}

@@ -1,0 +1,68 @@
+// feature test of the application (fh -run): the Field3D type of scripts: creating, voxelizing, interpolating, boxes,
+// sampling, vertical statistics, saving and loading (NetCDF, GeoTIFF, COG) and the 3D view
+void main()
+{
+    UIAutoShow(false);
+    Map dem = LoadMap("@FH_TEST_DATA_DIR@/examples/data/valley_dem.tif");
+    Map small = ResampleLinear(dem,0.25);
+
+    // voxels of the terrain: 1 in the ground, 0 in the air
+    array<double>@ zl = Field3DLevelsFor(small,5.0,20.0);
+    Assert(zl.length() > 3,"levels for the terrain");
+    Field3D@ vox = Field3DVoxelize(small,zl,1,0);
+    Assert(vox.Columns() == small.Cols() && vox.Levels() == int(zl.length()),"the voxel grid");
+    Assert(vox.Max() == 1 && vox.Min() == 0,"solid and air");
+    Print(vox.Info());
+
+    // a field above the ground, a box set to a value, sampling between cells
+    array<double> h = {2, 10, 50, 100};
+    Field3D@ f = Field3DCreate(small,h,1.0);
+    f.SetGround(small,true);
+    for(int k = 0; k < f.Levels(); k++) f.SetLevel(k,small * 0 + h[k] * 0.1);
+    double cx = small.West() + small.Cols() * small.CellSizeX() * 0.5;
+    double cy = small.North() + small.Rows() * small.CellSizeY() * 0.5;
+    Assert(abs(f.Sample(cx,cy,30) - 3.0) < 1e-3,"trilinear between levels: " + f.Sample(cx,cy,30));
+    f.SetBox(cx - 100,cy - 100,0,cx + 100,cy + 100,20,99);
+    Assert(f.Max() == 99,"the box");
+    Map vm = f.VerticalMax();
+    Map hm = f.HeightOfMax();
+    Assert(Maximum(vm) == 99,"vertical maximum");
+    Field3D@ g = (f * 2.0 + 1.0).Clamp(0,50);
+    Assert(g.Max() == 50,"arithmetic and clamp");
+
+    // points interpolated in 3D
+    array<double> px = {cx - 300, cx + 300, cx, cx};
+    array<double> py = {cy, cy, cy - 300, cy + 300};
+    array<double> pz = {10, 10, 80, 80};
+    array<double> pv = {1, 3, 5, 7};
+    Field3D@ idw = Field3DInterpolate(small,h,px,py,pz,pv,2,0,1,4);
+    Assert(idw.Min() >= 1 && idw.Max() <= 7,"interpolated values within the points");
+
+    // saving and loading
+    Assert(Field3DSave(f,"@FH_TEST_APP_OUT@/field.tif"),"GeoTIFF saved");
+    Assert(Field3DSave(f,"@FH_TEST_APP_OUT@/field_cog.tif"),"COG saved");
+    // NetCDF when this build has it, else the GeoTIFF
+    string nc = "@FH_TEST_APP_OUT@/field.tif";
+    if(Field3DFormatAvailable("netcdf"))
+    {
+        nc = "@FH_TEST_APP_OUT@/field.nc";
+        Assert(Field3DSave(f,nc),"NetCDF saved");
+        array<string>@ vars = Field3DVariables(nc);
+        Print("variables: " + vars.length());
+    }
+    Field3D@ a = Field3DLoad(nc);
+    Field3D@ b = Field3DLoad("@FH_TEST_APP_OUT@/field.tif");
+    Field3D@ c = Field3DLoad("@FH_TEST_APP_OUT@/field_cog.tif");
+    Print(a.Info());
+    Assert(a.Levels() == 4 && abs(a.LevelHeight(2) - 50) < 1e-6,"the levels after loading");
+    Assert(abs(a.Max() - 99) < 1e-3 && abs(b.Mean() - f.Mean()) < 1e-3 && abs(c.Mean() - f.Mean()) < 1e-3,"the values after loading");
+    Assert(abs(a.Sample(cx,cy,30) - f.Sample(cx,cy,30)) < 1e-3,"the same place after loading");
+
+    // the 3D view
+    Assert(Field3DShow(f,"test field"),"shown");
+    Field3DView("slice=1; transect=x:0.5; volume=on");
+    Sleep(1.5);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/field3d_script.png"),"screenshot");
+    Sleep(1.0);
+    Print("field3d script ok");
+}

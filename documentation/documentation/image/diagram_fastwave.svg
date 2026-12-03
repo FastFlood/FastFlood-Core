@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="135" viewBox="0 0 600 135">
+  <defs>
+    <linearGradient id="seaGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="65%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#BAE6FD" />
+    </linearGradient>
+    <linearGradient id="bathyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8" />
+      <stop offset="100%" stop-color="#475569" />
+    </linearGradient>
+    <marker id="arrC" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 7 5 L 0 8.5 z" fill="#0284C7" />
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="598" height="133" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  
+  <rect x="1" y="1" width="598" height="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.8" />
+  <rect x="8" y="5.5" width="3" height="9" fill="#0284C7" />
+  <text x="16" y="13.5" fill="#0F172A" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold">FastWave • Cross-Shore Coastal Shoaling, Seawall Overtopping &amp; Overland Wave Decay</text>
+  <rect x="440" y="3.5" width="152" height="13" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.7" />
+  <text x="516" y="12.5" fill="#0284C7" font-family="Arial, sans-serif" font-size="6.2" font-weight="bold" text-anchor="middle">TRANSIENT WAVE DECAY • EURoTOP</text>
+
+  <!-- Left: Cross-Shore Bathymetric Profile -->
+  <g transform="translate(10, 24)">
+    <rect x="0" y="0" width="370" height="101" rx="2" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.8" />
+
+    <!-- Bathymetry Bed -->
+    <path d="M 0 92 L 140 85 L 210 65 L 250 48 L 255 42 L 265 42 L 270 48 L 370 48 L 370 101 L 0 101 Z" fill="url(#bathyGrad)" />
+    <g>
+      <rect x="29.8" y="89.8" width="80.4" height="11.2" rx="2" fill="#475569" fill-opacity="0.95" stroke="#334155" stroke-width="0.6" />
+      <text x="70" y="96" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="5.2" font-weight="bold" text-anchor="middle">Offshore Bathymetry h(x)</text>
+    </g>
+
+    <!-- Deep Water Swell Waves -->
+    <path d="M 0 68 Q 15 62 30 68 Q 45 74 60 68 Q 75 62 90 68 Q 105 74 120 68 Q 135 60 150 68 Q 165 74 180 64 Q 195 50 205 60" fill="none" stroke="#0284C7" stroke-width="1.8" />
+    <path d="M 0 68 Q 15 62 30 68 Q 45 74 60 68 Q 75 62 90 68 Q 105 74 120 68 Q 135 60 150 68 Q 165 74 180 64 Q 195 50 205 60 L 205 80 L 0 92 Z" fill="url(#seaGrad)" fill-opacity="0.25" />
+    <g>
+      <rect x="10.0" y="53.6" width="80.0" height="11.4" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="50" y="60" fill="#0284C7" font-family="Arial, sans-serif" font-size="5.4" font-weight="bold" text-anchor="middle">Incident Swell (Hs, Tp)</text>
+    </g>
+
+    <!-- Shoaling & Breaker Zone -->
+    <path d="M 205 60 Q 212 40 218 55 Q 225 65 235 52" fill="none" stroke="#0284C7" stroke-width="2.2" />
+    <circle cx="218" cy="45" r="2.5" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.2" />
+    <g>
+      <rect x="170.8" y="27.8" width="68.3" height="11.2" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="205" y="34" fill="#0369A1" font-family="Arial, sans-serif" font-size="5.2" font-weight="bold" text-anchor="middle">Breaking (Hb = γb·h)</text>
+    </g>
+
+    <!-- Seawall / Barrier -->
+    <polygon points="250,48 255,38 265,38 270,48" fill="#CBD5E1" stroke="#334155" stroke-width="1" />
+    <g>
+      <rect x="231.9" y="25.8" width="56.3" height="11.2" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#94A3B8" stroke-width="0.6" />
+      <text x="260" y="32" fill="#1E293B" font-family="Arial, sans-serif" font-size="5.2" font-weight="bold" text-anchor="middle">Seawall Crest zc</text>
+    </g>
+
+    <!-- Overtopping Jet & Runup Bore -->
+    <path d="M 245 46 Q 255 30 272 45" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-dasharray="2,1" />
+    <g>
+      <rect x="257.8" y="30.0" width="54.4" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="285" y="36" fill="#0284C7" font-family="Arial, sans-serif" font-size="5.0" font-weight="bold" text-anchor="middle">q_over (EurOtop)</text>
+    </g>
+
+    <!-- Inland Wave Decay (FastFlood wave decay) -->
+    <path d="M 270 46 Q 300 44 325 47 Q 350 48 370 48" fill="none" stroke="#0284C7" stroke-width="1.8" />
+    <rect x="290" y="38" width="10" height="10" fill="#94A3B8" stroke="#475569" stroke-width="0.6" />
+    <rect x="330" y="38" width="12" height="10" fill="#94A3B8" stroke="#475569" stroke-width="0.6" />
+    <g>
+      <rect x="296.2" y="17.6" width="67.5" height="11.4" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1" stroke-width="0.6" />
+      <text x="330" y="24" fill="#0F172A" font-family="Arial, sans-serif" font-size="5.4" font-weight="bold" text-anchor="middle">Overland Wave Decay</text>
+    </g>
+    <g>
+      <rect x="292.6" y="26.2" width="74.8" height="10.8" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="330" y="32" fill="#0369A1" font-family="Arial, sans-serif" font-size="4.8" font-weight="normal" text-anchor="middle">do_fill_ocean_wave_decay</text>
+    </g>
+  </g>
+
+  <!-- Right: Dynamic Water Level Superposition -->
+  <g transform="translate(390, 24)">
+    <rect x="0" y="0" width="200" height="101" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+    <text x="100" y="11" fill="#0F172A" font-family="Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">TOTAL DYNAMIC WATER LEVEL</text>
+
+    <!-- Component Stack Bars -->
+    <rect x="25" y="76" width="150" height="10" fill="#64748B" fill-opacity="0.3" stroke="#475569" stroke-width="0.7" />
+    <g>
+      <rect x="56.9" y="77.0" width="86.3" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1" stroke-width="0.6" />
+      <text x="100" y="83" fill="#1E293B" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">1. Astronomical Tide η_tide</text>
+    </g>
+
+    <rect x="25" y="62" width="150" height="12" fill="#38BDF8" fill-opacity="0.3" stroke="#0284C7" stroke-width="0.7" />
+    <g>
+      <rect x="49.6" y="64.0" width="100.8" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="100" y="70" fill="#0369A1" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">2. Barometric Wind Surge z_surge</text>
+    </g>
+
+    <rect x="25" y="48" width="150" height="12" fill="#60A5FA" fill-opacity="0.3" stroke="#2563EB" stroke-width="0.7" />
+    <g>
+      <rect x="64.1" y="50.0" width="71.8" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BFDBFE" stroke-width="0.6" />
+      <text x="100" y="56" fill="#1D4ED8" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">3. Wave Setup η̄_setup</text>
+    </g>
+
+    <rect x="25" y="32" width="150" height="14" fill="#F87171" fill-opacity="0.3" stroke="#DC2626" stroke-width="0.8" />
+    <g>
+      <rect x="52.5" y="35.0" width="95.0" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#FECACA" stroke-width="0.6" />
+      <text x="100" y="41" fill="#B91C1C" font-family="Arial, sans-serif" font-size="5.0" font-weight="bold" text-anchor="middle">4. Dynamic Wave Bore Runup R2%</text>
+    </g>
+
+    <!-- PoT Total Marker -->
+    <line x1="20" y1="32" x2="180" y2="32" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="2,2" />
+    <circle cx="175" cy="32" r="3" fill="#DC2626" stroke="#FFFFFF" stroke-width="1" />
+    <g>
+      <rect x="50.5" y="17.4" width="98.9" height="11.6" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#FECACA" stroke-width="0.6" />
+      <text x="100" y="24" fill="#DC2626" font-family="Arial, sans-serif" font-size="5.6" font-weight="bold" text-anchor="middle">Total Water Level Peak (PoT)</text>
+    </g>
+    <g>
+      <rect x="45.2" y="90.0" width="109.5" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0" stroke-width="0.6" />
+      <text x="100" y="96" fill="#0F172A" font-family="Arial, sans-serif" font-size="5.0" font-weight="bold" text-anchor="middle">η_peak = Tide + Surge + Setup + R2%</text>
+    </g>
+  </g>
+</svg>

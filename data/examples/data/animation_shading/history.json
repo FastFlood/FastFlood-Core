@@ -1,0 +1,17 @@
+{
+ "format": "fasthazard-simulation-history",
+ "version": 1,
+ "type": "shading",
+ "maps": ["shading"],
+ "times": [5,7.28571428571429,9.57142857142857,11.8571428571429,14.1428571428571,16.4285714285714,18.7142857142857,21],
+ "frames": [
+  ["shading_00000.tif"],
+  ["shading_00001.tif"],
+  ["shading_00002.tif"],
+  ["shading_00003.tif"],
+  ["shading_00004.tif"],
+  ["shading_00005.tif"],
+  ["shading_00006.tif"],
+  ["shading_00007.tif"]
+ ]
+}

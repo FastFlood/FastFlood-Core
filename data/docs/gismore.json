@@ -1,0 +1,877 @@
+{
+ "about": "Terrain indices, landscape metrics, classification, fuzzy rules, cost weighted interpolation, visibility networks and reference evapotranspiration (fhgismore). After a change run node tools/docs/embed_docs.mjs.",
+ "entries": [
+  {
+   "key": "ConvergenceIndex",
+   "kind": "tool",
+   "title": "Convergence index",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/ConvergenceIndex.png"
+    },
+    {
+     "header": "How it works",
+     "text": "For every cell the aspects of the ring of neighbours at the radius are compared with the direction from each neighbour to the cell. Their mean deviation is scaled to -90 (every neighbour faces the cell: a hollow or valley) through 0 (a plane: the aspects are parallel) to +90 (every neighbour faces away: a ridge or spur). Weighted by slope, nearly flat neighbours (with an uncertain aspect) count less."
+    },
+    {
+     "header": "When to use it",
+     "text": "A smooth, scale-adjustable alternative to curvature for valley lines, hollows (where landslides start and water collects) and ridges; a good predictor for soil, susceptibility and habitat models. A larger radius looks at broader forms."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nMap@ convergence = ConvergenceIndex(dem);"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap@ convergence = ConvergenceIndex(dem, 2, false);"
+    }
+   ],
+   "see_also": [
+    "Geomorphons",
+    "TerrainParameters",
+    "ValleyBottomFlatness"
+   ]
+  },
+  {
+   "key": "ValleyBottomFlatness",
+   "kind": "tool",
+   "title": "Valley bottoms and ridge tops (MrVBF, MrRTF)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/ValleyBottomFlatness.png"
+    },
+    {
+     "header": "How it works",
+     "text": "Gallant and Dowling (2003): at the finest step a cell is a valley bottom when it is flat (slope below the threshold, 16 % at first) and low (its elevation ranked among its neighbours in a circle). Then the elevation model is smoothed and made 3 times coarser, the slope threshold halved, and the test repeated; the flatness and lowness of every step are combined, so a cell that stays flat and low at coarse steps gets a larger value. Values: below 0.5 not a valley bottom, about 1 a small flat floor, 2 and more ever broader valley floors and plains. The ridge top flatness (MrRTF) is the same with high instead of low."
+    },
+    {
+     "header": "When to use it",
+     "text": "Floodplains, alluvial and colluvial deposits, deeper soils and wetlands (MrVBF); plateaus and flat ridge tops (MrRTF). Both are classic predictors for digital soil mapping and for where sediment settles. On a very large flat plain the finest steps can count as both."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nDataAdd(\"dem\", dem);\narray<string>@ results = RunTool(\"ValleyBottomFlatness\", \"dem=dem\");\n// results: mrvbf, mrrtf"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\narray<string>@ r = RunTool(\"ValleyBottomFlatness\", \"dem=dem; slope_threshold=16\");\nMap mrvbf = DataMap(r[0]);\nMap mrrtf = DataMap(r[1]);"
+    }
+   ],
+   "see_also": [
+    "ConvergenceIndex",
+    "HeightAboveStream",
+    "Geomorphons"
+   ]
+  },
+  {
+   "key": "LandscapeMetrics",
+   "kind": "tool",
+   "title": "Landscape metrics",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/LandscapeMetrics.png"
+    },
+    {
+     "header": "How it works",
+     "text": "The cells of one class that touch (also on the diagonal) form a patch. For every patch the area, the perimeter (the cell sides that border another class or no data) and the shape index (perimeter relative to that of a square of the same area: 1 compact, larger for elongated or ragged patches). Per class: patches, area, share, mean patch size, largest patch index (largest patch as % of the map), edge density and mean shape. For the map: patch density (per 100 ha), edge density (m/ha), Shannon diversity (−Σ p ln p), Simpson diversity (1 − Σ p²) and Shannon evenness (Shannon / ln of the number of classes)."
+    },
+    {
+     "header": "When to use it",
+     "text": "Fragmentation of habitats and forests, change of the structure of land cover between two dates, and inputs for ecological models. The report gives the tables; the outputs number the patches and give the area of the patch of every cell."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"landuse\", landuse);\narray<string>@ results = RunTool(\"LandscapeMetrics\", \"classes=landuse\");\n// results: patches, patch_area"
+    },
+    {
+     "title": "In a script",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nMap@ patches = LandscapeMetrics(landuse);"
+    }
+   ],
+   "see_also": [
+    "LandscapeWindow",
+    "Sieve",
+    "Reclassify"
+   ]
+  },
+  {
+   "key": "LandscapeWindow",
+   "kind": "tool",
+   "title": "Landscape metric in a window",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/LandscapeWindow.png"
+    },
+    {
+     "header": "How it works",
+     "text": "For every cell the classes in a circle of the radius around it: richness (the number of classes), Shannon or Simpson diversity of the shares, evenness, dominance (ln of the richness minus Shannon: high where one class dominates), edge density (the borders between different classes in the window, m/ha) or patch density (the patches that touch the window per 100 ha)."
+    },
+    {
+     "header": "When to use it",
+     "text": "Maps of where the landscape is diverse, uniform or fragmented, at the scale of the window (for example the home range of an animal)."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nMap@ metric = LandscapeWindow(landuse);"
+    },
+    {
+     "title": "In a script",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nMap@ diversity = LandscapeWindow(landuse, \"shannon\", 5);"
+    }
+   ],
+   "see_also": [
+    "LandscapeMetrics",
+    "WindowStatistics"
+   ]
+  },
+  {
+   "key": "GaussianMixture",
+   "kind": "tool",
+   "title": "Clusters (Gaussian mixture)",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "A sample of the cells with all bands is clustered with expectation maximization: k Gaussians (each with its own mean, full covariance and weight) start at k-means++ seeds; each iteration gives every cell its probability of each Gaussian, then fits every Gaussian to the cells weighted by those probabilities, until the likelihood no longer grows. Then every cell gets its most probable cluster and the probability of it. The clusters are numbered by the mean of the first band; the report lists their weights and means."
+    },
+    {
+     "header": "When to use it",
+     "text": "Unsupervised land cover or terrain classes when clusters are elongated, correlated or of very different sizes (where k-means splits them badly); the probability shows the uncertain cells between clusters."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "DataAdd(\"b1\", LoadMap(\"valley_dem.tif\"));\nDataAdd(\"b2\", ConvergenceIndex(DataMap(\"b1\"), 2, false));\narray<string>@ r = RunTool(\"GaussianMixture\", \"bands=b1,b2; classes=4\");\nMap clusters = DataMap(r[0]);"
+    }
+   ],
+   "see_also": [
+    "KMeansClusters",
+    "ContextualClassification",
+    "MaximumLikelihood"
+   ]
+  },
+  {
+   "key": "ContextualClassification",
+   "kind": "tool",
+   "title": "Supervised classes with context (SMAP)",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "Every class of the training map becomes a Gaussian of the bands. Instead of deciding cell by cell, the likelihoods are summed over 2 × 2 blocks into a pyramid; the coarsest level is classified first, every next level starts from the classes of the level above and is then improved by iterated conditional modes: a cell takes the class that maximizes its likelihood plus beta times the number of its 8 neighbours with that class (a Potts prior). So a cell only differs from its surroundings when the bands clearly say so."
+    },
+    {
+     "header": "When to use it",
+     "text": "Supervised land cover from images with noise, where maximum likelihood gives salt and pepper. Beta 0 is maximum likelihood per cell; 1 to 2 gives clean regions; higher merges small features."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "// bands b1, b2 and a training map with class codes > 0 in the data catalog\narray<string>@ r = RunTool(\"ContextualClassification\", \"bands=b1,b2; training=training; beta=1.5; levels=4\");\nMap classes = DataMap(r[0]);"
+    }
+   ],
+   "see_also": [
+    "MaximumLikelihood",
+    "GaussianMixture",
+    "Segmentation"
+   ]
+  },
+  {
+   "key": "FuzzyRules",
+   "kind": "tool",
+   "title": "Fuzzy rule system",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "Every variable (a map) gets fuzzy sets: trapezoids a b c d with membership 0 below a, rising to 1 at b, 1 until c, falling to 0 at d (3 numbers make a triangle). A rule combines sets with & (and: the minimum), | (or: the maximum), ! (not: 1 − x) and brackets into the truth of a class. Every cell gets the class of the rule with the highest truth, or 0 when no rule reaches the threshold, the truth of that rule, and a map of the truth of every rule (gradual transitions)."
+    },
+    {
+     "header": "When to use it",
+     "text": "Expert knowledge as transparent rules for classes with fuzzy borders: wetlands (flat and wet), landslide-prone hollows, suitable habitat, ecotones. Separate sets and rules with commas when calling from RunTool, whose arguments are separated by semicolons."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "DataAdd(\"slope\", Slope(LoadMap(\"valley_dem.tif\")));\nDataAdd(\"conv\", ConvergenceIndex(LoadMap(\"valley_dem.tif\"), 2, false));\narray<string>@ r = RunTool(\"FuzzyRules\", \"variables=slope=slope,conv=conv; sets=slope: flat = 0 0 3 8, steep = 10 25 90 90 | conv: in = -90 -90 -20 0; rules=floor = slope.flat & conv.in, side = slope.steep & !conv.in\");\nMap classes = DataMap(r[0]);"
+    }
+   ],
+   "see_also": [
+    "FuzzyMembership",
+    "MultiCriteria"
+   ]
+  },
+  {
+   "key": "CostWeightedInterpolation",
+   "kind": "tool",
+   "title": "Interpolate by cost distance (ICW)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/CostWeightedInterpolation.png"
+    },
+    {
+     "header": "How it works",
+     "text": "For every point the least cost distance to every cell is computed over the cost map (Dijkstra over the 8 neighbours: the length of each step times the mean cost of the two cells; cells without a cost are barriers), in parallel over the points. The value of a cell is the mean of the values of the nearest points (by cost) weighted by 1 / distance^power; at a point the value is exact. Cells that no point reaches within the largest cost stay empty."
+    },
+    {
+     "header": "When to use it",
+     "text": "Values that spread through a medium and not across barriers: salinity or temperature in estuaries and lakes around islands and peninsulas, concentrations along rivers, quantities that follow valleys. With a cost of 1 everywhere it is inverse distance weighting around the barriers."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ gauges = LoadVector(\"rain_gauges.geojson\");\nMap manning = LoadMap(\"manning.tif\");\nMap@ surface = CostWeightedInterpolation(gauges, \"rain_mm\", manning);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ gauges = LoadVector(\"rain_gauges.geojson\");\nMap manning = LoadMap(\"manning.tif\");\nMap@ surface = CostWeightedInterpolation(gauges, \"rain_mm\", manning, 2.0, 0.0, 12);"
+    }
+   ],
+   "see_also": [
+    "Kriging",
+    "Spread",
+    "InterpolateSpline"
+   ]
+  },
+  {
+   "key": "VisibilityNetwork",
+   "kind": "tool",
+   "title": "Visibility network",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/VisibilityNetwork.png"
+    },
+    {
+     "header": "How it works",
+     "text": "For every pair of points within the largest distance, the line of sight from the observer height above the first to the target height above the second is sampled every half cell (bilinear heights); the earth's curvature with standard refraction (k = 0.13) lowers the terrain far away. A pair is visible when no sample rises above the line. Output: the visible pairs as lines with their distance, and the points with the number of points each sees."
+    },
+    {
+     "header": "When to use it",
+     "text": "Networks of watch towers, antennas and radio links, intervisibility of archaeological sites, and which sensors or cameras cover each other."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nShapes@ gauges = LoadVector(\"rain_gauges.geojson\");\nDataAdd(\"dem\", dem);\nDataAdd(\"gauges\", gauges);\narray<string>@ results = RunTool(\"VisibilityNetwork\", \"dem=dem; points=gauges; observer=10; target=10\");\n// results: lines, seen"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nShapes@ gauges = LoadVector(\"rain_gauges.geojson\");\nShapes@ lines = VisibilityNetwork(dem, gauges, 10.0, 10.0, 0.0);"
+    }
+   ],
+   "see_also": [
+    "Viewshed",
+    "NetworkCentrality"
+   ]
+  },
+  {
+   "key": "ReferenceET",
+   "kind": "tool",
+   "title": "Reference evapotranspiration (Penman-Monteith)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/ReferenceET.png"
+    },
+    {
+     "header": "How it works",
+     "text": "FAO-56 (Allen et al. 1998): ET0 = (0.408 Δ (Rn − G) + γ 900 / (T + 273) u2 (es − ea)) / (Δ + γ (1 + 0.34 u2)) in mm/day, for a grass of 0.12 m. Δ is the slope of the saturation vapour pressure at the mean temperature, γ the psychrometric constant at the air pressure of the elevation, es the mean saturation vapour pressure of the minimum and maximum temperature, ea the actual vapour pressure from the humidity, u2 the wind at 2 m (from the wind height with the log profile), Rn the net radiation: the solar radiation less 23 % albedo, less the net long wave radiation (from the temperatures, the vapour pressure and the cloudiness Rs / Rso). Without a radiation map, Rs is a share of the clear sky radiation of the latitude and the day. Checked against FAO-56 example 18 (3.9 mm/day)."
+    },
+    {
+     "header": "When to use it",
+     "text": "Water balance, irrigation demand, drought indices and crop models. Every input can be a map or a single value; maps in degrees use the latitude of every row."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nMap tmax = 32.0 - dem * 0.0065;   // the daily maximum temperature, cooler higher up (°C)\nMap@ et0 = ReferenceET(tmax, null, null, 70.0, null, 2.0, 10.0, null, 0.75, dem);"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap tmax = 30.0 - (dem - 50.0) * 0.0065;\nMap@ et0 = ReferenceET(tmax, null, null, 70.0, null, 2.0, 10.0, null, 0.75, dem, 0.0, \"2026-07-15\", 51.4);"
+    }
+   ],
+   "see_also": [
+    "PET",
+    "SolarRadiation"
+   ]
+  },
+  {
+   "key": "topic:landscape-classification",
+   "kind": "topic",
+   "title": "Terrain indices, landscapes and classification",
+   "summary": "Valley bottoms, convergence, landscape metrics, mixture and contextual classes, fuzzy rules, cost weighted interpolation, visibility networks and evapotranspiration.",
+   "sections": [
+    {
+     "header": "Terrain",
+     "text": "ConvergenceIndex (valleys and hollows −90, ridges +90) and ValleyBottomFlatness (MrVBF floors and MrRTF ridge tops at many resolutions), next to Geomorphons, TerrainParameters and HeightAboveStream."
+    },
+    {
+     "header": "Landscapes",
+     "text": "LandscapeMetrics (patches, shape, edge density, Shannon and Simpson) and LandscapeWindow (the same in a moving circle)."
+    },
+    {
+     "header": "Classification",
+     "text": "GaussianMixture (unsupervised, full covariances), ContextualClassification (supervised with neighbourhood, no salt and pepper) and FuzzyRules (expert rules with gradual classes)."
+    },
+    {
+     "header": "Interpolation and climate",
+     "text": "CostWeightedInterpolation (inverse distance over a cost surface with barriers), VisibilityNetwork (which points see each other) and ReferenceET (FAO-56 Penman-Monteith)."
+    },
+    {
+     "header": "Algorithms",
+     "text": "The algorithms are in algorithms/ (terrain, landscape, classify, interpolation, visibility, hydrology) on a plain grid (fhalg::Grid), without the map classes, and tested on their own (test_gisalgorithms.cc)."
+    }
+   ],
+   "see_also": [
+    "topic:terrain-tools",
+    "topic:gis-tools",
+    "topic:image-processing"
+   ]
+  },
+  {
+   "key": "Union",
+   "kind": "tool",
+   "title": "Union (overlay, OR)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/Union.png"
+    },
+    {
+     "header": "How it works",
+     "text": "Both sets are made valid first, and the second is brought to the coordinates of the first. For every shape of the first set the overlapping shapes of the second are found by their bounding boxes; the parts are the intersections with each of them (attributes of both) and the difference with their union (attributes of the first only). The parts of the second set outside the union of the first get the attributes of the second. Attributes of the second set get the prefix b_; the column source says where a part comes from: both, first or second. Union keeps all three kinds of parts."
+    },
+    {
+     "header": "When to use it",
+     "text": "Combining two layers into one where every piece knows both: land use and flood zones, parcels and soil units, districts and service areas. The total area is A + B − (A and B)."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ river = LoadVector(\"river.geojson\");\nShapes@ zone = Buffer(river, 150.0);   // 150 m along the river\nShapes@ union = Union(districts, zone);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ zone = Buffer(LoadVector(\"river.geojson\"), 150.0);\nShapes@ parts = Union(districts, zone);"
+    }
+   ],
+   "see_also": [
+    "Intersection",
+    "SymmetricDifference",
+    "Identity",
+    "Erase"
+   ]
+  },
+  {
+   "key": "SymmetricDifference",
+   "kind": "tool",
+   "title": "Symmetric difference (XOR)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/SymmetricDifference.png"
+    },
+    {
+     "header": "How it works",
+     "text": "Both sets are made valid first, and the second is brought to the coordinates of the first. For every shape of the first set the overlapping shapes of the second are found by their bounding boxes; the parts are the intersections with each of them (attributes of both) and the difference with their union (attributes of the first only). The parts of the second set outside the union of the first get the attributes of the second. Attributes of the second set get the prefix b_; the column source says where a part comes from: both, first or second. The symmetric difference keeps the parts of the first only and of the second only."
+    },
+    {
+     "header": "When to use it",
+     "text": "Change between two dates (areas flooded in one event but not the other, forest gained or lost), or where two delineations disagree. The total area is A + B − 2 (A and B)."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ river = LoadVector(\"river.geojson\");\nShapes@ zone = Buffer(river, 150.0);   // 150 m along the river\nShapes@ difference = SymmetricDifference(districts, zone);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ zone = Buffer(LoadVector(\"river.geojson\"), 150.0);\nShapes@ changed = SymmetricDifference(districts, zone);"
+    }
+   ],
+   "see_also": [
+    "Union",
+    "Erase",
+    "ChangeDetection"
+   ]
+  },
+  {
+   "key": "Identity",
+   "kind": "tool",
+   "title": "Identity (overlay)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/Identity.png"
+    },
+    {
+     "header": "How it works",
+     "text": "Both sets are made valid first, and the second is brought to the coordinates of the first. For every shape of the first set the overlapping shapes of the second are found by their bounding boxes; the parts are the intersections with each of them (attributes of both) and the difference with their union (attributes of the first only). The parts of the second set outside the union of the first get the attributes of the second. Attributes of the second set get the prefix b_; the column source says where a part comes from: both, first or second. Identity keeps the parts in both and of the first only, so the total is exactly the first set."
+    },
+    {
+     "header": "When to use it",
+     "text": "Tagging a layer with another without growing it: buildings with the flood zone they are in, parcels with their soil, roads with the district they cross."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ river = LoadVector(\"river.geojson\");\nShapes@ zone = Buffer(river, 150.0);   // 150 m along the river\nShapes@ identity = Identity(districts, zone);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ zone = Buffer(LoadVector(\"river.geojson\"), 150.0);\nShapes@ tagged = Identity(districts, zone);"
+    }
+   ],
+   "see_also": [
+    "Union",
+    "Intersection",
+    "SpatialJoin"
+   ]
+  },
+  {
+   "key": "Uncovered",
+   "kind": "tool",
+   "title": "Uncovered area (NOR)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/Uncovered.png"
+    },
+    {
+     "header": "How it works",
+     "text": "The union of both sets is subtracted from the extent: the polygons of the extent when given, otherwise the bounding box of both sets with the margin. Every separate uncovered area is one feature with its area."
+    },
+    {
+     "header": "When to use it",
+     "text": "Gaps in coverage: places that no service area, catchment, survey, sensor footprint or flood model domain reaches. NOT of one set is the same with an empty second set."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ river = LoadVector(\"river.geojson\");\nShapes@ zone = Buffer(river, 150.0);   // 150 m along the river\nShapes@ uncovered = Uncovered(zone, null, null, 200);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ zone = Buffer(LoadVector(\"river.geojson\"), 150.0);\nShapes@ outside = Uncovered(zone, null, null, 200.0);"
+    }
+   ],
+   "see_also": [
+    "Union",
+    "Erase",
+    "Proximity"
+   ]
+  },
+  {
+   "key": "CleanPolygons",
+   "kind": "tool",
+   "title": "Clean polygons",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/CleanPolygons.png"
+    },
+    {
+     "header": "How it works",
+     "text": "1. Invalid shapes (self-intersections, bow ties, wrong ring order) are made valid; only polygons stay. 2. Overlaps: the shapes are taken in the order of the file or the largest first, and every shape loses the area that earlier shapes already have (or overlaps stay: keep). 3. Slivers: every polygon part smaller than the area is merged into the neighbouring shape that shares the longest border with it. 4. Gaps: holes in the union of all shapes smaller than the area are merged into the neighbour with the longest border. The attributes of the shapes stay; the report counts every kind of repair."
+    },
+    {
+     "header": "When to use it",
+     "text": "Before overlays, area statistics or generalization: digitized or merged layers with overlaps and slivers, buffers that overlap, and polygons from different sources. The total area after cleaning is the area of the union."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ cleaned = CleanPolygons(districts);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ circles = Buffer(LoadVector(\"rain_gauges.geojson\"), 900.0);\nShapes@ coverage = CleanPolygons(circles, 1.0, \"largest\", true);"
+    }
+   ],
+   "see_also": [
+    "GeneralizeCoverage",
+    "Dissolve",
+    "CleanLines"
+   ]
+  },
+  {
+   "key": "GeneralizeCoverage",
+   "kind": "tool",
+   "title": "Generalize polygons with shared borders",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the example data of data/examples/data (a synthetic valley with a river, a town and roads; Script > Examples).",
+     "image": "examples/GeneralizeCoverage.png"
+    },
+    {
+     "header": "How it works",
+     "text": "The vertices of all rings are matched (after snapping); a node is a vertex with other than two neighbours, where three or more polygons meet or a shared border meets an outer border. The rings are cut at the nodes into arcs; every arc (the same for both polygons that share it) is generalized once with fixed ends: Douglas-Peucker (no vertex moves more than the tolerance), Visvalingam-Whyatt (removes vertices of the smallest triangles below the tolerance squared) or Chaikin corner cutting, and every polygon is rebuilt from the same arcs. Rings without nodes (an island and the hole it fills) are split at the vertex farthest from their start. Rings that collapse are dropped, and shapes that become invalid are repaired."
+    },
+    {
+     "header": "When to use it",
+     "text": "Polygons from rasters (Polygonize: the staircase borders), administrative units and parcels for maps at smaller scales, without the gaps and slivers that simplifying every polygon on its own creates. The polygons must share their vertices (as polygonized rasters do); run CleanPolygons first for other data."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ districts = LoadVector(\"districts.geojson\");\nShapes@ generalized = GeneralizeCoverage(districts, \"douglas\", 60);"
+    },
+    {
+     "title": "In a script",
+     "code": "Shapes@ polygons = Polygonize(LoadMap(\"landuse.tif\"));\nShapes@ smooth = GeneralizeCoverage(polygons, \"douglas+chaikin\", 40.0, 2);"
+    }
+   ],
+   "see_also": [
+    "Simplify",
+    "SmoothShapes",
+    "Polygonize",
+    "CleanPolygons"
+   ]
+  },
+  {
+   "key": "topic:vector-overlays",
+   "kind": "topic",
+   "title": "Vector overlays and clean coverages",
+   "summary": "Boolean overlays with attributes (AND, OR, XOR, NOT, NOR), clipping, cleaning and generalization of polygons.",
+   "sections": [
+    {
+     "header": "Boolean overlays",
+     "text": "AND: Intersection; OR: Union; XOR: SymmetricDifference; A NOT B: Erase; NOR: Uncovered; the first set cut by the second: Identity; within: Clip and ClipToPolygons. All keep the attributes of their shapes, those of the second set with the prefix b_, and the union family adds the column source."
+    },
+    {
+     "header": "Clean coverages",
+     "text": "CleanPolygons repairs invalid shapes, overlaps, slivers and gaps; GeneralizeCoverage simplifies or smooths with shared borders; CleanLines repairs lines for networks. Buffer and Dissolve make and merge zones."
+    },
+    {
+     "header": "Algorithms",
+     "text": "The overlays use the geometry engine of GDAL (GEOS); the generalization of shared borders is our own (algorithms/vector/coverage.h: arcs between nodes, Douglas-Peucker, Visvalingam-Whyatt and Chaikin), tested in test_gisalgorithms.cc."
+    }
+   ],
+   "see_also": [
+    "topic:gis-tools",
+    "topic:landscape-classification"
+   ]
+  },
+  {
+   "key": "AnimatedShading",
+   "kind": "tool",
+   "title": "Animated shading (sun over a day or a year)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/AnimatedShading.png"
+    },
+    {
+     "header": "How it works",
+     "text": "For every frame of the timeline (hours of the date, or days of the year at a fixed hour, in local time with the UTC offset of the longitude unless given) the position of the sun at the middle of the map. Hillshade: the cosine of the angle between the sun and the normal of the slope (0 when the sun is behind the slope or below the horizon). Shadows: the shadows cast by the terrain and the buildings (the shadow sweep of SunHours). Both: the hillshade times the cast shadows. The ambient light keeps shaded slopes visible. Every frame is a GeoTIFF in the folder with history.json; the output is the frame in the middle."
+    },
+    {
+     "header": "When to use it",
+     "text": "Showing how light and shadow move over a valley or a city during a day or over the seasons (the animations of the GRASS temporal workshop), checking where solar panels or gardens get sun, and as a base layer for other animations. It is written with the animation framework of scripts (Animation), so the same folder format plays back in the history player."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nMap@ shading = AnimatedShading(dem, null, \"2026-06-21\", \"day\", 5.0, 21.0, 12.0, 8, \"both\", 0.15, -99.0, \"animation_shading\");"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\narray<string>@ r = RunTool(\"AnimatedShading\", \"dem=dem; date=2026-06-21; start=5; end=21; frames=33; mode=both; folder=shading_day\");\n// in the program, to play it back: SimulationHistoryOpen(\"shading_day\");"
+    }
+   ],
+   "see_also": [
+    "SunHours",
+    "Shadow",
+    "SolarRadiation",
+    "topic:animation"
+   ]
+  },
+  {
+   "key": "topic:animation",
+   "kind": "topic",
+   "title": "Animations",
+   "summary": "Animations of maps from scripts and tools: a timeline with keyframed, eased tracks; frames added one by one or rendered in parallel by a function of the time; played back in the history player.",
+   "sections": [
+    {
+     "header": "The Animation type",
+     "text": "Animation@ a = Animation(folder, start, end, frames) makes a timeline of frames between two times (a.Time(i), a.Times(), a.SetTimeEasing(\"in_out\") for slower starts and ends). Tracks are values over time from keyframes: a.Key(\"level\", t, value, easing) with the easing towards the next key, a.AngleTrack(\"azimuth\") for angles that take the shortest way round, and a.Value(\"level\", t)."
+    },
+    {
+     "header": "Frames",
+     "text": "a.AddMap(t, \"water\", map) adds a layer of a frame, a.AddFrame(t, {a, b}) all layers (names from a.SetLayers(\"water,depth\")). a.Render(f) calls a function array<Map@>@ f(double t) for every frame of the timeline at the same time on all cores (it may read global variables, not change them). Every layer of every frame is a GeoTIFF; a.Save() writes history.json and returns its path."
+    },
+    {
+     "header": "Playback",
+     "text": "Home > Model > History, or SimulationHistoryOpen(folder) in a script: the player of simulation histories (play, pause, frames per second, loop, the layers). A layer missing in a frame shows its last frame."
+    },
+    {
+     "header": "Easing",
+     "text": "Ease(name, x) from 0 to 1: linear, in, out, in_out (cubic), smooth (smoothstep), step, sine, back (overshoots), elastic, bounce; Lerp(a, b, x) between two values."
+    },
+    {
+     "header": "Animated tools",
+     "text": "AnimatedShading (hillshade and shadows of the sun over a day or a year) writes its frames with the same framework; models that keep frames (live simulations) save in the same format."
+    },
+    {
+     "header": "The code",
+     "text": "algorithms/animation/animation.h (easing, tracks, timelines, the index, without maps or files) and visualization/fhanimation.h (the writer of frames, the script type and the tools); tested in test_gisalgorithms.cc and test/scripts/script_animation.as.in."
+    }
+   ],
+   "examples": [
+    {
+     "title": "A rising flood level, rendered in parallel",
+     "code": "Map dem;\nAnimation@ a;\n\n// the depth of the frame at time t (runs on all cores at the same time)\narray<Map@>@ Frame(double t)\n{\n    Map depth = dem * 0.0 + a.Value(\"level\", t) - dem;\n    return {Where(Gt(depth, 0.0), depth, depth * 0.0)};\n}\n\nvoid main()\n{\n    dem = LoadMap(\"valley_dem.tif\");\n    @a = Animation(\"flood_rise\", 0.0, 60.0, 61);\n    a.Key(\"level\", 0.0, 40.0, \"in_out\");\n    a.Key(\"level\", 60.0, 55.0);\n    a.SetLayers(\"depth\");\n    a.Render(Frame);\n    string index = a.Save();\n    // in the program: SimulationHistoryOpen(index);\n}",
+     "language": "script"
+    }
+   ],
+   "see_also": [
+    "AnimatedShading",
+    "topic:simulation-history",
+    "topic:parallel"
+   ]
+  },
+  {
+   "key": "ForecastMaps",
+   "kind": "tool",
+   "title": "ECMWF forecast maps",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "The runs that FastDataProcessing uploads twice a day (00 and 12 UTC) are read through the cogdata worker with your data token: the 10 m wind (east and north) and the 2 m temperature every 6 hours to 72 hours, and the 10, 50 and 90 % quantiles of the accumulated rain of the 50 member ensemble to 240 hours (the median is used). Only the cells around the map are downloaded (a margin of half a degree), warped bilinearly to its grid and filled at the edges; hours between the steps are linear in time. Rain is given as mm/h over the step that holds the hour, mm since the start of the run, or mm in the 24 hours before the hour (for the moisture of fuels). latest takes the newest run that is there."
+    },
+    {
+     "header": "When to use it",
+     "text": "Boundary conditions of FastWind, the fire spread and FastWildfire for the coming days, quick looks at the weather of an area, and animations of the forecast (give a folder; play it back with Home > Model > History). Without a connection, or for your own runs, point ForecastSource to a folder that holds a copy of the bucket (wind/, temp/, ensq/ with YYYY_MM_DD/1 or 2)."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nstring run = ForecastLatest();                 // for example 2026_11_23/1\nMap speed = ForecastMap(dem, \"speed\", 24.0, run);   // m/s, 24 hours after the run\nMap from = ForecastMap(dem, \"direction\", 24.0, run); // where the wind comes from\nMap rain = ForecastMap(dem, \"rain_24h\", 48.0, run);  // mm in the day before +48 h\narray<double>@ t = ForecastSeries(4.3, 51.0, \"t2m\", run);\nPrint(ForecastTime(run, 24.0));"
+    }
+   ],
+   "see_also": [
+    "topic:forecast",
+    "ForecastLoad",
+    "AnimatedShading"
+   ]
+  },
+  {
+   "key": "topic:forecast",
+   "kind": "topic",
+   "title": "ECMWF forecasts as boundary conditions",
+   "summary": "The ECMWF runs of FastDataProcessing (on the cogdata worker) and the ECMWF open data drive FastWind, the fire spread and FastWildfire for the coming days.",
+   "sections": [
+    {
+     "header": "Sources",
+     "text": "cloud: the runs of FastDataProcessing in the bucket fastflood-ecmwf-forecast, through cogdata (forecast/wind, forecast/temp, forecast/ensq; your data token); the rain also from the public copy of the website. ForecastLoad reads the raw ECMWF open data (IFS and AIFS) from the copies on Azure, AWS and data.ecmwf.int, in that order. ForecastSource(folder) reads a local copy of the bucket."
+    },
+    {
+     "header": "Script functions",
+     "text": "ForecastLatest(), ForecastMap(grid, variable, hour, run), ForecastSeries(lon, lat, variable, run), ForecastHours(variable), ForecastTime(run, hour), ForecastSource(source). Variables: u10, v10, speed, direction (m/s; degrees the wind comes from), t2m (C), rain (mm/h), rain_acc and rain_24h (mm)."
+    },
+    {
+     "header": "Models",
+     "text": "fastwind -forecast RUN HOURS and fastwildfire -forecast RUN HOURS use the forecast instead of the extreme value climate; the tool ForecastMaps gives the maps and an animation."
+    },
+    {
+     "header": "The code",
+     "text": "model/fastmodeldata/fastmodelforecast.h (runs, hours, the fields on a grid, the reader of the cloud and of folders; tested in test_forecast.cc with a copy of the bucket written by the test) and visualization/fhforecast.cpp (the scripts and the tool)."
+    }
+   ],
+   "see_also": [
+    "ForecastMaps",
+    "topic:animation",
+    "topic:online-data"
+   ]
+  },
+  {
+   "key": "FireSpread",
+   "kind": "tool",
+   "title": "Fire spread (Rothermel)",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "Fuels: every cell gets a standard fuel model of Scott and Burgan (2005) from its land cover (ESA WorldCover) and, when fuel_climate is on, its WorldClim climate (annual rain, mean temperature, dry summers): grass models with more load where it rains more, chaparral (SH5) in dry summers, a heavy understory (TU5) in boreal forest, needle litter (TL8) in Mediterranean forest; or give the codes as a map. The loads are scaled by a flammability map, the herbs of the dynamic models cure into dead fuel. Moisture: the dead fuels from the temperature and humidity (Simard), wetter after rain. Rate of spread: Rothermel (1972) with the weighting of Albini, wind (brought to mid flame height) and slope as vectors, an elliptical fire (Anderson 1983). Arrival: the earliest time over a 16 neighbour stencil, the weather of the moment the fire leaves a cell (constant, or ECMWF frames; with fastwind every frame downscaled by FastWind). Checked against the fire behaviour aids (FM4: 75 ch/h, flames 19 ft) and the figures of Scott and Burgan."
+    },
+    {
+     "header": "When to use it",
+     "text": "Where a fire from an ignition will be after hours, how fast and how intense it runs, for evacuation planning, fuel breaks (put water or bare land, codes 80 or 60, in the land cover) and forecasts with the ECMWF weather of the coming days. FastWildfire gives the hazard of many fires over return periods; this the course of one fire."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"dem.tif\");\nMap cover = LoadMap(\"worldcover.tif\");          // ESA WorldCover codes\nMap ign = dem * 0.0; ign[200, 150] = 1.0;\nDataAdd(\"dem\", dem); DataAdd(\"cover\", cover); DataAdd(\"ign\", ign);\narray<string>@ r = RunTool(\"FireSpread\", \"dem=dem; landcover=cover; ignition_map=ign; duration=4; weather=forecast; run=latest; start_hour=12; curing=80; folder=fire\");\nMap arrival = DataMap(r[0]);   // hours"
+    }
+   ],
+   "see_also": [
+    "topic:fire-spread",
+    "ForecastMaps",
+    "AnimatedShading"
+   ]
+  },
+  {
+   "key": "LandscapeEvolution",
+   "kind": "tool",
+   "title": "Landscape evolution",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/LandscapeEvolution.png"
+    },
+    {
+     "header": "How it works",
+     "text": "Every step: water from every cell to its lower neighbours by multiple flow directions (Freeman), the cells from high to low; the transport capacity of a cell Kt q^m S^n (q the discharge per unit width from the effective runoff, S the slope): where the flow brings less sediment than it can carry it takes up the difference, limited by the erodibility Ke q^m S^n (times an erodibility map), where it brings more it drops the excess; then soil creep as diffusion (stable sub steps) and uplift. The edges (or an outlet map) are the base level. The volume lost equals the erosion minus the deposition."
+    },
+    {
+     "header": "When to use it",
+     "text": "How channels cut in, fans and floodplains grow, how a landscape responds to uplift or a change of base level, over decades to millennia; the effect of erosion control (lower erodibility). The animation shows the change of the elevation."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nDataAdd(\"dem\", dem);\narray<string>@ results = RunTool(\"LandscapeEvolution\", \"dem=dem; years=200; years_per_step=20\");\n// results: elevation, change, erosion, deposition"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\narray<string>@ r = RunTool(\"LandscapeEvolution\", \"dem=dem; years=1000; years_per_step=20; rain=0.5; folder=evolution\");\nMap change = DataMap(r[1]);"
+    }
+   ],
+   "see_also": [
+    "SoilErosion",
+    "Geomorphons",
+    "topic:animation"
+   ]
+  },
+  {
+   "key": "Groundwater",
+   "kind": "tool",
+   "title": "Groundwater flow (3D)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The inputs (left) and the result (right) of the example below, on the lidar of a steep island (data/examples/data/island_dem.tif: dem_lidar.tif averaged to 20 m cells; the sea has no data).",
+     "image": "examples/Groundwater.png"
+    },
+    {
+     "header": "How it works",
+     "text": "A finite volume model of the confined groundwater flow equation Ss dh/dt = div(K grad h) + q on layers below the top of the aquifer: the conductance between two cells is the harmonic mean of their conductivities over the distance between their centres times their shared face (horizontal K, vertical K by the anisotropy); recharge enters the top layer, wells take or give water in their layer; fixed heads where the water level is known (rivers, lakes, sea; the edges at the starting head). The steady state, or implicit time steps; every step solved by conjugate gradients with a diagonal preconditioner. Checked against the linear head between two fixed heads and the parabolic mound of recharge between two rivers."
+    },
+    {
+     "header": "When to use it",
+     "text": "Drawdown of wells, the water table below the terrain (seepage where it is above), the effect of recharge and of rivers, and the head in deeper layers. For unconfined aquifers with large changes of the water table the confined model is an approximation."
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"island_dem.tif\");   // the lidar of a steep island (dem_lidar.tif at 20 m)\nDataAdd(\"dem\", dem);\narray<string>@ results = RunTool(\"Groundwater\", \"top=dem; layers=2; conductivity=0.2\");\n// results: head, depth, velocity"
+    },
+    {
+     "title": "In a script",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\nShapes@ wells = LoadVector(\"rain_gauges.geojson\");   // points with an attribute rate (m3/day)\nDataAdd(\"wells\", wells);\narray<string>@ r = RunTool(\"Groundwater\", \"top=dem; layers=3; thickness=10; conductivity=5; recharge=250; wells=wells; default_rate=-200\");\nMap depth = DataMap(r[3]);"
+    }
+   ],
+   "see_also": [
+    "HeightAboveStream",
+    "FlowAccumulation"
+   ]
+  },
+  {
+   "key": "UrbanGrowth",
+   "kind": "tool",
+   "title": "Urban growth (FUTURES)",
+   "sections": [
+    {
+     "header": "How it works",
+     "text": "The potential of every undeveloped cell: a logistic model of the predictor maps and the development pressure (developed cells around it, 1 / distance^gamma within a radius, recomputed every step). Its coefficients are fitted by iteratively reweighted least squares to the change from an earlier development map to the present one (all changed cells and a sample of the others, the intercept corrected for the sample), or given. Every step the demand is met by patches: a seed drawn with its potential, a patch size from a lognormal distribution, and growth into the neighbouring cell with the highest potential (with the chance compactness) or a random neighbour."
+    },
+    {
+     "header": "When to use it",
+     "text": "Scenarios of urban growth for the exposure in hazard studies (how many buildings will stand in the flood zone in 2050), land change studies, and the effect of protected land (the mask) or of a demand."
+    }
+   ],
+   "examples": [
+    {
+     "title": "In a script",
+     "code": "DataAdd(\"dist\", LoadMap(\"distance_to_roads.tif\"));\nDataAdd(\"slope\", Slope(LoadMap(\"dem.tif\")));\nDataAdd(\"now\", LoadMap(\"built_2020.tif\")); DataAdd(\"then\", LoadMap(\"built_2000.tif\"));\narray<string>@ r = RunTool(\"UrbanGrowth\", \"developed=now; earlier=then; predictors=dist,slope; steps=10; demand=500; folder=growth\");"
+    }
+   ],
+   "see_also": [
+    "LandscapeMetrics",
+    "Exposure"
+   ]
+  },
+  {
+   "key": "topic:fire-spread",
+   "kind": "topic",
+   "title": "Fire spread, fuels and forecasts",
+   "summary": "The course of a fire with the standard fuel models of Scott and Burgan from land cover and climate, the ECMWF weather and the wind of FastWind; also from the FastWildfire command line.",
+   "sections": [
+    {
+     "header": "Fuels",
+     "text": "Standard fuel models of Scott and Burgan (2005): GR1, GR2, GR4, GR7, GS1, GS2, SH1, SH2, SH5, SH7, TU1, TU5, TL2, TL3, TL8 (codes 101 .. 188), chosen from the ESA WorldCover land cover in the WorldClim climate of the cell (as LANDFIRE and the global fuel maps), or given as a map. The flammability of FastWildfire can come from them (-fuelmethod sb40: the fire line intensity of the model under reference weather, on a log scale) instead of the table of the land cover classes (the default)."
+    },
+    {
+     "header": "Tools",
+     "text": "FireSpread (arrival time, rate of spread, intensity, flame length, fuel models, an animation), ForecastMaps (the weather of a run), Groundwater, LandscapeEvolution and UrbanGrowth for the other long term changes of a landscape."
+    },
+    {
+     "header": "Command line",
+     "text": "fastwildfire: -lu worldcover.tif (or -d_lu), -fuelmethod sb40, -fuelmodelout, -forecast RUN HOUR (the fire weather of an ECMWF run instead of return periods; -forecastdir for a local copy), -spread HOURS with -ignition or -ignitionxy X Y, -spreadstep, -spreadfastwind, and -arrivalout, -rosout, -intensityout, -flameout. fastwind: -forecast RUN HOUR (the 10 m wind of the run as the boundary condition)."
+    },
+    {
+     "header": "The code",
+     "text": "algorithms/fire/firespread.h (fuel models, moisture, Rothermel, the ellipse, the arrival), model/fastmodeldata/fastmodelfuel.h (the WorldClim climate and the fuel model maps), model/fastwildfire/firespreadrun.h (the weather frames and FastWind); tested in test_fire.cc."
+    }
+   ],
+   "see_also": [
+    "FireSpread",
+    "ForecastMaps",
+    "topic:forecast"
+   ]
+  }
+ ]
+}

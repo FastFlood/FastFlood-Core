@@ -1,0 +1,139 @@
+# Builds the Python wheels of fasthazard (python/, the CMake option FH_PYTHON) on Windows, Linux and macOS for CPython
+# 3.9 to 3.13, in the same environments as the packages of the program (packages.yml): MinGW with the bundled libraries
+# on Windows, the libraries of Ubuntu on Linux and of Homebrew on macOS. Every wheel holds the libraries it needs, the
+# data of PROJ and GDAL, and the programs of the hazard models; it is tested after it is made. The wheels are the
+# artifacts of the run; a tag v* also adds them to the release. (Copy this file to .github/workflows/ to use it.)
+name: wheels
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-curl
+      - name: Wheel
+        env:
+          CMAKE_GENERATOR: Ninja
+          CMAKE_ARGS: -DFH_PYTHON_PROJ_DATA=${{ github.workspace }}/external/dist
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip wheel ./python -w dist --no-deps -v
+      - name: Test
+        shell: pwsh
+        run: |
+          python -m pip install (Get-ChildItem dist/*.whl).FullName numpy
+          python python/tests/test_fasthazard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-windows-${{ matrix.python }}
+          path: dist/*.whl
+
+  linux:
+    # (Ubuntu 22.04: glibc 2.35, the wheels run on Linux systems of 2022 and later)
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgdal-dev libcurl4-openssl-dev libssl-dev libproj-dev \
+            nlohmann-json3-dev xorg-dev libgl1-mesa-dev zlib1g-dev
+      - name: Wheel
+        env:
+          CMAKE_GENERATOR: Ninja
+          CMAKE_ARGS: -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_PYTHON_PROJ_DATA=/usr/share/proj -DFH_PYTHON_GDAL_DATA=/usr/share/gdal
+        run: |
+          python -m pip install --upgrade pip wheel auditwheel
+          python -m pip wheel ./python -w raw --no-deps -v
+          # (the libraries are in the wheel already: only the platform tag, and a look at what it needs of the system)
+          python -m wheel tags --platform-tag manylinux_2_35_x86_64 --remove raw/*.whl
+          mkdir -p dist && mv raw/*manylinux*.whl dist/
+          auditwheel show dist/*.whl || true
+      - name: Test
+        run: |
+          python -m pip install dist/*.whl numpy
+          python python/tests/test_fasthazard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-linux-${{ matrix.python }}
+          path: dist/*.whl
+
+  macos:
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Libraries
+        run: brew install ninja gdal curl openssl proj nlohmann-json libomp
+      - name: Wheel
+        env:
+          CMAKE_GENERATOR: Ninja
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+        run: |
+          export CMAKE_ARGS="-DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DCMAKE_PREFIX_PATH=$(brew --prefix);$(brew --prefix libomp) -DFH_PYTHON_PROJ_DATA=$(brew --prefix proj)/share/proj -DFH_PYTHON_GDAL_DATA=$(brew --prefix gdal)/share/gdal"
+          python -m pip install --upgrade pip delocate
+          python -m pip wheel ./python -w raw --no-deps -v
+          delocate-wheel -w dist -v raw/*.whl
+      - name: Test
+        run: |
+          python -m pip install dist/*.whl numpy
+          python python/tests/test_fasthazard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-macos-${{ matrix.python }}
+          path: dist/*.whl
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          path: wheels
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: wheels/*.whl

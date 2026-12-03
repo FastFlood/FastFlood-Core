@@ -1,0 +1,35 @@
+// feature test of the application (fh -run): saving a project and opening it again (layers, styles, view)
+void main()
+{
+    UIAutoShow(false);
+    string ex = "@FH_TEST_DATA_DIR@/examples/data/";
+    OpenFile(ex + "valley_dem.tif");
+    OpenFile(ex + "buildings.geojson");
+    Sleep(2.0);
+    string[] before = MapLayers();
+    Assert(before.length() >= 2,"two layers on the map");
+    string dem = "";
+    for(uint i = 0; i < before.length(); i++)
+    {
+        if(before[i].findFirst("valley_dem") >= 0) dem = before[i];
+    }
+    Assert(dem != "","the elevation is on the map");
+    Assert(MapLayerColors(dem,"Elevation"),"colors");
+    Assert(MapLayerRange(dem,40,80),"range");
+    Assert(MapLayerHillshade(dem,"multi",300,40,2),"hillshade");
+    string proj = "@FH_TEST_APP_OUT@/project/test.fhproj";
+    Assert(MapProjectSave(proj,true,true),"the project is saved");
+    Assert(MapProjectFile() != "","the project file is known");
+    for(uint i = 0; i < before.length(); i++)
+    {
+        MapRemoveLayer(before[i]);
+    }
+    Sleep(1.0);
+    Assert(MapProjectOpen(proj,"",true),"the project opens");
+    Sleep(3.0);
+    string[] after = MapLayers();
+    Print("layers before " + before.length() + ", after " + after.length());
+    Assert(after.length() >= before.length(),"the layers are back");
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/project_reopened.png"),"screenshot");
+    Print("project ok");
+}

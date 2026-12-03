@@ -1,0 +1,32 @@
+// fhscript test: tools from scripts (RunTool, the data catalog) on the example data, also the building blocks of the
+// hazard models
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    string dem = DataLoad(data + "valley_dem.tif","dem");
+    array<string>@ r = RunTool("TerrainSlope","dem=" + dem);
+    Assert(r.length() >= 1,"the slope tool");
+    Map slope = DataMap(r[0]);
+    Assert(Average(slope) > 0.0,"a slope");
+    //the stability of a steep version of the valley
+    DataAdd("steep",DataMap(dem) * 8.0);
+    array<string>@ fs = RunTool("SlopeStability","dem=steep; soil_depth=1.5; cohesion=1; friction=20; saturation=1");
+    Assert(fs.length() == 2,"factor of safety and failure depth");
+    Map safety = DataMap(fs[0]);
+    Assert(Minimum(safety) > 0.0 && Minimum(safety) < Maximum(safety),"a factor of safety");
+    //thermal comfort on a map of the air temperature
+    DataAdd("air",DataMap(dem) * 0.0 + 30.0);
+    array<string>@ u = RunTool("UTCI","temperature_map=air; tmrt=55; wind=2; humidity=50");
+    Map utci = DataMap(u[0]);
+    Assert(Average(utci) > 30.0 && Average(utci) < 46.0,"UTCI of a hot sunny day " + Average(utci));
+    //the gaps of the elevation (holes of 250 m around the gauges) filled with the Poisson equation
+    Shapes@ districts = LoadVector(data + "districts.geojson");
+    Shapes@ gauges = LoadVector(data + "rain_gauges.geojson");
+    DataAdd("holes",ClipToPolygons(DataMap(dem),Erase(districts,Buffer(gauges,250.0))));
+    Assert(Average(IsMV(DataMap("holes"))) > 0.01,"holes in the elevation");
+    array<string>@ p = RunTool("PoissonSolve","fixed=holes");
+    Map filled = DataMap(p[0]);
+    Assert(Average(IsMV(filled)) < 0.001,"the holes filled");
+    Assert(abs(Average(filled) - Average(DataMap(dem))) < 2.0,"close to the elevation");
+    Print("tools ok");
+}

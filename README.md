@@ -1,9 +1,150 @@
-This is the source code project for the 
-Open-source version of the Fastflood core algorithms
+# FastHazard and FastFlood
 
-This is a work in progress, and not fully up to date with the primary tool.
-It also lacks the scaffolding to run the code in a simple way.
+FastHazard is a desktop GIS for natural hazards, built on the FastFlood kernel: fast models for floods, landslides,
+wind, heat, hail, drought, coastal flooding, erosion, noise, wildfire and risk, with the data they need, a map with
+GIS tools, a scripting language in which everything can be done, and command-line programs of every model.
+It is made by Fast Hazard B.V. (www.fasthazard.com, www.fastflood.org).
 
-For now, this is meant as a scientific research predominantly.
+## What is in it
 
-For questions, reach out to info@fasthazard.com
+- **Hazard models**: FastFlood (steady state) and FullFlood (dynamic, CPU and GPU), FastSlide, FastWind, FastHeat,
+  FastHail, FastDrought, FastCoast, FastErosion, FastNoise, FastWildfire and FastRisk; each as a command-line program
+  (`fastflood`, `fastwind`, ...) and in the application.
+- **The application** (`fh`): a map with raster, vector, tile and PMTiles layers, styles, hillshading and a 3D view;
+  a data catalog; tools (hydrology, terrain, statistics, interpolation, 26 GIS tools for vectors and rasters); live
+  simulations with history and playback; projects; selection, measuring, profiles, export of maps and figures; a
+  script editor with debugger; the 3D field view (slices, transects, volume rendering); web services (WMS, WMTS, WFS,
+  OGC API Features, ArcGIS REST); and an agent that works with your own Claude, OpenAI, Gemini or Mistral account.
+- **The scripting language** (AngelScript): maps, vectors, tables, 3D fields (`Field3D`, from NetCDF, HDF5, Zarr and
+  multi-band COG) and matrices as values, every tool and model as a function, file names as values
+  (`slope.tif = Slope(dem.tif);`). Examples with synthetic data are in `data/examples` (Script > Examples).
+- **Data services**: elevation, land use, soils, rainfall, climate and more for any area, with an account
+  (official builds only, see below).
+
+## Quick start
+
+A community build from source: [documentation/community-build.md](documentation/community-build.md) has the commands
+for Linux, macOS and Windows. In short, on Ubuntu:
+
+```bash
+sudo apt-get install -y build-essential cmake ninja-build libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev \
+    libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build && ./build/app/fh
+```
+
+## Building
+
+CMake 3.21 or newer and a C++20 compiler (MinGW-w64 GCC on Windows, GCC or Clang on Linux and macOS).
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j 4                      # all programs
+cmake --build build --target build_all        # programs, tests and packages (cmake/BuildAll.cmake)
+```
+
+Dependencies: GDAL (with PROJ), libcurl, OpenSSL, OpenMP (optional), OpenGL and GLFW (the application), OpenCV
+(optional). They are either the bundled prebuilt libraries of `external/` (`-DUSE_BUILTIN_EXTERNAL_BINS=ON`, the
+default on Windows) or the libraries of the system found with `find_package` (`-DUSE_BUILTIN_EXTERNAL_BINS=OFF`, the
+default on Linux and macOS); both work on every platform. Only header-only and system libraries are added beyond
+these.
+
+Useful options: `FF_HAS_VISUAL` (the application), `FH_BUILD_TESTS`, `FH_GUI_CONSOLE` (Windows: keep a console window
+with the application).
+
+### Official and community builds
+
+This repository builds a **community build**: all models, tools and the application, working with your own data,
+without the licence check and without the data services of FastHazard (the servers check every request). The licence
+check, the server programs, the installers and the branding of the official builds are not part of the public source.
+
+## Testing
+
+```bash
+cmake --build build --target check            # all tests
+ctest --test-dir build -L unit                # labels: unit, feature, smoke, app, key
+fh -run script.as                             # a script in the application; exit code 0 when it ended well
+```
+
+See [test/README.md](test/README.md).
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): the structure of the code and its philosophy
+- the README of every module (`app/`, `visualization/`, `scripting/`, `model/`, ...)
+- the help of the application (F1, the Reference tab), made from `data/docs/*.json` and the descriptions that the
+  functions register themselves; `tools/docs` exports it
+- `data/examples`: example scripts with synthetic data
+- [CONTRIBUTING.md](CONTRIBUTING.md), [CONTRIBUTORS.md](CONTRIBUTORS.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+  [SECURITY.md](SECURITY.md), [documentation/community-build.md](documentation/community-build.md), [styleguide.md](styleguide.md)
+
+## Building a release
+
+One target makes every package of the platform, with the version in the file names (the programs inside keep their
+names: `fh`, `fastflood`, ...), and `SHA256SUMS.txt`:
+
+```
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --target release        # release_all: the tests first
+```
+
+| Platform | Packages in `build-release/packages` |
+|----------|---------------------------------------|
+| Windows | `FastHazard-<version>-win64.exe` (installer, needs NSIS) and `FastHazard-<version>-win64.zip` |
+| Linux | `FastHazard-<version>-<arch>.AppImage` (one file for every distribution), `.tar.gz`, `.zip`, `.deb` (and `.rpm` with rpmbuild) |
+| macOS | `FastHazard-<version>-macos-<arch>.dmg` and `.zip` |
+
+The AppImage needs appimagetool: it is used when found, else downloaded once into `build-release/tools`
+(`-DFH_APPIMAGETOOL=<path>`, or `-DFH_RELEASE_APPIMAGE=OFF`). Users run it with `chmod +x FastHazard-*.AppImage`; on
+distributions without FUSE 2 with `--appimage-extract-and-run`; other programs with `--program fastflood ...`.
+
+Cross compilation: toolchain files in `cmake/toolchains/` for Windows from Linux (MinGW-w64), Linux ARM 64 and macOS
+(osxcross), each with the commands at its top. The libraries of the program must be there for the target (a sysroot).
+
+Pre-built AI models are not in the packages: `data/models/catalog.json` lists them with their links, licences and
+checksums, and they are downloaded on their first use into the folder `models` next to the program (or of the user).
+
+## External libraries and their licences
+
+All third-party code keeps its own licence; the full list, the licence texts and a review are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+| Library | Use | Licence | Kind |
+|---------|-----|---------|------|
+| AngelScript, asbind20 | scripting language and its bindings | zlib (changed copy), MIT | source in `external/` |
+| Dear ImGui, ImPlot, ImGuiColorTextEdit | interface, charts, script editor | MIT | source in `external/` |
+| NanoGUI, NanoVG, GLFW, glad | window, vector drawing, OpenGL | BSD 3-clause, zlib, zlib, MIT | source in `external/` |
+| NanoSVG | SVG icons (map and figures) | zlib | header only |
+| nanoflann | k-d trees (point clusters, nearest neighbours, outliers) | BSD 2-clause | header only |
+| MiniDNN | convolutional networks (ClassifyCNN) | MPL 2.0 (unchanged) | header only |
+| tinygltf | 3D models (glTF export and import) | MIT | header only |
+| cpp-httplib | the server of maps, APIs and dashboards | MIT | header only |
+| Leaflet | maps of the dashboards (loaded by the browser) | BSD 2-clause | not shipped |
+| AI models (`data/models/catalog.json`) | downloaded on request | per model (in the catalog) | not shipped |
+| stb_image, stb_image_write, stb_truetype | images, fonts | MIT / public domain | header only |
+| PDFGen | PDF export | Unlicense | source in `external/` (extended) |
+| Eigen | linear algebra | MPL 2.0 (unchanged) | header only |
+| nlohmann/json, simdjson | JSON | MIT; Apache 2.0 or MIT | header only / source |
+| CHOC, gzip-hpp, Statistics Tool Box | utilities, compression, statistics | ISC, BSD 2-clause, Unlicense | header only |
+| earcut.hpp, jc_voronoi, BS::thread_pool, quickpool, CTPL | triangles, Voronoi, threads | ISC, MIT, MIT, MIT, Apache 2.0 | in the source tree |
+| GDAL/OGR, PROJ | raster and vector formats, projections | MIT | linked |
+| GEOS | geometry (through GDAL) | LGPL 2.1+ | linked |
+| libcurl, OpenSSL | downloads, secure connections | curl, Apache 2.0 | linked |
+| OpenCV (core, imgproc) | optional image processing | Apache 2.0 | linked (optional) |
+| Compression, image and database libraries of GDAL | zlib, zstd, libtiff, libjpeg, libwebp, HDF5, SQLite, ... | permissive or LGPL, see the notices | linked |
+| GoogleTest | tests | BSD 3-clause | tests only |
+| Inter, Lucide | font, icons | SIL OFL 1.1, ISC | `data/fonts/` |
+
+New dependencies are header-only (or system libraries) under a permissive licence (zlib, MIT, BSD, ISC, Boost,
+Apache 2.0, public domain), or MPL 2.0 when used unchanged. Static builds on Linux link a few GPL libraries through
+GDAL, libtiff and libcurl that should be left out of distributed programs; see the review in the notices.
+
+## Licence
+
+The source code is available under the **PolyForm Noncommercial License 1.0.0** ([LICENSE](LICENSE)): free for any
+noncommercial purpose (personal use, study, research and teaching, and use by charities, educational and public
+research institutions and government bodies), including changes and distribution under the same terms. Commercial use
+needs a licence agreed with Fast Hazard B.V. (info@fasthazard.com). Third-party components keep their own licences
+([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The official binaries come with their own end user licence
+agreement.
+
+Results of the models are estimates with uncertainty; they support, and do not replace, professional judgement.

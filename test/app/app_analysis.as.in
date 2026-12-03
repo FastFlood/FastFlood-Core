@@ -1,0 +1,67 @@
+// feature test of the application (fh -run): class tables, DEM conditioning, visibility, networks, design storms,
+// machine learning, the PyTorch dataset, portfolios and the registration of the open data functions
+void main()
+{
+    UIAutoShow(false);
+    string d = "@FH_TEST_DATA_DIR@/examples/data/";
+    string o = "@FH_TEST_APP_OUT@/";
+    Map@ dem = LoadMap(d + "valley_dem.tif");
+    DataAdd("dem", dem);
+    DataAdd("lu", LoadMap(d + "landuse.tif"));
+    DataAdd("roads", LoadVector(d + "roads.geojson"));
+    DataAdd("buildings", LoadVector(d + "buildings.geojson"));
+    DataAdd("river", LoadVector(d + "river.geojson"));
+    DataAdd("gauges", LoadVector(d + "rain_gauges.geojson"));
+    Print("landuse " + Minimum(LoadMap(d + "landuse.tif")) + " to " + Maximum(LoadMap(d + "landuse.tif")));
+    //class tables
+    array<string>@ r = RunTool("ReclassifyByTable", "map=lu; table=preset:worldcover; values=manning,impervious; other=0.05");
+    Assert(r.length() == 2, "two maps from one class table");
+    //DEM conditioning
+    r = RunTool("BurnStreams", "dem=dem; streams=river; depth=2; width=10");
+    Assert(r.length() == 1 && Minimum(DataMap(r[0])) < Minimum(dem), "streams burned in");
+    r = RunTool("RaiseBuildings", "dem=dem; buildings=buildings; heights=fixed; height=3");
+    Assert(r.length() == 2 && Maximum(DataMap(r[1])) >= 3.0, "buildings raised");
+    //visibility
+    //(the Viewshed of the GIS tools: one observer by its coordinates; the hill in the north east of the valley)
+    r = RunTool("Viewshed", "dem=dem; x=693000; y=5699400; observer_height=2; max_distance=3000");
+    Assert(r.length() == 1 && Maximum(DataMap(r[0])) >= 1.0, "viewshed");
+    r = RunTool("SkyViewFactor", "dem=dem; radius=100; directions=8; openness=true");
+    Assert(r.length() == 3 && Maximum(DataMap(r[0])) <= 1.0001 && Minimum(DataMap(r[0])) > 0.2, "sky view factor");
+    //networks
+    r = RunTool("TravelTime", "network=roads; origins=gauges; mode=drive");
+    Assert(r.length() == 1, "travel time");
+    r = RunTool("Evacuation", "network=roads; people=buildings; shelters=gauges; mode=walk");
+    Assert(r.length() == 2, "evacuation with routes");
+    r = RunTool("Evacuation", "network=roads; people=buildings; shelters=gauges; hazard=dem; threshold=60");
+    Assert(r.length() >= 1, "evacuation with a hazard");
+    //design storm
+    string storm = RunTool("DesignStorm", "a=50; b=0.3; n=0.7; hours=2; step=10; peak=0.4")[0];
+    Assert(storm.findFirst("time_min") >= 0 && storm.findFirst("cumulative") >= 0, "design storm table");
+    //machine learning
+    Map@ slope = WindowAverage(dem, 30.0) - dem;
+    Map@ wet = Lt(dem, 70.0);
+    array<Map@> pred = {dem, slope, LoadMap(d + "ksat.tif")};
+    string rep = MLTrain("wet", "forest", pred, wet, "names=dem,relief,ksat; trees=40; samples=5000");
+    Assert(rep.findFirst("AUC") >= 0, "forest report");
+    Map@ p = MLPredict("wet", pred);
+    Assert(Maximum(p) <= 1.0 && Minimum(p) >= 0.0, "probabilities");
+    Assert(MLTrain("wetglm", "glm", pred, wet, "names=dem,relief,ksat").findFirst("coefficients") >= 0, "glm");
+    MLTrain("wetboost", "boost", pred, wet, "trees=50; folds=2");
+    MLTrain("depthmlp", "mlp", pred, dem * 0.1, "epochs=5; folds=0; task=regression");
+    Assert(MLSave("wet", o + "wet_model.json") && MLLoad("wet2", o + "wet_model.json"), "save and load a model");
+    Map@ p2 = MLPredict("wet2", pred);
+    Assert(abs(Total(p) - Total(p2)) < 1e-3 * Total(p) + 1.0, "the loaded model predicts the same");
+    string pf = MLPredictFiles("wetglm", d + "valley_dem.tif;" + d + "valley_dem.tif;" + d + "ksat.tif", o + "wet_glm.tif", "block=128");
+    Assert(Maximum(LoadMap(pf)) <= 1.0, "prediction for files");
+    //deep learning: the dataset (training needs PyTorch)
+    Print(TorchInfo());
+    string ds = TorchDataset(pred, wet, o + "torch_wet", "patch=64; stride=64");
+    Assert(ds.findFirst("patches") >= 0, "a dataset of patches");
+    Assert(TorchGraphFromLines(LoadVector(d + "roads.geojson"), {dem}, o + "torch_graph", "speed").findFirst("nodes") >= 0, "a graph of lines");
+    //portfolio
+    string sum = PortfolioAssess("gauges", "dem|100", o + "portfolio", "value=100000; curve=0:0,50:0.5,150:1; geocoder=none; name=Test portfolio");
+    Assert(sum.findFirst("exposed") >= 0, "portfolio: " + sum);
+    //the open data functions (no network here)
+    Assert(StacCatalogs().length() >= 3 && SensorProviders().length() >= 4, "catalogs and providers");
+    Print("analysis ok");
+}

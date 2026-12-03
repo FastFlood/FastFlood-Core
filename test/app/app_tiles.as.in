@@ -1,0 +1,41 @@
+// feature test of the application (fh -run): cloud optimized GeoTIFFs and PMTiles
+void main()
+{
+    UIAutoShow(false);
+    string d = "@FH_TEST_DATA_DIR@/examples/data/";
+    string o = "@FH_TEST_APP_OUT@/";
+    //a mosaic of two rasters (of other resolutions) into one COG
+    Map dem = LoadMap(d + "valley_dem.tif");
+    SaveMap(ResampleLinear(dem,0.5),o + "dem_coarse.tif");
+    array<string>@ r = RunTool("CreateCOG","inputs=" + o + "dem_coarse.tif;" + d + "valley_dem.tif; output=" + o + "mosaic_cog.tif; compress=ZSTD; level=9; blocksize=256");
+    Assert(r.length() == 1,"the COG is written");
+    string info = RunTool("COGInfo","file=" + o + "mosaic_cog.tif")[0];
+    Print(info);
+    Assert(info.findFirst("layout: COG") >= 0,"a valid COG");
+    Assert(info.findFirst("ZSTD") >= 0,"compressed with ZSTD");
+    //each file a band, staged (tiled GeoTIFF with overviews first), in the background
+    uint64 run = RunToolAsync("CreateCOG","inputs=" + d + "valley_dem.tif;" + d + "ksat.tif;" + d + "manning.tif; output=" + o + "bands_cog.tif; separate=true; method=staged; compress=DEFLATE; predictor=floating_point; datatype=Float32");
+    Assert(RunWait(run,120),"the staged run is done: " + RunStatus(run));
+    Assert(RunProgress(run) == 1.0,"progress at the end");
+    info = RunTool("COGInfo","file=" + RunResult(run))[0];
+    Print(info);
+    Assert(info.findFirst("3 band(s)") >= 0,"three bands");
+    Assert(info.findFirst("layout: COG") >= 0,"staged is a valid COG");
+    //the Google Maps compatible tiling scheme
+    r = RunTool("CreateCOG","inputs=" + d + "valley_dem.tif; output=" + o + "google_cog.tif; tiling=GoogleMapsCompatible; compress=LZW");
+    info = RunTool("COGInfo","file=" + o + "google_cog.tif")[0];
+    Assert(info.findFirst("Pseudo-Mercator") >= 0 || info.findFirst("Mercator") >= 0,"warped to web mercator");
+    //vector tiles: roads at zoom 10-13, buildings at 13-15
+    r = RunTool("CreatePMTiles","inputs=" + d + "roads.geojson|roads|10|13;" + d + "buildings.geojson|buildings|13|15; output=" + o + "vector.pmtiles; minzoom=10; maxzoom=15; name=Valley");
+    Assert(r.length() == 1,"vector PMTiles");
+    Assert(AddPMTilesLayer(o + "vector.pmtiles","vector tiles"),"the vector tiles open");
+    //image tiles: the coarse file for zoom 9-11, the detailed one for 12-14, in one archive
+    r = RunTool("CreateRasterPMTiles","inputs=" + o + "dem_coarse.tif|9|11;" + d + "valley_dem.tif|12|14; output=" + o + "colors.pmtiles; render=colors; gradient=elevation; min=0; max=200; format=PNG");
+    Assert(r.length() == 1,"raster PMTiles");
+    Assert(AddPMTilesLayer(o + "colors.pmtiles","colors"),"the image tiles open");
+    r = RunTool("CreateRasterPMTiles","inputs=" + d + "valley_dem.tif|11|; output=" + o + "terrarium.pmtiles; render=terrarium");
+    Assert(r.length() == 1,"terrarium PMTiles");
+    Sleep(2.0);
+    Assert(MapScreenshot(o + "tiles.png"),"screenshot");
+    Print("tiles ok");
+}

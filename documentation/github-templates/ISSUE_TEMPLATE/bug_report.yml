@@ -1,0 +1,72 @@
+name: Bug report
+description: Something does not work as described, a crash, or wrong results
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Please search the existing issues first.
+        **Security problems** (a way to run code, read files or get access that should not be possible): do not report
+        them here, write to security@fasthazard.com (see SECURITY.md).
+        Never paste API keys, tokens or passwords: remove them from logs and commands.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest way to see the problem. A script (.as), a command line or a small data file helps most.
+      placeholder: |
+        1. Open ...
+        2. Run ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part of FastHazard
+      options:
+        - The application (map, tools, editor)
+        - A hazard model (FastFlood, FastWind, ...)
+        - Scripts (AngelScript)
+        - The command line programs
+        - The Python package
+        - Building from source
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help > About, or the output of fh -version. For a build from source the commit.
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Official build (installer or package)
+        - Community build (from source)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, Ubuntu 24.04, macOS 15, ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log or error message
+      description: The console output, the message, or the crash report (without keys or tokens).
+      render: text

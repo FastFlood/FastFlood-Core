@@ -1,0 +1,35 @@
+// feature test of the application (fh -run): styles of vector layers (dashes, fill patterns, outlines, icons) drawn
+// on the map, a screenshot of them, and figures with them (image, PDF, SVG)
+void main()
+{
+    UIAutoShow(false);
+    string d = "@FH_TEST_DATA_DIR@/examples/data/";
+    DataLoad(d + "districts.geojson","districts");
+    DataLoad(d + "roads.geojson","roads");
+    DataLoad(d + "river.geojson","river");
+    DataLoad(d + "rain_gauges.geojson","gauges");
+    DataLoad(d + "buildings.geojson","buildings");
+    MapShow("districts");
+    MapShow("river");
+    MapShow("roads");
+    MapShow("buildings");
+    MapShow("gauges");
+    Assert(MapVectorStyle("districts","fill_color=#3c8d4080; fill_pattern=hatch; pattern_spacing=10; pattern_width=2; pattern_angle=45; outline_color=#1e5a28; outline_width=2.5; outline_dash=dash"),"hatched districts with a dashed outline");
+    Assert(MapVectorStyle("roads","line_color=#333333; line_width=3; line_dash=dashdot"),"dash dot roads");
+    Assert(MapVectorStyle("river","line_color=#2e86de; line_width=4; line_dash=solid"),"river");
+    Assert(MapVectorStyle("buildings","fill_color=#e4572e; fill_pattern=cross; pattern_spacing=5; pattern_width=1; outline_color=black; outline_width=1"),"cross hatched buildings");
+    Assert(MapVectorStyle("gauges","icon=gauge; icon_size=28"),"gauges as icons");
+    MapZoomToLayer("districts");
+    Sleep(1.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/vectorstyles.png"),"screenshot");
+    Sleep(0.5);
+    //figures of a raster with the vector layers in their styles: as an image, a PDF and an SVG drawing
+    DataLoad(d + "valley_dem.tif","dem");
+    MapShow("dem");
+    string fig = "layer=dem; vectors=districts,river,roads,buildings,gauges; title=Vector styles; width=1600";
+    Assert(MapExport("@FH_TEST_APP_OUT@/vectorstyles_figure.png",fig),"figure as an image");
+    Assert(MapExport("@FH_TEST_APP_OUT@/vectorstyles_figure.pdf",fig),"figure as a PDF");
+    Assert(MapExport("@FH_TEST_APP_OUT@/vectorstyles_figure.svg",fig),"figure as SVG");
+    Assert(MapExport("@FH_TEST_APP_OUT@/vectorstyles_screen.svg","screen=map"),"the map as SVG");
+    Print("vector styles ok");
+}

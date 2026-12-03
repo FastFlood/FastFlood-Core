@@ -1,0 +1,108 @@
+// feature test of the application (fh -run): the GIS analysis tools as script functions and with RunTool (sun and
+// shadows, landforms, streams and catchments on flow networks, surfaces, imagery, networks, cleaning, series and
+// decisions), the script functions with arrays of maps, and the comparison operators of maps
+string D(const string &in f) { return "@FH_TEST_DATA_DIR@/examples/data/" + f; }
+
+array<string>@ Run(const string &in tool, const string &in args, uint min_outputs = 1)
+{
+    array<string>@ res = RunTool(tool,args);
+    Assert(res.length() >= min_outputs,tool + " gives " + min_outputs + " outputs");
+    Print(tool + ": " + res.length() + " outputs");
+    return res;
+}
+
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad(D("valley_dem.tif"),"dem");
+    string lu = DataLoad(D("landuse.tif"),"landuse");
+    string bld = DataLoad(D("buildings.geojson"),"buildings");
+    string roads = DataLoad(D("roads.geojson"),"roads");
+    string gauges = DataLoad(D("rain_gauges.geojson"),"gauges");
+    string dist = DataLoad(D("districts.geojson"),"districts");
+    Map z = DataMap(dem);
+
+    // comparison operators of maps
+    Map high = z > 80.0;
+    Assert(Maximum(high) == 1.0 && Minimum(high) == 0.0,"map > number");
+    Assert(abs(Average(z < 80.0) + Average(z >= 80.0) - 1.0) < 1e-6,"the two sides add up");
+    Assert(Average(80.0 < z) == Average(high),"number < map");
+    Assert(Average(!(z > 80.0)) == Average(z <= 80.0),"not");
+    Assert(Average(z == z) == 1.0 && Average(z != z) == 0.0,"map == map");
+
+    // the sun
+    Run("Shadow","dem=" + dem + "; date=2026-12-21; time=12:00");
+    string sh = Run("SunHours","dem=" + dem + "; date=2026-06-21; steps=12")[0];
+    Assert(Maximum(DataMap(sh)) > 10.0,"sun hours in June");
+    Run("SolarRadiation","dem=" + dem + "; date=2026-06-21; step=60; sky_view=false",5);
+    Assert(SunElevation(5.0,52.0,"2026-06-21","13:40",2) > 55.0,"the sun in June");
+    Assert(abs(DayLength(5.0,52.0,"2026-06-21") - 16.6) < 0.4,"the day length");
+
+    // landforms and neighbourhoods
+    string g = Run("Geomorphons","dem=" + dem + "; radius=200")[0];
+    Assert(Minimum(DataMap(g)) >= 1.0 && Maximum(DataMap(g)) <= 10.0,"geomorphons 1 to 10");
+    Run("TerrainParameters","dem=" + dem + "; size=7; parameters=slope,features",2);
+    Run("WindowStatistics","map=" + dem + "; method=median; size=5");
+    Run("Texture","map=" + dem + "; measure=entropy; size=5");
+
+    // streams, catchments, basins, lakes, landslides, slope units
+    array<string>@ ws = Run("Watershed","dem=" + dem + "; threshold=200000",7);
+    Run("FlowAccumulation","dem=" + dem + "; method=mfd");
+    array<Map@> net = LddInfNetwork(z);
+    Map ones = z * 0.0 + 1.0;
+    Map acc = FlowStatistic(net, ones, "sum");
+    Assert(Maximum(acc) > 1000.0,"accumulation over the network of FastFlood");
+    Run("StreamExtract","dem=" + dem + "; threshold=200000",2);
+    string hand = Run("HeightAboveStream","dem=" + dem + "; threshold=200000",2)[0];
+    Assert(Minimum(DataMap(hand)) >= 0.0,"heights above the streams");
+    Run("StreamOrders","dem=" + dem + "; threshold=200000; order=shreve");
+    Run("SnapToStream","points=" + gauges + "; dem=" + dem + "; radius=200");
+    Run("FlowPath","dem=" + dem + "; points=" + gauges,2);
+    Run("OutletCatchments","dem=" + dem + "; outlets=" + gauges + "; snap=200",2);
+    Run("LongestFlowPath","dem=" + dem + "; outlets=" + gauges + "; snap=200");
+    Run("BasinStatistics","dem=" + dem + "; outlets=" + gauges + "; snap=200",2);
+    //(a point on the river of the example valley, the water 2.5 m above it)
+    Run("Lake","dem=" + dem + "; level=56; x=692005; y=5698453",0);
+    Run("ShallowLandslide","dem=" + dem,4);
+    Run("SlopeUnits","dem=" + dem + "; area_min=20000; clean_size=5000",2);
+
+    // surfaces
+    Run("ThiessenPolygons","points=" + gauges);
+    Run("Delaunay","points=" + gauges);
+    Run("ThiessenRainfall","gauges=" + gauges + "; attribute=rain_mm; areas=" + dist);
+    Run("InterpolateTIN","points=" + gauges + "; attribute=rain_mm; map=" + dem);
+    Run("InterpolateSpline","points=" + gauges + "; attribute=rain_mm; map=" + dem + "; cross_validation=0");
+    Run("InterpolateBSpline","points=" + gauges + "; attribute=rain_mm; map=" + dem + "; step=500");
+
+    // imagery: the elevation and the land use as two bands
+    Run("VegetationIndex","index=ndvi; red=" + lu + "; nir=" + dem);
+    array<Map@> bands = {z, DataMap(lu)};
+    Map km = KMeansClusters(bands, 4);
+    Assert(Maximum(km) <= 4.0,"k-means classes");
+    array<Map@> pc = PrincipalComponents(bands, 2);
+    Assert(pc.length() == 2,"principal components");
+    Map seg = Segmentation(bands, 0.2, 20);
+    Assert(Maximum(seg) >= 2.0,"segments");
+    Map ml = MaximumLikelihood(bands, DataMap(lu));
+    Assert(Minimum(ml) >= 1.0,"maximum likelihood");
+
+    // networks and vectors
+    Run("NetworkCentrality","network=" + roads + "; sample=50",2);
+    Run("NetworkAllocation","network=" + roads + "; facilities=" + gauges);
+    //(the two roads cross without a shared vertex: CleanLines splits them, so they connect)
+    string roadnet = Run("CleanLines","lines=" + roads + "; tolerance=1")[0];
+    Run("NetworkSteiner","network=" + roadnet + "; points=" + gauges);
+    Run("CleanLines","lines=" + roads + "; tolerance=1");
+    Run("SmoothShapes","shapes=" + dist + "; iterations=2");
+
+    // series and decisions
+    array<Map@> series = {z, z * 1.1, z * 1.2};
+    Map trend = SeriesStatistics(series, "slope");
+    Assert(Maximum(trend) > 0.0,"a rising trend");
+    array<Map@> crit = {z, DataMap(lu)};
+    Map mc = MultiCriteria(crit, "1,3; 1/3,1");
+    Assert(Maximum(mc) <= 1.0001,"multi criteria between 0 and 1");
+    Run("FuzzyMembership","map=" + dem + "; a=60; b=100");
+    Run("RandomPoints","map=" + lu + "; count=50; stratify=equal");
+    Print("terrain ok");
+}

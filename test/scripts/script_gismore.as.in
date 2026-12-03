@@ -1,0 +1,44 @@
+// fhscript test: the terrain, landscape, classification, fuzzy rule, interpolation, visibility and evapotranspiration
+// tools of fhgismore on the example data
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    string dem = DataLoad(data + "valley_dem.tif","dem");
+    //the valley converges, its floor is a valley bottom
+    array<string>@ ci = RunTool("ConvergenceIndex","dem=" + dem + "; radius=2");
+    Map conv = DataMap(ci[0]);
+    Assert(Minimum(conv) < -20.0 && Maximum(conv) > 0.0,"convergence " + Minimum(conv) + " " + Maximum(conv));
+    array<string>@ vb = RunTool("ValleyBottomFlatness","dem=" + dem);
+    Assert(vb.length() == 2,"MrVBF and MrRTF");
+    Assert(Maximum(DataMap(vb[0])) > 1.0,"a valley bottom " + Maximum(DataMap(vb[0])));
+    //landscape metrics of the land use
+    string lu = DataLoad(data + "landuse.tif","landuse");
+    array<string>@ lm = RunTool("LandscapeMetrics","classes=" + lu);
+    Assert(lm.length() == 2 && Maximum(DataMap(lm[0])) >= 2.0,"patches");
+    array<string>@ lw = RunTool("LandscapeWindow","classes=" + lu + "; metric=shannon; radius=4");
+    Assert(Maximum(DataMap(lw[0])) > 0.0,"diversity in a window");
+    //clusters and context classes of two bands (elevation and convergence)
+    DataAdd("b_conv",conv);
+    array<string>@ gm = RunTool("GaussianMixture","bands=" + dem + ",b_conv; classes=4");
+    Assert(Maximum(DataMap(gm[0])) == 4.0 && Minimum(DataMap(gm[0])) == 1.0,"4 clusters");
+    array<string>@ cc = RunTool("ContextualClassification","bands=" + dem + ",b_conv; training=" + gm[0] + "; beta=1.5");
+    Assert(Maximum(DataMap(cc[0])) == 4.0,"contextual classes");
+    //fuzzy rules: wet valley floors and steep sides
+    array<string>@ sl = RunTool("TerrainSlope","dem=" + dem);
+    DataAdd("fz_slope",DataMap(sl[0]));
+    array<string>@ fz = RunTool("FuzzyRules","variables=slope=fz_slope,conv=b_conv; sets=slope: flat = 0 0 3 8, steep = 10 25 90 90 | conv: in = -90 -90 -20 0, out = 0 20 90 90; rules=floor = slope.flat & conv.in, side = slope.steep & !conv.in");
+    Assert(fz.length() == 4,"classes, truth and a truth per rule");
+    Assert(Maximum(DataMap(fz[0])) >= 1.0,"a fuzzy class");
+    //cost weighted interpolation of the gauges (barriers: none)
+    DataAdd("cost",DataMap(dem) * 0.0 + 1.0);
+    array<string>@ icw = RunTool("CostWeightedInterpolation","points=" + DataLoad(data + "rain_gauges.geojson","gauges") + "; attribute=" + "id" + "; cost=cost");
+    Assert(icw.length() == 1,"interpolated");
+    //the gauges that see each other
+    array<string>@ vn = RunTool("VisibilityNetwork","dem=" + dem + "; points=gauges; observer=10; target=10");
+    Assert(vn.length() == 2,"lines and points");
+    //reference evapotranspiration on a summer day
+    DataAdd("tmax",DataMap(dem) * 0.0 + 28.0);
+    array<string>@ et = RunTool("ReferenceET","tmax=tmax; date=2026-07-15; humidity_value=50; wind_value=3");
+    Assert(Average(DataMap(et[0])) > 3.0 && Average(DataMap(et[0])) < 9.0,"ET0 " + Average(DataMap(et[0])));
+    Print("gismore ok");
+}

@@ -1,0 +1,5267 @@
+{
+  "about": "Adaptation options of FastHazard: what they are, the inputs of the models they change, their indicative cost and maintenance, and how imported data is read. Generated from the libraries of the website by tools/adaptation/export_from_website.mjs; edit the website libraries (or this file) and regenerate.",
+  "version": 1,
+  "generated": "2026-11-16",
+  "metrics": {
+    "length_m": "Length of lines (and perimeter of areas)",
+    "area_m2": "Area of polygons",
+    "volume_m3": "Area times height or depth",
+    "count": "Number of shapes",
+    "cost": "Indicative cost range (low to high, USD) from the unit cost times the length, area, volume or count",
+    "maintenance": "Low, Medium, High or Very High"
+  },
+  "layers": {
+    "barriers": {
+      "name": "Barriers and raised ground",
+      "option": "barriers",
+      "description": "Raises or lowers the terrain along lines or in areas (attribute height)"
+    },
+    "adaptations": {
+      "name": "Land surface changes",
+      "option": "adaptations",
+      "description": "Changes the values of the inputs in areas (roughness, infiltration, elevation, soil)"
+    },
+    "channels": {
+      "name": "Channels",
+      "option": "channels",
+      "description": "Channels the water follows (width, depth, dim_mult)"
+    },
+    "bcond": {
+      "name": "Water sources",
+      "option": "bcond",
+      "description": "Inflow of water at points (q)"
+    },
+    "dambreak": {
+      "name": "Dam or levee breach",
+      "option": "dambreak",
+      "description": "A breach with an outflow hydrograph"
+    },
+    "diversions": {
+      "name": "Pumps and culverts",
+      "option": "diversions",
+      "description": "Moves water from the start to the end of a line (capacity)"
+    },
+    "stormwaterdrainage": {
+      "name": "Stormwater drainage",
+      "option": "stormwaterdrainage",
+      "description": "Drainage capacity in areas (cap, flowcap)"
+    },
+    "wind_vegetation": {
+      "name": "Wind-break vegetation",
+      "option": "wind_vegetation",
+      "description": "Roughness for the wind"
+    },
+    "wind_obstacles": {
+      "name": "Wind screens and obstacles",
+      "option": "wind_obstacles",
+      "description": "Obstacles for the wind (height)"
+    },
+    "windmills": {
+      "name": "Wind turbines",
+      "option": "windmills",
+      "description": "Wind turbines (diameter, height)"
+    },
+    "heat_cooling": {
+      "name": "Cooling measures",
+      "option": "heat_cooling",
+      "description": "Albedo and vegetation cover"
+    },
+    "drought_storage": {
+      "name": "Water storage",
+      "option": "drought_storage",
+      "description": "Storage of water (volume, depth)"
+    },
+    "coastal_defenses": {
+      "name": "Coastal defences",
+      "option": "coastal_defenses",
+      "description": "Crest height and wave damping"
+    },
+    "erosion_control": {
+      "name": "Erosion control",
+      "option": "erosion_control",
+      "description": "Cover and practice factors"
+    },
+    "noise_barriers": {
+      "name": "Noise barriers",
+      "option": "noise_barriers",
+      "description": "Height and absorption"
+    },
+    "hail_protection": {
+      "name": "Hail protection",
+      "option": "hail_protection",
+      "description": "Protection factor"
+    }
+  },
+  "parameters": {
+    "height": {
+      "label": "Height",
+      "unit": "m",
+      "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+      "aliases": [
+        "height",
+        "h",
+        "hoogte",
+        "height_m",
+        "crest",
+        "kruinhoogte",
+        "elev_add"
+      ]
+    },
+    "height_m": {
+      "label": "Height",
+      "unit": "m",
+      "description": "Height of the structure",
+      "aliases": [
+        "height_m"
+      ]
+    },
+    "elevation": {
+      "label": "Elevation",
+      "unit": "m",
+      "description": "Sets the terrain elevation",
+      "aliases": [
+        "elevation"
+      ]
+    },
+    "elev": {
+      "label": "Elevation",
+      "unit": "m",
+      "description": "Sets the terrain elevation",
+      "aliases": [
+        "elev"
+      ]
+    },
+    "elev_add": {
+      "label": "Elevation change",
+      "unit": "m",
+      "description": "Adds to the terrain elevation",
+      "aliases": [
+        "elev_add"
+      ]
+    },
+    "crest_height_m": {
+      "label": "Crest height",
+      "unit": "m",
+      "description": "Height of the crest of a coastal defence",
+      "aliases": [
+        "crest_height_m",
+        "crest",
+        "crest_height",
+        "height"
+      ]
+    },
+    "depth_m": {
+      "label": "Depth",
+      "unit": "m",
+      "description": "Depth of a storage",
+      "aliases": [
+        "depth_m"
+      ]
+    },
+    "volume_m3": {
+      "label": "Volume",
+      "unit": "m³",
+      "description": "Volume of a storage",
+      "aliases": [
+        "volume_m3",
+        "volume",
+        "vol"
+      ]
+    },
+    "width": {
+      "label": "Width",
+      "unit": "m",
+      "description": "Width of a channel",
+      "aliases": [
+        "width",
+        "w",
+        "breedte"
+      ]
+    },
+    "depth": {
+      "label": "Depth",
+      "unit": "m",
+      "description": "Depth of a channel",
+      "aliases": [
+        "depth",
+        "d",
+        "diepte"
+      ]
+    },
+    "albedo": {
+      "label": "Albedo (reflectivity)",
+      "unit": "",
+      "description": "Fraction of sunlight that is reflected (0 to 1)",
+      "aliases": [
+        "albedo"
+      ]
+    },
+    "canopy_cover": {
+      "label": "Tree / vegetation cover",
+      "unit": "%",
+      "description": "Cover of trees and vegetation",
+      "aliases": [
+        "canopy_cover",
+        "tree_cover",
+        "cover"
+      ]
+    },
+    "roof_cover": {
+      "label": "Roof cover",
+      "unit": "%",
+      "description": "Cover of green or cool roofs",
+      "aliases": [
+        "roof_cover"
+      ]
+    },
+    "coh": {
+      "label": "Soil cohesion",
+      "unit": "kPa",
+      "description": "Cohesion of the soil (with roots)",
+      "aliases": [
+        "coh"
+      ]
+    },
+    "ifa": {
+      "label": "Internal friction angle",
+      "unit": "rad",
+      "description": "Internal friction angle of the soil",
+      "aliases": [
+        "ifa"
+      ]
+    },
+    "sd": {
+      "label": "Soil depth",
+      "unit": "m",
+      "description": "Depth of the soil",
+      "aliases": [
+        "sd"
+      ]
+    },
+    "manning": {
+      "label": "Surface roughness (Manning n)",
+      "unit": "",
+      "description": "Slows the flow over the surface",
+      "aliases": [
+        "manning",
+        "man",
+        "n",
+        "roughness_n"
+      ]
+    },
+    "man": {
+      "label": "Surface roughness (Manning n)",
+      "unit": "",
+      "description": "Slows the flow over the surface",
+      "aliases": [
+        "man"
+      ]
+    },
+    "roughness": {
+      "label": "Roughness",
+      "unit": "m",
+      "description": "Aerodynamic roughness length",
+      "aliases": [
+        "roughness"
+      ]
+    },
+    "ksat": {
+      "label": "Infiltration capacity",
+      "unit": "mm/h",
+      "description": "Rain that the soil takes up",
+      "aliases": [
+        "ksat",
+        "inf",
+        "infiltration",
+        "infil"
+      ]
+    },
+    "inf": {
+      "label": "Infiltration capacity",
+      "unit": "mm/h",
+      "description": "Rain that the soil takes up",
+      "aliases": [
+        "inf"
+      ]
+    },
+    "capacity": {
+      "label": "Capacity",
+      "unit": "m³/s",
+      "description": "Capacity of a pump or culvert",
+      "aliases": [
+        "capacity",
+        "cap",
+        "q",
+        "pump_capacity"
+      ]
+    },
+    "cap": {
+      "label": "Capacity",
+      "unit": "mm/h",
+      "description": "Capacity of a drainage system",
+      "aliases": [
+        "cap"
+      ]
+    },
+    "flowcap": {
+      "label": "Flow capacity",
+      "unit": "m³/s",
+      "description": "Capacity of the pipes",
+      "aliases": [
+        "flowcap"
+      ]
+    },
+    "q": {
+      "label": "Discharge",
+      "unit": "m³/s",
+      "description": "Discharge of a source",
+      "aliases": [
+        "q"
+      ]
+    },
+    "diameter": {
+      "label": "Diameter",
+      "unit": "m",
+      "description": "Rotor diameter",
+      "aliases": [
+        "diameter"
+      ]
+    },
+    "dim_mult": {
+      "label": "Dimension multiplier",
+      "unit": "×",
+      "description": "Multiplies the size of the channel",
+      "aliases": [
+        "dim_mult"
+      ]
+    },
+    "inflow_ratio": {
+      "label": "Inflow ratio",
+      "unit": "%",
+      "description": "Part of the flow that is taken in",
+      "aliases": [
+        "inflow_ratio"
+      ]
+    },
+    "c_factor": {
+      "label": "Cover factor (C)",
+      "unit": "",
+      "description": "Erosion cover management factor",
+      "aliases": [
+        "c_factor"
+      ]
+    },
+    "p_factor": {
+      "label": "Practice factor (P)",
+      "unit": "",
+      "description": "Erosion support practice factor",
+      "aliases": [
+        "p_factor"
+      ]
+    },
+    "absorption_coef": {
+      "label": "Sound absorption",
+      "unit": "",
+      "description": "Absorption of sound",
+      "aliases": [
+        "absorption_coef"
+      ]
+    },
+    "protection": {
+      "label": "Protection factor",
+      "unit": "",
+      "description": "Reduction of hail damage",
+      "aliases": [
+        "protection"
+      ]
+    },
+    "fuel": {
+      "label": "Fuel flammability",
+      "unit": "",
+      "description": "",
+      "aliases": [
+        "fuel"
+      ]
+    },
+    "fuel_mult": {
+      "label": "Fuel multiplier",
+      "unit": "×",
+      "description": "",
+      "aliases": [
+        "fuel_mult"
+      ]
+    },
+    "fuelbreak": {
+      "label": "Fuel break",
+      "unit": "",
+      "description": "",
+      "aliases": [
+        "fuelbreak"
+      ]
+    },
+    "ch": {
+      "label": "Canopy height",
+      "unit": "m",
+      "description": "Vegetation height, changes the roughness",
+      "aliases": [
+        "ch"
+      ]
+    },
+    "porosity": {
+      "label": "Porosity",
+      "unit": "",
+      "description": "Porosity of a windbreak",
+      "aliases": [
+        "porosity"
+      ]
+    },
+    "storage": {
+      "label": "Storage",
+      "unit": "m³",
+      "description": "Storage volume",
+      "aliases": [
+        "storage"
+      ]
+    },
+    "wave_decay_rate": {
+      "label": "Wave decay rate",
+      "unit": "",
+      "description": "Damping of waves",
+      "aliases": [
+        "wave_decay_rate"
+      ]
+    }
+  },
+  "options": [
+    {
+      "id": "barrier",
+      "name": "Barrier / Sea Wall",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "A physical concrete or sheet pile wall constructed to block high storm surges or redirect floodwater away from high-value urban assets.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 2,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 6000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$1.5k - $6k / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": [
+        {
+          "project": "Thames Barrier System",
+          "country": "United Kingdom",
+          "document": "Environment Agency: Managing Flood Risks in the Thames Estuary",
+          "url": "https://www.gov.uk/guidance/the-thames-barrier"
+        },
+        {
+          "project": "Maeslantkering Storm Surge Barrier",
+          "country": "Netherlands",
+          "document": "Rijkswaterstaat: Delta Works Infrastructure Project Portfolio",
+          "url": "https://www.rijkswaterstaat.nl/en/projects/iconic-structures/maeslant-barrier"
+        }
+      ]
+    },
+    {
+      "id": "levee",
+      "name": "Levee / Dike",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "An elongated earthen embankment designed to constrain river channels or coastlines to prevent floodplain inundation.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 3,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1000,
+        "high": 4500,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$1k - $4.5k / m"
+      },
+      "maintenance": "High",
+      "image": "adapt_levee.jpg",
+      "icon": "Waves",
+      "examples": [
+        {
+          "project": "Hurricane and Storm Damage Risk Reduction System (HSDRRS)",
+          "country": "United States",
+          "document": "USACE: Greater New Orleans Levee Infrastructure Assessment",
+          "url": "https://www.mvn.usace.army.mil/Missions/HSDRRS/"
+        },
+        {
+          "project": "Room for the River Dike Relocation Projects",
+          "country": "Netherlands",
+          "document": "Dutch International Water Programme: Safe River Dykes Case Studies",
+          "url": "https://www.rijkswaterstaat.nl/en/projects/iconic-structures/room-for-the-river"
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "name": "Fill / Raise Area",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "Mechanical deposition of soil or aggregate material to elevate building foundations or infrastructure zones above prevailing flood baseline levels.",
+      "layer": "barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height": {
+          "default": 1,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 20,
+        "high": 65,
+        "currency": "USD",
+        "unit": "m³",
+        "text": "$20 - $65 / m³"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier2.jpg",
+      "icon": "Scaling",
+      "examples": [
+        {
+          "project": "HafenCity Urban Elevation Scheme",
+          "country": "Germany",
+          "document": "Hamburg Urban Development Authority: Building on Warften (Artificial Mounds)",
+          "url": "www.hafencity.com/en/concepts/flood-protection-without-dykes"
+        },
+        {
+          "project": "National Capital Integrated Coastal Development (NCICD) Polder Elevation",
+          "country": "Indonesia",
+          "document": "A Catalogue of Nature‑Based Solutions for Coastal Resilience",
+          "url": "https://openknowledge.worldbank.org/entities/publication/888fbe94-8be8-4838-9dbd-4093430f04df"
+        }
+      ]
+    },
+    {
+      "id": "excavation",
+      "name": "Excavation / Lower Area",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "Strategic terraforming to excavate soils, creating controlled depressions to route and temporarily accommodate unexpected flood volumes.",
+      "layer": "barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height": {
+          "default": -2,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 55,
+        "currency": "USD",
+        "unit": "m³",
+        "text": "$15 - $55 / m³"
+      },
+      "maintenance": "Low",
+      "image": "adapt_excevation.jpg",
+      "icon": "Shovel",
+      "examples": [
+        {
+          "project": "Emscher River Catchment Structural Renovation",
+          "country": "Germany",
+          "document": "Emschergenossenschaft: Ecological Conversion & Flood Storage Excavation",
+          "url": "https://climate-adapt.eea.europa.eu/en/mission/solutions/mission-stories-inactive/the-emscher-restoration-story19"
+        },
+        {
+          "project": "Yolo Bypass Floodplain Lowering Framework",
+          "country": "United States",
+          "document": "California Department of Water Resources: Central Valley Flood Protection Plan",
+          "url": "https://viewperformance.deltacouncil.ca.gov/pm/yolo-bypass-inundation"
+        }
+      ]
+    },
+    {
+      "id": "pump",
+      "name": "Pumping Station",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "High-capacity electromechanical pumps designed to actively lift and relocate impounded surface waters across barriers or out of low-lying polders.",
+      "layer": "diversions",
+      "geometry": "line",
+      "parameters": {
+        "capacity": {
+          "default": 5,
+          "label": "Capacity",
+          "unit": "m³/s",
+          "description": "Capacity of a pump or culvert",
+          "aliases": [
+            "capacity",
+            "cap",
+            "q",
+            "pump_capacity"
+          ]
+        },
+        "inflow_ratio": {
+          "default": 100,
+          "label": "Inflow ratio",
+          "unit": "%",
+          "description": "Part of the flow that is taken in",
+          "aliases": [
+            "inflow_ratio"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150000,
+        "high": 1500000,
+        "currency": "USD",
+        "unit": "project",
+        "text": "$150k - $1.5M+"
+      },
+      "maintenance": "Very High",
+      "image": "adapt_pump.jpg",
+      "icon": "GitBranchPlus",
+      "examples": [
+        {
+          "project": "Afsluitdijk Pumping Facility Upgrades (Pump Station Den Oever)",
+          "country": "Netherlands",
+          "document": "Rijkswaterstaat: Expanding the Largest Pumping Capacity in Europe",
+          "url": "https://www.deafsluitdijk.nl/en/project-components/pumping-stations-and-discharge-sluices/"
+        },
+        {
+          "project": "Drainage Pumping Station usage",
+          "country": "United States",
+          "document": "Usage of pumps in flood protection",
+          "url": "https://www.lsuagcenter.com/articles/connected/using-pumps-in-flood-protection"
+        }
+      ]
+    },
+    {
+      "id": "diversion",
+      "name": "Diversion Channel",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "An bypass waterway built to intercept a portion of peak flows upstream of critical urban nodes and route them safely around protected areas.",
+      "layer": "diversions",
+      "geometry": "line",
+      "parameters": {
+        "capacity": {
+          "default": 10,
+          "label": "Capacity",
+          "unit": "m³/s",
+          "description": "Capacity of a pump or culvert",
+          "aliases": [
+            "capacity",
+            "cap",
+            "q",
+            "pump_capacity"
+          ]
+        },
+        "inflow_ratio": {
+          "default": 50,
+          "label": "Inflow ratio",
+          "unit": "%",
+          "description": "Part of the flow that is taken in",
+          "aliases": [
+            "inflow_ratio"
+          ]
+        }
+      },
+      "cost": {
+        "low": 2500,
+        "high": 12000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$2.5k - $12k / m"
+      },
+      "maintenance": "High",
+      "image": "adapt_diversion.jpg",
+      "icon": "GitBranchPlus",
+      "examples": [
+        {
+          "project": "Red River Floodway Diversion",
+          "country": "Canada",
+          "document": "Manitoba Infrastructure Development: Engineering the Winnipeg Floodway Bypass",
+          "url": "https://www.gov.mb.ca/mti/wms/rrf/index.html"
+        },
+        {
+          "project": "Metropolitan Area Outer Underground Discharge Channel",
+          "country": "Japan",
+          "document": "Ministry of Land, Infrastructure, Transport and Tourism: G-Cans Flood Diversion Project",
+          "url": "https://www.ktr.mlit.go.jp/edogawa/edogawa00401.html"
+        }
+      ]
+    },
+    {
+      "id": "canal",
+      "name": "Drainage Canal",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "An artificial concrete or stone-lined deep channel optimized to streamline pathways for stormwater flow out of high-density metropolitan spaces.",
+      "layer": "channels",
+      "geometry": "line",
+      "parameters": {
+        "dim_mult": {
+          "default": 1.5,
+          "label": "Dimension multiplier",
+          "unit": "×",
+          "description": "Multiplies the size of the channel",
+          "aliases": [
+            "dim_mult"
+          ]
+        }
+      },
+      "cost": {
+        "low": 500,
+        "high": 3500,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$500 - $3.5k / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_canal.jpg",
+      "icon": "Waves",
+      "examples": [
+        {
+          "project": "Alba de Tormes Canalization Infrastructure",
+          "country": "Spain",
+          "document": "Climate-ADAPT Case Studies: Structural Canal Upgrades for Flash Flood Control",
+          "url": "https://climate-adapt.eea.europa.eu/en/countries-regions/countries/spain"
+        },
+        {
+          "project": "Salt River Flood Control Drainage Network",
+          "country": "United States",
+          "document": "Flood Control District of Maricopa County: Core Linear Drainage Conveyances",
+          "url": "https://www.maricopa.gov/5308/Flood-Control-District"
+        }
+      ]
+    },
+    {
+      "id": "culvert",
+      "name": "Culvert",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "An enclosed pipe or box-shaped concrete masonry structure allowing watercourses to flow freely underneath roads, rail networks, or industrial corridors.",
+      "layer": "diversions",
+      "geometry": "line",
+      "parameters": {
+        "capacity": {
+          "default": 20,
+          "label": "Capacity",
+          "unit": "m³/s",
+          "description": "Capacity of a pump or culvert",
+          "aliases": [
+            "capacity",
+            "cap",
+            "q",
+            "pump_capacity"
+          ]
+        },
+        "inflow_ratio": {
+          "default": 100,
+          "label": "Inflow ratio",
+          "unit": "%",
+          "description": "Part of the flow that is taken in",
+          "aliases": [
+            "inflow_ratio"
+          ]
+        }
+      },
+      "cost": {
+        "low": 8000,
+        "high": 75000,
+        "currency": "USD",
+        "unit": "project",
+        "text": "$8k - $75k+"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_culvert.jpg",
+      "icon": "GitBranchPlus",
+      "examples": [
+        {
+          "project": "Fish Passage and Hydraulic Culvert Remediation Scheme",
+          "country": "United States",
+          "document": "Washington State Department of Transportation: Hydraulic Culvert Engineering Standards",
+          "url": "https://wsdot.wa.gov/construction-planning/protecting-environment/fish-passage"
+        },
+        {
+          "project": "Zurich Streams Deculverting Program",
+          "country": "Switzerland",
+          "document": "Stadt Zürich ERZ: Daylighting and Culvert-to-Open-Channel Modernization Portfolio",
+          "url": "https://re-flect.org/"
+        }
+      ]
+    },
+    {
+      "id": "stormwater",
+      "name": "Stormwater Drainage",
+      "hazard": "flood",
+      "kind": "gray",
+      "expert": false,
+      "description": "Urban stormwater drainage zones designed to enhance surface runoff capture, retention, and drainage capacity across city blocks and neighborhoods.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.06,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.06,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "ksat": {
+          "default": 40,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 40,
+        "high": 150,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$40 - $150 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "Recycle",
+      "examples": [
+        {
+          "project": "Thames Tideway Super Sewer Scheme",
+          "country": "United Kingdom",
+          "document": "London Tideway Infrastructure Group: Underground Storage & Catchment Upgrade",
+          "url": "https://www.tideway.london/"
+        },
+        {
+          "project": "Tunnel and Reservoir Plan (TARP / Chicago Deep Tunnel System)",
+          "country": "United States",
+          "document": "Metropolitan Water Reclamation District of Greater Chicago: Subsurface Storage Matrix",
+          "url": "https://mwrd.org/tunnel-and-reservoir-plan-tarp"
+        }
+      ]
+    },
+    {
+      "id": "reservoir",
+      "name": "Flood Control Reservoir",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "A large naturalized or artificial deep waterbody designed to hold extreme runoff volumes upstream, releasing water slowly through regulated spillways.",
+      "layer": "barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height": {
+          "default": -5,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 3000000,
+        "high": 3000000,
+        "currency": "USD",
+        "unit": "project",
+        "text": "$3M+"
+      },
+      "maintenance": "High",
+      "image": "adapt_reservoirlarge.jpg",
+      "icon": "Droplets",
+      "examples": [
+        {
+          "project": "Xiaolangdi Multipurpose Water Control Project",
+          "country": "China",
+          "document": "World Bank Projects: Yellow River Flood Protection and Reservoir Management",
+          "url": "https://projects.worldbank.org/en/projects-operations/project-detail/P003606"
+        },
+        {
+          "project": "Chatfield Reservoir Allocation Project",
+          "country": "United States",
+          "document": "USACE Omaha District: Reservoir Flood Storage and Storage Reallocation Review",
+          "url": "https://www.nwo.usace.army.mil/Missions/Civil-Works/Planning/Reservoir-Data/"
+        }
+      ]
+    },
+    {
+      "id": "waterbuffer",
+      "name": "Water Buffer / Retention Pond",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Constructed wetlands, retention/detention basins, and bioretention facilities that reduce peak runoff volumes by safely expanding localized surface storage.",
+      "layer": "barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height": {
+          "default": -1.5,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 75000,
+        "high": 600000,
+        "currency": "USD",
+        "unit": "project",
+        "text": "$75k - $600k"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_waterbuffer.jpg",
+      "icon": "Droplets",
+      "examples": [
+        {
+          "project": "Kallang River Bishan-Ang Mo Kio Park Buffer Basin",
+          "country": "Singapore",
+          "document": "Singapore: Bio-Engineering Works at Bishan-Ang Mo Kio Park to Prevent Urban Flooding",
+          "url": "https://www.c40.org/case-studies/singapore-bio-engineering-works-at-bishan-ang-mo-kio-park-to-prevent-urban-flooding/"
+        },
+        {
+          "project": "Spreewald Biosphere Hydro-Buffer Preservation",
+          "country": "Germany",
+          "document": "Federal Agency for Nature Conservation (BfN): Natural Water Buffer Wetlands",
+          "url": "https://www.unesco.de/assets/Water_-_a_key_element_in_UNESCO_biosphere_reserves.pdf"
+        }
+      ]
+    },
+    {
+      "id": "meander",
+      "name": "River Meander Restoration",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Reconstruction of a river channel's sinuosity and floodplains to increase flow length and channel roughness, reducing downstream destructive energy.",
+      "layer": "channels",
+      "geometry": "line",
+      "parameters": {
+        "dim_mult": {
+          "default": 1,
+          "label": "Dimension multiplier",
+          "unit": "×",
+          "description": "Multiplies the size of the channel",
+          "aliases": [
+            "dim_mult"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 6000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$1.5k - $6k / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_meander.jpg",
+      "icon": "Waves",
+      "examples": [
+        {
+          "project": "Kissimmee River Restoration Project",
+          "country": "United States",
+          "document": "USACE Jacksonville District / SFWMD: Restoring Historical Meanders and Ecologies",
+          "url": "https://www.saj.usace.army.mil/Missions/Environmental/Ecosystem-Restoration/Kissimmee-River-Restoration/"
+        },
+        {
+          "project": "Skjern River Catchment Renaturalization",
+          "country": "Denmark",
+          "document": "Danish Ministry of Environment: Restoring Fluvial Morphology to Lowland Floodplains",
+          "url": "https://webgate.ec.europa.eu/life/publicWebsite/project/LIFE93-ENV-DK-002519/skjern-river-delta-restoration-project"
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "Afforestation / Watershed Forestry",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Establishment of protective tree canopies over expansive land areas to optimize canopy interception, evapotranspiration, and soil macro-porosity.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.12,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 119,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 5500,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$1.5k - $5.5k / ha"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": [
+        {
+          "project": "Three-North Shelter Forest Landscape Program",
+          "country": "China",
+          "document": "Assessing the effects of China`s Three-North Shelter Forest Program over 40 years",
+          "url": "https://doi.org/10.1016/j.scitotenv.2022.159354"
+        },
+        {
+          "project": "National Forest Expansion and Catchment Scheme",
+          "country": "United Kingdom",
+          "document": "UK Forestry Research: Forestry and Natural Flood Management",
+          "url": "https://www.forestresearch.gov.uk/research/forestry-and-natural-flood-management/"
+        }
+      ]
+    },
+    {
+      "id": "shrublands",
+      "name": "Restore Shrublands",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Re-establishment of native deep-rooting shrub communities to increase surface friction, stabilize topsoils, and prevent rapid rain runoff.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.1,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 63,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 600,
+        "high": 2500,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$600 - $2.5k / ha"
+      },
+      "maintenance": "Low",
+      "image": "adapt_shrubs.jpg",
+      "icon": "Flower2",
+      "examples": [
+        {
+          "project": "Amelioration of Flood Risk in the Msimbazi River Catchment",
+          "country": "Tanzania",
+          "document": "Return on Investment in Green Urban Development: Amelioration of Flood Risk in the Msimbazi River Catchment, Dar Es Salaam, Tanazania",
+          "url": "https://openknowledge.worldbank.org/entities/publication/2d8d7143-378c-5757-87f5-3abbc13c9b7a"
+        },
+        {
+          "project": "Mediterranean Matorral Runoff Control Initiative",
+          "country": "Spain",
+          "document": "European Commission LIFE Program: Restoring Shrub Vegetative Cover against Semi-Arid Pluvial Floods",
+          "url": "https://cinea.ec.europa.eu/life_en"
+        }
+      ]
+    },
+    {
+      "id": "grassland",
+      "name": "Restore Grassland",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Conversion of fallow or degraded terrain into robust native perennial grasslands to promote root-zone moisture infiltration.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.03,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 50,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 250,
+        "high": 1200,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$250 - $1.2k / ha"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Leaf",
+      "examples": [
+        {
+          "project": "Prairie Pothole Restoration Initiative",
+          "country": "United States",
+          "document": "USFWS National Fish, Wildlife, and Plants Climate Adaptation Strategy",
+          "url": "https://www.fishwildlife.org/application/files/5215/8134/7752/National_Fish_Wildlife_and_Plants_Climate_Adaptation_Strategy_2012.pdf"
+        },
+        {
+          "project": "Great Hungarian Plain Puszta Restorations",
+          "country": "Hungary",
+          "document": "Restoration and conservation of the Pannonic salt steppes of Pásztó grassland with sustainable management",
+          "url": "https://webgate.ec.europa.eu/life/publicWebsite/project/LIFE10-NAT-HU-000018/restoration-and-conservation-of-the-pannonic-salt-steppes-of-paszto-grassland-with-sustainable-management"
+        }
+      ]
+    },
+    {
+      "id": "sparse_vegetation",
+      "name": "Sparse Vegetation Buffer",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Low-density, drought-tolerant vegetation covers established in hyper-arid or degraded soils to introduce hydraulic roughness.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.04,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 59,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150,
+        "high": 600,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$150 - $600 / ha"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips2.jpg",
+      "icon": "Leaf",
+      "examples": [
+        {
+          "project": "Great Green Wall for the Sahara and the Sahel Initiative",
+          "country": "Senegal",
+          "document": "African Union / UNCCD: Restoring Arid Terrain Roughness to Control Flood Surges",
+          "url": "https://www.greatgreenwall.org/"
+        },
+        {
+          "project": "Altiplano Catchment Topsoil Ground Cover Program",
+          "country": "Bolivia",
+          "document": "Inter-American Development Bank: High-Altitude Vegetation Solutions for Flood Control",
+          "url": "https://publications.iadb.org/"
+        }
+      ]
+    },
+    {
+      "id": "agroforestry",
+      "name": "Agroforestry Systems",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Deliberate integration of woody perennials and agricultural crops on identical parcels to maximize variable-depth subsoil moisture extraction.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.08,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 40,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1200,
+        "high": 3500,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$1.2k - $3.5k / ha"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_farming.jpg",
+      "icon": "Tractor",
+      "examples": [
+        {
+          "project": "Kenya Agricultural Carbon and Watershed Project",
+          "country": "Kenya",
+          "document": "World Bank Technical Papers: Sustainable Agroforestry Systems for Stormwater Regulation",
+          "url": "https://projects.worldbank.org/en/projects-operations/project-detail/P107798"
+        },
+        {
+          "project": "Sahelian Parkland Tree Integration Schemes",
+          "country": "Niger",
+          "document": "World Agroforestry Centre (ICRAF): Farmer-Managed Natural Regeneration (FMNR)",
+          "url": "https://www.worldagroforestry.org/"
+        }
+      ]
+    },
+    {
+      "id": "silvopastoral",
+      "name": "Silvopastoral Management",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "The structural combination of forestry blocks, forage grasses, and managed livestock grazing areas to improve catchment-scale water absorption.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.048,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 60,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 600,
+        "high": 2400,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$600 - $2.4k / ha"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_silvopastoral.jpg",
+      "icon": "Tractor",
+      "examples": [
+        {
+          "project": "Mainstreaming Sustainable Cattle Ranching Project",
+          "country": "Colombia",
+          "document": "World Bank GEF Project Report: Silvopastoral Erosion Control and Infiltration Performance",
+          "url": "https://projects.worldbank.org/en/projects-operations/project-detail/P104687?lang=en"
+        },
+        {
+          "project": "Dehesa Intermittent Watershed Conservation Systems",
+          "country": "Spain",
+          "document": "European Commission AGFORWARD Portfolio: Hydrological Regulation of Agro-Silvopastoral Landscapes",
+          "url": "https://www.agforward.eu/"
+        }
+      ]
+    },
+    {
+      "id": "green_waterway",
+      "name": "Green Waterway / Swale Network",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Broad, shallow, densely-vegetated open-channel corridors engineered to gently convey urban surface streams while filtering contaminants.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.12,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 119,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150,
+        "high": 1200,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$150 - $1.2k / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_greenwaterway.jpg",
+      "icon": "Waves",
+      "examples": [
+        {
+          "project": "Cheonggyecheon Linear Stream Restoration Corridor",
+          "country": "South Korea",
+          "document": "Seoul Metropolitan Government: Removing Elevated Highways for Fluvial Greenways",
+          "url": "https://www.landscapeperformance.org/case-study-briefs/cheonggyecheon-stream-restoration-project"
+        },
+        {
+          "project": "Los Angeles River Revitalization Master Plan",
+          "country": "United States",
+          "document": "City of Los Angeles / USACE: Converting Concrete Channels to Blue-Green Greenways",
+          "url": "https://larivermasterplan.org/"
+        }
+      ]
+    },
+    {
+      "id": "improved_farming",
+      "name": "Improved Farming / Soil Conservation",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Widespread implementation of precision agricultural methods (contour plowing, cover-cropping, zero-till) to optimize field-scale water retention.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.055,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 65,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150,
+        "high": 600,
+        "currency": "USD",
+        "unit": "ha",
+        "text": "$150 - $600 / ha/yr"
+      },
+      "maintenance": "High",
+      "image": "adapt_farming1.jpg",
+      "icon": "Tractor",
+      "examples": [
+        {
+          "project": "Federal Conservation Reserve Program (CRP)",
+          "country": "United States",
+          "document": "USDA Farm Service Agency: Soil Health Metrics and Watershed Infiltration Control",
+          "url": "https://www.fsa.usda.gov/programs-and-services/conservation-programs/conservation-reserve-program/"
+        },
+        {
+          "project": "Loess Plateau Sustainable Watershed Management Project Phase II",
+          "country": "China",
+          "document": "World Bank Project Data: Controlling Field-Scale Runoff Through Terracing and No-Till",
+          "url": "https://documents.worldbank.org/en/publication/documents-reports/documentdetail/142661468762366534"
+        }
+      ]
+    },
+    {
+      "id": "permeable_road",
+      "name": "Permeable Pavement / Low-Impact Roadway",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Specialized porous asphalt, pervious concrete, or interlocking open-cell concrete grids laid over deep coarse stone aggregate aggregate sub-bases.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "ksat": {
+          "default": 50,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "manning": {
+          "default": 0.02,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        }
+      },
+      "cost": {
+        "low": 80,
+        "high": 220,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$80 - $220 / m²"
+      },
+      "maintenance": "High",
+      "image": "adapt_permeableroad.jpg",
+      "icon": "Building2",
+      "examples": [
+        {
+          "project": "Wuhan Sponge City Demonstration Zone Infrastructure",
+          "country": "China",
+          "document": "Ministry of Housing and Urban-Rural Development: Pervious Pavement Stormwater Criteria",
+          "url": "https://networknature.eu/networknature/article/wuhan-sponge-city-programme-achieving-harmony-among-people-water-and-city"
+        },
+        {
+          "project": "Green City, Clean Waters Urban Retrofits",
+          "country": "United States",
+          "document": "Philadelphia Water Department (PWD): Comprehensive Subsurface Pervious Surface Audit",
+          "url": "https://water.phila.gov/green-city-clean-waters/"
+        }
+      ]
+    },
+    {
+      "id": "greenroof",
+      "name": "Green Roof / Eco-Roof",
+      "hazard": "flood",
+      "kind": "green",
+      "expert": false,
+      "description": "Engineered multi-layered systems consisting of high-performance waterproofing, root barriers, lightweight growing media, and resilient sedum vegetation.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "ksat": {
+          "default": 100,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "manning": {
+          "default": 0.1,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        }
+      },
+      "cost": {
+        "low": 120,
+        "high": 350,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$120 - $350 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Mountain",
+      "examples": [
+        {
+          "project": "Toronto Eco-Roof Requirement & Bylaw Enforcement",
+          "country": "Canada",
+          "document": "City of Toronto City Planning Division: Performance Standards for Green Roofs",
+          "url": "https://www.toronto.ca/city-government/planning-development/official-plan-guidelines/green-roofs/"
+        },
+        {
+          "project": "Stuttgart Green Infrastructure and Subsidy Framework",
+          "country": "Germany",
+          "document": "Climate-ADAPT Case Study Dossier: Combining Roof Retrofits with Local Urban Detention Bylaws",
+          "url": "https://climate-adapt.eea.europa.eu/en/metadata/case-studies/stuttgart-combating-the-heat-island-effect-and-poor-air-quality-with-green-ventilation-corridors"
+        }
+      ]
+    },
+    {
+      "id": "raw_barriers",
+      "name": "Model Layer: Structural Barriers",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Enables precise drawing of localized geometric vector lines or shapes representing hard blockages within the 2D hydrodynamic calculation grids.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": [
+        {
+          "project": "HEC-RAS 2D Hydrodynamic Modeling Standards",
+          "country": "United States",
+          "document": "USACE Hydrologic Engineering Center: Standard Operating Reference for In-Line Vector Structures",
+          "url": "https://www.hec.usace.army.mil/software/hec-ras/"
+        },
+        {
+          "project": "Models and Analysis for Flood Control Systems",
+          "country": "Netherlands",
+          "document": "MODELS AND ANALYSIS FOR FLOOD CONTROL SYSTEMS",
+          "url": "https://publications.deltares.nl/Deltares076.pdf"
+        }
+      ]
+    },
+    {
+      "id": "raw_dambreak",
+      "name": "Model Layer: Dam / Levee Breach Point",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Sets a point source event with time-dependent hydrograph variables to calculate structural failure routing and hazard consequences.",
+      "layer": "dambreak",
+      "geometry": "point",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_reservoirlarge.jpg",
+      "icon": "Droplets",
+      "examples": [
+        {
+          "project": "Federal Guidelines for Dam Safety Risk Management",
+          "country": "United States",
+          "document": "FEMA Publication P-1025: Numerical Frameworks for Breach Hydrograph Estimation",
+          "url": "https://www.fema.gov/emergency-managers/risk-management/dam-safety/publications"
+        },
+        {
+          "project": "ICOLD Dam Failure Predictive Methodology Guide",
+          "country": "Global",
+          "document": "International Commission on Large Dams: Hydrodynamic Simulations of Dynamic Reservoir Failure Routes",
+          "url": "https://www.icold-cigb.org/"
+        }
+      ]
+    },
+    {
+      "id": "raw_adaptations",
+      "name": "Model Layer: Hydraulic Parameter Polygons",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Direct grid-override layer to modify base Manning's roughness (n) values and hydraulic conductivity parameters (Ksat) to test landscape designs.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_forest.jpg",
+      "icon": "Leaf",
+      "examples": [
+        {
+          "project": "USGS Mannings Field Guide",
+          "country": "Global",
+          "document": "USGS Mannings Field Guide",
+          "url": "https://pubs.usgs.gov/wsp/2339/report.pdf"
+        },
+        {
+          "project": "Soil, Plant, Atmosphere and Water Tool by USDA",
+          "country": "Global",
+          "document": "Soil, Plant, Atmosphere and Water Tool by USDA",
+          "url": "https://www.nrcs.usda.gov/resources/tech-tools/spaw-version-602"
+        }
+      ]
+    },
+    {
+      "id": "raw_channels",
+      "name": "Model Layer: Channel Geometries",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Modifies cross-sectional data, bank lines, and channel multipliers along digitized stream centerlines.",
+      "layer": "channels",
+      "geometry": "line",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_canal.jpg",
+      "icon": "Waves",
+      "examples": [
+        {
+          "project": "UK river modelling best practices",
+          "country": "Global",
+          "document": "Modelling best practices UK guidelines",
+          "url": "https://www.gov.uk/government/publications/river-modelling-technical-standards-and-assessment/hydraulic-modelling-best-practice-model-approach"
+        },
+        {
+          "project": "EPA Storm Water Management Model (SWMM5) Conduits",
+          "country": "United States",
+          "document": "U.S. EPA: Technical Specification Rules for Non-Uniform Open-Channel Hydraulic Routing",
+          "url": "https://www.epa.gov/water-research/storm-water-management-model-swmm"
+        }
+      ]
+    },
+    {
+      "id": "raw_bcond",
+      "name": "Model Layer: Flow Boundary Conditions",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Enables positioning of flow source hydrographs, ocean tide boundaries, and downstream normal depth boundaries.",
+      "layer": "bcond",
+      "geometry": "point",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_pump.jpg",
+      "icon": "Droplets",
+      "examples": [
+        {
+          "project": "River discharge and related historical data from GLOFAS",
+          "country": "Global",
+          "document": "River discharge and related historical data from the Global Flood Awareness System",
+          "url": "https://ewds.climate.copernicus.eu/datasets/cems-glofas-historical?tab=overview"
+        },
+        {
+          "project": "Global Runoff Data Centre",
+          "country": "Global",
+          "document": "Global Runoff Data Centre",
+          "url": "https://grdc.bafg.de/"
+        }
+      ]
+    },
+    {
+      "id": "raw_diversions",
+      "name": "Model Layer: Hydraulic Structure Linkages",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Vector paths used to establish mathematical functional flow relationships (e.g. stage-discharge curves) bypassing 2D surface elements.",
+      "layer": "diversions",
+      "geometry": "line",
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_diversion.jpg",
+      "icon": "GitBranchPlus",
+      "examples": [
+        {
+          "project": "Flood Diversions Water Portal",
+          "country": "Canada",
+          "document": "Canada Water Portal; Flood Mitigation: Diversion Channel",
+          "url": "https://waterportal.ca/diversion-channel/"
+        },
+        {
+          "project": "Flo-2D Mathematical Structural Approximations",
+          "country": "United States",
+          "document": "FLO-2D Software Inc: Integrating Internal Culvert and Pump Equations on Discretized Grid Systems",
+          "url": "https://www.flo-2d.com/"
+        }
+      ]
+    },
+    {
+      "id": "detailed_stormwater",
+      "name": "Detailed Stormwater Drainage (Expert)",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": true,
+      "description": "Subsurface pipe network and conduits representing the detailed stormwater drainage infrastructure with specific inlet capture capacity (cap) and pipe flow capacity (flowcap).",
+      "layer": "stormwaterdrainage",
+      "geometry": "line",
+      "parameters": {
+        "cap": {
+          "default": 50,
+          "label": "Capacity",
+          "unit": "mm/h",
+          "description": "Capacity of a drainage system",
+          "aliases": [
+            "cap"
+          ]
+        },
+        "flowcap": {
+          "default": 5,
+          "label": "Flow capacity",
+          "unit": "m³/s",
+          "description": "Capacity of the pipes",
+          "aliases": [
+            "flowcap"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1000,
+        "high": 4500,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$1k - $4.5k / m"
+      },
+      "maintenance": "High",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "Recycle",
+      "examples": [
+        {
+          "project": "Thames Tideway Super Sewer Scheme",
+          "country": "United Kingdom",
+          "document": "London Tideway Infrastructure Group: Underground Storage & Catchment Upgrade",
+          "url": "https://www.tideway.london/"
+        },
+        {
+          "project": "Tunnel and Reservoir Plan (TARP / Chicago Deep Tunnel System)",
+          "country": "United States",
+          "document": "Metropolitan Water Reclamation District of Greater Chicago: Subsurface Storage Matrix",
+          "url": "https://mwrd.org/tunnel-and-reservoir-plan-tarp"
+        }
+      ]
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Climate Change Forcing",
+      "hazard": "flood",
+      "kind": "model",
+      "expert": false,
+      "description": "Overlays selected Shared Socioeconomic Pathway (SSP) and Representative Concentration Pathway (RCP) climate matrices over baseline precipitation time-series.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": [
+        {
+          "project": "IPCC Working Group II Adaptation Pathways Protocols",
+          "country": "Global",
+          "document": "Intergovernmental Panel on Climate Change: Climate Assessment Methodologies for Hydrological Extreme Shifts",
+          "url": "https://www.ipcc.ch/report/sixth-assessment-report-working-group-ii/"
+        },
+        {
+          "project": "World Bank Climate Change Knowledge Portal Core Integration",
+          "country": "Global",
+          "document": "World Bank Group: Utilizing Global Climate Models (GCM) for Resilient Project Downscaling Engineering",
+          "url": "https://climateknowledgeportal.worldbank.org/"
+        }
+      ]
+    },
+    {
+      "id": "landslide_bamboo",
+      "name": "Bamboo Plantation",
+      "hazard": "landslide",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting bamboo species with dense fibrous root networks to naturally stabilize slopes and reduce landslide initiation probability.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.12,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.12,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "inf": {
+          "default": 100,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "inf"
+          ]
+        },
+        "ksat": {
+          "default": 100,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "coh": {
+          "default": 100,
+          "label": "Soil cohesion",
+          "unit": "kPa",
+          "description": "Cohesion of the soil (with roots)",
+          "aliases": [
+            "coh"
+          ]
+        },
+        "ifa": {
+          "default": 0.55,
+          "label": "Internal friction angle",
+          "unit": "rad",
+          "description": "Internal friction angle of the soil",
+          "aliases": [
+            "ifa"
+          ]
+        },
+        "sd": {
+          "default": 1.5,
+          "label": "Soil depth",
+          "unit": "m",
+          "description": "Depth of the soil",
+          "aliases": [
+            "sd"
+          ]
+        }
+      },
+      "cost": {
+        "low": 5,
+        "high": 20,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$5 - $20 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "landslide_forest",
+      "name": "Afforestation / Tree Planting",
+      "hazard": "landslide",
+      "kind": "green",
+      "expert": false,
+      "description": "Widespread tree planting to increase canopy interception and stabilize deeper soil layers through deep root anchoring.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.15,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.15,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "inf": {
+          "default": 120,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "inf"
+          ]
+        },
+        "ksat": {
+          "default": 120,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "coh": {
+          "default": 80,
+          "label": "Soil cohesion",
+          "unit": "kPa",
+          "description": "Cohesion of the soil (with roots)",
+          "aliases": [
+            "coh"
+          ]
+        },
+        "ifa": {
+          "default": 0.6,
+          "label": "Internal friction angle",
+          "unit": "rad",
+          "description": "Internal friction angle of the soil",
+          "aliases": [
+            "ifa"
+          ]
+        },
+        "sd": {
+          "default": 2.5,
+          "label": "Soil depth",
+          "unit": "m",
+          "description": "Depth of the soil",
+          "aliases": [
+            "sd"
+          ]
+        }
+      },
+      "cost": {
+        "low": 8,
+        "high": 30,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$8 - $30 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "landslide_vetiver",
+      "name": "Vetiver Grass Buffer",
+      "hazard": "landslide",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting vetiver grass hedges along contours. Deep root networks (up to 3-4m) bind soil together to prevent shallow slope failures.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.08,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.08,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "inf": {
+          "default": 80,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "inf"
+          ]
+        },
+        "ksat": {
+          "default": 80,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "coh": {
+          "default": 60,
+          "label": "Soil cohesion",
+          "unit": "kPa",
+          "description": "Cohesion of the soil (with roots)",
+          "aliases": [
+            "coh"
+          ]
+        },
+        "ifa": {
+          "default": 0.52,
+          "label": "Internal friction angle",
+          "unit": "rad",
+          "description": "Internal friction angle of the soil",
+          "aliases": [
+            "ifa"
+          ]
+        },
+        "sd": {
+          "default": 2,
+          "label": "Soil depth",
+          "unit": "m",
+          "description": "Depth of the soil",
+          "aliases": [
+            "sd"
+          ]
+        }
+      },
+      "cost": {
+        "low": 3,
+        "high": 12,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$3 - $12 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Mountain",
+      "examples": []
+    },
+    {
+      "id": "landslide_metal_grid",
+      "name": "Metal Grid Soil Stabilization",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Installing high-tensile metal wire mesh or grids secured by steel soil nails to reinforce weak slope surfaces and prevent rockfalls/slides.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.04,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.04,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "inf": {
+          "default": 20,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "inf"
+          ]
+        },
+        "ksat": {
+          "default": 20,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "coh": {
+          "default": 150,
+          "label": "Soil cohesion",
+          "unit": "kPa",
+          "description": "Cohesion of the soil (with roots)",
+          "aliases": [
+            "coh"
+          ]
+        },
+        "ifa": {
+          "default": 0.65,
+          "label": "Internal friction angle",
+          "unit": "rad",
+          "description": "Internal friction angle of the soil",
+          "aliases": [
+            "ifa"
+          ]
+        },
+        "sd": {
+          "default": 1,
+          "label": "Soil depth",
+          "unit": "m",
+          "description": "Depth of the soil",
+          "aliases": [
+            "sd"
+          ]
+        }
+      },
+      "cost": {
+        "low": 40,
+        "high": 150,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$40 - $150 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_excevation.jpg",
+      "icon": "Shovel",
+      "examples": []
+    },
+    {
+      "id": "landslide_bedrock_fixing",
+      "name": "Bedrock Fixing",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Installing deep anchors, rock bolts, or micro-piles driven into stable bedrock to reinforce and secure weak slope soil masses.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.04,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "man": {
+          "default": 0.04,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "man"
+          ]
+        },
+        "inf": {
+          "default": 10,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "inf"
+          ]
+        },
+        "ksat": {
+          "default": 10,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        },
+        "coh": {
+          "default": 250,
+          "label": "Soil cohesion",
+          "unit": "kPa",
+          "description": "Cohesion of the soil (with roots)",
+          "aliases": [
+            "coh"
+          ]
+        },
+        "ifa": {
+          "default": 0.75,
+          "label": "Internal friction angle",
+          "unit": "rad",
+          "description": "Internal friction angle of the soil",
+          "aliases": [
+            "ifa"
+          ]
+        },
+        "sd": {
+          "default": 0.5,
+          "label": "Soil depth",
+          "unit": "m",
+          "description": "Depth of the soil",
+          "aliases": [
+            "sd"
+          ]
+        }
+      },
+      "cost": {
+        "low": 100,
+        "high": 350,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$100 - $350 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_excevation.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "landslide_concrete_retaining_wall",
+      "name": "Concrete Retaining Wall",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Constructing reinforced concrete walls at the toe of slopes to support earth pressures and physically retain potential slide debris.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 3,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 300,
+        "high": 1200,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$300 - $1.2k / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "landslide_gabions",
+      "name": "Gabions",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Wire mesh baskets filled with cobbles or crushed stone to retain slopes, prevent erosion, and allow water drainage.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 2,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150,
+        "high": 600,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$150 - $600 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier2.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "landslide_checkdam",
+      "name": "Checkdam",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Building a small stone or concrete barrier across a channel to slow down runout velocity and trap landslide debris/debris flows.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 2,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 200,
+        "high": 800,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$200 - $800 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_diversion.jpg",
+      "icon": "Scaling",
+      "examples": []
+    },
+    {
+      "id": "landslide_retaining_barrier",
+      "name": "Retaining Barrier",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Constructing a barrier structure to intercept and block landslide runout debris before reaching high-value assets.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 3.5,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 250,
+        "high": 900,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$250 - $900 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "landslide_french_drains",
+      "name": "French Drains",
+      "hazard": "landslide",
+      "kind": "gray",
+      "expert": false,
+      "description": "Gravel-filled trenches containing perforated pipes to drain excess water from slopes, reducing pore water pressure.",
+      "layer": "stormwaterdrainage",
+      "geometry": "line",
+      "parameters": {
+        "cap": {
+          "default": 30,
+          "label": "Capacity",
+          "unit": "mm/h",
+          "description": "Capacity of a drainage system",
+          "aliases": [
+            "cap"
+          ]
+        },
+        "flowcap": {
+          "default": 3,
+          "label": "Flow capacity",
+          "unit": "m³/s",
+          "description": "Capacity of the pipes",
+          "aliases": [
+            "flowcap"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 45,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$15 - $45 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "Recycle",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Climate Change Forcing",
+      "hazard": "landslide",
+      "kind": "model",
+      "expert": false,
+      "description": "Factor in future climate projections and increased rainfall intensity based on SSP scenarios to evaluate landslide susceptibility.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "wind_forest",
+      "name": "Forest / Dense Trees",
+      "hazard": "wind",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting dense forest patches to block and divert high-velocity wind flows by increasing surface roughness.",
+      "layer": "wind_vegetation",
+      "geometry": "polygon",
+      "parameters": {
+        "roughness": {
+          "default": 0.75,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 5,
+        "high": 15,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$5 - $15 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "wind_treeline",
+      "name": "Treeline / Windbreak",
+      "hazard": "wind",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting a linear row of trees to reduce wind speed and protect downwind areas.",
+      "layer": "wind_vegetation",
+      "geometry": "line",
+      "parameters": {
+        "roughness": {
+          "default": 0.5,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 10,
+        "high": 40,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$10 - $40 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "wind_hedgerow",
+      "name": "Windbreak Hedgerow / Shrubs",
+      "hazard": "wind",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting rows of dense shrubs or hedgerows along field borders to shield adjacent land from wind damage.",
+      "layer": "wind_vegetation",
+      "geometry": "polygon",
+      "parameters": {
+        "roughness": {
+          "default": 0.25,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 2,
+        "high": 8,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$2 - $8 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_shrubs.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "wind_grassland",
+      "name": "Grassland / Open Veg",
+      "hazard": "wind",
+      "kind": "green",
+      "expert": false,
+      "description": "Establishing low-lying grasslands or cover crops with lower roughness to control soil erosion and minor wind gust impacts.",
+      "layer": "wind_vegetation",
+      "geometry": "polygon",
+      "parameters": {
+        "roughness": {
+          "default": 0.05,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1,
+        "high": 4,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$1 - $4 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "wind_veg_custom",
+      "name": "Custom Vegetation Area",
+      "hazard": "wind",
+      "kind": "green",
+      "expert": false,
+      "description": "Draw a vegetation polygon and specify custom roughness length (z0, meters).",
+      "layer": "wind_vegetation",
+      "geometry": "polygon",
+      "parameters": {
+        "roughness": {
+          "default": 0.1,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "text": "Variable"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "wind_solid_obstacle",
+      "name": "Building / Solid Obstacle",
+      "hazard": "wind",
+      "kind": "gray",
+      "expert": false,
+      "description": "Constructing solid walls or barriers that block wind, parameterized by height.",
+      "layer": "wind_obstacles",
+      "geometry": "polygon",
+      "parameters": {
+        "height": {
+          "default": 10,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 100,
+        "high": 500,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$100 - $500 / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "wind_turbine",
+      "name": "Windmill / Turbine",
+      "hazard": "wind",
+      "kind": "model",
+      "expert": false,
+      "description": "Placing wind turbines to capture wind energy or simulate flow resistance, parameterized by rotor diameter and hub height.",
+      "layer": "windmills",
+      "geometry": "point",
+      "parameters": {
+        "diameter": {
+          "default": 80,
+          "label": "Diameter",
+          "unit": "m",
+          "description": "Rotor diameter",
+          "aliases": [
+            "diameter"
+          ]
+        },
+        "height": {
+          "default": 100,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1000000,
+        "high": 3000000,
+        "currency": "USD",
+        "unit": "each",
+        "text": "$1M - $3M each"
+      },
+      "maintenance": "High",
+      "image": "adapt_waterbuffer.jpg",
+      "icon": "Wind",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Climate Change Forcing",
+      "hazard": "wind",
+      "kind": "model",
+      "expert": false,
+      "description": "Factor in future climate projections and changes in extreme wind speed frequencies based on SSP scenarios.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "heat_cool_roof",
+      "name": "High-Albedo Cool Roof Coating",
+      "hazard": "heat",
+      "kind": "gray",
+      "expert": false,
+      "description": "Applying reflective coatings (albedo > 0.70) to urban roofs to reflect solar radiation, significantly reducing building absorption and urban ambient temperature.",
+      "layer": "heat_cooling",
+      "geometry": "polygon",
+      "parameters": {
+        "albedo": {
+          "default": 0.75,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 0,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 40,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$15 - $40 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Sun",
+      "examples": []
+    },
+    {
+      "id": "heat_urban_canopy",
+      "name": "Urban Tree Canopy Expansion",
+      "hazard": "heat",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting dense shade tree corridors along streets and open spaces to reduce surface microclimate temperatures by up to 4-8°C via shading and evapotranspiration.",
+      "layer": "heat_cooling",
+      "geometry": "polygon",
+      "parameters": {
+        "albedo": {
+          "default": 0.25,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 60,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 20,
+        "high": 80,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$20 - $80 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "heat_green_roof",
+      "name": "Extensive / Intensive Green Roof",
+      "hazard": "heat",
+      "kind": "green",
+      "expert": false,
+      "description": "Vegetated building roofs that replace dark conventional roofing surfaces, providing continuous evaporative cooling and thermal insulation.",
+      "layer": "heat_cooling",
+      "geometry": "polygon",
+      "parameters": {
+        "albedo": {
+          "default": 0.35,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 80,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 60,
+        "high": 180,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$60 - $180 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "heat_permeable_pavement",
+      "name": "Permeable Evaporative Pavement",
+      "hazard": "heat",
+      "kind": "gray",
+      "expert": false,
+      "description": "Porous pavement blocks that retain rainwater and allow subterranean evaporation, preventing surface heat storage compared to conventional asphalt.",
+      "layer": "heat_cooling",
+      "geometry": "polygon",
+      "parameters": {
+        "albedo": {
+          "default": 0.45,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 0,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 40,
+        "high": 120,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$40 - $120 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_permeableroad.jpg",
+      "icon": "Shovel",
+      "examples": []
+    },
+    {
+      "id": "heat_misting_corridor",
+      "name": "Misting & Evaporative Cooling Corridor",
+      "hazard": "heat",
+      "kind": "gray",
+      "expert": false,
+      "description": "Linear outdoor high-pressure micro-nozzle misting lines that flash-evaporate water, instantly depressing localized air temperatures for pedestrians.",
+      "layer": "heat_cooling",
+      "geometry": "line",
+      "parameters": {
+        "albedo": {
+          "default": 0.5,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 0,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 50,
+        "high": 150,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$50 - $150 / m"
+      },
+      "maintenance": "High",
+      "image": "adapt_greenwaterway.jpg",
+      "icon": "Droplets",
+      "examples": []
+    },
+    {
+      "id": "heat_shade_canopy",
+      "name": "Tensile Solar Shading Canopy",
+      "hazard": "heat",
+      "kind": "gray",
+      "expert": false,
+      "description": "Architectural shading structures and photovoltaic canopies deployed over public plazas and sidewalks to block incoming direct solar flux.",
+      "layer": "heat_cooling",
+      "geometry": "polygon",
+      "parameters": {
+        "albedo": {
+          "default": 0.8,
+          "label": "Albedo (reflectivity)",
+          "unit": "",
+          "description": "Fraction of sunlight that is reflected (0 to 1)",
+          "aliases": [
+            "albedo"
+          ]
+        },
+        "canopy_cover": {
+          "default": 90,
+          "label": "Tree / vegetation cover",
+          "unit": "%",
+          "description": "Cover of trees and vegetation",
+          "aliases": [
+            "canopy_cover",
+            "tree_cover",
+            "cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 80,
+        "high": 250,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$80 - $250 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Heatwave Climate Forcing",
+      "hazard": "heat",
+      "kind": "model",
+      "expert": false,
+      "description": "Evaluate future climate scenario SSP2-4.5 and SSP5-8.5 warming anomalies on extreme heat degree days and Urban Heat Island (UHI) intensity.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "drought_rainwater_harvesting",
+      "name": "Rainwater Harvesting & Managed Aquifer Recharge",
+      "hazard": "drought",
+      "kind": "gray",
+      "expert": false,
+      "description": "Capturing rainfall runoff during brief wet episodes into dedicated underground storage tanks and percolation basins to replenish the groundwater table.",
+      "layer": "drought_storage",
+      "geometry": "polygon",
+      "parameters": {
+        "volume_m3": {
+          "default": 5000,
+          "label": "Volume",
+          "unit": "m³",
+          "description": "Volume of a storage",
+          "aliases": [
+            "volume_m3",
+            "volume",
+            "vol"
+          ]
+        },
+        "depth_m": {
+          "default": 3,
+          "label": "Depth",
+          "unit": "m",
+          "description": "Depth of a storage",
+          "aliases": [
+            "depth_m"
+          ]
+        }
+      },
+      "cost": {
+        "low": 30,
+        "high": 90,
+        "currency": "USD",
+        "unit": "m³",
+        "text": "$30 - $90 / m³"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_waterbuffer.jpg",
+      "icon": "Droplets",
+      "examples": []
+    },
+    {
+      "id": "drought_agroforestry",
+      "name": "Drought-Tolerant Agroforestry & Windbreaks",
+      "hazard": "drought",
+      "kind": "green",
+      "expert": false,
+      "description": "Intercropping deep-rooted drought-resilient tree species with staple crops to reduce soil moisture evaporation and enhance microclimate humidity.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.12,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 95,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 10,
+        "high": 35,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$10 - $35 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_farming.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "drought_drip_irrigation",
+      "name": "Precision Drip Irrigation Network",
+      "hazard": "drought",
+      "kind": "gray",
+      "expert": false,
+      "description": "Subsurface and targeted drip lines providing up to 95% water-use efficiency by delivering water and nutrients directly to plant root zones.",
+      "layer": "channels",
+      "geometry": "line",
+      "parameters": {
+        "dim_mult": {
+          "default": 1,
+          "label": "Dimension multiplier",
+          "unit": "×",
+          "description": "Multiplies the size of the channel",
+          "aliases": [
+            "dim_mult"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 4000,
+        "currency": "USD",
+        "unit": "hectare",
+        "text": "$1.5k - $4k / hectare"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_canal.jpg",
+      "icon": "GitBranchPlus",
+      "examples": []
+    },
+    {
+      "id": "drought_soil_mulching",
+      "name": "Mulching & Conservation Tillage",
+      "hazard": "drought",
+      "kind": "green",
+      "expert": false,
+      "description": "Retaining organic residue layers on topsoil to minimize solar exposure, decrease evaporation rates by 40%, and improve organic soil carbon.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "manning": {
+          "default": 0.06,
+          "label": "Surface roughness (Manning n)",
+          "unit": "",
+          "description": "Slows the flow over the surface",
+          "aliases": [
+            "manning",
+            "man",
+            "n",
+            "roughness_n"
+          ]
+        },
+        "ksat": {
+          "default": 70,
+          "label": "Infiltration capacity",
+          "unit": "mm/h",
+          "description": "Rain that the soil takes up",
+          "aliases": [
+            "ksat",
+            "inf",
+            "infiltration",
+            "infil"
+          ]
+        }
+      },
+      "cost": {
+        "low": 2,
+        "high": 8,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$2 - $8 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "drought_farm_pond",
+      "name": "Agricultural Water Storage Pond",
+      "hazard": "drought",
+      "kind": "gray",
+      "expert": false,
+      "description": "Constructing lined earthen farm storage retention ponds to hold seasonal streamflow for critical irrigation during prolonged drought dry spells.",
+      "layer": "drought_storage",
+      "geometry": "polygon",
+      "parameters": {
+        "volume_m3": {
+          "default": 15000,
+          "label": "Volume",
+          "unit": "m³",
+          "description": "Volume of a storage",
+          "aliases": [
+            "volume_m3",
+            "volume",
+            "vol"
+          ]
+        },
+        "depth_m": {
+          "default": 4,
+          "label": "Depth",
+          "unit": "m",
+          "description": "Depth of a storage",
+          "aliases": [
+            "depth_m"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 45,
+        "currency": "USD",
+        "unit": "m³",
+        "text": "$15 - $45 / m³"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_reservoirlarge.jpg",
+      "icon": "Droplets",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Prolonged Drought Forcing",
+      "hazard": "drought",
+      "kind": "model",
+      "expert": false,
+      "description": "Simulate multiannual meteorological and agricultural drought scenarios based on downscaled CMIP6 precipitation deficit anomalies.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "coast_mangrove",
+      "name": "Mangrove & Coastal Wetland Buffer",
+      "hazard": "coastal",
+      "kind": "green",
+      "expert": false,
+      "description": "Restoring native intertidal mangrove belts and salt marshes that attenuate incoming storm surge energy and wave runup heights by up to 66%.",
+      "layer": "coastal_defenses",
+      "geometry": "polygon",
+      "parameters": {
+        "crest_height_m": {
+          "default": 2.5,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 50,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$15 - $50 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "coast_seawall",
+      "name": "Reinforced Coastal Seawall & Revetment",
+      "hazard": "coastal",
+      "kind": "gray",
+      "expert": false,
+      "description": "Massive concrete recurved seawall or rock riprap armor constructed along coastlines to resist extreme hydrodynamic wave pounding and high tide surge.",
+      "layer": "coastal_defenses",
+      "geometry": "line",
+      "parameters": {
+        "crest_height_m": {
+          "default": 4.5,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        }
+      },
+      "cost": {
+        "low": 2000,
+        "high": 8000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$2k - $8k / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "coast_dune_nourishment",
+      "name": "Vegetated Coastal Dune & Sand Nourishment",
+      "hazard": "coastal",
+      "kind": "green",
+      "expert": false,
+      "description": "Engineering artificial or nourished sand dunes planted with marram grass to form a sacrificial, naturally regenerating barrier against storm breach.",
+      "layer": "coastal_defenses",
+      "geometry": "polygon",
+      "parameters": {
+        "crest_height_m": {
+          "default": 3.5,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        }
+      },
+      "cost": {
+        "low": 20,
+        "high": 70,
+        "currency": "USD",
+        "unit": "m³",
+        "text": "$20 - $70 / m³"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier2.jpg",
+      "icon": "Mountain",
+      "examples": []
+    },
+    {
+      "id": "coast_breakwater",
+      "name": "Offshore Submerged Wave Breakwater",
+      "hazard": "coastal",
+      "kind": "gray",
+      "expert": false,
+      "description": "Submerged stone or tetrapod breakwater offshore that trips incoming ocean swell and dissipates wave kinetic energy prior to beach impact.",
+      "layer": "coastal_defenses",
+      "geometry": "line",
+      "parameters": {
+        "crest_height_m": {
+          "default": 1,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        }
+      },
+      "cost": {
+        "low": 3000,
+        "high": 10000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$3k - $10k / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_levee.jpg",
+      "icon": "Waves",
+      "examples": []
+    },
+    {
+      "id": "coast_dissipating_pillars",
+      "name": "Wave-Dissipating Pile Field & Tetrapod Array",
+      "hazard": "coastal",
+      "kind": "gray",
+      "expert": false,
+      "description": "Submerged permeable pile field, slotted wave barrier, and interlocking concrete tetrapod array placed in nearshore surf zones to trigger destructive wave interference and induce rapid turbulent decay of incoming swell.",
+      "layer": "coastal_defenses",
+      "geometry": "polygon",
+      "parameters": {
+        "crest_height_m": {
+          "default": 2,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        },
+        "wave_decay_rate": {
+          "default": 0.1,
+          "label": "Wave decay rate",
+          "unit": "",
+          "description": "Damping of waves",
+          "aliases": [
+            "wave_decay_rate"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 4500,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$1.5k - $4.5k / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_levee.jpg",
+      "icon": "Waves",
+      "examples": []
+    },
+    {
+      "id": "coast_surge_barrier",
+      "name": "Tidal Storm Surge Barrier Gate",
+      "hazard": "coastal",
+      "kind": "gray",
+      "expert": false,
+      "description": "Movable mechanical surge gates across estuary mouths and river inlets that close during forecasted extreme high water and storm surge events.",
+      "layer": "coastal_defenses",
+      "geometry": "line",
+      "parameters": {
+        "crest_height_m": {
+          "default": 5,
+          "label": "Crest height",
+          "unit": "m",
+          "description": "Height of the crest of a coastal defence",
+          "aliases": [
+            "crest_height_m",
+            "crest",
+            "crest_height",
+            "height"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15000,
+        "high": 50000,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$15k - $50k / m"
+      },
+      "maintenance": "High",
+      "image": "adapt_pump.jpg",
+      "icon": "Anchor",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Sea Level Rise (SLR) & 100yr Surge",
+      "hazard": "coastal",
+      "kind": "model",
+      "expert": false,
+      "description": "Apply NOAA/IPCC Sea Level Rise scenarios (+0.5m to +2.0m) combined with astronomical spring tides and tropical cyclone surge forcing.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "erosion_terracing",
+      "name": "Contour Terracing & Earthen Bunds",
+      "hazard": "erosion",
+      "kind": "combined",
+      "expert": false,
+      "description": "Grading steep hillslopes into stepped horizontal benches with retaining bunds to break surface slope length, slowing runoff velocities and stopping rill formation.",
+      "layer": "erosion_control",
+      "geometry": "polygon",
+      "parameters": {
+        "c_factor": {
+          "default": 0.15,
+          "label": "Cover factor (C)",
+          "unit": "",
+          "description": "Erosion cover management factor",
+          "aliases": [
+            "c_factor"
+          ]
+        },
+        "roughness": {
+          "default": 0.11,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 10,
+        "high": 40,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$10 - $40 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_excevation.jpg",
+      "icon": "Scaling",
+      "examples": []
+    },
+    {
+      "id": "erosion_vetiver_strip",
+      "name": "Vetiver Vegetative Filter Strip",
+      "hazard": "erosion",
+      "kind": "green",
+      "expert": false,
+      "description": "Dense contour hedges of deep-rooting vetiver grass that filter out 90% of entrained sediment particles and prevent sheet erosion on vulnerable agricultural slopes.",
+      "layer": "erosion_control",
+      "geometry": "line",
+      "parameters": {
+        "c_factor": {
+          "default": 0.05,
+          "label": "Cover factor (C)",
+          "unit": "",
+          "description": "Erosion cover management factor",
+          "aliases": [
+            "c_factor"
+          ]
+        },
+        "roughness": {
+          "default": 0.13,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 8,
+        "high": 25,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$8 - $25 / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "erosion_checkdam",
+      "name": "Gully Stone Check Dam",
+      "hazard": "erosion",
+      "kind": "gray",
+      "expert": false,
+      "description": "Porous rock or gabion check structures across erosive gullies that trap bedload sediment, flatten channel gradients, and prevent gully head-cut retreat.",
+      "layer": "erosion_control",
+      "geometry": "line",
+      "parameters": {
+        "c_factor": {
+          "default": 0.02,
+          "label": "Cover factor (C)",
+          "unit": "",
+          "description": "Erosion cover management factor",
+          "aliases": [
+            "c_factor"
+          ]
+        },
+        "roughness": {
+          "default": 0.15,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 120,
+        "high": 400,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$120 - $400 / m"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_diversion.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "erosion_geotextile",
+      "name": "Coir Geotextile Slope Netting",
+      "hazard": "erosion",
+      "kind": "gray",
+      "expert": false,
+      "description": "Biodegradable woven coconut fiber mesh pinned over freshly exposed embankments and cut slopes to shield soil from raindrop impact while vegetation establishes.",
+      "layer": "erosion_control",
+      "geometry": "polygon",
+      "parameters": {
+        "c_factor": {
+          "default": 0.1,
+          "label": "Cover factor (C)",
+          "unit": "",
+          "description": "Erosion cover management factor",
+          "aliases": [
+            "c_factor"
+          ]
+        },
+        "roughness": {
+          "default": 0.06,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 5,
+        "high": 18,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$5 - $18 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_shrubs.jpg",
+      "icon": "Shovel",
+      "examples": []
+    },
+    {
+      "id": "erosion_cover_crop",
+      "name": "Conservation Cover Cropping & Residue",
+      "hazard": "erosion",
+      "kind": "green",
+      "expert": false,
+      "description": "Continuous year-round ground cover using legumes and grasses to cushion raindrop impact kinetic energy and anchor soil aggregates.",
+      "layer": "erosion_control",
+      "geometry": "polygon",
+      "parameters": {
+        "c_factor": {
+          "default": 0.08,
+          "label": "Cover factor (C)",
+          "unit": "",
+          "description": "Erosion cover management factor",
+          "aliases": [
+            "c_factor"
+          ]
+        },
+        "roughness": {
+          "default": 0.07,
+          "label": "Roughness",
+          "unit": "m",
+          "description": "Aerodynamic roughness length",
+          "aliases": [
+            "roughness"
+          ]
+        }
+      },
+      "cost": {
+        "low": 3,
+        "high": 12,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$3 - $12 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_farming.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "climate_change",
+      "name": "Model Scenario: Extreme Rainfall Erosivity (R)",
+      "hazard": "erosion",
+      "kind": "model",
+      "expert": false,
+      "description": "Evaluate modified RUSLE rainfall erosivity (R-factor) under intensified convective precipitation storm bursts driven by climate change.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "noise_acoustic_wall",
+      "name": "Sound Absorptive Noise Barrier Wall",
+      "hazard": "noise",
+      "kind": "gray",
+      "expert": false,
+      "description": "Erecting specialized sound-diffracting and acoustic absorptive panels (concrete, acrylic, or aluminum) along expressways and railway corridors to reduce noise levels by 8-15 dB(A).",
+      "layer": "noise_barriers",
+      "geometry": "line",
+      "parameters": {
+        "height_m": {
+          "default": 4,
+          "label": "Height",
+          "unit": "m",
+          "description": "Height of the structure",
+          "aliases": [
+            "height_m"
+          ]
+        },
+        "absorption_coef": {
+          "default": 0.85,
+          "label": "Sound absorption",
+          "unit": "",
+          "description": "Absorption of sound",
+          "aliases": [
+            "absorption_coef"
+          ]
+        }
+      },
+      "cost": {
+        "low": 350,
+        "high": 1200,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$350 - $1.2k / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Volume2",
+      "examples": []
+    },
+    {
+      "id": "noise_green_belt",
+      "name": "Dense Evergreen Tree Acoustic Belt",
+      "hazard": "noise",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting multilayered acoustic shelterbelts consisting of dense coniferous and broadleaf canopy with thick understory shrubs to scatter and absorb ambient acoustic waves.",
+      "layer": "noise_barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height_m": {
+          "default": 8,
+          "label": "Height",
+          "unit": "m",
+          "description": "Height of the structure",
+          "aliases": [
+            "height_m"
+          ]
+        },
+        "absorption_coef": {
+          "default": 0.6,
+          "label": "Sound absorption",
+          "unit": "",
+          "description": "Absorption of sound",
+          "aliases": [
+            "absorption_coef"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 45,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$15 - $45 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "noise_low_noise_pavement",
+      "name": "Porous Low-Noise Asphalt (Whisper Pavement)",
+      "hazard": "noise",
+      "kind": "gray",
+      "expert": false,
+      "description": "Open-graded friction course asphalt with >20% void ratio that absorbs tire-road noise and eliminates air-pumping sound, lowering rolling noise by 3-6 dB(A).",
+      "layer": "noise_barriers",
+      "geometry": "line",
+      "parameters": {
+        "height_m": {
+          "default": 0,
+          "label": "Height",
+          "unit": "m",
+          "description": "Height of the structure",
+          "aliases": [
+            "height_m"
+          ]
+        },
+        "absorption_coef": {
+          "default": 0.7,
+          "label": "Sound absorption",
+          "unit": "",
+          "description": "Absorption of sound",
+          "aliases": [
+            "absorption_coef"
+          ]
+        }
+      },
+      "cost": {
+        "low": 25,
+        "high": 70,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$25 - $70 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_permeableroad.jpg",
+      "icon": "Shovel",
+      "examples": []
+    },
+    {
+      "id": "noise_earth_berm",
+      "name": "Landscaped Acoustic Earth Berm",
+      "hazard": "noise",
+      "kind": "green",
+      "expert": false,
+      "description": "Graded trapezoidal earthen mounds vegetated with grasses and shrubs that physically deflect sound trajectories upward, offering robust acoustic screening.",
+      "layer": "noise_barriers",
+      "geometry": "line",
+      "parameters": {
+        "height_m": {
+          "default": 3.5,
+          "label": "Height",
+          "unit": "m",
+          "description": "Height of the structure",
+          "aliases": [
+            "height_m"
+          ]
+        },
+        "absorption_coef": {
+          "default": 0.75,
+          "label": "Sound absorption",
+          "unit": "",
+          "description": "Absorption of sound",
+          "aliases": [
+            "absorption_coef"
+          ]
+        }
+      },
+      "cost": {
+        "low": 100,
+        "high": 350,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$100 - $350 / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_excevation.jpg",
+      "icon": "Mountain",
+      "examples": []
+    },
+    {
+      "id": "noise_facade_insulation",
+      "name": "Acoustic Double-Glazing Façade Buffer",
+      "hazard": "noise",
+      "kind": "gray",
+      "expert": false,
+      "description": "Upgrading building envelope windows and façade acoustic baffles for residential buildings facing high-decibel transit arteries.",
+      "layer": "noise_barriers",
+      "geometry": "polygon",
+      "parameters": {
+        "height_m": {
+          "default": 12,
+          "label": "Height",
+          "unit": "m",
+          "description": "Height of the structure",
+          "aliases": [
+            "height_m"
+          ]
+        },
+        "absorption_coef": {
+          "default": 0.9,
+          "label": "Sound absorption",
+          "unit": "",
+          "description": "Absorption of sound",
+          "aliases": [
+            "absorption_coef"
+          ]
+        }
+      },
+      "cost": {
+        "low": 150,
+        "high": 500,
+        "currency": "USD",
+        "unit": "window",
+        "text": "$150 - $500 / window"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "traffic_growth",
+      "name": "Model Scenario: Traffic Volume & Speed Escalation",
+      "hazard": "noise",
+      "kind": "model",
+      "expert": false,
+      "description": "Model future acoustic footprint under 50% traffic volume increases, heavy freight corridor expansions, and highway speed limit variations.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "fire_fuel_break",
+      "name": "Strategic Shaded Fuel Break / Firebreak",
+      "hazard": "wildfire",
+      "kind": "combined",
+      "expert": false,
+      "description": "Linear corridor cleared of surface fuels and ladder vegetation to interrupt continuous fire spread and provide anchor points for suppression crews.",
+      "layer": "adaptations",
+      "geometry": "line",
+      "parameters": {
+        "fuelbreak": {
+          "default": 1,
+          "label": "Fuel break",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuelbreak"
+          ]
+        },
+        "fuel": {
+          "default": 0.05,
+          "label": "Fuel flammability",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuel"
+          ]
+        },
+        "flammability": {
+          "default": 0.05,
+          "label": "flammability",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "flammability"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1500,
+        "high": 5000,
+        "currency": "USD",
+        "unit": "km",
+        "text": "$1.5k - $5k / km"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Flame",
+      "examples": []
+    },
+    {
+      "id": "fire_prescribed_thinning",
+      "name": "Prescribed Forest Thinning & Understory Mastication",
+      "hazard": "wildfire",
+      "kind": "green",
+      "expert": false,
+      "description": "Mechanical mastication and forest canopy thinning to reduce fuel loading (F(x) reduction) and eliminate ladder fuels, preventing crown fire ignition.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "thinning": {
+          "default": 0.4,
+          "label": "thinning",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "thinning"
+          ]
+        },
+        "fuel_mult": {
+          "default": 0.4,
+          "label": "Fuel multiplier",
+          "unit": "×",
+          "description": "",
+          "aliases": [
+            "fuel_mult"
+          ]
+        }
+      },
+      "cost": {
+        "low": 800,
+        "high": 2500,
+        "currency": "USD",
+        "unit": "hectare",
+        "text": "$800 - $2.5k / hectare"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "fire_defensible_space",
+      "name": "WUI Defensible Space & Asset Buffer",
+      "hazard": "wildfire",
+      "kind": "green",
+      "expert": false,
+      "description": "30-meter radial buffer zone around structures cleared of combustible biomass and dead litter, reducing direct flame contact and radiant heat exposure.",
+      "layer": "adaptations",
+      "geometry": "polygon",
+      "parameters": {
+        "fuel": {
+          "default": 0.1,
+          "label": "Fuel flammability",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuel"
+          ]
+        },
+        "fuel_sub": {
+          "default": 0.8,
+          "label": "fuel_sub",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuel_sub"
+          ]
+        }
+      },
+      "cost": {
+        "low": 1200,
+        "high": 3000,
+        "currency": "USD",
+        "unit": "property",
+        "text": "$1.2k - $3k / property"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenstrips.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "fire_retardant_line",
+      "name": "Fire Retardant Barrier & Mineral Soil Trench",
+      "hazard": "wildfire",
+      "kind": "gray",
+      "expert": false,
+      "description": "Non-combustible mineral earth trench, gravel perimeter road, or chemical retardant barrier arresting ground fire creeping.",
+      "layer": "adaptations",
+      "geometry": "line",
+      "parameters": {
+        "fuelbreak": {
+          "default": 1,
+          "label": "Fuel break",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuelbreak"
+          ]
+        },
+        "fuel": {
+          "default": 0.01,
+          "label": "Fuel flammability",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "fuel"
+          ]
+        }
+      },
+      "cost": {
+        "low": 2000,
+        "high": 6000,
+        "currency": "USD",
+        "unit": "km",
+        "text": "$2k - $6k / km"
+      },
+      "maintenance": "Low",
+      "image": "adapt_permeableroad.jpg",
+      "icon": "Shovel",
+      "examples": []
+    },
+    {
+      "id": "fire_climate_forcing",
+      "name": "Model Scenario: Extreme Wildfire Forcing (Hot-Dry-Windy)",
+      "hazard": "wildfire",
+      "kind": "model",
+      "expert": false,
+      "description": "Simulate high fire danger conditions driven by CMIP6 warming anomalies, prolonged drought factor escalation (DF=10), and severe wind gusts.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    },
+    {
+      "id": "hail_ul2218_class4",
+      "name": "UL 2218 Class 4 Impact-Resistant Roofing (SBS / Metal)",
+      "hazard": "hail",
+      "kind": "gray",
+      "expert": false,
+      "description": "Upgrading roof coverings to UL 2218 Class 4 / FM 4473 impact-resistant SBS-modified bitumen shingles or heavy-gauge standing-seam metal panels, withstanding 2-inch (5.1 cm) steel ball impacts (~38–55 J) without fracturing.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.75,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ul2218": {
+          "default": 4,
+          "label": "ul2218",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "ul2218"
+          ]
+        },
+        "roof_cover": {
+          "default": "class4",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 45,
+        "high": 110,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$45 - $110 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "hail_netting_canopy",
+      "name": "Anti-Hail Netting & High-Tensile Mesh Canopy",
+      "hazard": "hail",
+      "kind": "combined",
+      "expert": false,
+      "description": "Suspended high-density polyethylene (HDPE) or steel wire hail netting over orchards, greenhouses, commercial skylights, and vehicle fleets, intercepting >85% of hailstone kinetic energy before impact.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.85,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ul2218": {
+          "default": 4,
+          "label": "ul2218",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "ul2218"
+          ]
+        },
+        "roof_cover": {
+          "default": "hail_net",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 12,
+        "high": 40,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$12 - $40 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "hail_solar_carport",
+      "name": "Rigid Carport Canopy & Solar PV Hail Shield",
+      "hazard": "hail",
+      "kind": "gray",
+      "expert": false,
+      "description": "Structural steel carport canopies and protective wire-mesh/polycarbonate shields over rooftop solar PV arrays and parking lots, preventing glass delamination and vehicle body denting.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.9,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ul2218": {
+          "default": 4,
+          "label": "ul2218",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "ul2218"
+          ]
+        },
+        "roof_cover": {
+          "default": "carport",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 80,
+        "high": 220,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$80 - $220 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_permeableroad.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "hail_green_roof",
+      "name": "Intensive Green Roof Cushion & Gravel Ballast",
+      "hazard": "hail",
+      "kind": "green",
+      "expert": false,
+      "description": "Vegetated soil substrate (15–30 cm) or washed river-gravel ballast layer over inverted roof waterproofing membranes, absorbing hailstone momentum completely and eliminating membrane punctures.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.65,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ul2218": {
+          "default": 3,
+          "label": "ul2218",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "ul2218"
+          ]
+        },
+        "roof_cover": {
+          "default": "green_roof",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 50,
+        "high": 140,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$50 - $140 / m²"
+      },
+      "maintenance": "Medium",
+      "image": "adapt_greenroof.jpg",
+      "icon": "Leaf",
+      "examples": []
+    },
+    {
+      "id": "hail_storm_shutters",
+      "name": "Roll-Down Storm Shutters & Laminated Impact Glazing",
+      "hazard": "hail",
+      "kind": "gray",
+      "expert": false,
+      "description": "Installing aluminum roll-down storm shutters and PVB-interlayer laminated glazing on windward building façades and skylights to prevent wind-driven hail penetration.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.55,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ul2218": {
+          "default": 3,
+          "label": "ul2218",
+          "unit": "",
+          "description": "",
+          "aliases": [
+            "ul2218"
+          ]
+        },
+        "roof_cover": {
+          "default": "shutter",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 180,
+        "high": 450,
+        "currency": "USD",
+        "unit": "window",
+        "text": "$180 - $450 / window"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier2.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "hail_urban_trees",
+      "name": "Dense Urban Tree Canopy Interception Belt",
+      "hazard": "hail",
+      "kind": "green",
+      "expert": false,
+      "description": "Planting mature broadleaf tree canopies around residential properties and parking corridors to intercept falling hailstones and reduce local near-surface horizontal wind drift.",
+      "layer": "hail_protection",
+      "geometry": "polygon",
+      "parameters": {
+        "protection": {
+          "default": 0.45,
+          "label": "Protection factor",
+          "unit": "",
+          "description": "Reduction of hail damage",
+          "aliases": [
+            "protection"
+          ]
+        },
+        "ch": {
+          "default": 14,
+          "label": "Canopy height",
+          "unit": "m",
+          "description": "Vegetation height, changes the roughness",
+          "aliases": [
+            "ch"
+          ]
+        },
+        "roof_cover": {
+          "default": "trees",
+          "label": "Roof cover",
+          "unit": "%",
+          "description": "Cover of green or cool roofs",
+          "aliases": [
+            "roof_cover"
+          ]
+        }
+      },
+      "cost": {
+        "low": 15,
+        "high": 45,
+        "currency": "USD",
+        "unit": "m²",
+        "text": "$15 - $45 / m²"
+      },
+      "maintenance": "Low",
+      "image": "adapt_forest.jpg",
+      "icon": "Trees",
+      "examples": []
+    },
+    {
+      "id": "hail_wind_barrier",
+      "name": "Windbreak Wall & Storm Deflection Screen",
+      "hazard": "hail",
+      "kind": "gray",
+      "expert": false,
+      "description": "Perimeter windbreak wall or louver screen that reduces horizontal storm wind speed in the lee zone, lowering resultant 3D hailstone impact velocity and angled window strikes.",
+      "layer": "barriers",
+      "geometry": "line",
+      "parameters": {
+        "height": {
+          "default": 4.5,
+          "label": "Height",
+          "unit": "m",
+          "description": "Raises (or with a negative value lowers) the terrain along the shape: barriers, levees, excavation",
+          "aliases": [
+            "height",
+            "h",
+            "hoogte",
+            "height_m",
+            "crest",
+            "kruinhoogte",
+            "elev_add"
+          ]
+        }
+      },
+      "cost": {
+        "low": 200,
+        "high": 650,
+        "currency": "USD",
+        "unit": "m",
+        "text": "$200 - $650 / m"
+      },
+      "maintenance": "Low",
+      "image": "adapt_smallbarrier.jpg",
+      "icon": "Shield",
+      "examples": []
+    },
+    {
+      "id": "hail_climate_forcing",
+      "name": "Model Scenario: CMIP6 Convective Hail & CAPE Escalation",
+      "hazard": "hail",
+      "kind": "model",
+      "expert": false,
+      "description": "Simulate future hailstorm intensity under CMIP6 warming scenarios (SSP1-2.6 to SSP5-8.5, 2040–2100) accounting for updraft CAPE amplification and shifts in ≥5 cm hail occurrence.",
+      "layer": null,
+      "geometry": null,
+      "parameters": {},
+      "cost": {
+        "text": "N/A"
+      },
+      "maintenance": "N/A",
+      "image": "adapt_stormwater1.jpg",
+      "icon": "ThermometerSun",
+      "examples": []
+    }
+  ],
+  "landcover": [
+    {
+      "id": "conservation_forest",
+      "name": "Forest",
+      "category": "Conservation",
+      "applies_to": "Forest",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "conservation_shrublands",
+      "name": "Shrublands",
+      "category": "Conservation",
+      "applies_to": "Shrublands",
+      "values": {
+        "manning": 0.1,
+        "ksat": 63
+      }
+    },
+    {
+      "id": "conservation_grassland",
+      "name": "Grassland",
+      "category": "Conservation",
+      "applies_to": "Grassland",
+      "values": {
+        "manning": 0.03,
+        "ksat": 50
+      }
+    },
+    {
+      "id": "conservation_sparse_vegetation",
+      "name": "Sparse Vegetation",
+      "category": "Conservation",
+      "applies_to": "Sparse Vegetation",
+      "values": {
+        "manning": 0.04,
+        "ksat": 59
+      }
+    },
+    {
+      "id": "passive_restoration_shrublands",
+      "name": "Shrublands",
+      "category": "Passive Restoration",
+      "applies_to": "Shrublands",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "passive_restoration_grassland",
+      "name": "Grassland",
+      "category": "Passive Restoration",
+      "applies_to": "Grassland",
+      "values": {
+        "manning": 0.04,
+        "ksat": 59
+      }
+    },
+    {
+      "id": "passive_restoration_sparse_vegetation",
+      "name": "Sparse Vegetation",
+      "category": "Passive Restoration",
+      "applies_to": "Sparse Vegetation",
+      "values": {
+        "manning": 0.1,
+        "ksat": 63
+      }
+    },
+    {
+      "id": "passive_restoration_bare_area",
+      "name": "Bare Area",
+      "category": "Passive Restoration",
+      "applies_to": "Bare Area",
+      "values": {
+        "manning": 0.04,
+        "ksat": 59
+      }
+    },
+    {
+      "id": "active_restoration_grassland",
+      "name": "Grassland",
+      "category": "Active Restoration",
+      "applies_to": "Grassland",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "active_restoration_shrublands",
+      "name": "Shrublands",
+      "category": "Active Restoration",
+      "applies_to": "Shrublands",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "active_restoration_sparse_vegetation",
+      "name": "Sparse Vegetation",
+      "category": "Active Restoration",
+      "applies_to": "Sparse Vegetation",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "active_restoration_bare_area",
+      "name": "Bare Area",
+      "category": "Active Restoration",
+      "applies_to": "Bare Area",
+      "values": {
+        "manning": 0.1,
+        "ksat": 63
+      }
+    },
+    {
+      "id": "agroforestry_agricultural",
+      "name": "Agricultural",
+      "category": "Agroforestry",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.08,
+        "ksat": 40
+      }
+    },
+    {
+      "id": "silvopastoral_grassland",
+      "name": "Grassland",
+      "category": "Silvopastoral",
+      "applies_to": "Grassland",
+      "values": {
+        "manning": 0.048,
+        "ksat": 60
+      }
+    },
+    {
+      "id": "green_waterway_grass",
+      "name": "Green Waterway (Grass)",
+      "category": "Green Waterways",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "green_waterway_shrubs",
+      "name": "Green Waterway (Shrubs)",
+      "category": "Green Waterways",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.12,
+        "ksat": 119
+      }
+    },
+    {
+      "id": "improved_farming_sandy_loam",
+      "name": "Improved Practices (Sandy Loam)",
+      "category": "Improved Farming",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.05,
+        "ksat": 75
+      }
+    },
+    {
+      "id": "improved_farming_silty_clay",
+      "name": "Improved Practices (Silty Clay)",
+      "category": "Improved Farming",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.06,
+        "ksat": 55
+      }
+    },
+    {
+      "id": "improved_farming_loam",
+      "name": "Improved Practices (Loam)",
+      "category": "Improved Farming",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.055,
+        "ksat": 65
+      }
+    },
+    {
+      "id": "improved_farming_generic",
+      "name": "Improved Practices (Generic)",
+      "category": "Improved Farming",
+      "applies_to": "Agricultural",
+      "values": {
+        "manning": 0.055,
+        "ksat": 60
+      }
+    },
+    {
+      "id": "gray_sw_drainage_low",
+      "name": "Stormwater Drainage Low Capacity (5y rp)",
+      "category": "Stormwater Drainage (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 20
+      }
+    },
+    {
+      "id": "gray_sw_drainage_middle",
+      "name": "Stormwater Drainage Middle Capacity (10y rp)",
+      "category": "Stormwater Drainage (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 40
+      }
+    },
+    {
+      "id": "gray_sw_drainage_high",
+      "name": "Stormwater Drainage High Capacity (20y rp)",
+      "category": "Stormwater Drainage (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 60
+      }
+    },
+    {
+      "id": "gray_sw_drainage_very_high",
+      "name": "Stormwater Drainage Very High Capacity (50y rp)",
+      "category": "Stormwater Drainage (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 80
+      }
+    },
+    {
+      "id": "urban_green_roof",
+      "name": "Green Roof / Eco-Roof",
+      "category": "Urban Green",
+      "applies_to": null,
+      "values": {
+        "manning": 0.1,
+        "ksat": 100
+      }
+    },
+    {
+      "id": "urban_permeable_pavement",
+      "name": "Permeable Pavement / Low-Impact Roadway",
+      "category": "Urban Green",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 50
+      }
+    },
+    {
+      "id": "combined_green_roof_sw_drainage_low",
+      "name": "Green Roof + Stormwater Drainage Low Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 120
+      }
+    },
+    {
+      "id": "combined_green_roof_sw_drainage_middle",
+      "name": "Green Roof + Stormwater Drainage Middle Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 140
+      }
+    },
+    {
+      "id": "combined_green_roof_sw_drainage_high",
+      "name": "Green Roof + Stormwater Drainage High Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 160
+      }
+    },
+    {
+      "id": "combined_green_roof_sw_drainage_very_high",
+      "name": "Green Roof + Stormwater Drainage Very High Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 180
+      }
+    },
+    {
+      "id": "combined_permeable_pavement_sw_drainage_low",
+      "name": "Permeable Pavement + Stormwater Drainage Low Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 70
+      }
+    },
+    {
+      "id": "combined_permeable_pavement_sw_drainage_middle",
+      "name": "Permeable Pavement + Stormwater Drainage Middle Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 90
+      }
+    },
+    {
+      "id": "combined_permeable_pavement_sw_drainage_high",
+      "name": "Permeable Pavement + Stormwater Drainage High Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 110
+      }
+    },
+    {
+      "id": "combined_permeable_pavement_sw_drainage_very_high",
+      "name": "Permeable Pavement + Stormwater Drainage Very High Capacity",
+      "category": "Combined (Green + Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 130
+      }
+    },
+    {
+      "id": "landslide_bamboo",
+      "name": "Bamboo Plantation",
+      "category": "Landslide Mitigation (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.12,
+        "ksat": 100,
+        "coh": 100,
+        "ifa": 0.55,
+        "sd": 1.5
+      }
+    },
+    {
+      "id": "landslide_forest",
+      "name": "Afforestation / Tree Planting",
+      "category": "Landslide Mitigation (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.15,
+        "ksat": 120,
+        "coh": 80,
+        "ifa": 0.6,
+        "sd": 2.5
+      }
+    },
+    {
+      "id": "landslide_vetiver",
+      "name": "Vetiver Grass Buffer",
+      "category": "Landslide Mitigation (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 80,
+        "coh": 60,
+        "ifa": 0.52,
+        "sd": 2
+      }
+    },
+    {
+      "id": "landslide_metal_grid",
+      "name": "Metal Grid Soil Stabilization",
+      "category": "Landslide Mitigation (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 20,
+        "coh": 150,
+        "ifa": 0.65,
+        "sd": 1
+      }
+    },
+    {
+      "id": "landslide_bedrock_fixing",
+      "name": "Bedrock Fixing",
+      "category": "Landslide Mitigation (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 10,
+        "coh": 250,
+        "ifa": 0.75,
+        "sd": 0.5
+      }
+    },
+    {
+      "id": "heat_cool_roof",
+      "name": "High-Albedo Cool Roof",
+      "category": "Heat Mitigation (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "heat_urban_canopy",
+      "name": "Urban Tree Canopy Expansion",
+      "category": "Heat Mitigation (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.14,
+        "ksat": 100
+      }
+    },
+    {
+      "id": "heat_green_roof",
+      "name": "Intensive Green Roof",
+      "category": "Heat Mitigation (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 85
+      }
+    },
+    {
+      "id": "heat_permeable_pavement",
+      "name": "Permeable Evaporative Pavement",
+      "category": "Heat Mitigation (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.03,
+        "ksat": 90
+      }
+    },
+    {
+      "id": "heat_misting_corridor",
+      "name": "Evaporative Misting Corridor",
+      "category": "Heat Mitigation (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "drought_rainwater_harvesting",
+      "name": "Rainwater Harvesting Buffer",
+      "category": "Drought Resilience (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.03,
+        "ksat": 120
+      }
+    },
+    {
+      "id": "drought_agroforestry",
+      "name": "Drought-Resistant Agroforestry",
+      "category": "Drought Resilience (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.12,
+        "ksat": 95
+      }
+    },
+    {
+      "id": "drought_drip_irrigation",
+      "name": "Precision Drip Irrigation Network",
+      "category": "Drought Resilience (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.04,
+        "ksat": 40
+      }
+    },
+    {
+      "id": "drought_soil_mulching",
+      "name": "Soil Mulching & Moisture Barrier",
+      "category": "Drought Resilience (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 70
+      }
+    },
+    {
+      "id": "drought_aquifer_recharge",
+      "name": "Managed Aquifer Recharge Basin",
+      "category": "Drought Resilience (Combined)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.05,
+        "ksat": 160
+      }
+    },
+    {
+      "id": "coast_mangrove",
+      "name": "Mangrove Forest Wetland Buffer",
+      "category": "Coastal Defense (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.16,
+        "ksat": 110
+      }
+    },
+    {
+      "id": "coast_seawall",
+      "name": "Reinforced Coastal Seawall",
+      "category": "Coastal Defense (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "coast_dune_nourishment",
+      "name": "Vegetated Coastal Dune Nourishment",
+      "category": "Coastal Defense (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.09,
+        "ksat": 130
+      }
+    },
+    {
+      "id": "coast_living_reef",
+      "name": "Living Oyster / Artificial Submerged Reef",
+      "category": "Coastal Defense (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.18,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "coast_surge_barrier",
+      "name": "Tidal Surge Gate & Embankment",
+      "category": "Coastal Defense (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "erosion_terracing",
+      "name": "Contour Terracing & Bunding",
+      "category": "Erosion Control (Combined)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.11,
+        "ksat": 85
+      }
+    },
+    {
+      "id": "erosion_vetiver_strip",
+      "name": "Vetiver Vegetative Filter Strip",
+      "category": "Erosion Control (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.13,
+        "ksat": 90
+      }
+    },
+    {
+      "id": "erosion_checkdam",
+      "name": "Gully Stone Check Dam",
+      "category": "Erosion Control (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.15,
+        "ksat": 40
+      }
+    },
+    {
+      "id": "erosion_geotextile",
+      "name": "Coir Geotextile Slope Netting",
+      "category": "Erosion Control (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.06,
+        "ksat": 50
+      }
+    },
+    {
+      "id": "erosion_cover_crop",
+      "name": "Conservation Tillage & Cover Crops",
+      "category": "Erosion Control (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.07,
+        "ksat": 75
+      }
+    },
+    {
+      "id": "noise_acoustic_wall",
+      "name": "Sound Absorptive Noise Barrier Wall",
+      "category": "Noise Reduction (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 0
+      }
+    },
+    {
+      "id": "noise_green_belt",
+      "name": "Dense Evergreen Tree Noise Belt",
+      "category": "Noise Reduction (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.15,
+        "ksat": 100
+      }
+    },
+    {
+      "id": "noise_low_noise_pavement",
+      "name": "Porous Low-Noise Asphalt (Whisper Road)",
+      "category": "Noise Reduction (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.02,
+        "ksat": 80
+      }
+    },
+    {
+      "id": "noise_earth_berm",
+      "name": "Landscaped Acoustic Earth Berm",
+      "category": "Noise Reduction (Green)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.08,
+        "ksat": 60
+      }
+    },
+    {
+      "id": "noise_facade_insulation",
+      "name": "Acoustic Double-Glazing Façade Buffer",
+      "category": "Noise Reduction (Gray)",
+      "applies_to": null,
+      "values": {
+        "manning": 0.01,
+        "ksat": 0
+      }
+    }
+  ]
+}

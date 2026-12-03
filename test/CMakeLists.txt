@@ -1,0 +1,220 @@
+enable_testing()
+
+# ------------------------------------------------------------------------------
+# The tests
+#   test_suite         unit and feature tests (googletest): functions, tools, scripts, simulations and the command
+#                      line programs run in-process offline on synthetic data (labels unit, feature)
+#   <program>_help     every command line program and the application start and print their options (label smoke)
+#   app_<name>         feature tests of the application: fh -run test/app/<name>.as on real data (label app, needs a
+#                      display: FH_TEST_APP=ON)
+#   <program>_key      runs that download data, when FF_TEST_API_KEY is set (label key)
+#
+#   ctest -L unit|feature|smoke|app|key        (or the targets check, check_unit, check_smoke)
+# ------------------------------------------------------------------------------
+
+add_executable(
+  test_suite
+  test_main.cc
+  test_cli.cc
+  test_geoprojection.cc
+  test_shapefile.cc
+  test_map.cc
+  test_climodelinputs.cc
+  test_clicallmodel.cc
+  test_mainclifunc.cc
+  test_fastflood.cc
+  test_inputprepare.cc
+  test_fastmodeldata.cc
+  test_auth.cc
+  test_fastwildfire.cc
+  test_fastdrought.cc
+  test_bathymetry.cc
+  test_histogram.cc
+  test_spline.cc
+  test_tools.cc
+  test_imagebands.cc
+  test_analysis.cc
+  test_gis.cc
+  test_gismore.cc
+  test_gisalgorithms.cc
+  test_forecast.cc
+  test_fire.cc
+  test_tooldocs.cc
+  test_docimages.cc
+  test_filters.cc
+  test_services.cc
+  test_webservices.cc
+  test_agent.cc
+  test_scripting.cc
+  test_simulation.cc
+  test_cli_fastflood.cc
+  test_cli_fastwind.cc
+  test_cli_fastheat.cc
+  test_cli_fasthail.cc
+  test_cli_fastnoise.cc
+  test_cli_fastdrought.cc
+  test_cli_fastwildfire.cc
+  test_cli_fastslide.cc
+  test_cli_fastcoast.cc
+  test_cli_fasterosion.cc
+  test_cli_fastrisk.cc
+)
+
+set(FF_TEST_API_KEY "" CACHE STRING "API Key for running simulation tests requiring network access")
+option(FH_TEST_APP "Feature tests of the application (fh -run scripts; needs a display or a virtual one, xvfb-run)" OFF)
+
+# the files the tests write (cleared for every test), the data of the repository, and proj.db
+set(FH_TEST_OUTPUT_DIR "${CMAKE_BINARY_DIR}/test_output")
+target_compile_definitions(test_suite PRIVATE
+  FH_TEST_BUILD=1
+  FH_TEST_OUTPUT_DIR="${FH_TEST_OUTPUT_DIR}"
+  FH_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+  FH_TEST_PROJ_DIR="${CMAKE_SOURCE_DIR}/external/dist")
+
+target_link_libraries(
+  test_suite
+  GTest::gtest
+  FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
+  ${FH_PLATFORM_LIBS}
+)
+
+if(NOT "${FF_TEST_API_KEY}" STREQUAL "")
+    target_compile_definitions(test_suite PRIVATE FF_TEST_API_KEY="${FF_TEST_API_KEY}")
+endif()
+
+# Optional include glfw/opengl if visual
+if(FF_HAS_VISUAL)
+    target_link_libraries(test_suite glfw OpenGL::GL)
+endif()
+
+target_include_directories(test_suite PRIVATE "${FH_BUNDLED_INCLUDE}" "${CMAKE_SOURCE_DIR}")
+target_link_libraries(test_suite FH_includes)
+
+# the standard library, googletest and the large headers compiled once for all tests (option FH_PCH)
+if(FH_PCH)
+  target_precompile_headers(test_suite PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_SOURCE_DIR}/common/fhpch.h>")
+endif()
+
+# the unit tests: one ctest test per googletest test; the suites of the programs and simulations are feature tests
+include(GoogleTest)
+set(FH_FEATURE_SUITES "*CLISuite.*:FullFloodSimulationSuite.*:MainCliFuncSuite.*")
+if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.22)
+  gtest_discover_tests(test_suite TEST_FILTER "-${FH_FEATURE_SUITES}"
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "unit" DISCOVERY_TIMEOUT 120)
+  gtest_discover_tests(test_suite TEST_FILTER "${FH_FEATURE_SUITES}"
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "feature" TIMEOUT 900 DISCOVERY_TIMEOUT 120)
+else()
+  gtest_discover_tests(test_suite WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "unit" DISCOVERY_TIMEOUT 120)
+endif()
+
+# ------------------------------------------------------------------------------
+# Smoke tests of the programs: they start, and print their options
+# ------------------------------------------------------------------------------
+# (FH_SERVER_PROGRAMS: the server programs of the official builds, private/app/server.cmake)
+set(FH_TEST_PROGRAMS
+  fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion fastnoise fastrisk fastwildfire
+  ff_cli_gpu fh fh_minimal ${FH_SERVER_PROGRAMS})
+set(FH_TEST_PROGRAM_TARGETS "")
+foreach(p IN LISTS FH_TEST_PROGRAMS)
+  if(TARGET ${p})
+    list(APPEND FH_TEST_PROGRAM_TARGETS ${p})
+    add_test(NAME ${p}_help COMMAND $<TARGET_FILE:${p}> -help WORKING_DIRECTORY $<TARGET_FILE_DIR:${p}>)
+    set_tests_properties(${p}_help PROPERTIES LABELS "smoke" TIMEOUT 60
+      FAIL_REGULAR_EXPRESSION "Segmentation fault|Unknown option|Error encountered while parsing")
+    # without a key the programs that run models refuse to run (and do not crash); not the application, and not the
+    # server programs: without a key they still run on open data, and only fail for data that needs it
+    if(NOT p MATCHES "^fh" AND NOT p IN_LIST FH_SERVER_PROGRAMS)
+      add_test(NAME ${p}_nokey COMMAND $<TARGET_FILE:${p}> -sim WORKING_DIRECTORY $<TARGET_FILE_DIR:${p}>)
+      set_tests_properties(${p}_nokey PROPERTIES LABELS "smoke" TIMEOUT 60 WILL_FAIL TRUE)
+    endif()
+  endif()
+endforeach()
+set(FH_TEST_PROGRAM_TARGETS "${FH_TEST_PROGRAM_TARGETS}" PARENT_SCOPE)
+
+# ------------------------------------------------------------------------------
+# Feature tests of the application: fh -run <script> (closes when the script is done, exit code 1 when it failed)
+# ------------------------------------------------------------------------------
+if(TARGET fh)
+  file(GLOB FH_APP_TEST_SCRIPTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/app/*.as.in")
+  foreach(script IN LISTS FH_APP_TEST_SCRIPTS)
+    get_filename_component(name "${script}" NAME_WE)
+    set(FH_TEST_DATA_DIR "${CMAKE_SOURCE_DIR}/data")
+    set(FH_TEST_APP_OUT "${FH_TEST_OUTPUT_DIR}/${name}")
+    file(MAKE_DIRECTORY "${FH_TEST_APP_OUT}")
+    configure_file("${script}" "${CMAKE_BINARY_DIR}/test_app/${name}.as" @ONLY)
+    if(FH_TEST_APP)
+      add_test(NAME ${name} COMMAND $<TARGET_FILE:fh> -run "${CMAKE_BINARY_DIR}/test_app/${name}.as" WORKING_DIRECTORY $<TARGET_FILE_DIR:fh>)
+      set_tests_properties(${name} PROPERTIES LABELS "app" TIMEOUT 900 FAIL_REGULAR_EXPRESSION "\\[run\\] failed")
+    endif()
+  endforeach()
+endif()
+
+# ------------------------------------------------------------------------------
+# Script tests: fhscript runs the scripts of test/scripts on the example data (data/examples/data); a script fails
+# (exit code 1) when an Assert in it does not hold. script_*_fails: scripts that must fail
+# ------------------------------------------------------------------------------
+if(TARGET fhscript)
+  file(GLOB FH_SCRIPT_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/*.as.in")
+  foreach(script IN LISTS FH_SCRIPT_TESTS)
+    get_filename_component(name "${script}" NAME_WE)
+    set(FH_TEST_DATA_DIR "${CMAKE_SOURCE_DIR}/data")
+    set(FH_SCRIPT_OUT "${FH_TEST_OUTPUT_DIR}/scripts/${name}")
+    file(MAKE_DIRECTORY "${FH_SCRIPT_OUT}")
+    configure_file("${script}" "${CMAKE_BINARY_DIR}/test_scripts/${name}.as" @ONLY)
+    add_test(NAME ${name} COMMAND $<TARGET_FILE:fhscript> "${CMAKE_BINARY_DIR}/test_scripts/${name}.as" -wd "${FH_SCRIPT_OUT}" -quiet
+      WORKING_DIRECTORY $<TARGET_FILE_DIR:fhscript>)
+    set_tests_properties(${name} PROPERTIES LABELS "script" TIMEOUT 300)
+    if(name MATCHES "_fails$")
+      set_tests_properties(${name} PROPERTIES WILL_FAIL TRUE)
+    endif()
+  endforeach()
+endif()
+
+# ------------------------------------------------------------------------------
+# The example scripts (data/examples/scripts/<category>) that run without a window, an account or the internet: fhscript
+# runs each in its own folder (so its file names work); a script fails when it stops with an error. The others (the
+# interactive flood model, the map export, the 3D view, downloads with an account) are left out.
+# ------------------------------------------------------------------------------
+if(TARGET fhscript)
+  set(FH_EXAMPLE_SCRIPTS
+    "Animation/01_sun_and_sea_level"
+    "Basics/02_map_algebra"
+    "Data and downloads/02_data_downloads"
+    "Data and downloads/03_tiles_and_cogs"
+    "Flood models/02_live_river_flood_flowdynamic"
+    "Hydrology/01_drainage_and_streams"
+    "Hydrology/02_rain_gauges_to_a_rain_map"
+    "Hydrology/03_groundwater_and_springs"
+    "Imagery and classification/01_land_cover_classification"
+    "Machine learning/01_landslide_susceptibility_ml"
+    "Machine learning/02_parallel_calibration_and_learning"
+    "Statistics/01_statistics_and_charts"
+    "Statistics/02_distributions_and_extremes"
+    "Statistics/03_return_periods_gumbel"
+    "Terrain/01_terrain_analysis"
+    "Terrain/02_dem_download_and_terrain_products"
+    "Vectors/01_vector_processing")
+  foreach(ex IN LISTS FH_EXAMPLE_SCRIPTS)
+    get_filename_component(ex_dir "${CMAKE_SOURCE_DIR}/data/examples/scripts/${ex}.as" DIRECTORY)
+    string(REGEX REPLACE "[^A-Za-z0-9_]+" "_" ex_name "example_${ex}")
+    add_test(NAME ${ex_name} COMMAND $<TARGET_FILE:fhscript> "${CMAKE_SOURCE_DIR}/data/examples/scripts/${ex}.as" -wd "${ex_dir}" -quiet
+      WORKING_DIRECTORY $<TARGET_FILE_DIR:fhscript>)
+    set_tests_properties(${ex_name} PROPERTIES LABELS "script;example" TIMEOUT 600)
+  endforeach()
+endif()
+
+# ------------------------------------------------------------------------------
+# Runs with downloaded data (a key is needed)
+# ------------------------------------------------------------------------------
+if(NOT "${FF_TEST_API_KEY}" STREQUAL "")
+  set(FH_KEY_OUT "${FH_TEST_OUTPUT_DIR}/key")
+  file(MAKE_DIRECTORY "${FH_KEY_OUT}")
+  # the area of the unit test MainCliFuncSuite.AutoHazardSimulation (EPSG:3857)
+  set(FH_KEY_AREA -6827737.551573 1722546.650921 -6822960.237306 1714291.451866)
+  if(TARGET fastflood)
+    add_test(NAME fastflood_key_autohazard COMMAND $<TARGET_FILE:fastflood> -sim -key ${FF_TEST_API_KEY}
+      -autohazard ${FH_KEY_AREA} flashfloodfluvialflood 50 medium -whout "${FH_KEY_OUT}/ff_wh.tif"
+      WORKING_DIRECTORY $<TARGET_FILE_DIR:fastflood>)
+    set_tests_properties(fastflood_key_autohazard PROPERTIES LABELS "key" TIMEOUT 1800)
+  endif()
+endif()

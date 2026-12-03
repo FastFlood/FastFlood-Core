@@ -1,0 +1,27 @@
+// feature test of the application (fh -run): every panel, tool forms and themes open without errors
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad("@FH_TEST_DATA_DIR@/dem_rhine.tif","dem");
+    MapShow(dem);
+    string[] panels = {"layers","catalog","tools","console","script","log","runs","help","reference","functions","types","sources","settings","issues","adaptation","measures","climate","simulation","none"};
+    for(uint i = 0; i < panels.length(); i++)
+    {
+        UIPanel(panels[i]);
+        Sleep(0.4);
+    }
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/panels.png"),"screenshot");
+    string[] tools = {"TerrainSlope","TerrainHillshade","Statistics","Interpolate","SimulateFullFlood"};
+    for(uint i = 0; i < tools.length(); i++)
+    {
+        UITool(tools[i]);
+        Sleep(0.4);
+    }
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/tool_form.png"),"screenshot of a tool form");
+    UITheme("light");
+    Sleep(0.4);
+    UITheme("dark");
+    Sleep(0.4);
+    UIPanel("none");
+    Print("panels ok");
+}

@@ -1,0 +1,65 @@
+// feature test of the application (fh -run): the GIS tools (vector geoprocessing, selection, attributes, raster analysis)
+// on the synthetic example data (data/examples)
+string D(const string &in f) { return "@FH_TEST_DATA_DIR@/examples/data/" + f; }
+
+array<string>@ Run(const string &in tool, const string &in args, uint min_outputs = 1)
+{
+    array<string>@ res = RunTool(tool,args);
+    Assert(res.length() >= min_outputs,tool + " gives " + min_outputs + " outputs");
+    Print(tool + ": " + res.length() + " outputs");
+    return res;
+}
+
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad(D("valley_dem.tif"),"dem");
+    string lu = DataLoad(D("landuse.tif"),"landuse");
+    string bld = DataLoad(D("buildings.geojson"),"buildings");
+    string river = DataLoad(D("river.geojson"),"river");
+    string dist = DataLoad(D("districts.geojson"),"districts");
+    string gauges = DataLoad(D("rain_gauges.geojson"),"gauges");
+    Assert(dem != "" && bld != "" && river != "" && dist != "" && gauges != "","the example data loads");
+
+    // vector geoprocessing
+    string rb = Run("Buffer","shapes=" + river + "; distance=100")[0];
+    Run("Simplify","shapes=" + rb + "; tolerance=5");
+    Run("Centroids","shapes=" + bld);
+    Run("ConvexHull","shapes=" + bld + "; all=true");
+    Run("Dissolve","shapes=" + bld + "; attribute=use");
+    string inzone = Run("Clip","shapes=" + bld + "; overlay=" + rb)[0];
+    Run("Erase","shapes=" + bld + "; overlay=" + rb);
+    Run("Intersection","shapes=" + bld + "; overlay=" + dist);
+    Run("Merge","shapes=" + bld + "; other=" + gauges);
+    Run("Reproject","shapes=" + bld + "; crs=4326");
+
+    // selection and attributes
+    Run("SelectByAttribute","shapes=" + bld + "; where=height > 8");
+    string near = Run("SelectByLocation","shapes=" + bld + "; overlay=" + rb + "; relation=intersects")[0];
+    Run("FieldCalculator","shapes=" + bld + "; name=volume; expression=height * 100");
+    Run("GeometryAttributes","shapes=" + bld);
+    Run("SpatialJoin","shapes=" + bld + "; join=" + dist);
+    Run("NearestDistance","shapes=" + bld + "; other=" + river);
+
+    // raster analysis and conversion
+    Run("Contours","map=" + dem + "; interval=5");
+    Run("Polygonize","map=" + lu);
+    Run("Sieve","map=" + lu + "; cells=20");
+    Run("Proximity","map=" + lu + "; values=4");
+    Run("Viewshed","dem=" + dem + "; x=692000; y=5698400; observer_height=10");
+    string cls = Run("Reclassify","map=" + dem + "; table=* 60 1; 60 80 2; 80 * 3")[0];
+    Map c = DataMap(cls);
+    Assert(Minimum(c) >= 1 && Maximum(c) <= 3,"three classes");
+    Run("ClipToPolygons","map=" + dem + "; polygons=" + dist);
+    Run("RasterToPoints","map=" + dem + "; above=110");
+    Run("Heatmap","points=" + bld + "; reference=" + dem + "; radius=150");
+    Run("Mosaic","map=" + dem + "; map2=" + lu);
+
+    MapShow(dem);
+    MapShow(near);
+    MapZoomToLayer(dem);
+    Sleep(1.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/gis.png"),"screenshot");
+    Sleep(0.5);
+    Print("gis ok");
+}

@@ -1,0 +1,25 @@
+// feature test of the application (fh -run): the coordinate system of the map
+void main()
+{
+    UIAutoShow(false);
+    OpenFile("@FH_TEST_DATA_DIR@/examples/data/valley_dem.tif");
+    OpenFile("@FH_TEST_DATA_DIR@/examples/data/buildings.geojson");
+    Sleep(2.0);
+    Assert(MapCrs() == "EPSG:3857","web mercator at the start");
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_merc.png"),"before");
+    Sleep(1.0);
+    Assert(MapSetCrs("EPSG:28992"),"the Dutch grid");
+    Assert(MapCrs() == "EPSG:28992","the system is set");
+    Sleep(2.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_rd.png"),"screenshot in the Dutch grid");
+    Sleep(1.0);
+    Assert(MapSetCrs("EPSG:32631"),"UTM 31N, the system of the data");
+    Sleep(2.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_utm.png"),"screenshot in UTM");
+    Sleep(1.0);
+    Assert(MapProjectSave("@FH_TEST_APP_OUT@/crs.fhproj"),"saved with the system");
+    Assert(MapSetCrs("EPSG:3857"),"back to web mercator");
+    Assert(MapProjectOpen("@FH_TEST_APP_OUT@/crs.fhproj"),"opened");
+    Assert(MapCrs() == "EPSG:32631","the system of the project");
+    Print("map crs ok");
+}

@@ -22,6 +22,13 @@ function(print_target_contents tgt)
 
     get_target_property(libs  ${tgt} INTERFACE_LINK_LIBRARIES)
     get_target_property(opts  ${tgt} INTERFACE_LINK_OPTIONS)
+    # (a property that is not set reads as <name>-NOTFOUND: nothing to show)
+    if(NOT libs)
+        set(libs "")
+    endif()
+    if(NOT opts)
+        set(opts "(none)")
+    endif()
 
     message(STATUS "── ${tgt} · INTERFACE_LINK_LIBRARIES")
     foreach(L IN LISTS libs)
@@ -38,27 +45,48 @@ endfunction()
 # ------------------------------------------------------------------------------
 # User-facing options
 # ------------------------------------------------------------------------------
+# the libraries: the bundled prebuilt ones (external/lib, cmake/BuiltinDeps.cmake; the default on Windows) or the
+# libraries of the system, found with find_package (package manager, vcpkg, Homebrew, conda; the default on Linux and
+# macOS). Either works on every platform: -DUSE_BUILTIN_EXTERNAL_BINS=ON or OFF.
+if(WIN32)
+  set(_fh_bundled_default ON)
+else()
+  set(_fh_bundled_default OFF)
+endif()
 option(USE_BUILTIN_EXTERNAL_BINS
-       "Link against the pre-built static libraries in /external/lib.
-        ON by default on Windows, OFF elsewhere."
-       ${WIN32})
+       "Link the bundled prebuilt libraries of external/ (ON, the default on Windows) or the libraries of the system with find_package (OFF, the default on Linux and macOS)"
+       ${_fh_bundled_default})
 option(ENABLE_INSTALLER "Generate a platform installer with CPack" ON)
 
 set(FF_HAS_VISUAL         ON  CACHE BOOL "Build visualisation back-end")
 set(FF_HAS_SCRIPT         ON  CACHE BOOL "Build AngelScript back-end")
 set(FF_HAS_OPENCV         ON  CACHE BOOL "Enable OpenCV features")
-set(FF_BUILD_STATIC       ON  CACHE BOOL "Build everything with –static")
+# (static programs with the bundled libraries; with the libraries of the system they are linked as the system has them)
+set(FF_BUILD_STATIC ${USE_BUILTIN_EXTERNAL_BINS} CACHE BOOL "Build everything with -static (the default with the bundled libraries)")
 
 # ---------------------------------------------------------------------------
 #  Feature flags  (default = ON  →  #define FF_HAS_<FLAG> 1)
 # ---------------------------------------------------------------------------
-foreach(flag VISUAL OPENCV SCRIPT AUTH GDAL CURL MODEL OMP)
+foreach(flag VISUAL OPENCV SCRIPT GDAL CURL MODEL OMP)
     option(FF_HAS_${flag} "Enable ${flag} support" ON)          # creates a cache entry
 
     # Emit a compile-time define with 0/1
     #   $<BOOL:…>  →  "1" if TRUE, "0" if FALSE
     add_compile_definitions(FF_HAS_${flag}=$<BOOL:${FF_HAS_${flag}}>)
 endforeach()
+
+# The parts of the official builds (licence check and its settings, server programs, installers and branding) are in
+# private/, which is not in the open-source release (tools/release/export_open_source.py). Without it this is a
+# community build: no licence check, and the data services of FastHazard refuse the requests.
+option(FF_HAS_AUTH "Licence check and data services (official builds only)" ON)
+set(FH_PRIVATE_DIR "${CMAKE_SOURCE_DIR}/private")
+if(EXISTS "${FH_PRIVATE_DIR}/private.cmake")
+  include("${FH_PRIVATE_DIR}/private.cmake")
+else()
+  set(FH_OFFICIAL_BUILD OFF)
+  add_compile_definitions(FF_HAS_AUTH=0)
+  message(STATUS "Licence check and data services: off (community build)")
+endif()
 
 # ------------------------------------------------------------------------------
 # Build-type defaults (Debug = –g –O3)   ---------------------------------------
@@ -71,12 +99,49 @@ set(CMAKE_CXX_STANDARD            20)
 set(CMAKE_CXX_STANDARD_REQUIRED   ON)
 set(CMAKE_CXX_EXTENSIONS          OFF)
 
-set(CMAKE_CXX_FLAGS_DEBUG   "-g -O0 ")
-set(CMAKE_CXX_FLAGS_RELEASE "-O3")
-if(FF_BUILD_STATIC)
-  string(APPEND CMAKE_CXX_FLAGS_DEBUG   " -static -static-libstdc++ -static-libgcc -fno-PIE -no-pie -Wl,--default-image-base-low -Wl,--dynamicbase=no")
-  string(APPEND CMAKE_CXX_FLAGS_RELEASE " -static -static-libstdc++ -static-libgcc -Wl,--default-image-base-low")
+if(MINGW OR WIN32)
+  add_compile_options("-Wa,-mbig-obj")
 endif()
+
+set(CMAKE_CXX_FLAGS_DEBUG   "-g -O0")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3")
+# line numbers in the crash reports of a release build (addr2line -f -C -e fh.exe <address>), a larger executable
+# the JIT compiler for scripts (x86 and x86-64; for testing), FH_SCRIPT_JIT=0 in the environment turns it off
+option(FH_SCRIPT_JIT "JIT compilation of scripts (BlindMind Studios JIT, x86/x86-64 only; testing)" OFF)
+if(FH_SCRIPT_JIT)
+  add_compile_definitions(FH_SCRIPT_JIT=1)
+endif()
+# precompiled headers for the interface and the tests (common/fhpch.h): a shorter build; off when a compiler has
+# trouble with them, or to check that every file includes what it uses
+option(FH_PCH "Precompiled headers for the interface and the tests (common/fhpch.h)" ON)
+option(FH_CRASH_LINES "Line tables in release builds, for the stack of crash reports" OFF)
+# the Python package fasthazard (python/, off by default): the libraries are then compiled as position independent
+# code, which a Python module needs; nothing else changes
+option(FH_PYTHON "The Python package fasthazard (python/; pybind11 in external/pybind11)" OFF)
+if(FH_PYTHON)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+if(FH_CRASH_LINES)
+  set(CMAKE_CXX_FLAGS_RELEASE "-O3 -g1")
+endif()
+if(FF_BUILD_STATIC)
+  if(WIN32)
+    string(APPEND CMAKE_CXX_FLAGS_DEBUG   " -static -static-libstdc++ -static-libgcc -Wl,--default-image-base-low")
+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " -static -static-libstdc++ -static-libgcc -Wl,--default-image-base-low")
+  elseif(NOT APPLE)
+    string(APPEND CMAKE_CXX_FLAGS_DEBUG   " -static-libstdc++ -static-libgcc")
+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " -static-libstdc++ -static-libgcc")
+  endif()
+endif()
+
+# installed programs find their shared libraries in ../lib (the Linux and macOS packages)
+if(APPLE)
+  set(CMAKE_INSTALL_RPATH "@executable_path/../lib")
+elseif(UNIX)
+  set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
+endif()
+# (only the packaged libraries, not the folders of the build machine)
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH OFF)
 
 # ------------------------------------------------------------------------------
 # Platform / tool-chain tweaks
@@ -96,7 +161,7 @@ list(APPEND FH_LINK_LIBS)        # collect libs that every target needs
 if(FF_HAS_VISUAL)
 find_package(OpenGL REQUIRED)
 add_library(glad STATIC "external/glad/src/glad.c")
-target_include_directories(glad PUBLIC include)   # glad’s `glad/glad.h`
+target_include_directories(glad PUBLIC ${CMAKE_SOURCE_DIR}/external/glad/include)   # glad’s `glad/glad.h`
 add_library(FH::glad ALIAS glad)
 list(APPEND FH_LINK_LIBS FH::glad)
 endif()
@@ -105,14 +170,59 @@ list(APPEND FH_LINK_LIBS Threads::Threads)
 if(USE_BUILTIN_EXTERNAL_BINS)
   include(cmake/BuiltinDeps.cmake)               # populates FH_LINK_LIBS
 else()
-  find_package(OpenCV REQUIRED   COMPONENTS core imgproc      QUIET)
-  find_package(GDAL   REQUIRED                                   )
-  find_package(CURL   REQUIRED                                   )
-  find_package(OpenSSL REQUIRED                                 )
+  # libraries of the system (package manager, vcpkg, homebrew, snap stage packages)
+  find_package(GDAL   REQUIRED)
+  find_package(CURL   REQUIRED)
+  find_package(OpenSSL REQUIRED)
+  message(STATUS "Libraries of the system: GDAL ${GDAL_VERSION}, curl ${CURL_VERSION_STRING}, OpenSSL ${OPENSSL_VERSION}")
+  add_library(FH_externallib INTERFACE)
+  add_library(FH::externallib ALIAS FH_externallib)
+  target_link_libraries(FH_externallib INTERFACE GDAL::GDAL CURL::libcurl OpenSSL::SSL OpenSSL::Crypto ${CMAKE_DL_LIBS})
+  find_package(ZLIB REQUIRED)
+  target_link_libraries(FH_externallib INTERFACE ZLIB::ZLIB)
+  #(PROJ: its CMake package where it has one, else the library)
+  find_package(PROJ CONFIG QUIET)
+  if(TARGET PROJ::proj)
+    target_link_libraries(FH_externallib INTERFACE PROJ::proj)
+  else()
+    find_library(FH_PROJ_LIB NAMES proj)
+    if(FH_PROJ_LIB)
+      target_link_libraries(FH_externallib INTERFACE ${FH_PROJ_LIB})
+    endif()
+  endif()
+  if(FF_HAS_OPENCV)
+    find_package(OpenCV COMPONENTS core imgproc QUIET)
+    if(OpenCV_FOUND)
+      target_link_libraries(FH_externallib INTERFACE opencv_core opencv_imgproc)
+    else()
+      message(FATAL_ERROR "OpenCV not found, install it or configure with -DFF_HAS_OPENCV=OFF")
+    endif()
+  endif()
+  if(FF_HAS_OMP)
+    find_package(OpenMP)
+    if(OpenMP_CXX_FOUND)
+      target_link_libraries(FH_externallib INTERFACE OpenMP::OpenMP_CXX)
+    endif()
+  endif()
+  # the headers of the system libraries come before the bundled (windows) headers in external/include
+  get_target_property(_fh_gdal_inc GDAL::GDAL INTERFACE_INCLUDE_DIRECTORIES)
+  include_directories(BEFORE ${_fh_gdal_inc} ${CURL_INCLUDE_DIRS} ${OPENSSL_INCLUDE_DIR})
+  list(APPEND FH_LINK_LIBS FH::externallib)
+endif()
 
-  list(APPEND FH_LINK_LIBS
-       OpenCV::opencv_core OpenCV::opencv_imgproc
-       GDAL::GDAL CURL::libcurl OpenSSL::SSL)
+# headers of the bundled (prebuilt) libraries, only for the build with the bundled libraries; with the libraries of the
+# system their own headers are used
+if(USE_BUILTIN_EXTERNAL_BINS)
+  set(FH_BUNDLED_INCLUDE ${CMAKE_SOURCE_DIR}/external/include)
+else()
+  set(FH_BUNDLED_INCLUDE ${CMAKE_BINARY_DIR}/generated)
+  file(MAKE_DIRECTORY ${FH_BUNDLED_INCLUDE})
+endif()
+
+# libraries that the executables link directly (only the static windows build needs one)
+set(FH_PLATFORM_LIBS)
+if(WIN32 AND USE_BUILTIN_EXTERNAL_BINS)
+  set(FH_PLATFORM_LIBS "${FH_MINGW_LIB}/libcurl.a")
 endif()
 message("Print external contents")
 print_target_contents(FH_externallib)
@@ -120,9 +230,26 @@ set_property(GLOBAL PROPERTY FH_3P_TARGET FH::externallib)
 
 if(FF_HAS_VISUAL)
     message("add glfw dir")
+    # (glfw is linked statically: its headers and library are not part of the packages)
+    set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
     add_subdirectory(external/glfw)
 
 endif()
+# headers that come with the bundled libraries (glfw, glad) and nlohmann json: <nlohmann/json.hpp> always forwards to
+# the copy in external/json, the same file as "json/json.hpp" (a json of the system, of another version, mixed with
+# the bundled one in other files would break the one definition rule)
+if(FF_HAS_VISUAL)
+  include_directories(${CMAKE_SOURCE_DIR}/external/glfw/include ${CMAKE_SOURCE_DIR}/external/glad/include)
+endif()
+file(WRITE ${CMAKE_BINARY_DIR}/generated/nlohmann/json.hpp "#include \"${CMAKE_SOURCE_DIR}/external/json/json.hpp\"\n")
+include_directories(BEFORE ${CMAKE_BINARY_DIR}/generated)
+# eigen is bundled as external/eigen, included as Eigen/... (the same folder on case insensitive file systems)
+if(NOT WIN32 AND NOT APPLE AND NOT EXISTS ${CMAKE_SOURCE_DIR}/external/Eigen)
+  file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/external/eigen ${CMAKE_BINARY_DIR}/generated/Eigen SYMBOLIC)
+  include_directories(${CMAKE_BINARY_DIR}/generated)
+endif()
+
 # ------------------------------------------------------------------------------
 # Sub-directories  -------------------------------------------------------------
 # ------------------------------------------------------------------------------
@@ -163,34 +290,14 @@ message("${FH_ALL_LIBS}")
 
 add_subdirectory(app)
 
-install(TARGETS fastflood RUNTIME DESTINATION bin) #fh
-# ------------------------------------------------------------------------------
-# Optional installer with CPack  ----------------------------------------------
-# ------------------------------------------------------------------------------
-if(ENABLE_INSTALLER)
-  include(InstallRequiredSystemLibraries)
-  install(TARGETS fastflood
-          RUNTIME DESTINATION bin
-          COMPONENT runtime) #fh
+# the Python package (python/CMakeLists.txt)
+if(FH_PYTHON)
+  add_subdirectory(python)
+endif()
 
-  # bundle any runtime dlls or extra files you still need 
-  if(USE_BUILTIN_EXTERNAL_BINS AND WIN32)
-    install(DIRECTORY external/bin/windows/ DESTINATION bin COMPONENT runtime)
-  endif()
-
-  set(CPACK_PACKAGE_NAME               "FastHazard")
-  set(CPACK_PACKAGE_VENDOR             "Fast Hazard B.V.")
-  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "FastHazard modelling suite")
-  set(CPACK_PACKAGE_VERSION            ${FASTHAZARD_VERSION})
-  set(CPACK_RESOURCE_FILE_LICENSE      "${CMAKE_SOURCE_DIR}/LICENSE")
-  set(CPACK_PACKAGE_EXECUTABLES        fh "FastHazard"  fastflood "FastFlood CLI")
-  if(WIN32)
-    set(CPACK_GENERATOR "NSIS")
-    set(CPACK_NSIS_MODIFY_PATH ON)
-  else()
-    set(CPACK_GENERATOR "TGZ;ZIP")
-  endif()
-  include(CPack)
+# installers and standalone archives of the official builds (private/): the targets dist and dist_zip
+if(ENABLE_INSTALLER AND EXISTS "${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
+  include("${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -207,18 +314,33 @@ endif()
 # Unit testing
 # ------------------------------------------------------------------------------
 option(FH_BUILD_TESTS "Build tests" ON)
+option(FH_WINDOWS_UTF8 "Windows: UTF-8 as the code page of the programs (a manifest; file names and text in any language)" ON)
 if(FH_BUILD_TESTS)
+  # (here, in the top folder: ctest runs from the build folder and finds the tests of test/)
+  enable_testing()
   include(FetchContent)
+  # (the files of the download get the time they were extracted, so a new download rebuilds what uses them)
+  if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+  endif()
   FetchContent_Declare(
     googletest
     URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
   )
   # For Windows: Prevent overriding the parent project's compiler/linker settings
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  # (googletest is only for the tests: not in the packages, no gmock)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
 
   add_subdirectory("test")
 endif()
+
+# the targets build_all, build_programs, check (check_unit, check_smoke, ...) and release_all
+include(cmake/BuildAll.cmake)
+# the target release of the official builds (private/): installers, archives, AppImage, checksums
+include("${FH_PRIVATE_DIR}/cmake/Release.cmake" OPTIONAL)
 
 # ------------------------------------------------------------------------------
 # Final flags to be set for the default options

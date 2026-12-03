@@ -1,0 +1,24 @@
+// feature test of the application (fh -run): the dynamic flood model as a live simulation with custom inputs
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad("@FH_TEST_DATA_DIR@/dem_rhine.tif","dem");
+    MapShow(dem);
+    MapZoomToLayer(dem);
+    Assert(SimulationStart("SimulateFullFlood","data=custom; dem=" + dem + "; rain_intensity=50; rain_duration=0.1; simulation_time=0.25; ksat_value=0; no_refine=true; output_folder=@FH_TEST_APP_OUT@/sim"),"the simulation starts");
+    SimulationPlay();
+    Assert(SimulationWait(600),"the simulation ends");
+    Assert(SimulationTime() >= 0.25 - 1e-3,"to the end time (hours)");
+    Sleep(1.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/simulation.png"),"screenshot");
+    array<string>@ wh = DataSearch("FullFlood");
+    Assert(wh.length() > 0,"the final maps are data");
+    //the history: the maximum over time, saved and opened again
+    string mx = SimulationMaxMap();
+    Assert(mx != "","the maximum over time");
+    Assert(SimulationHistorySave("@FH_TEST_APP_OUT@/history"),"the history is saved");
+    Assert(SimulationHistoryOpen("@FH_TEST_APP_OUT@/history"),"the history opens");
+    Sleep(2.5);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/history.png"),"screenshot of the history");
+    Print("simulation ok, " + wh.length() + " maps, " + mx);
+}

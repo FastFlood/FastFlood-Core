@@ -1,0 +1,20 @@
+// feature test of the application (fh -run): the scripting language, maps as values, charts
+void main()
+{
+    UIAutoShow(false);
+    Map dem = LoadMap("@FH_TEST_DATA_DIR@/dem_rhine.tif");
+    Assert(Maximum(dem) > Minimum(dem),"the map has values");
+    Map rel = dem - Minimum(dem);
+    Assert(abs(Minimum(rel)) < 1e-4,"arithmetic");
+    Map coarse = ResampleLinear(dem,2.0);
+    SaveMap(coarse,"@FH_TEST_APP_OUT@/coarse.tif");
+    Map back = LoadMap("@FH_TEST_APP_OUT@/coarse.tif");
+    Assert(abs(Average(back) - Average(coarse)) < 1e-3,"save and load");
+    DataAdd("relative elevation",rel);
+    MapShow("relative elevation");
+    Assert(ShowHistogram(rel,"Relative elevation"),"histogram chart");
+    Assert(ChartShow("Test chart","x,y\n1,2\n2,4\n3,8\n"),"chart from csv");
+    Sleep(1.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/charts.png"),"screenshot");
+    Print("scripting ok");
+}

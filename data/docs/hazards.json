@@ -1,0 +1,2238 @@
+{
+ "about": "The hazard pages of the documentation, generated from the website (src/lib/learn/hazardDocs.ts) by tools/docs/export_hazard_docs.mjs. Edit the website and regenerate; then run tools/docs/embed_docs.mjs.",
+ "entries": [
+  {
+   "key": "hazard:flood",
+   "kind": "hazard",
+   "title": "FastFlood",
+   "subtitle": "Hydrodynamic 2D Overland & 1D Sub-Grid River Flow Solver",
+   "badge": "Hydrodynamics",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Extreme convective cloudbursts or riverbank breaches do not produce static, level \"bathtub\" floods. Water surges dynamically down steep street networks, pools behind culverts and bridges, and overtops low embankments before gradually receding. FastFlood solves mass and momentum minute-by-minute to capture the absolute worst moment—the Peak of Threat (PoT)—at each property."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Structural Hydrodynamic Force",
+       "text": "Dynamic water pressure and drag forces from fast-flowing flood currents (v > 1.5 m/s) can scour foundations, punch through masonry walls, and collapse residential envelopes."
+      },
+      {
+       "title": "Human & Vehicle Instability",
+       "text": "Just 30 cm of moving water exerts enough hydrostatic and drag force to float cars and sweep pedestrians off their feet, cutting off evacuation corridors."
+      },
+      {
+       "title": "Subsurface & Basements",
+       "text": "Overland pooling infiltrates door sills, subterranean garages, and drainage back-flows, flooding critical electrical gear and HVAC infrastructure."
+      },
+      {
+       "title": "Urban Grid Paralysis",
+       "text": "Substation submergence, rail track washouts, and arterial road inundation create cascade outages across metropolitan supply chains."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Digital Elevation Model (DEM)",
+       "text": "Governs micro-topography, street curbs, drainage divides, and depression storage. FastFlood DEM (cop30 + corrections) and national LiDAR. Source: FastFlood DEM (Cop30 + corrections)"
+      },
+      {
+       "title": "Soil Infiltration Capacity (Ksat)",
+       "text": "Determines how much torrential rainfall soaks into the ground versus turning into overland surface runoff via Green-Ampt physics. Source: SoilGrids 250m global hydraulic conductivity"
+      },
+      {
+       "title": "Surface Manning Roughness (n)",
+       "text": "Slows down sheet flow across dense forests (n=0.12) versus channelizing high-speed jets down smooth asphalt roads (n=0.015). Source: ESA WorldCover 10m Land Use Classifications"
+      },
+      {
+       "title": "Sub-Grid Culverts & Drainage",
+       "text": "Underground storm pipes and road bridges prevent artificial ponding behind road and rail embankments. Source: FastFlood Sub-Grid Hydro-Enforcement"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Imagine releasing water onto a 3D terrain map. Instead of estimating a static flat puddle, FastFlood calculates how water physically spills from cell to cell according to gravity and friction. It balances gravity pulling water downhill against surface roughness slowing it down, while dynamically subtracting what soaks into the soil and routing streams through underground culverts."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "2D St. Venant Shallow Water Momentum Balance",
+       "code": "(∂ (hu))/(∂ t) + ∇ · (h u ⊗ u) + gh ∇ η = -gh S_f",
+       "text": "Balances water acceleration against gravity gradients (water surface slope η = z_b + h) and turbulent bed friction losses (S_f = n²||u||u / h^(4/3))."
+      },
+      {
+       "title": "2D Mass Conservation with Dynamic Forcing",
+       "code": "(∂ h)/(∂ t) + ∇ · (h u) = R(t) - I(t)",
+       "text": "Ensures strict mass conservation: the rate of water depth change equals incoming rainfall R(t) minus Green-Ampt soil infiltration I(t) minus diverging flow."
+      },
+      {
+       "title": "Sub-Grid 1D Weir Exchange",
+       "code": "Q_overtop = (2)/(3) C_d b √(2g) (h - h_bank)^(3/2)",
+       "text": "Dynamically transfers floodwaters between 1D river stream channels and 2D overland streets when river bankfull capacity is exceeded."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "2D Shallow Water Equations (SWE) and coupled 1D-2D Saint-Venant formulations are the universal gold standard across municipal flood engineering, trusted by models such as LISFLOOD-FP (Bates et al.), Telemac-2D (EDF), and HEC-RAS 2D (US Army Corps of Engineers)."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Traditional hydrodynamic models require hours or days on high-performance compute clusters to simulate a 10 km² city. FastFlood introduces a patented numerical cascade solver and parallel spatial kernels that resolve these exact hydrodynamic equations in 5 to 15 seconds directly across global terrain grids, enabling real-time emergency forecasts and rapid iterative adaptation design without sacrificing physical fidelity."
+    },
+    {
+     "header": "FastFlood Global: Core Model Methodology & Technical Description",
+     "text": "Traditional flood models (HEC-RAS, LISFLOOD, MIKE) require hours of compute on clusters and significant manual calibration. FastFlood directly computes peak flood parameters (Peak of Threat: peak depth, velocity, arrival time, duration) via cascaded flow routing and steady-state principles corrected for partial steady-state dynamics and hydraulic head."
+    },
+    {
+     "header": "Innovations",
+     "items": [
+      {
+       "title": "Direct Peak-Flow Calculation (Peak of Threat)",
+       "text": "Foregoes calculating hundreds of animation frames, solving routing and hydrodynamics time-implicitly with adapted Saint-Venant equations as the final hydraulic step."
+      },
+      {
+       "title": "Process-Dependent Cascading Grid",
+       "text": "Zone-based hydrology and infiltration run on coarse grid (factor 9 lower-res); river routing runs on medium grid (factor 3 lower-res); flow dynamics run on adaptive fine grid (e.g. 5211x9603 domain solved in 25s instead of 6,444s)."
+      },
+      {
+       "title": "Adaptive Artificial Saint-Venant Solver",
+       "text": "Noctree-style dynamic refinement only refines spatial cells where complex flow collisions, channel splitting, or urban obstruction occur before interpolating back to full resolution."
+      },
+      {
+       "title": "Automated Global Data Pipeline",
+       "text": "Pre-processes Copernicus30 + EnsembleDEM, applies on-the-fly DTM filtering (removing buildings/trees), WorldCover 10m roughness, SoilGrids v2.0 Ksat, SMAP moisture, GloFAS bias-corrected discharge, FLOPROS protection, and OSM buildings."
+      }
+     ]
+    },
+    {
+     "header": "Steps of the model",
+     "items": [
+      {
+       "title": "Terrain Hydro-Correction",
+       "text": "Fast Sweeping Algorithm forces gridcells to be at least the elevation of lowest neighbor plus epsilon, generating a monotonically increasing elevation field."
+      },
+      {
+       "title": "Flow Network Derivation",
+       "text": "Computes local terrain derivatives to establish angles of steepest descent, forming a directed D4/D8 flow network."
+      },
+      {
+       "title": "Steady-State Discharge Routing",
+       "text": "Routes discharge across network via fast-sweeping flow accumulation kernels."
+      },
+      {
+       "title": "Partial Steady-State Correction",
+       "text": "Compensates for storm duration and catchment travel-time distributions to convert steady-state discharge into true peak hydrograph flow."
+      },
+      {
+       "title": "Flow Depth Reconstruction",
+       "text": "Applies an advanced analytical inversion of Mannings equations to reconstruct spatial peak water depth and velocity fields."
+      }
+     ]
+    },
+    {
+     "header": "Validation",
+     "items": [
+      {
+       "title": "Atbasar, Ishim River, Kazakhstan (Spring 2024), Snowmelt Riverine Inundation",
+       "text": "Near-real-time uncalibrated forecast evaluated against Copernicus30 elevation and Sentinel-2 satellite observations. Predicted flood depths up to 4.6m, achieving 99.4% spatial agreement with observed flood extents."
+      },
+      {
+       "title": "Derna & Mediterranean Basin, Libya, Extreme Pluvial Flash Flood",
+       "text": "High-intensity convective cloudbursts modeled through urban terrain, resolving rapid overland runoff and vulnerable residential lowlands."
+      },
+      {
+       "title": "Rhine & Waal River Floodplains, Netherlands, Large Catchment Fluvial Flood",
+       "text": "Overbank spills and backwater effects modeled across highly engineered dikes and flood retention corridors."
+      },
+      {
+       "title": "Jordan Valley Urban Centers, Urban Stormwater & Sewer Flooding",
+       "text": "Integration of storm drainage and sewer network capacity constraints to isolate street-scale surface ponding."
+      },
+      {
+       "title": "Low-Lying Coastal Plains, Mauritania, Coastal Storm Surge & Tidal Inundation",
+       "text": "Dynamic marine boundary conditions coupling astronomical spring tides, wind surge, and sea-level variability."
+      }
+     ]
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Floods are quantified through Return Periods (T) and Annual Exceedance Probabilities (AEP = 1 / T). FastFlood fits Generalized Extreme Value (GEV) and Intensity-Duration-Frequency (IDF) distributions to historical rain gauges to formulate realistic storm profiles."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Frequent nuisance storm. Drives urban gutter overflow and minor street ponding.",
+        "Urban storm sewer pipe sizing"
+       ],
+       [
+        "25 years",
+        "4% Annual Probability",
+        "Significant flash flood. Culverts back up, underpasses submerge, arterial roads cut.",
+        "Retention basins & highway culverts"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Severe regional flood. Widespread residential basement inundation and river overtopping.",
+        "Commercial development flood-proofing"
+       ],
+       [
+        "100 years",
+        "1% Annual Probability",
+        "Regulatory base flood. Massive overland flows, structural damage, and emergency evacuations.",
+        "FEMA Base Flood Elevation (BFE) & dikes"
+       ],
+       [
+        "500 years",
+        "0.2% Annual Probability",
+        "Catastrophic disaster event. Complete levee overtopping, bridge washouts, and extensive regional destruction.",
+        "Critical hospitals, nuclear & dam safety"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "GEV (Jenkinson / Fisher-Tippett)",
+       "code": "F(x) = exp( -[ 1 + ξ( (x - μ)/(σ) ) ]^(-1/ξ) )",
+       "text": "Fits annual maximum 1h, 3h, 6h, and 24h storm intensities worldwide."
+      },
+      {
+       "title": "Chicago Hyetograph Storm Profile",
+       "code": "i(t) = (a)/((t/r + b)^c)",
+       "text": "Translates peak intensity into a dynamic minute-by-minute rainfall cloudburst curve."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP1-2.6 (Paris Ambitious) (+1.5°C to +1.8°C by 2100)",
+       "text": "Stabilized precipitation extremes with +7% Clausius-Clapeyron atmospheric moisture holding capacity."
+      },
+      {
+       "title": "SSP2-4.5 (Middle of the Road) (+2.7°C by 2100)",
+       "text": "Intensification of short-duration convective cloudbursts (+15% to +20% peak hourly intensity)."
+      },
+      {
+       "title": "SSP5-8.5 (High Emissions) (+4.4°C by 2100)",
+       "text": "Severe non-linear storm surges and cloudbursts (+30% to +45% peak rainfall volume)."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Advisory (Shallow Ponding)",
+        "0.05 m – 0.20 m",
+        "Minor street gutter overflow. Passable by vehicles at reduced speed."
+       ],
+       [
+        "Moderate Hazard",
+        "0.20 m – 0.50 m",
+        "Cars float; ground floor threshold entry; walking through water becomes hazardous."
+       ],
+       [
+        "Severe Hazard",
+        "0.50 m – 1.20 m",
+        "Major residential structural damage, utility disruption, and active evacuation."
+       ],
+       [
+        "Extreme / Life-Threatening",
+        "> 1.20 m or v > 2.0 m/s",
+        "Building collapse, foundation scour, catastrophic displacement risk."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastflood -key $API_KEY -sim \\\n  -autohazard -61.40 15.32 -61.36 15.28 flashflood 50 high \\\n  -whout wh_flashflood_50yr.tif \\\n  -vout velocity_50yr.tif \\\n  -qout discharge_50yr.tif \\\n  -atout arrival_time.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "A breakthrough in fast flood simulation (Bout, B., van de Giesen, N., & Jetten, V., 2023)",
+     "url": "https://www.sciencedirect.com/science/article/pii/S1364815223001731"
+    },
+    {
+     "title": "Exponentially cascaded cross-sectional volume estimates from elevation data (Bout, B., & Glas, V., 2024)",
+     "url": "https://eartharxiv.org/repository/view/6708/"
+    },
+    {
+     "title": "The validity of flow approximations when simulating catchment-integrated flash floods (Bout, V. B., & Jetten, V. G., 2018)",
+     "url": "https://doi.org/10.1016/j.jhydrol.2017.11.053"
+    },
+    {
+     "title": "Application of the FastFlood Simulation Model for Local Risk-Informed Decision-Making (Glas, V., 2023)",
+     "url": "https://essay.utwente.nl/97911/"
+    },
+    {
+     "title": "FastFlood Global Web Platform",
+     "url": "https://fastflood.org/"
+    },
+    {
+     "title": "FastFlood Official Documentation",
+     "url": "https://fastflood.org/documentation"
+    },
+    {
+     "title": "FastFlood YouTube Channel & Video Masterclasses",
+     "url": "https://www.youtube.com/@fastflood"
+    },
+    {
+     "title": "Tutorial 1: Live Forecast Walkthrough",
+     "url": "https://www.youtube.com/watch?v=IT-1LQClf7g"
+    },
+    {
+     "title": "Tutorial 2: Custom Scenarios & Adaptations",
+     "url": "https://www.youtube.com/watch?v=nd1UVVfegz4"
+    },
+    {
+     "title": "FastFlood Global Masterclass Webinar",
+     "url": "https://www.youtube.com/watch?v=gAUZi1WdW2k"
+    },
+    {
+     "title": "FastHazard LinkedIn Community",
+     "url": "https://nl.linkedin.com/company/fast-hazard-b-v"
+    },
+    {
+     "title": "FastHazard Support & Inquiries",
+     "url": "https://www.fasthazard.com/contact/"
+    }
+   ],
+   "summary": "Dynamic Peak of Threat (PoT) Overland Inundation"
+  },
+  {
+   "key": "hazard:drought",
+   "kind": "hazard",
+   "title": "FastDrought",
+   "subtitle": "Multi-Scalar Atmospheric & Soil Moisture Drought Dynamics",
+   "badge": "Climatology & Soil",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Drought is fundamentally an accumulating, non-linear multi-scalar deficit rather than a single-day disaster. Like a bank account with steady withdrawals but no deposits, soil moisture, groundwater, and reservoirs deplete when potential evapotranspiration (PET) continuously exceeds precipitation across weeks and months. FastDrought tracks transient moisture debt to isolate the deepest deficit nadir and Standardized Precipitation-Evapotranspiration Index (SPEI) at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Agricultural Crop Failure",
+       "text": "When root-zone moisture drops below permanent wilting point (PWP), plants close stomata, abort flowering, and experience catastrophic yield collapse."
+      },
+      {
+       "title": "Municipal Water Depletion",
+       "text": "Prolonged deficits dry up surface reservoirs, drop alluvial water tables, and force emergency municipal water rationing."
+      },
+      {
+       "title": "Wildfire Fuel Pre-Conditioning",
+       "text": "Chronic moisture debt dessicates living shrubs and dead forest fuels, creating explosive conditions for wildfire ignition and firefront spread."
+      },
+      {
+       "title": "Soil Subsidence & Foundations",
+       "text": "Desiccating clay-rich soils shrink dramatically, causing foundation cracking, road buckling, and subterranean utility ruptures."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Precipitation Archives (P)",
+       "text": "Evaluates long-term monthly precipitation totals and historical rainfall distribution. Source: WorldClim 2.1 (30s) / ERA5-Land Reanalysis"
+      },
+      {
+       "title": "Potential Evapotranspiration (PET)",
+       "text": "Determines atmospheric water demand based on solar irradiance, temperature, wind speed, and humidity via FAO-56 Penman-Monteith. Source: FAO-56 Penman-Monteith & Hargreaves"
+      },
+      {
+       "title": "Available Water Capacity (AWC)",
+       "text": "Determines the soil buffer volume in mm holding water between field capacity (FC) and permanent wilting point (PWP). Source: SoilGrids 250m Root-Zone Soil Texture"
+      },
+      {
+       "title": "CMIP6 Climate Projections",
+       "text": "Quantifies how global warming increases atmospheric thirsty-air vapor pressure deficits (VPD). Source: IPCC AR6 CMIP6 Multi-Model Ensembles"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Think of the atmosphere as a sponge and the soil as a reservoir. The sun and wind heat up the air, pulling moisture up (evapotranspiration). Rain refills the reservoir. If more moisture is pulled out than put in for multiple consecutive months, the reservoir empties. FastDrought calculates this rolling deficit month by month, fitting historical statistics to tell you exactly how rare and severe the drought is."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Monthly Climatic Water Balance",
+       "code": "D_t = P_t - PET_t",
+       "text": "Quantifies net atmospheric water surplus (D > 0) or deficit (D < 0) for each calendar month."
+      },
+      {
+       "title": "3-Parameter Log-Logistic Cumulative Distribution",
+       "code": "F(x) = [ 1 + ( (α)/(x - γ) )^β ]^(-1)",
+       "text": "Fits scale (α), shape (β), and origin (γ) parameters to cumulative moisture series using probability-weighted L-moments."
+      },
+      {
+       "title": "Standardized Precipitation-Evapotranspiration Index",
+       "code": "SPEI = Φ^(-1)(F(x))",
+       "text": "Projects probability of deficit non-exceedance onto the standard Gaussian normal distribution, yielding dimensionless standard deviation units."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "The Standardized Precipitation-Evapotranspiration Index (SPEI), pioneered by Vicente-Serrano et al. (2010), is the official global standard recognized by the World Meteorological Organization (WMO) and the European Drought Observatory (EDO)."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Whereas traditional SPEI toolkits require manual R scripts, multi-gigabyte netCDF files, and slow local loops, FastDrought evaluates the full 12-month and 24-month multi-scalar log-logistic distribution globally in real time via Cloud-Optimized GeoTIFFs, computing historical return periods and CMIP6 climate change projections in under two seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "SPEI standardizes drought intensity across differing climates: a value of 0 is normal, negative values indicate drought, and values below -2.0 signify extreme drought occurring less than 2.3% of the time."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "5 years",
+        "20% Annual Probability",
+        "Moderate dry spell. Agricultural topsoil desiccates, requiring supplementary irrigation.",
+        "Agricultural seasonal drought insurance"
+       ],
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Severe drought. Pastures brown, streamflows decrease by 40%, municipal alerts triggered.",
+        "Municipal reservoir emergency threshold"
+       ],
+       [
+        "20 years",
+        "5% Annual Probability",
+        "Very severe drought. Commercial dryland crop losses exceed 35%, aquifer drawdown accelerates.",
+        "Regional irrigation quota reductions"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Exceptional drought event. Major reservoir exhaustion, widespread agricultural disaster declarations.",
+        "Long-term inter-basin water transfer planning"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Log-Logistic (3-Parameter)",
+       "code": "f(x) = (β)/(α) ( (x-γ)/(α) )^(β-1) [ 1 + ( (x-γ)/(α) )^β ]^(-2)",
+       "text": "Standard distribution for multi-month climatic deficit accumulation (P - PET)."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP1-2.6 (Paris 1.5°C) (+1.5°C)",
+       "text": "Slight PET increase (+4% to +6%), moderate increase in Mediterranean & Sub-Saharan drought frequency."
+      },
+      {
+       "title": "SSP2-4.5 (Current Trend) (+2.7°C)",
+       "text": "Vapor pressure deficit increases significantly (+12% PET), causing standard 10-year droughts to recur every 5–6 years."
+      },
+      {
+       "title": "SSP5-8.5 (Extreme Warming) (+4.4°C)",
+       "text": "Catastrophic chronic evaporative stress (+25% PET), permanent aridification across mid-latitude croplands."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Mild Drought",
+        "-0.50 to -0.99 SPEI",
+        "Minor decline in dryland crop yields; subsoil moisture begins to decline."
+       ],
+       [
+        "Moderate Drought",
+        "-1.00 to -1.49 SPEI",
+        "Significant agricultural soil deficit; voluntary lawn and irrigation restrictions."
+       ],
+       [
+        "Severe Drought",
+        "-1.50 to -1.99 SPEI",
+        "Severe crop stress and yield loss; groundwater table decline; wildfire danger elevated."
+       ],
+       [
+        "Extreme / Exceptional Drought",
+        "≤ -2.00 SPEI",
+        "Widespread crop failure, empty reservoirs, mandatory emergency water rationing."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastdrought -key $API_KEY -sim \\\n  -autohazard -61.45 15.35 -61.35 15.25 drought 50 100m \\\n  -speiout spei_50yr.tif \\\n  -defout deficit_mm_50yr.tif \\\n  -tableout top20_droughts.csv \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "A multiscalar drought index sensitive to global warming: The SPEI (Vicente-Serrano, S. M., Beguería, S., & López-Moreno, J. I., 2010)",
+     "url": "https://doi.org/10.1175/2009JCLI2909.1"
+    },
+    {
+     "title": "Crop evapotranspiration: Guidelines for computing crop water requirements (Allen, R. G., Pereira, L. S., Raes, D., & Smith, M., 1998)",
+     "url": "https://www.fao.org/3/x0490e/x0490e00.htm"
+    },
+    {
+     "title": "Global Drought Monitor (SPEIbase)",
+     "url": "https://spei.csic.es"
+    }
+   ],
+   "summary": "Cumulative Moisture Debt & Agricultural Root-Zone Stress"
+  },
+  {
+   "key": "hazard:wind",
+   "kind": "hazard",
+   "title": "FastWind",
+   "subtitle": "3D Boundary Layer Aerodynamics across 12 Directional Sectors",
+   "badge": "Aerodynamics",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Atmospheric wind behaves like a compressible turbulent fluid. When air is forced over hills and escarpments, streamlines compress and accelerate dramatically. In urban street canyons, closely spaced buildings create violent Venturi jets and turbulent downwind recirculation eddies. FastWind sweeps 12 directional compass sectors to compute peak 3-second gust velocities and structural stagnation pressures at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Roof & Cladding Blow-Off",
+       "text": "Suction vortices at roof corners and windward stagnation pressures strip tiles, solar panels, and commercial metal siding."
+      },
+      {
+       "title": "Tree Fall & Powerline Snaps",
+       "text": "Severe gusts (v > 28 m/s) topple mature trees, severing overhead transmission lines and blocking emergency access routes."
+      },
+      {
+       "title": "Pedestrian Urban Discomfort",
+       "text": "Venturi speed-ups between high-rise towers create ground-level wind tunnels that make walking dangerous."
+      },
+      {
+       "title": "Transmission Tower Collapse",
+       "text": "Dynamic buffeting and resonant structural vibration cause catastrophic failure of power pylons and communications masts."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Digital Surface Model (DEM + Buildings)",
+       "text": "Governs topographic slope acceleration and structural building obstacle heights. Source: Copernicus 30m / OpenStreetMap 3D Heights"
+      },
+      {
+       "title": "Surface Roughness Length (z0)",
+       "text": "Determines the logarithmic atmospheric boundary layer velocity profile from sea (z0=0.0002m) to cities (z0=1.2m). Source: ESA WorldCover Land Cover Classifications"
+      },
+      {
+       "title": "Directional Extreme Wind Gauges",
+       "text": "Calibrates GEV / Weibull extreme return period gust speeds across all 12 compass directions (30° bins). Source: ERA5-Land Global Anemometer Archives"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Think of wind like water flowing over rocks in a shallow river. Over high ridges, the airflow is squeezed, speeding up dramatically. Behind buildings and hills, the air swirls in slower, turbulent wakes. FastWind simulates wind blowing from 12 different compass directions to find the absolute worst-case gust that will strike any specific building."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Eurocode Topographic Speed-Up Mechanics",
+       "code": "v(z) = v_0(z) · c_s · [ 1 + 2 s_0 (Δ z)/(L) ]",
+       "text": "Calculates wind speed amplification over elevated hills and escarpments based on crest slope length and elevation rise."
+      },
+      {
+       "title": "Peak 3-Second Structural Gust Velocity",
+       "code": "v_gust(x) = v_mean(x) · [1 + g_t · I_u(x)]",
+       "text": "Couples mean wind speed with localized longitudinal turbulence intensity I_u(z) to calculate maximum structural impact gusts."
+      },
+      {
+       "title": "Peak Dynamic Stagnation Pressure",
+       "code": "q_peak(x) = (1)/(2) ρ_air v_gust, peak^2(x)",
+       "text": "Translates peak wind velocity into localized kinetic pressure in Pascals (N/m²) to determine roof and facade failure loads."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "FastWind adheres to Eurocode 1 (EN 1991-1-4) and the American ASCE 7-22 standard for structural wind loads, incorporating ESDU boundary-layer turbulence scaling."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "While computational fluid dynamics (CFD) packages require days of mesh generation and supercomputers to simulate even one wind angle over a small city block, FastWind sweeps all 12 directional sectors across entire regional terrains in seconds, delivering the omnidirectional peak gust envelope instantly."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Extreme wind speeds fit 2-parameter Weibull and GEV Jenkinson distributions. FastWind evaluates omnidirectional and sector-specific 10-year, 50-year, and 100-year recurrence intervals."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Standard winter gale. Scatters loose outdoor furniture and causes minor branch breaks.",
+        "Temporary construction structures"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Severe structural design storm. Shingle loss, structural facade damage, overturned trailers.",
+        "Building code baseline structural design"
+       ],
+       [
+        "100 years",
+        "1% Annual Probability",
+        "Major hurricane / cyclonic gust event. Widespread roof failures and snapped infrastructure.",
+        "Critical communication towers & bridges"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Weibull Distribution",
+       "code": "F(v) = 1 - exp( -((v)/(A))^k )",
+       "text": "Standard probability distribution for boundary layer wind speeds."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP2-4.5 (+2.7°C)",
+       "text": "Shift in mid-latitude storm tracks with elevated peak cyclone gust energies (+8% to +12%)."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Gale (Beaufort 8)",
+        "17.2 – 20.7 m/s (62 – 74 km/h)",
+        "Twigs break off trees; walking against wind is difficult."
+       ],
+       [
+        "Severe Gale (Beaufort 9-10)",
+        "20.8 – 28.4 m/s (75 – 102 km/h)",
+        "Slight structural damage occurs; chimney pots and roof slates removed."
+       ],
+       [
+        "Violent Storm (Beaufort 11)",
+        "28.5 – 32.6 m/s (103 – 117 km/h)",
+        "Widespread tree breakage and significant structural damage."
+       ],
+       [
+        "Hurricane Force (Beaufort 12+)",
+        "≥ 32.7 m/s (≥ 118 km/h)",
+        "Catastrophic destruction, structural walls and roofs blown out."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastwind -key $API_KEY -sim \\\n  -autohazard 5.85 51.95 6.05 51.85 wind 50 high \\\n  -vtotout vmean_50yr.tif \\\n  -gout peak_gust_50yr.tif \\\n  -pout stagnation_pressure_50yr.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "Eurocode 1: Actions on structures - Part 1-4: General actions - Wind actions (European Committee for Standardization (CEN), 2005)",
+     "url": "https://standards.iteh.ai/catalog/standards/cen/b64df42d-20d4-4bb2-a169-ad8a12e3e5c9/en-1991-1-4-2005"
+    },
+    {
+     "title": "Global Wind Atlas (DTU Wind Energy)",
+     "url": "https://globalwindatlas.info"
+    }
+   ],
+   "summary": "Directional Wind Speedups, Ridge Crest Acceleration & Wakes"
+  },
+  {
+   "key": "hazard:heat",
+   "kind": "hazard",
+   "title": "FastHeat",
+   "subtitle": "Urban Microclimate & 3D Ray-Traced Solar Radiation Balance",
+   "badge": "Urban Microclimate",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "During extreme summer heatwaves, the physical thermal stress experienced by human bodies is decoupled from ambient air temperature. What causes heat stroke is radiant energy: direct shortwave solar beams, glare reflected off glazed facades and asphalt, and trapped longwave radiation in narrow street canyons, contrasted with tree canopy shade. FastHeat models 3D ray-traced radiative transfer minute-by-minute to calculate peak Mean Radiant Temperature ($T_{\\text{mrt}}$) and the Universal Thermal Climate Index (UTCI) at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Human Cardiovascular Heat Stroke",
+       "text": "Extreme UTCI values (> 38°C) impair thermal homeostasis, triggering heat exhaustion, cardiovascular failure, and elevated mortality."
+      },
+      {
+       "title": "Urban Heat Island (UHI) Trapping",
+       "text": "Thermal mass storage in concrete and asphalt re-radiates heat overnight, preventing nocturnal cooling and disrupting sleep recovery."
+      },
+      {
+       "title": "Electrical Grid Overload",
+       "text": "Surging air conditioning demands overload transformers and distribution substations, triggering rolling power blackouts."
+      },
+      {
+       "title": "Transportation Buckling",
+       "text": "Continuous solar absorption causes asphalt melting and railway track sun kinks, disrupting regional transit networks."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "3D Building Footprints & Heights",
+       "text": "Casts solar shadows, blocks direct beams, and restricts sky view factor (SVF) in urban street canyons. Source: OpenStreetMap 3D / Global Building Heights"
+      },
+      {
+       "title": "Surface Albedo & Emissivity",
+       "text": "Governs how much shortwave solar radiation is absorbed vs. reflected (asphalt albedo 0.10 vs. cool roof 0.75). Source: ESA WorldCover Land Cover Surface Properties"
+      },
+      {
+       "title": "Tree Canopy Shading & Permeability",
+       "text": "Leaves absorb shortwave solar rays and transpire water vapor, cooling ambient pedestrian air by 2°C to 5°C. Source: Copernicus Tree Cover Density (TCD)"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Stand in the open sun on black asphalt versus under a leafy tree on grass. The air temperature is identical, but you feel vastly cooler under the tree. That difference is radiant heat. FastHeat tracks billions of virtual sunbeams hitting rooftops, bouncing off walls, and filtering through trees to show exactly where shade saves lives and where heat traps form."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Mean Radiant Temperature Integral",
+       "code": "T_mrt = ( (1)/(σ) Σ_i=1^n F_i (a_k S_i + ε_i L_i) )^(0.25) - 273.15",
+       "text": "Integrates incoming shortwave solar reflection and longwave thermal radiation across all solid viewing angles Fi surrounding a human body."
+      },
+      {
+       "title": "Universal Thermal Climate Index (UTCI) Polynomial",
+       "code": "UTCI = f(T_a, T_mrt, v_10, RH)",
+       "text": "The Fiala multi-node human thermo-physiological model expressing equivalent ambient temperature calibrated against skin perspiration and shivering."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "FastHeat implements the Universal Thermal Climate Index (UTCI) developed by COST Action 730, along with the VDI 3787 German environmental meteorology guidelines for urban planning."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Ray-traced microclimate solvers like ENVI-met require up to 48 hours of compute time to process a 400m × 400m neighborhood. FastHeat uses accelerated raster ray casting and GPU kernels to compute city-wide UTCI, solar shading, and Mean Radiant Temperature in under 10 seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Thermal stress is classified by UTCI equivalent temperature: above 32°C indicates strong heat stress, above 38°C indicates very strong heat stress, and above 46°C indicates extreme heat danger."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Standard summer heatwave. Daytime temperatures exceed 90th percentile for 3–5 consecutive days.",
+        "Urban emergency cooling center activation"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Severe multi-day heatwave (e.g. 2003 European heatwave). Significant excess mortality and infrastructure strain.",
+        "Hospital surge capacity & cool roof mandates"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "GEV Extreme Maxima Distribution",
+       "code": "P(T_max ≤ x) = exp(-[1 + ξ (x-μ)/(σ)]^(-1/ξ))",
+       "text": "Evaluates recurrence intervals for multi-day annual maximum temperatures."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP2-4.5 (+2.7°C by 2100)",
+       "text": "Frequency of extreme heat events triples across temperate zones; Mediterranean and tropics experience 40+ days of strong heat stress annually."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Moderate Heat Stress",
+        "+26°C to +32°C UTCI",
+        "Pedestrian comfort reduced; increased sweating and thirst."
+       ],
+       [
+        "Strong Heat Stress",
+        "+32°C to +38°C UTCI",
+        "Elevated cardiovascular strain; physical labor should be limited."
+       ],
+       [
+        "Very Strong Heat Stress",
+        "+38°C to +46°C UTCI",
+        "High risk of heat exhaustion and heat stroke; vulnerable populations in grave danger."
+       ],
+       [
+        "Extreme Heat Danger",
+        "> +46°C UTCI",
+        "Acute, life-threatening thermal breakdown of human thermoregulation."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastheat -key $API_KEY -sim \\\n  -autohazard 2.34 48.86 2.36 48.84 heat 50 high \\\n  -utciout peak_utci_50yr.tif \\\n  -tmrtout peak_tmrt_50yr.tif \\\n  -wbgtout peak_wbgt_50yr.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "The Universal Thermal Climate Index (UTCI) - Why and how it was developed (Jendritzky, G., de Dear, R., & Havenith, G., 2012)",
+     "url": "https://doi.org/10.1007/s00484-011-0437-0"
+    },
+    {
+     "title": "UTCI Official Scientific Portal",
+     "url": "https://www.utci.org"
+    }
+   ],
+   "summary": "Ray-Traced Mean Radiant Temperature ($T_{\\text{mrt}}$) & Heat Stress"
+  },
+  {
+   "key": "hazard:wildfire",
+   "kind": "hazard",
+   "title": "FastWildfire",
+   "subtitle": "Rothermel Firefront Dynamics & Connected Landscape Risk",
+   "badge": "Wildfire Dynamics",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Wildfires do not spread as isotropic circular blankets of flame. Driven by strong synoptic wind gusts and terrain slope pre-heating, flames sprint up steep canyons and hurdle fuel breaks via airborne ember spotting. FastWildfire couples Rothermel surface fire spread with Hamilton-Jacobi Eikonal propagation across 12 wind directions, resolving the worst-case fireline intensity, rate of spread, and connected landscape risk at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Structural Ignition at WUI",
+       "text": "Airborne embers infiltrate attic vents and ignite combustible roofs hundreds of meters ahead of the main firefront."
+      },
+      {
+       "title": "Rapid Evacuation Cut-Off",
+       "text": "Extreme rates of spread (R > 3 km/h) along canyon corridors can trap residents before emergency evacuation orders can be executed."
+      },
+      {
+       "title": "Post-Fire Mudflow Triggering",
+       "text": "Severe burn scars vaporize vegetation and create hydrophobic soil layers, setting the stage for catastrophic debris flows during the next rainstorm."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Fuel Models & Vegetation Density",
+       "text": "Governs combustible biomass loading (t/ha), surface area-to-volume ratio, and fuel moisture extinction. Source: ESA WorldCover / LANDFIRE Standard 40 Fuel Models"
+      },
+      {
+       "title": "Slope Gradient & Aspect",
+       "text": "Flames tilt forward up steep slopes, radiative pre-heating unburned fuels and accelerating spread exponentially. Source: Copernicus 30m Global DEM"
+      },
+      {
+       "title": "Coincident Weather (T, RH, Wind)",
+       "text": "Fine dead fuel moisture drops below 5% when high temperatures, howling winds, and low relative humidity align. Source: ERA5-Land / Fosberg FFWI & McArthur FFDI"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Fire needs fuel, oxygen, and heat. On steep hillsides, flames lean upward toward the unburned trees, pre-baking them so they catch fire in seconds. Wind acts like a giant blowtorch pushing the flames forward. FastWildfire models this dynamic physics across 12 different wind directions, showing where fire spreads fastest and which homes are located in critical wildfire corridors."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Rothermel Fire Spread & Slope Amplification",
+       "code": "R(θ) = R_0 · (1 + φ_s + φ_w)",
+       "text": "Forward rate of spread accelerates exponentially with slope angle (φ_s = 5.275(tan θ)²) and wind velocity (φ_w = c · U_10^b)."
+      },
+      {
+       "title": "Hamilton-Jacobi Eikonal Wavefront Propagation",
+       "code": "\\|∇ T(x)\\| = (1)/(R(x, θ))",
+       "text": "Solves the arrival time T(x) of the advancing fire perimeter through complex heterogenous fuel terrain."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "Based on the Rothermel (1972) surface fire spread model and McArthur Forest Fire Danger Index (FFDI), the global standard utilized by the US Forest Service (FARSITE/FlamMap) and Australian bushfire agencies."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Traditional fire simulators simulate single ignitions one at a time, taking hours. FastWildfire simulates full connected landscape vulnerability across all 12 wind directions simultaneously in under 10 seconds, revealing the entire regional risk corridor."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Fire danger is indexed via McArthur Forest Fire Danger Index (FFDI) and Fosberg Fire Weather Index (FFWI). Values above 50 represent Extreme danger where fires are uncontrollable."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Standard summer severe fire weather day. Active initial attack usually halts containment.",
+        "Seasonal firefighter deployment"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Historic fire outbreak (e.g. Black Saturday / Camp Fire). Multiple simultaneous ignitions and extreme spotting.",
+        "Wildland-urban interface (WUI) buffer zones"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "GEV Extreme Weather Synthesis",
+       "code": "H_hyb = ω · FFWI + (1 - ω) · FFDI",
+       "text": "Joint multi-variate distribution combining extreme heat, drought deficit, and peak wind."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP3-7.0 / SSP5-8.5 (+3.6°C to +4.4°C)",
+       "text": "Fire seasons lengthen by 40–60 days; high-risk fire weather days increase by 80% across western North America and the Mediterranean."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "High Fire Danger",
+        "FFDI 25 – 49",
+        "Fires burn vigorously; direct attack may be difficult on steep slopes."
+       ],
+       [
+        "Very High Fire Danger",
+        "FFDI 50 – 74",
+        "Spot fires ignite up to 1–2 km ahead; control is very difficult."
+       ],
+       [
+        "Catastrophic / Code Red",
+        "FFDI ≥ 100",
+        "Fires are completely uncontrollable; immediate evacuation is the only safe option."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastwildfire -key $API_KEY -sim \\\n  -autohazard -118.65 34.12 -118.55 34.05 wildfire 50 high \\\n  -jout connected_risk_50yr.tif \\\n  -spreadout spread_rate_50yr.tif \\\n  -hybout hybrid_hazard_50yr.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "A mathematical model for predicting fire spread in wildland fuels (Rothermel, R. C., 1972)",
+     "url": "https://www.fs.usda.gov/treesearch/pubs/32533"
+    },
+    {
+     "title": "Global Wildfire Information System (GWIS)",
+     "url": "https://gwis.jrc.ec.europa.eu"
+    }
+   ],
+   "summary": "Anisotropic Fire Spread & Directional Threat Corridors"
+  },
+  {
+   "key": "hazard:coast",
+   "kind": "hazard",
+   "title": "FastCoast (FastWave)",
+   "subtitle": "Coastal Storm Surge, Astronomical Tides & Wave Transformation",
+   "badge": "Marine & Coastal",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Coastal inundation is not a static horizontal bathtub. Energetic oceanic swells and storm surges radiate forward across offshore shoals, reefs, and sea dikes. As waves transition into shallow water, bottom friction and depth-induced breaking dissipate kinetic energy, while dynamic wave setup drives high-velocity overtopping bores into coastal communities. FastWave models this inland wave energy decay to predict peak crest elevations and dynamic momentum forces at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Structural Wave Bore Impact",
+       "text": "Dynamic hydrodynamic impact pressures from breaking wave bores exceed 50 kPa, shattering timber walls and dislodging seawall blocks."
+      },
+      {
+       "title": "High Spring Tide Coincidence",
+       "text": "Storm surge arriving at astronomical high spring tide (perigean king tide) pushes water levels meters above mean sea level."
+      },
+      {
+       "title": "Coastal Barrier Scour & Breaching",
+       "text": "Overtopping water erodes the back-slope of sand dunes and earth dikes, triggering catastrophic levee breaches."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Coastal Topography & Nearshore Bathymetry",
+       "text": "Governs shallow-water wave shoaling, breaking depth (gamma_b = 0.78), and overtopping heights. Source: Copernicus 30m / ETOPO Global Bathymetry"
+      },
+      {
+       "title": "Extreme Storm Surge Residual",
+       "text": "Inverted barometer effect and wind setup pushing oceanic water masses against shorelines. Source: Global Tide and Surge Reanalysis (GTSR)"
+      },
+      {
+       "title": "Significant Wave Height (Hs) & Period (Tp)",
+       "text": "Defines the incoming wave energy spectrum and wavelength governing EurOtop runup. Source: ERA5 Ocean Wave Reanalysis"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "A coastal flood is made of three things stacked together: the regular tide, the extra storm surge pushed by atmospheric pressure, and the giant waves riding on top. When waves hit shallow water, they break and lose energy, but push a rush of water inland. FastCoast calculates how big those waves are, when they break, and how much water surges over seawalls and beaches."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Wave Action & Cross-Shore Energy Conservation",
+       "code": "(∂ (E c_g))/(∂ x) = -D_bottom - D_breaking",
+       "text": "Models forward energy flux dissipation across shallow waters from bottom friction and depth-limited wave breaking."
+      },
+      {
+       "title": "EurOtop 2% Wave Runup Elevation",
+       "code": "R_2\\% = 1.65 · γ_b γ_f γ_β · ξ_m-1,0 · H_m0",
+       "text": "Calculates the highest 2% of wave runup crests overtopping coastal slopes, incorporating slope permeability and berm roughness."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "Complies with the European EurOtop Overtopping Manual, USACE Coastal Engineering Manual (CEM), and SWAN nearshore wave model physics."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Traditional coupled tide-surge-wave models like ADCIRC + SWAN require high-performance computing clusters and hours per run. FastCoast executes multi-peril compound coastal inundation and wave overtopping across regional coastlines in under 10 seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Coastal surge extremes follow GEV and Gumbel distributions. Surge return periods combine with high astronomical tides to evaluate worst-case compound total water levels."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Minor coastal flooding; beaches erode, low-lying boardwalks and piers inundated.",
+        "Temporary sandbagging & beach nourishment"
+       ],
+       [
+        "50 years",
+        "2% Annual Probability",
+        "Major coastal storm surge. Seawalls overtopped, waterfront buildings flooded, dune breaches.",
+        "Municipal coastal seawall crest heights"
+       ],
+       [
+        "100 years",
+        "1% Annual Probability",
+        "Extreme hurricane surge (e.g. Katrina / Sandy). Extensive coastal barrier failure and catastrophic damage.",
+        "FEMA Coastal V-Zone building elevations"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "GEV Surge Distribution",
+       "code": "P(z_surge ≤ x) = exp(-[1 + ξ (x-μ)/(σ)]^(-1/ξ))",
+       "text": "Evaluates extreme storm surge residual heights from global tide gauge networks."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "Sea Level Rise (SLR) +0.5m to +1.2m (+2°C to +4°C)",
+       "text": "Baseline sea levels rise by 0.5m to 1.2m by 2100, permanently shifting high-tide datums and tripling 100-year flood frequencies."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Minor Coastal Flooding",
+        "0.20 m – 0.50 m TWL above ground",
+        "Shallow coastal road closures; beach access points submerged."
+       ],
+       [
+        "Moderate Coastal Surge",
+        "0.50 m – 1.50 m TWL",
+        "Homes flooded; marinas damaged; docks swept away."
+       ],
+       [
+        "Severe Coastal Surge & Waves",
+        "> 1.50 m or wave bore > 0.5 m",
+        "Catastrophic wave slamming forces; structural destruction of oceanfront properties."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastwave -key $API_KEY -sim \\\n  -autohazard -90.15 30.05 -89.95 29.90 coastal 50 high \\\n  -ocean 2.80 -wave 3.5 0.1 \\\n  -whout surge_wh_50yr.tif \\\n  -vout surge_v_50yr.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "EurOtop: Manual on wave overtopping of sea defences and related structures (van der Meer, J. W., et al., 2018)",
+     "url": "https://www.overtopping-manual.com"
+    },
+    {
+     "title": "NOAA Sea Level Rise Viewer",
+     "url": "https://coast.noaa.gov/slr"
+    }
+   ],
+   "summary": "Total Water Level (TWL) & Inland Wave Energy Decay"
+  },
+  {
+   "key": "hazard:landslide",
+   "kind": "hazard",
+   "title": "FastSlide",
+   "subtitle": "Geotechnical Slope Stability (FoS) & Debris Avalanche Routing",
+   "badge": "Geotechnical",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Mountain slopes maintain structural equilibrium through grain-to-grain friction and root cohesion until prolonged rainfall percolates deep into regolith soil layers. When perched groundwater tables rise, pore-water pressure acts as an internal hydraulic jack, reducing effective normal stress until frictional resistance collapses. FastSlide models this transient pore-pressure jack-up to calculate the minimum Factor of Safety (FoS) and depth-averaged Voellmy debris flow runout downslope at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Catastrophic Mass Impact",
+       "text": "Debris flows travel at 5 to 15 m/s, delivering dynamic impact pressures that crush reinforced concrete buildings."
+      },
+      {
+       "title": "Highway & Rail Severance",
+       "text": "Debris avalanches bury transportation arteries under meters of mud and boulders, isolating mountain valleys."
+      },
+      {
+       "title": "River Damming & Outburst Floods",
+       "text": "Landslides spilling into river valleys form unstable dams that overtop and burst, triggering flash floods downstream."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "High-Resolution Slope Gradient (θ)",
+       "text": "Governs gravitational shear stress along potential slip failure planes. Source: Copernicus 30m Global DEM"
+      },
+      {
+       "title": "Regolith Soil Cohesion & Internal Friction",
+       "text": "Determines the Mohr-Coulomb shear strength resisting slope failure. Source: Global Geotechnical Soil Database"
+      },
+      {
+       "title": "Perched Groundwater Table (hw)",
+       "text": "Increases interstitial pore-water pressure, reducing effective normal stress. Source: Coupled FastSlide Infiltration Engine"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Wet sand can build a sandcastle, but if you pour a bucket of water on it, it instantly liquefies and flows away. That happens to mountains during extreme rainstorms. As water soaks deep into the slope, it pushes the soil grains apart from the inside, reducing effective friction. To eliminate guesswork, FastSlide calibrates regional soil strength on-the-fly to match NASA global machine learning landslide data. When a slope fails (FS < 1.0), the mobilized soil and rock boulders are routed as a two-phase solid-fluid mixture along drainage travel networks, following Pudasaini debris flow rheology."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Infinite Slope Limit Equilibrium with Dynamic Infiltration & Seismic Shaking",
+       "code": "FS = (c' + (γ z - γ_w h_w) cos^2θ tanφ')/(γ z sinθ cosθ + k_h γ z cosθ)",
+       "text": "Ratios stabilizing Mohr-Coulomb shear strength (cohesion c' and effective friction φ') against gravitational driving shear and horizontal earthquake pseudo-static acceleration (k_h). Dynamic pore-water pressure (γ_w h_w) reduces effective normal stress."
+      },
+      {
+       "title": "Analytical On-The-Fly Inversion to NASA Global Susceptibility Baseline",
+       "code": "min_c', φ' \\| P(FS lt 1.0 mid R_ref, k_h,ref) - S_NASA \\|^2",
+       "text": "FastSlide forces slope physics to strictly comply regionally with NASA Global Landslide Susceptibility machine-learning distributions by reverse-engineering apparent cohesion c' and friction angle φ' on-the-fly, eliminating arbitrary soil guessing and preventing regional false alarms."
+      },
+      {
+       "title": "Two-Phase Debris Momentum Dynamics Along Travel Network (Pudasaini Rheology)",
+       "code": "(∂ (α_s ρ_s u))/(∂ t) + (∂ (α_s ρ_s u^2))/(∂ x) = α_s ρ_s g sin S - F_friction - (∂ τ)/(∂ y) + F_drag",
+       "text": "Simulates coupled solid grains (α_s) and interstitial viscous fluid (α_f) routing along topographic travel networks. Internal grain collisions create a velocity shear gradient (∂u/∂y) while basal Coulomb friction (F_friction = N tan φ_b) and fluid drag govern runout travel distance and impact force."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "Conventional geotechnical workflows rely either on uncalibrated 1D infinite slope equations that produce widespread regional false alarms, or empirical angle-of-reach lines that ignore channelized debris fluid dynamics. FastSlide builds directly upon Pudasaini, S. P. (2012), \"A general two-phase debris flow model\", Journal of Geophysical Research: Earth Surface, 117(F3), extended with dynamic friction considerations by van den Bout, B., Tang, C., van Westen, C., & Jetten, V. (2022), \"Physically-based modelling of co-seismic landslide, debris flow and flood cascade\", Natural Hazards and Earth System Sciences Discussions, 2022, 1-56, coupled with NASA Goddard Space Flight Center global landslide susceptibility modeling (Kirschbaum et al.)."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "FastSlide bridges machine learning and physical conservation laws: it calibrates geotechnical strength parameters on-the-fly to comply regionally with NASA global ML susceptibility data, then routes mobilized failures using Pudasaini two-phase momentum dynamics along the topographic travel network in seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Stability is measured by the Factor of Safety (FoS). Values below 1.0 indicate slope failure, triggering debris flow runout routing."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "20 years",
+        "5% Annual Probability",
+        "Intense seasonal storm triggering shallow soil slips along road cuts and cleared slopes.",
+        "Road cut bio-engineering & drainage"
+       ],
+       [
+        "100 years",
+        "1% Annual Probability",
+        "Extreme multi-day deluge triggering regional debris flows, road washouts, and valley channel scour.",
+        "Debris check dam and retention barrier sizing"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Rainfall Threshold Intensity-Duration",
+       "code": "I = α · D^(-β)",
+       "text": "Empirical Caine power-law threshold relating rainfall intensity and duration to landslide triggering."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "SSP2-4.5 / SSP5-8.5 (+2.5°C to +4.0°C)",
+       "text": "Higher frequency of extreme cloudbursts and thawing mountain permafrost increases high-elevation rockfall and landslide frequency by 35%."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Stable Slope",
+        "FoS ≥ 1.30",
+        "Slope has adequate geotechnical reserve strength under current saturation."
+       ],
+       [
+        "Conditionally Unstable",
+        "1.00 ≤ FoS < 1.30",
+        "Marginal equilibrium; vulnerable to failure under sustained rainfall or seismic shaking."
+       ],
+       [
+        "Active Slope Failure / Avalanche",
+        "FoS < 1.00",
+        "Slope collapses into rapid debris flow avalanche downslope."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastslide -key $API_KEY -sim \\\n  -autohazard 7.80 46.25 7.85 46.18 landslide 50 high \\\n  -fosout factor_of_safety.tif \\\n  -hmaxout debris_depth.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "A physically based model for the topographic control on shallow landsliding (Montgomery, D. R., & Dietrich, W. E., 1994)",
+     "url": "https://doi.org/10.1029/93WR02979"
+    },
+    {
+     "title": "NASA Global Landslide Catalog (GLC)",
+     "url": "https://gpm.nasa.gov/landslides"
+    }
+   ],
+   "summary": "Hydrologic Pore-Pressure Jack-Up & Voellmy Debris Runout"
+  },
+  {
+   "key": "hazard:noise",
+   "kind": "hazard",
+   "title": "FastNoise",
+   "subtitle": "Environmental Acoustics & CNOSSOS-EU Soundscape Propagation",
+   "badge": "Acoustics",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Sound from motorways, freight trains, and airports does not disperse as a tranquil uniform hum. As acoustic waves travel outward, they reflect between vertical masonry facades, diffract over noise barriers, get absorbed by porous ground, and refract downward during nocturnal temperature inversions. FastNoise implements the European Commission CNOSSOS-EU standard, calculating peak acoustic surges ($L_{\\text{Amax}}$) and 24-hour day-evening-night noise exposure ($L_{\\text{den}}$) at the Peak of Threat (PoT)."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Nocturnal Sleep Disturbance",
+       "text": "Nighttime noise exceeding 45 dB(A) disrupts sleep architecture, elevating chronic cortisol stress and cardiovascular disease risk."
+      },
+      {
+       "title": "Cognitive Impairment in Schools",
+       "text": "Classrooms subjected to unmitigated traffic noise (> 55 dB) experience documented reductions in reading comprehension and memory."
+      },
+      {
+       "title": "Property Value Depreciation",
+       "text": "Residential properties exposed to noise above 65 dB(A) suffer measurable market discounts and extended vacancy rates."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Road & Rail Line Geometry",
+       "text": "Determines sound source emission strength based on vehicle counts, heavy truck percentage, and speed. Source: OpenStreetMap Road & Rail Vectors"
+      },
+      {
+       "title": "3D Building Facade Obstacles",
+       "text": "Blocks direct sound propagation while inducing multi-bounce acoustic reflections in narrow street canyons. Source: OpenStreetMap 3D / City Building Footprints"
+      },
+      {
+       "title": "Ground Absorption Coefficient (G)",
+       "text": "Porous grassy soil (G=1.0) absorbs acoustic energy, whereas hard asphalt (G=0.0) reflects sound waves. Source: ESA WorldCover Land Cover Surface Properties"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Sound is pressure waves in the air. When a truck speeds down a highway, sound waves travel outward in every direction. If they hit a building, they bounce back like a billiard ball off a wall. If they hit grass or trees, part of the energy is absorbed. If there is a tall wall along the road, the sound waves have to bend over the top, which creates a quiet \"sound shadow\" behind it. FastNoise traces thousands of sound rays to map noise levels across entire cities."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "3D Acoustic Ray Attenuation Balance (ISO 9613-2)",
+       "code": "L_p = L_w - A_div - A_atm - A_gr - A_bar - A_refl",
+       "text": "Subtracts spherical divergence (A_div), atmospheric absorption (A_atm), ground attenuation (A_gr), and barrier diffraction (A_bar) from the source sound power level (L_w)."
+      },
+      {
+       "title": "CNOSSOS-EU Composite Lden Rating",
+       "code": "L_den = 10log_10 ( (12)/(24) 10^L_day/10 + (4)/(24) 10^(L_eve+5)/10 + (8)/(24) 10^(L_night+10)/10 )",
+       "text": "Applies a 5 dB penalty for evening and 10 dB penalty for nighttime exposure to account for sleep disturbance."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "FastNoise implements European Commission Directive 2015/996 (CNOSSOS-EU) and ISO 9613-2, the mandated regulatory framework for strategic noise mapping across EU member states."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Traditional acoustic tools require complex CAD imports and hours of ray-tracing per square kilometer. FastNoise automates traffic emissions from OpenStreetMap and traces multi-bounce building reflections across entire metropolitan areas in seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Environmental noise is evaluated in A-weighted decibels dB(A). Levels above 55 dB(A) trigger health protection actions under the EU Environmental Noise Directive (END)."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "1 years",
+        "Annual Average Day (Lden)",
+        "Standard 24-hour composite day-evening-night noise exposure level.",
+        "Urban master planning & noise barrier placement"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Equivalent Sound Level Leq",
+       "code": "L_eq, T = 10log_10 ( (1)/(T) ∫_0^T (p^2(t))/(p_0^2) dt )",
+       "text": "Standard continuous equivalent sound pressure metric."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Acceptable Acoustic Climate",
+        "< 50 dB(A) Lden",
+        "Quiet residential environment; undisturbed outdoor relaxation and sleep."
+       ],
+       [
+        "Moderate Annoyance",
+        "50 – 55 dB(A) Lden",
+        "Noticeable traffic hum; slight annoyance in outdoor gardens."
+       ],
+       [
+        "Action Threshold (EU Mandate)",
+        "55 – 65 dB(A) Lden",
+        "Significant sleep disturbance and cardiovascular risk; noise mitigation plans required."
+       ],
+       [
+        "Critical Noise Exposure",
+        "> 65 dB(A) Lden",
+        "Severe health impacts; double the risk of ischemic heart disease; soundproofing mandatory."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastnoise -key $API_KEY -sim \\\n  -autohazard 5.10 52.08 5.15 52.04 noise high \\\n  -ldenout noise_lden.tif \\\n  -lnightout noise_night.tif \\\n  -cog",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "Common Noise Assessment Methods in Europe (CNOSSOS-EU) (Kephalopoulos, S., Paviotti, M., & Anfosso-Lédée, F., 2012)",
+     "url": "https://doi.org/10.2788/31777"
+    },
+    {
+     "title": "European Environment Agency (EEA) Noise Portal",
+     "url": "https://www.eea.europa.eu/themes/human/noise"
+    }
+   ],
+   "summary": "Ray-Traced Traffic Emissions, Facade Reflections & Lden Metrics"
+  },
+  {
+   "key": "hazard:exposure",
+   "kind": "hazard",
+   "title": "FastExposure",
+   "subtitle": "Multi-Hazard Building Vulnerability & Capital Loss Monetization",
+   "badge": "Loss & Vulnerability",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Natural disasters rarely strike in isolation. What dictates survival is the intersection of physical forces with built infrastructure. A hurricane concurrently brings howling wind gusts that strip roof tiles, marine storm surges that batter seawalls, and torrential flash floods that drown foundations and substations. FastExposure overlays transient Peak of Threat rasters directly onto building footprints to calculate localized Mean Damage Ratios (MDR), displaced populations, and monetized capital loss."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Structural Building Collapse",
+       "text": "Exceeding critical depth-velocity thresholds (h · v > 1.5 m²/s) collapses unreinforced masonry walls."
+      },
+      {
+       "title": "Capital Value at Risk (VaR)",
+       "text": "Direct physical damage to building envelopes, electrical switchgear, and interiors incurs millions in repair costs."
+      },
+      {
+       "title": "Compound Disaster Convolution",
+       "text": "Wind-stripped roofs allow subsequent torrential rainwater to ruin interior assets even without high ground flooding."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Transient Peak of Threat Rasters",
+       "text": "Maximum water depth, peak gust speed, fire intensity, or debris thickness from FastHazard kernels. Source: FastHazard Simulation Engine"
+      },
+      {
+       "title": "Vector Building Footprints & Uses",
+       "text": "Identifies residential, commercial, and industrial properties with square meter areas. Source: OpenStreetMap / Microsoft Global Building Footprints"
+      },
+      {
+       "title": "Depth-Damage Functions (DDFs)",
+       "text": "Calibrates damage ratios (0.0 to 1.0) against physical hazard intensity. Source: European JRC Global Flood Curves / US HAZUS-MH"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "Knowing where water or wind goes is only half the battle; what truly matters is what gets destroyed. FastExposure takes the worst moments of a disaster map and overlays every single house, hospital, and road. It uses engineering damage curves to calculate whether a home suffers minor carpet wetness, total structural write-off, or roof failure, summing up the total financial cost in dollars or euros."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Non-Linear Mean Damage Ratio (MDR)",
+       "code": "MDR_k = f_k(PoT_k) in [0.0, 1.0]",
+       "text": "Relates physical hazard intensity (water depth, wind speed, fireline intensity) to fractional structural replacement cost."
+      },
+      {
+       "title": "Compound Multi-Peril Damage Convolution",
+       "code": "MDR_compound = 1 - Π_k=1^m (1 - MDR_k)",
+       "text": "Accounts for non-linear joint damage when multiple perils strike simultaneously (e.g. roof loss by wind followed by rain inundation)."
+      },
+      {
+       "title": "Capital Loss Monetization ($VaR$)",
+       "code": "L = Σ_i=1^N A_i · C_i · MDR_compound, i",
+       "text": "Sums asset footprint area A_i, replacement cost per square meter C_i, and localized Mean Damage Ratio."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "Implements European Joint Research Centre (JRC) Global Flood Depth-Damage Curves (Huizinga et al., 2017) and FEMA HAZUS-MH multi-hazard loss estimation methodology."
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Traditional catastrophic risk models require massive offline GIS database joints. FastExposure evaluates building-by-building vulnerability and monetized portfolio losses in real time directly from transient simulation outputs in 3 to 8 seconds."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Exposure metrics translate physical physics into actionable financial terms: Value at Risk (VaR), Average Annualized Loss (AAL), and Expected Displaced Population."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10% Annual Probability",
+        "Frequent nuisance loss. Minor interior inventory write-offs.",
+        "Operational business continuity reserves"
+       ],
+       [
+        "100 years",
+        "1% Annual Probability",
+        "Major catastrophic capital loss. Structural replacement claims.",
+        "Corporate insurance portfolio structuring"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Average Annualized Loss (AAL)",
+       "code": "AAL = ∫_0^1 L(P) dP",
+       "text": "Integrates loss over all annual exceedance probabilities to calculate the pure insurance premium."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "CMIP6 Compound Asset Risk (+2°C to +4°C)",
+       "text": "Compound disaster losses increase by 45% to 80% due to concurrent wind, flood, and drought stress."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Minor Damage (MDR < 10%)",
+        "Clean-up and minor cosmetic repair",
+        "Property habitable within 2–5 days; losses covered by emergency cash reserves."
+       ],
+       [
+        "Moderate Damage (MDR 10% - 35%)",
+        "Substantial structural & utility damage",
+        "Electrical rewire required; drywall replacement; temporary resident displacement."
+       ],
+       [
+        "Severe Damage (MDR 35% - 70%)",
+        "Major structural compromise",
+        "Foundations cracked, roof trusses failed; months of reconstruction."
+       ],
+       [
+        "Total Structural Write-Off (MDR > 70%)",
+        "Complete demolition & rebuild required",
+        "Building destroyed or condemned; full replacement value claimed."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fastexposure -key $API_KEY -sim \\\n  -wh wh_flashflood_100yr.tif \\\n  -buildings osm_buildings.geojson \\\n  -ddf jrc_global \\\n  -reportout exposure_report.json \\\n  -gpkgout damaged_buildings.gpkg",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "Global flood depth-damage functions: Methodology and the database with guidelines (Huizinga, J., de Moel, H., & Szewczyk, W., 2017)",
+     "url": "https://doi.org/10.2760/16510"
+    },
+    {
+     "title": "FEMA HAZUS Multi-Hazard Loss Estimation Tool",
+     "url": "https://www.fema.gov/flood-maps/products-tools/hazus"
+    }
+   ],
+   "summary": "Raster-to-Vector Damage Functions & Compound Loss ($VaR$ / $AAL$)"
+  },
+  {
+   "key": "hazard:hail",
+   "kind": "hazard",
+   "title": "FastHail",
+   "subtitle": "Extreme convective hailstone diameter, 3D trajectory aerodynamics, and roof envelope resilience modeling",
+   "badge": "Convective Aerodynamics",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Severe convective storms generate powerful updrafts exceeding 30–50 m/s that suspend hail embryos as they accrete supercooled water in sub-zero atmospheric layers. Once hailstone weight overcomes updraft buoyancy, stones fall at terminal velocities between 20 and 45 m/s (70–160 km/h). Coupled with simultaneous thunderstorm gust winds, the resultant 3D oblique impact trajectory concentrates extreme kinetic energy on roof shingles, solar PV glass, glazed facades, and automotive panels."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Roof & Membrane Punctures",
+       "text": "Stones above 30 mm shatter clay tiles, crack concrete tiles, and puncture EPDM/TPO single-ply roofing membranes, causing immediate water ingress."
+      },
+      {
+       "title": "Solar Photovoltaic (PV) Fracture",
+       "text": "Front tempered glass shatters under hail impacts above 35 mm; stones as small as 20 mm induce invisible micro-cracks in monocrystalline silicon cells."
+      },
+      {
+       "title": "Automotive & Glazing Damage",
+       "text": "Vehicle body panels suffer widespread cosmetic and structural denting above 25 mm, with laminated windshields fracturing at diameters over 40 mm."
+      },
+      {
+       "title": "Agricultural & Crop Stripping",
+       "text": "Intense hail swaths shred crop canopies, snap stalks, and destroy orchards within minutes, generating total seasonal agricultural losses."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Convective Potential (CAPE & 0°C Height)",
+       "text": "Governs maximum potential updraft speed and the depth of the atmospheric hail growth layer. Source: ERA5-Land & Global Convective Reanalysis"
+      },
+      {
+       "title": "Dual-Pol Radar & MESH Algorithm",
+       "text": "Radar reflectivity and differential reflectivity provide empirical maximum expected size of hail (MESH). Source: NSSL Multi-Radar Multi-Sensor (MRMS) & Operando Radars"
+      },
+      {
+       "title": "Tree Canopy & Vegetation Shelter",
+       "text": "Dense deciduous and coniferous tree canopies intercept falling hailstones and dissipate kinetic energy. Source: ESA WorldCover 10m & Canopy Height Models"
+      },
+      {
+       "title": "Building Geometry & Roof Pitch",
+       "text": "Calculates the true normal angle of impact relative to wind direction, critical for UL 2218 impact resistance. Source: OpenStreetMap 3D & Overture Building Footprints"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "FastHail determines how severe thunderstorms produce damaging hail and where stones hit buildings. First, it analyzes atmospheric temperature, moisture, and wind shear to find the extreme hailstone diameter for a chosen return period (e.g. 50-year storm). Next, it models how gravity pulls the stone downward while air resistance and wind push it sideways. Finally, it calculates the kinetic energy of each impact on building roofs and solar panels, taking into account tree canopy shelter and roof pitch."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Hailstone Terminal Velocity (vt)",
+       "code": "v_t = √((4 ρ_h g D)/(3 ρ_a C_d))",
+       "text": "Balances gravitational force with aerodynamic drag. For typical spherical hailstones with ice density ρ_h ≈ 900 kg/m³ and drag coefficient C_d ≈ 0.45, terminal velocity scales with the square root of diameter D."
+      },
+      {
+       "title": "Coupled 3D Impact Velocity (v_impact)",
+       "code": "v_impact = √v_t^2 + (η_w v_wind)^2",
+       "text": "Vector sum of vertical gravitational terminal fall velocity vt and horizontal storm wind speed scaled by wind coupling efficiency η_w ≈ 0.85."
+      },
+      {
+       "title": "Kinetic Impact Energy (Ek)",
+       "code": "E_k = (1)/(2) m v_impact^2 = (π)/(12) ρ_h d_m^3 ( v_t^2 + (η_w v_wind)^2 )",
+       "text": "Single-stone kinetic energy delivered at impact for spherical hailstone of density ρ_h = 900 kg/m³. Since mass scales as D³ and terminal velocity squared scales as D, impact kinetic energy increases rapidly as D⁴."
+      },
+      {
+       "title": "Cumulative Storm Impact Energy Density",
+       "code": "E_impact = E_max ( 1 - exp( -[ (D)/(d_0) ]^(2.2) ) ) · fracv_impact^2v_t^2",
+       "text": "Asymptotic saturation formulation (Hohl et al. 2002 / Waldvogel 1978 / Cheng & English 1983) capping cumulative supercell energy density to E_max ≈ 5,500 J/m²."
+      },
+      {
+       "title": "AI Bias-Corrected GEV Hailstone Diameter",
+       "code": "d_T = μ_AI + fracσ_AIξ ( [-ln(1 - (1)/(T))]^(-ξ) - 1 )",
+       "text": "Generalized Extreme Value return level dT evaluated from point-scale Cloudflare R2 COGs (era5l_hail/pointstats/) with AI-corrected location μ_AI, scale σ_AI, and shape ξ parameters."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "TORRO Hailstorm Intensity Scale (H0–H10), NSSL MESH radar algorithm, UL 2218 Class 1–4 impact test standards"
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Deploys global ERA5-Land AI bias-corrected GEV parameters (extending Raupach et al. 2026 Nature Climate Change) with 3D roof pitch kinematics, canopy interception, and building vulnerability fragility curves."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Extreme hail recurrence is characterized using Generalized Extreme Value (GEV) distributions calibrated across European and North American hail climatologies."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "5 years",
+        "20.0%",
+        "Pea to marble size (1.5–2.0 cm)",
+        "Standard residential roofing membranes"
+       ],
+       [
+        "20 years",
+        "5.0%",
+        "Walnut to golf ball size (3.0–4.0 cm)",
+        "Commercial single-ply membrane & UL 2218 Class 2"
+       ],
+       [
+        "50 years",
+        "2.0%",
+        "Golf ball to egg size (4.5–5.5 cm)",
+        "Critical infrastructure, solar PV & UL 2218 Class 3"
+       ],
+       [
+        "100 years",
+        "1.0%",
+        "Tennis ball size (> 6.5 cm)",
+        "Hardened impact glazing & UL 2218 Class 4 roofing"
+       ],
+       [
+        "500 years",
+        "0.2%",
+        "Softball to grapefruit size (> 9.0 cm)",
+        "Nuclear, aerospace, and civil defense assets"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Generalized Extreme Value (GEV)",
+       "code": "GEV(μ, σ, ξ)",
+       "text": "Annual maximum hailstone diameter estimation for return periods from 2 to 1000 years."
+      },
+      {
+       "title": "TORRO Hailstorm Intensity Scale",
+       "code": "H0 to H10 (D: 5 mm to >100 mm)",
+       "text": "Classification of severe hailstorm intensity based on diameter and damage description."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "Present Baseline (+0.0°C)",
+       "text": "Current observed ERA5-Land hailstone diameter climatology."
+      },
+      {
+       "title": "SSP1-2.6 (Low Emissions) (+1.5°C)",
+       "text": "+4% increase in CAPE; slight reduction in small hail due to higher melting levels."
+      },
+      {
+       "title": "SSP2-4.5 (Middle of the Road) (+2.7°C)",
+       "text": "+12% increase in extreme large hail (D > 5 cm) frequency from supercell intensification."
+      },
+      {
+       "title": "SSP5-8.5 (High Emissions) (+4.4°C)",
+       "text": "+28% increase in destructive hail frequency across temperate storm belts."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "Negligible (H0–H1)",
+        "< 1.5 cm",
+        "Minor cosmetic leaf damage; no building or vehicle damage."
+       ],
+       [
+        "Moderate (H2–H3)",
+        "1.5 – 3.0 cm",
+        "Vehicle body denting, greenhouse glass damage, minor shingle chipping."
+       ],
+       [
+        "Severe (H4–H5)",
+        "3.0 – 5.0 cm",
+        "Clay and slate roof tiles shattered, solar PV glass cracked, windshields broken."
+       ],
+       [
+        "Destructive (H6–H10)",
+        "> 5.0 cm",
+        "Roof decking punctured, structural glazing demolished, vehicle write-offs."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fasthail -key $API_KEY -sim \\\n  -d_hail \\\n  -rp 50 \\\n  -thresh 5.0 \\\n  -wind_rp 2.0 \\\n  -d_lu \\\n  -d_bh \\\n  -hout hail_run50",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "Shifting hail hazard under global warming and effects on crop hail risk (Raupach, T. H., Portmann, R., Siderius, C., & Sherwood, S. C., 2026)",
+     "url": "https://doi.org/10.1038/s41558-026-02660-7"
+    },
+    {
+     "title": "An enhanced hail detection algorithm for the WSR-88D (Witt, A., Eilts, M. D., Stumpf, G. J., Johnson, J. T., et al., 1998)",
+     "url": "https://doi.org/10.1175/1520-0434(1998)013<0286:AEHDAF>2.0.CO;2"
+    },
+    {
+     "title": "Hailstone terminal velocity and density as a function of size (Heymsfield, A. J., Giammanco, I. M., & Wright, R., 2014)",
+     "url": "https://doi.org/10.1175/MWR-D-13-00253.1"
+    },
+    {
+     "title": "Global hail hazard in a warming climate (Prein, A. F., & Heymsfield, A. J., 2020)",
+     "url": "https://doi.org/10.1007/s00382-020-05381-8"
+    },
+    {
+     "title": "UL 2218 Standard for Impact Resistance of Prepared Roof Covering Materials",
+     "url": "https://www.ul.com/"
+    },
+    {
+     "title": "TORRO Hailstorm Intensity Scale",
+     "url": "https://www.torro.org.uk/research/hail/scale"
+    }
+   ],
+   "summary": "Kinetic energy, terminal velocity, and wind coupling of severe convective hailstones"
+  },
+  {
+   "key": "hazard:techrisk",
+   "kind": "hazard",
+   "title": "FastTechRisk",
+   "subtitle": "Industrial toxic vapor dispersion, chemical pool fires, vapor cloud explosions (BLEVE), and Natech cascade modeling",
+   "badge": "Industrial & Natech",
+   "sections": [
+    {
+     "header": "What it is",
+     "text": "Industrial facilities, chemical storage depots, pipelines, and ports handle vast inventories of toxic, flammable, and pressurized compounds. Mechanical failure, operator error, or natural disasters (Natech floods, earthquakes) can rupture pressurized vessels. Dense gases (ammonia, chlorine, LPG, LNG) slump gravitationally and pool in low-lying terrain before dispersing downwind, while ignited flammable leaks trigger devastating BLEVE fireballs, continuous pool fires, and vapor cloud explosions with supersonic shockwaves."
+    },
+    {
+     "header": "Impacts",
+     "items": [
+      {
+       "title": "Acute Toxic Gas Dispersion",
+       "text": "Heavy gas slumping and atmospheric plume transport expose surrounding populations to AEGL/ERPG lethal and irreversible health threshold concentrations."
+      },
+      {
+       "title": "Thermal Radiation & Pool Fires",
+       "text": "Liquid hydrocarbon leaks form burning pools emitting intense radiant heat fluxes (kW/m²), melting equipment and igniting adjacent structures."
+      },
+      {
+       "title": "Vapor Cloud Explosions (VCE / BLEVE)",
+       "text": "Ignition of congested gas-air mixtures produces supersonic overpressure shockwaves that collapse building walls and shatter structural glazing."
+      },
+      {
+       "title": "Natech Cascade Disasters",
+       "text": "Floods or landslides inundating industrial zones dislodge storage tanks, breach bund walls, and spread toxic petrochemical slicks down waterways."
+      }
+     ]
+    },
+    {
+     "header": "Data that matters",
+     "items": [
+      {
+       "title": "Chemical Inventory & Thermophysical Properties",
+       "text": "Molecular weight, vapor pressure, boiling point, and toxicity limits dictate whether gases rise or slump and how rapidly they evaporate. Source: EPA CAMEO Chemicals & AIChE DIPPR Database"
+      },
+      {
+       "title": "Atmospheric Boundary Layer & Stability",
+       "text": "Pasquill-Gifford stability class (A–F) and wind velocity determine lateral and vertical plume dilution rates. Source: ERA5 Boundary Layer & Local Met Mast Observations"
+      },
+      {
+       "title": "3D Topography & Urban Geometry",
+       "text": "Dense clouds channel down valleys, street canyons, and depressions, accumulating lethal concentrations in basements. Source: National LIDAR, FastFlood DEM (cop30 +corrections) & 3D Building Meshes"
+      },
+      {
+       "title": "Secondary Containment & Bund Walls",
+       "text": "Impermeable earthen or concrete dikes restrict liquid spill pool surface area, directly bounding evaporation and fire size. Source: Industrial Site Engineering Plans & Overture Assets"
+      }
+     ]
+    },
+    {
+     "header": "How the model works",
+     "text": "FastTechRisk computes the physical impact of hazardous industrial accidents. For toxic gas leaks (such as chlorine or ammonia), it calculates how heavy gas spills out, slumps into low ground like water, and spreads downwind with the breeze. For fires and explosions, it computes the thermal heat radiation zones where skin burns occur, as well as the blast wave radius that can break windows or damage buildings, enabling rapid evacuation planning."
+    },
+    {
+     "header": "Equations",
+     "items": [
+      {
+       "title": "Gaussian Plume Atmospheric Concentration",
+       "code": "C(x,y,z) = (Q)/(2π u σ_y σ_z) exp(-(y^2)/(2σ_y^2)) [ exp(-((z-H)^2)/(2σ_z^2)) + exp(-((z+H)^2)/(2σ_z^2)) ]",
+       "text": "Standard atmospheric dispersion formula modeling steady-state concentration C from continuous release rate Q, wind velocity u, and Pasquill-Gifford dispersion coefficients σy, σz."
+      },
+      {
+       "title": "Dense Gas Gravity Slumping Front Velocity (SLAB)",
+       "code": "u_f = c_E √g (ρ_c - ρ_a)/(ρ_a) H_cloud",
+       "text": "Heavy gas spreading rate where negative buoyancy (reduced gravity g') drives radial gravitational collapse along the ground before passive atmospheric mixing dominates."
+      },
+      {
+       "title": "Thermal Radiation Heat Flux (q)",
+       "code": "q = τ · F_p-t · E_p",
+       "text": "Radiant heat flux received at a target distance, where τ is atmospheric transmissivity, F_{p-t} is the geometric view factor, and E_p is the surface emissive power of the fire."
+      },
+      {
+       "title": "Baker-Strehlow-Tang Explosion Overpressure (ΔP)",
+       "code": "Δ P = f( R, M_f, flame speed, confinement )",
+       "text": "Computes vapor cloud explosion blast overpressure based on chemical reactivity, obstacle density, and spatial flame acceleration."
+      }
+     ]
+    },
+    {
+     "header": "Common practice",
+     "text": "EPA ALOHA & CAMEO chemical suite, CCPS Guidelines for Chemical Process Quantitative Risk Analysis, EU Seveso III Directive"
+    },
+    {
+     "header": "What is new in the Fast approach",
+     "text": "Couples 3D GPU fluid mechanics with multi-hazard Natech flood inundation, modeling ruptured tanks and toxic drainage dispersion simultaneously."
+    },
+    {
+     "header": "Statistics of extremes",
+     "text": "Technological risk employs acute exposure guideline levels (AEGLs), Emergency Response Planning Guidelines (ERPG), and Probit lethality equations."
+    },
+    {
+     "header": "Return periods",
+     "table": {
+      "columns": [
+       "Return period",
+       "Chance per year",
+       "Meaning",
+       "Typical design"
+      ],
+      "rows": [
+       [
+        "10 years",
+        "10.0%",
+        "Minor localized valve/piping leak",
+        "Standard on-site containment & gas detection alarms"
+       ],
+       [
+        "50 years",
+        "2.0%",
+        "Significant flange failure / pipeline breach",
+        "Automated emergency shutdown valves & water spray curtains"
+       ],
+       [
+        "100 years",
+        "1.0%",
+        "Catastrophic tank rupture / unconfined vapor explosion",
+        "Seveso III / OSHA PSM safety exclusion zones"
+       ],
+       [
+        "500 years",
+        "0.2%",
+        "Natech compound disaster (extreme flood + tank breach)",
+        "Elevated tank pads, flood-hardened anchorages & secondary bunds"
+       ]
+      ]
+     }
+    },
+    {
+     "header": "Distributions",
+     "items": [
+      {
+       "title": "Probit Function for Acute Toxicity / Thermal Injury",
+       "code": "Y = a + b ln(C^n · t)",
+       "text": "Translates toxic concentration C and exposure duration t into statistical percentage of human lethality or severe injury."
+      },
+      {
+       "title": "Baker-Strehlow-Tang Blast Decay",
+       "code": "Δ P(R) sim R^(-1) to R^(-3)",
+       "text": "Shockwave attenuation with scaled distance from explosion epicenter."
+      }
+     ]
+    },
+    {
+     "header": "Climate scenarios",
+     "items": [
+      {
+       "title": "Standard Ambient (20°C, D Class) (+0.0°C)",
+       "text": "Baseline moderate daytime dispersion with neutral atmospheric stability."
+      },
+      {
+       "title": "Summer Heatwave (38°C, Strong Inversion F Class) (+3.5°C)",
+       "text": "Elevated chemical vapor pressure and nocturnal inversion trapping toxic gas near ground level."
+      },
+      {
+       "title": "Natech Flood Coincidence (100yr Inundation) (Compound)",
+       "text": "Overland floodwaters dislodge unanchored chemical tanks and short out emergency pumping systems."
+      }
+     ]
+    },
+    {
+     "header": "Thresholds",
+     "table": {
+      "columns": [
+       "Level",
+       "Range",
+       "Consequences"
+      ],
+      "rows": [
+       [
+        "AEGL-1 / ERPG-1",
+        "Notable Discomfort",
+        "Mild sensory irritation; reversible upon leaving exposure zone."
+       ],
+       [
+        "AEGL-2 / ERPG-2",
+        "Irreversible Injury",
+        "Impaired ability to escape, serious long-lasting health effects."
+       ],
+       [
+        "AEGL-3 / ERPG-3",
+        "Life-Threatening",
+        "Lethal exposure concentration for 50% of the exposed population within specified time."
+       ],
+       [
+        "Thermal Radiation (12.5 kW/m²)",
+        "Severe Fire Flux",
+        "1st degree burns in 10 seconds; ignition of wood and plastic siding."
+       ]
+      ]
+     }
+    }
+   ],
+   "examples": [
+    {
+     "title": "Command line",
+     "code": "fasttechrisk -key $API_KEY -sim \\\n  -chemical chlorine \\\n  -mass 10000 \\\n  -wind 3.5 \\\n  -stability F \\\n  -d_dem \\\n  -out toxic_plume_report.json",
+     "language": "cli",
+     "text": ""
+    }
+   ],
+   "links": [
+    {
+     "title": "Evaluation of hazardous gas dispersion models with field data (Hanna, S. R., Chang, J. C., & Strimaitis, D. G., 1996)",
+     "url": "https://doi.org/10.1016/1352-2310(95)00154-M"
+    },
+    {
+     "title": "Vulnerability of chemical facilities to natural hazards: Natech risk analysis (Cruz, A. M., & Krausmann, E., 2013)",
+     "url": "https://doi.org/10.1016/j.jlp.2012.11.007"
+    },
+    {
+     "title": "Guidelines for Chemical Process Quantitative Risk Analysis (CPQRA) (Center for Chemical Process Safety (CCPS), 2000)",
+     "url": "https://www.aiche.org/ccps"
+    },
+    {
+     "title": "EPA CAMEO Chemicals & ALOHA Suite",
+     "url": "https://www.epa.gov/cameo"
+    },
+    {
+     "title": "EU Seveso III Directive (2012/18/EU)",
+     "url": "https://ec.europa.eu/environment/seveso/"
+    }
+   ],
+   "summary": "Dispersion of toxic plumes, radiant heat flux from pool fires, and explosive overpressure waves"
+  }
+ ]
+}

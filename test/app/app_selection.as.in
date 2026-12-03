@@ -1,0 +1,27 @@
+// feature test of the application (fh -run): selection of features, the selection as a new layer
+void main()
+{
+    UIAutoShow(false);
+    OpenFile("@FH_TEST_DATA_DIR@/examples/data/buildings.geojson");
+    Sleep(2.0);
+    string[] ls = MapLayers();
+    string b = "";
+    for(uint i = 0; i < ls.length(); i++)
+    {
+        if(ls[i].findFirst("buildings") >= 0) b = ls[i];
+    }
+    Assert(b != "","the buildings are on the map");
+    array<int> sel = {0, 3, 5, 7};
+    Assert(MapSelectFeatures(b,sel),"select");
+    Sleep(0.5);
+    Assert(MapSelectedLayer() == b,"the layer of the selection");
+    Assert(MapSelectedFeatures().length() == 4,"four selected");
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/selection.png"),"screenshot");
+    string made = MapSelectionToLayer("chosen buildings");
+    Assert(made != "","a new layer");
+    Sleep(1.0);
+    array<int> none;
+    MapSelectFeatures(b,none);
+    Assert(MapSelectedFeatures().length() == 0,"cleared");
+    Print("selection ok: " + made);
+}

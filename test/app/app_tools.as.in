@@ -1,0 +1,36 @@
+// feature test of the application (fh -run): the tools of the toolbox on real elevation data
+void Run(const string &in tool, const string &in args, uint min_outputs = 1)
+{
+    array<string>@ res = RunTool(tool,args);
+    Assert(res.length() >= min_outputs,tool + " gives " + min_outputs + " outputs");
+    Print(tool + ": " + res.length() + " outputs");
+}
+
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad("@FH_TEST_DATA_DIR@/dem_rhine.tif","dem");
+    Assert(dem != "","the elevation loads");
+    Run("TerrainSlope","dem=" + dem + "; units=percent");
+    Run("TerrainAspect","dem=" + dem);
+    Run("TerrainCurvature","dem=" + dem + "; type=profile");
+    Run("TerrainRuggedness","dem=" + dem);
+    Run("TerrainRoughness","dem=" + dem);
+    Run("TerrainPosition","dem=" + dem);
+    Run("TerrainHillshade","dem=" + dem + "; multidirectional=true");
+    Run("TerrainWetness","dem=" + dem);
+    Run("TerrainSmooth","dem=" + dem + "; radius=2");
+    Run("Slope","dem=" + dem);
+    Run("HydroFill","dem=" + dem,2);
+    Run("Ldd","dem=" + dem + "; fill=true");
+    Run("Statistics","map=" + dem + "; bins=10",0);
+    array<string>@ z = RunTool("Standardize","map=" + dem + "; method=z-score");
+    Assert(z.length() == 1,"standardize");
+    Map zm = DataMap(z[0]);
+    Assert(abs(Average(zm)) < 1e-3,"z-score has mean 0");
+    Run("Correlation","a=" + dem + "; b=" + z[0]);
+    Run("FillMissing","map=" + dem + "; distance=50");
+    Run("FillMissingConstant","map=" + dem + "; value=0");
+    Assert(ToolSearch("slope").length() > 0,"tool search");
+    Print("tools ok");
+}

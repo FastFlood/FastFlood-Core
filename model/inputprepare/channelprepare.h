@@ -1,0 +1,4 @@
+#ifndef CHANNELPREPARE_H
+#define CHANNELPREPARE_H
+
+#endif // CHANNELPREPARE_H

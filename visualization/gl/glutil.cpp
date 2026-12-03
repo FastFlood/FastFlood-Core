@@ -1,0 +1,552 @@
+
+
+#include "../../common/defines.h"
+#if FF_HAS_VISUAL
+
+#include "glutil.h"
+
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include "error.h"
+#include "string"
+#include "errno.h"
+#include <locale>
+#include <codecvt>
+#include "../../io/ffio.h"
+#include "../../util/stringutil.h"
+
+size_t to_narrow(const wchar_t * src, char * dest, size_t dest_len){
+  size_t i;
+  wchar_t code;
+
+  i = 0;
+
+  while (src[i] != '\0' && i < (dest_len - 1)){
+    code = src[i];
+    if (code < 128)
+      dest[i] = char(code);
+    else{
+      dest[i] = '?';
+      if (code >= 0xD800 && code <= 0xDBFF)
+        // lead surrogate, skip the next code unit, which is the trail
+        i++;
+    }
+    i++;
+  }
+
+  dest[i] = '\0';
+
+  return i - 1;
+
+}
+std::wstring s2ws(const std::string& str)
+{
+    using convert_typeX = std::codecvt_utf8<wchar_t>;
+    std::wstring_convert<convert_typeX, wchar_t> converterX;
+
+    return converterX.from_bytes(str);
+}
+
+std::string ws2s(const std::wstring& wstr)
+{
+    using convert_typeX = std::codecvt_utf8<wchar_t>;
+    std::wstring_convert<convert_typeX, wchar_t> converterX;
+
+    return converterX.to_bytes(wstr);
+}
+char* loadFile(const char *fname, GLint &fSize)
+{
+    std::string fnamec = std::string(fname);
+#ifdef WIN32
+    wchar_t sep = (std::filesystem::path::preferred_separator);
+    std::string seps = ws2s(std::wstring(1,sep));
+    fnamec = string_replace(fnamec,std::string("/"),seps);
+#else
+    char sep = (std::filesystem::path::preferred_separator);
+    std::string seps = std::string(1,sep);
+    fnamec = string_replace(fnamec,"/",seps);
+#endif
+
+    std::ifstream file (fnamec,std::ios::in|std::ios::binary|std::ios::ate);
+    if (file.is_open())
+    {
+        unsigned int size = (unsigned int)file.tellg();
+        fSize = size;
+        char *memblock = new char [size];
+        file.seekg (0, std::ios::beg);
+        file.read (memblock, size);
+        file.close();
+        FF_DEBUG(std::string("file ") + fnamec + " loaded");
+        return memblock;
+    }
+
+    FF_ERROR(std::string("Unable to open file ") +fnamec+  "  "  + std::string(strerror(errno)));
+    throw 5;
+    return NULL;
+}
+
+void printShaderInfoLog(GLint shader)
+{
+    int infoLogLen = 0;
+    int charsWritten = 0;
+    GLchar *infoLog;
+
+    glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &infoLogLen);
+
+    if (infoLogLen > 1)
+    {
+        infoLog = new GLchar[infoLogLen];
+        glGetShaderInfoLog(shader,infoLogLen, &charsWritten, infoLog);
+        FF_ERROR(std::string("Error log for compilation of shader"));
+        FF_ERROR(std::string(infoLog));
+        FF::cout << "InfoLog:" << std::endl << infoLog << std::endl;
+        delete [] infoLog;
+    }
+}
+
+std::string GetShaderInfoLog(GLint shader)
+{
+    int infoLogLen = 0;
+    int charsWritten = 0;
+    GLchar *infoLog;
+
+    glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &infoLogLen);
+
+    if (infoLogLen > 1)
+    {
+        infoLog = new GLchar[infoLogLen];
+        glGetShaderInfoLog(shader,infoLogLen, &charsWritten, infoLog);
+        FF_ERROR(std::string("Error log for compilation of shader"));
+        FF_ERROR(std::string(infoLog));
+        std::string ret = std::string(infoLog);
+        FF::cout << "InfoLog:" << std::endl << infoLog << std::endl;
+        delete [] infoLog;
+        return ret;
+
+    }
+    return "unknown error";
+}
+
+void printLinkInfoLog(GLint prog)
+{
+    int infoLogLen = 0;
+    int charsWritten = 0;
+    GLchar *infoLog;
+
+    glGetProgramiv(prog, GL_INFO_LOG_LENGTH, &infoLogLen);
+
+    if (infoLogLen > 1)
+    {
+        infoLog = new GLchar[infoLogLen];
+        // error check for fail to allocate memory omitted
+        glGetProgramInfoLog(prog,infoLogLen, &charsWritten, infoLog);
+        FF::cout << "InfoLog:" << std::endl << infoLog << std::endl;
+        delete [] infoLog;
+    }
+}
+
+size_t str_length(const char* myStrChar)
+{
+    size_t count = 0;
+    for (; myStrChar[count] != 0; count++)
+        /* Do nothing */;
+    return count;
+}
+
+shaders_t loadShaderscfs(const char * vert_path, const char * frag_path, std::vector<int> &el, std::vector<std::string> &em) {
+    GLuint f, v,g,tc,te;
+
+    char *gs,*tcs,*tes;
+
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    // load shaders & get length of each
+    GLint vlen;
+    const char *vs = loadFile(vert_path,vlen);
+    std::string fss = std::string(frag_path);
+    const char *fs = fss.c_str();
+
+
+    GLint flen =str_length(fs);
+
+    const char * vv = vs;
+    const char * ff = fs;
+
+    FF::cout << "compile shader " << vlen << vv << std::endl;
+    FF::cout << "compile shader2 " << flen <<  ff  << std::endl;
+
+    glShaderSource(v, 1, &vv,&vlen);
+    glShaderSource(f, 1, &ff,&flen);
+
+    GLint compiled;
+
+    glCompileShader(v);
+    glGetShaderiv(v, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF::cout << "Vertex shader not compiled." <<std::endl;
+        FF_ERROR("Vertex shader not compiled.");
+
+        printShaderInfoLog(v);
+        throw 4;
+    }
+
+    glCompileShader(f);
+    glGetShaderiv(f, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF::cout << "Fragment shader not compiled." <<std::endl;
+        FF_ERROR("Fragment shader not compiled.");
+        std::string ferror = GetShaderInfoLog(f);
+
+        //split ferror into line number and error messages
+
+        el.push_back(-1);
+        em.push_back(ferror);
+
+        throw 2;
+    }
+    shaders_t out; out.vertex = v; out.fragment = f;
+
+    delete [] vs; // dont forget to free allocated memory
+
+    return out;
+}
+
+shaders_t loadShaders(const char * vert_path, const char * frag_path) {
+    GLuint f, v,g,tc,te;
+
+    char *vs,*fs,gs,tcs,tes;
+
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    // load shaders & get length of each
+    GLint vlen;
+    GLint flen;
+    vs = loadFile(vert_path,vlen);
+    fs = loadFile(frag_path,flen);
+
+    const char * vv = vs;
+    const char * ff = fs;
+
+    glShaderSource(v, 1, &vv,&vlen);
+    glShaderSource(f, 1, &ff,&flen);
+
+    GLint compiled;
+
+    glCompileShader(v);
+    glGetShaderiv(v, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Vertex shader not compiled.");
+
+        printShaderInfoLog(v);
+        throw 4;
+    }
+
+    glCompileShader(f);
+    glGetShaderiv(f, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Fragment shader not compiled.");
+        printShaderInfoLog(f);
+
+        throw 2;
+    }
+    shaders_t out; out.vertex = v; out.fragment = f;
+
+    delete [] vs; // dont forget to free allocated memory
+    delete [] fs; // we allocated this in the loadFile function...
+
+    return out;
+}
+
+
+#if defined(__APPLE__)
+//macOS has GLSL 4.10 at most: shaders written for 4.x are compiled as 4.10 core, without the extensions it lacks
+static std::string FHPortableShader(const char * src)
+{
+    std::string out;
+    std::istringstream in(src);
+    std::string line;
+    while(std::getline(in,line))
+    {
+        if(line.rfind("#version 4",0) == 0)
+        {
+            line = "#version 410 core";
+        }else if(line.find("GL_ARB_explicit_uniform_location") != std::string::npos || line.find("GL_ARB_separate_shader_objects") != std::string::npos)
+        {
+            continue;
+        }
+        out += line + "\n";
+    }
+    return out;
+}
+#endif
+
+shaders_t loadShadersFromStrings(const char * vert_path, const char * frag_path) {
+#if defined(__APPLE__)
+    std::string fh_pv = FHPortableShader(vert_path);
+    std::string fh_pf = FHPortableShader(frag_path);
+    vert_path = fh_pv.c_str();
+    frag_path = fh_pf.c_str();
+#endif
+    GLuint f, v,g,tc,te;
+
+
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    // load shaders & get length of each
+    GLint vlen = strlen(vert_path);
+    GLint flen = strlen(frag_path);
+
+    std::string qvs = std::string(vert_path);
+    std::string qfs = std::string(frag_path);
+
+    glShaderSource(v, 1, &vert_path,&vlen);
+    glShaderSource(f, 1, &frag_path,&flen);
+
+    GLint compiled;
+
+    glCompileShader(v);
+    glGetShaderiv(v, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Vertex shader not compiled.");
+
+        printShaderInfoLog(v);
+        throw 4;
+    }
+
+    glCompileShader(f);
+    glGetShaderiv(f, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Fragment shader not compiled.");
+        printShaderInfoLog(f);
+
+        throw 2;
+    }
+    shaders_t out; out.vertex = v; out.fragment = f;
+
+    return out;
+}
+
+
+shaders_t loadShaders(const char * vert_path, const char * frag_path, const char * geom_path, const char * tc_path, const char * te_path) {
+    GLuint f, v,g,tc,te;
+
+    char *vs,*fs,*gs,*tcs,*tes;
+
+    v = glCreateShader(GL_VERTEX_SHADER);
+    f = glCreateShader(GL_FRAGMENT_SHADER);
+    g = glCreateShader(GL_GEOMETRY_SHADER);
+    tc = glCreateShader(GL_TESS_CONTROL_SHADER);
+    te = glCreateShader(GL_TESS_EVALUATION_SHADER);
+
+    // load shaders & get length of each
+    GLint vlen;
+    GLint flen;
+    GLint glen;
+    GLint tclen;
+    GLint telen;
+    vs = loadFile(vert_path,vlen);
+    fs = loadFile(frag_path,flen);
+    gs = loadFile(geom_path,glen);
+    tcs = loadFile(tc_path,tclen);
+    tes = loadFile(te_path,telen);
+
+    const char * vv = vs;
+    const char * ff = fs;
+    const char * gg = gs;
+    const char * tctc = tcs;
+    const char * tete = tes;
+
+    glShaderSource(v, 1, &vv,&vlen);
+    glShaderSource(f, 1, &ff,&flen);
+    glShaderSource(g, 1, &gg,&glen);
+    glShaderSource(tc, 1, &tctc,&tclen);
+    glShaderSource(te, 1, &tete,&telen);
+
+    GLint compiled;
+
+    glCompileShader(v);
+    glGetShaderiv(v, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Vertex shader not compiled.");
+
+        printShaderInfoLog(v);
+        throw 4;
+    }
+
+    glCompileShader(f);
+    glGetShaderiv(f, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Fragment shader not compiled.");
+        printShaderInfoLog(f);
+
+        throw 2;
+    }
+
+    glCompileShader(g);
+    glGetShaderiv(g, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Geometry shader not compiled.");
+        printShaderInfoLog(g);
+
+        throw 2;
+    }
+
+    glCompileShader(tc);
+    glGetShaderiv(tc, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Tesselation Control shader not compiled.");
+        printShaderInfoLog(tc);
+
+        throw 2;
+    }
+
+    glCompileShader(te);
+    glGetShaderiv(te, GL_COMPILE_STATUS, &compiled);
+    if (!compiled)
+    {
+        FF_ERROR("Tesselation Evaulation shader not compiled.");
+        printShaderInfoLog(te);
+
+        throw 2;
+    }
+    shaders_t out; out.vertex = v; out.fragment = f; out.geometry = g; out.tc = tc; out.te = te;
+
+    delete [] vs; // dont forget to free allocated memory
+    delete [] fs; // we allocated this in the loadFile function...
+    delete [] gs;
+    delete [] tcs;
+    delete [] tes;
+
+    return out;
+}
+void attachAndLinkProgramtess( GLuint program, shaders_t shaders) {
+    glAttachShader(program, shaders.vertex);
+    glAttachShader(program, shaders.tc);
+    glAttachShader(program, shaders.te);
+    glAttachShader(program, shaders.geometry);
+    glAttachShader(program, shaders.fragment);
+
+    glLinkProgram(program);
+    GLint linked;
+    glGetProgramiv(program,GL_LINK_STATUS, &linked);
+    if (!linked)
+    {
+        FF_ERROR("Program did not link.");
+
+        printLinkInfoLog(program);
+        throw 3;
+    }
+}
+
+void attachAndLinkProgram( GLuint program, shaders_t shaders) {
+    glAttachShader(program, shaders.vertex);
+    glAttachShader(program, shaders.fragment);
+
+    glLinkProgram(program);
+    GLint linked;
+    glGetProgramiv(program,GL_LINK_STATUS, &linked);
+    if (!linked)
+    {
+        FF_ERROR("Program did not link.");
+
+        printLinkInfoLog(program);
+        throw 3;
+    }
+}
+
+GLuint initShadersFromStrings(const char* vshaderpath, const char* fshaderpath)
+{
+    FF_DEBUG("Compiling shaders");
+    shaders_t shaders = loadShadersFromStrings(vshaderpath, fshaderpath);
+    GLuint shader_program = glCreateProgram();
+    attachAndLinkProgram(shader_program, shaders);
+    return shader_program;
+}
+
+GLuint initShaders(const char* vshaderpath, const char* fshaderpath)
+{
+    shaders_t shaders = loadShaders(vshaderpath, fshaderpath);
+    GLuint shader_program = glCreateProgram();
+    attachAndLinkProgram(shader_program, shaders);
+    return shader_program;
+}
+
+GLuint initShaderscfs(const char* vshaderpath, const char* fshaderpath, std::vector<int> &el, std::vector<std::string> &em)
+{
+    shaders_t shaders = loadShaderscfs(vshaderpath, fshaderpath,el,em);
+    GLuint shader_program = glCreateProgram();
+    attachAndLinkProgram(shader_program, shaders);
+    return shader_program;
+}
+GLuint initShaders(const char* vshaderpath, const char* fshaderpath, const char* gshaderpath, const char* tcshaderpath, const char* teshaderpath)
+{
+    shaders_t shaders = loadShaders(vshaderpath, fshaderpath,gshaderpath,tcshaderpath,teshaderpath);
+
+    GLuint shader_program = glCreateProgram();
+    attachAndLinkProgramtess(shader_program, shaders);
+    return shader_program;
+}
+
+GLuint createTexture2D(int width, int height, void* const data,int component, int datatype, int format)
+{
+    GLuint ret_val = 0;
+    glGenTextures(1,&ret_val);
+    glBindTexture(GL_TEXTURE_2D,ret_val);
+    glTexImage2D(GL_TEXTURE_2D,0,format,width,height,0,component,datatype,data);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    //glGenerateMipmap(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D,0);
+    return ret_val;
+}
+
+GLuint createTexture2DLinear(int width, int height, void* data,int component, int datatype, int format)
+{
+    GLuint ret_val = 0;
+    glGenTextures(1,&ret_val);
+    glBindTexture(GL_TEXTURE_2D,ret_val);
+    glTexImage2D(GL_TEXTURE_2D,0,format,width,height,0,component,datatype,data);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    //glGenerateMipmap(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D,0);
+    return ret_val;
+}
+
+GLuint createBuffer(int size, const int* data, GLenum usage)
+{
+    GLuint ret_val = 0;
+    glGenBuffers(1,&ret_val);
+    glBindBuffer(GL_ARRAY_BUFFER,ret_val);
+    glBufferData(GL_ARRAY_BUFFER,size*sizeof(int),data,usage);
+    glBindBuffer(GL_ARRAY_BUFFER,0);
+    return ret_val;
+}
+
+
+GLuint createBuffer(int size, const float* data, GLenum usage)
+{
+    GLuint ret_val = 0;
+    glGenBuffers(1,&ret_val);
+    glBindBuffer(GL_ARRAY_BUFFER,ret_val);
+    glBufferData(GL_ARRAY_BUFFER,size*sizeof(float),data,usage);
+    glBindBuffer(GL_ARRAY_BUFFER,0);
+    return ret_val;
+}
+
+#endif

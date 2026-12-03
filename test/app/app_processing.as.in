@@ -1,0 +1,66 @@
+// feature test of the application (fh -run): processing of map layers, saving, the project, hazard models, adaptation
+// and charts
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad("@FH_TEST_DATA_DIR@/dem_rhine.tif","dem");
+    MapShow(dem);
+    MapZoomToLayer(dem);
+    Sleep(1.0);
+    // the view is around the elevation (near Arnhem: about 6.0 east, 51.9 north)
+    Region v = MapView();
+    Assert(v.XMin() < 6.05 && v.XMax() > 6.0 && v.YMin() < 51.92 && v.YMax() > 51.88,"view on the elevation");
+    MapZoom(Region(6.0,6.08,51.88,51.93));
+
+    // processing: resample, clip, warp
+    string coarse = MapRasterResample(dem,2.0,"average","dem_coarse");
+    Assert(coarse != "","resample");
+    string clip = MapRasterClip(dem,Region(6.01,6.05,51.89,51.92),"dem_clip");
+    Assert(clip != "","clip");
+    string warped = MapRasterWarp(dem,"EPSG:4326","bilinear","dem_wgs84");
+    Assert(warped != "","warp");
+    Map c = DataMap(clip);
+    Map d = DataMap(dem);
+    Assert(Maximum(c) <= Maximum(d) + 1e-3 && Minimum(c) >= Minimum(d) - 1e-3,"the clip is part of the elevation");
+
+    // vectors: roads clipped and burned into the grid of the elevation
+    string roads = DataLoad("@FH_TEST_DATA_DIR@/roads.gpkg","roads");
+    MapShow(roads);
+    string rclip = MapVectorClip(roads,Region(6.0,6.08,51.88,51.93),"roads_clip");
+    Assert(rclip != "","vector clip");
+    string burned = MapRasterize(rclip,dem,"",true,1.0,"roads_grid");
+    Assert(burned != "","rasterize");
+    Assert(Maximum(DataMap(burned)) > 0.5,"roads in the grid");
+
+    // layers: order, removal, saving
+    Assert(MapLayers().length() >= 4,"layers on the map");
+    MapLayerMove(dem,1);
+    MapRemoveLayer(warped);
+    Assert(SaveLayerAs(clip,"@FH_TEST_APP_OUT@/dem_clip.tif"),"save raster layer");
+    Assert(SaveLayerAs(rclip,"@FH_TEST_APP_OUT@/roads_clip.gpkg","GPKG"),"save vector layer");
+    Map back = LoadMap("@FH_TEST_APP_OUT@/dem_clip.tif");
+    Assert(abs(Average(back) - Average(c)) < 1e-3,"the saved raster");
+
+    // the project: saved and loaded again
+    Assert(ProjectSave("@FH_TEST_APP_OUT@/test.fhproj"),"project saved");
+    Assert(ProjectLoad("@FH_TEST_APP_OUT@/test.fhproj") >= 1,"project loaded");
+
+    // hazard models, adaptation measures, tools
+    Assert(HazardModels().length() >= 5,"hazard models");
+    Assert(HazardOptions("flood") != "","options of the flood model");
+    array<string>@ ad = AdaptationOptions("flood");
+    Assert(ad.length() > 0,"adaptation options");
+    Assert(AdaptationInfo(ad[0]) != "","adaptation info");
+    Assert(AdaptationCost(ad[0],100.0,1000.0) != "","adaptation cost");
+    Assert(ToolHelp("TerrainSlope") != "","tool help");
+    Assert(TileableTools().length() > 0,"tileable tools");
+    Assert(ColorGradients().length() > 3,"colour gradients");
+
+    // charts and profiles
+    Assert(ShowScatter(d,d * 2.0,"Elevation","a","b"),"scatter chart");
+    MapProfile(dem,6.01,51.90,6.06,51.91);
+    Sleep(1.0);
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/processing.png"),"screenshot");
+    ChartClear();
+    Print("processing ok");
+}

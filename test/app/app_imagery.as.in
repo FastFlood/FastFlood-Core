@@ -1,0 +1,95 @@
+// feature test of the application (fh -run): the image functions (filters, morphology, edges, detection as shapes,
+// gap filling, shape from shading, segmentation, the spectral angle mapper) and the bands of a file, as in the help
+int N(Shapes@ s) { return s.GetLayerCount() == 0? 0 : s.GetLayer(0).GetFeatureCount(); }
+
+void main()
+{
+    UIAutoShow(false);
+    string d = "@FH_TEST_DATA_DIR@/examples/data/";
+    string o = "@FH_TEST_APP_OUT@/";
+    Map dem = LoadMap(d + "valley_dem.tif");
+    Map landuse = LoadMap(d + "landuse.tif");
+    Map ksat = LoadMap(d + "ksat.tif");
+    Map manning = LoadMap(d + "manning.tif");
+    Map shade = TerrainHillshade(dem);
+    //a file of three bands
+    array<Map> three = {dem, ksat, manning};
+    Assert(SaveMapBands(three, o + "bands3.tif"), "a file of three bands written");
+    Assert(MapBandCount(o + "bands3.tif") == 3, "three bands in the file");
+    array<Map> bands = LoadMapBandList(o + "bands3.tif");
+    Assert(bands.length() == 3, "the list of bands");
+    Map b2 = LoadMapBand(o + "bands3.tif", 2);
+    Assert(Maximum(abs(b2 - ksat)) < 1e-4, "band 2 is ksat");
+    Assert(abs(bands[0][10, 12] - dem[10, 12]) < 1e-4, "a pixel of a band: bands[b][r, c]");
+    Map diff = bands[0] - bands[2];
+    Assert(abs(diff[5, 5] - (dem[5, 5] - manning[5, 5])) < 1e-3, "arithmetic of bands");
+    Assert(SaveMapBand(ksat * 2.0, o + "bands3.tif", 2), "a band written");
+    Assert(Maximum(abs(LoadMapBand(o + "bands3.tif", 2) - ksat * 2.0)) < 1e-3, "the band is written");
+    Assert(Maximum(abs(LoadMapBand(o + "bands3.tif", 1) - dem)) < 1e-3, "the other bands stay");
+    //map[band]: of a handle of a map of a file, and of file names as values (in the working folder)
+    Map f = LoadMap(o + "bands3.tif");
+    Assert(Maximum(abs(f[3] - manning)) < 1e-4, "f[3] is band 3");
+    f[2] = ksat;
+    Assert(Maximum(abs(LoadMapBand(o + "bands3.tif", 2) - ksat)) < 1e-4, "f[2] = ... writes band 2");
+    SaveMapBands(three, GetDir() + "/s3.tif");
+    Map d13 = s3.tif[1] - s3.tif[3];
+    Assert(abs(d13[7, 9] - (dem[7, 9] - manning[7, 9])) < 1e-3, "s3.tif[1] - s3.tif[3]");
+    Assert(abs(s3.tif[2][4, 4] - ksat[4, 4]) < 1e-4, "s3.tif[2][r, c]");
+    s3.tif[2] = ksat * 3.0;
+    Assert(abs(LoadMapBand(GetDir() + "/s3.tif", 2)[4, 4] - 3.0 * ksat[4, 4]) < 1e-3, "s3.tif[2] = ... writes the band");
+    //filters
+    Map noisy = AddNoise(shade, "gaussian", 5.0, 1);
+    Map@ box = BoxFilter(noisy, 3);
+    Map@ gauss = GaussianBlur(noisy, 2.0);
+    Map@ median = MedianFilter(AddNoise(shade, "salt_pepper", 0.05, 1), 1);
+    Map@ bil = BilateralFilter(noisy, 3.0, 0.0);
+    Map@ aniso = AnisotropicDiffusion(noisy);
+    array<Map> nb = {noisy};
+    array<Map@>@ nlm = DenoiseNLMeans(nb);
+    Assert(nlm.length() == 1, "non-local means of one band");
+    double e0 = Average(abs(noisy - shade));
+    Print("noise " + e0 + ", box " + Average(abs(box - shade)) + ", gauss " + Average(abs(gauss - shade)) + ", bilateral " + Average(abs(bil - shade)) + ", diffusion " + Average(abs(aniso - shade)) + ", nl-means " + Average(abs(nlm[0] - shade)));
+    Assert(Average(abs(box - shade)) < e0 && Average(abs(gauss - shade)) < e0 && Average(abs(bil - shade)) < e0 && Average(abs(aniso - shade)) < e0 && Average(abs(nlm[0] - shade)) < e0, "the filters remove noise");
+    Assert(Average(abs(median - shade)) < 1.0, "the median removes salt and pepper");
+    //morphology
+    Map built = landuse == 3.0;
+    Assert(Average(Dilate(built, 2)) > Average(built) && Average(Erode(built, 1)) < Average(built), "dilate and erode");
+    Map@ closed = Morphology(built, "close", 2);
+    //edges and detection, saved as shapes
+    DataAdd("lu", landuse);
+    array<string>@ r = RunTool("EdgeDetection", "map=lu");
+    Assert(r.length() == 3, "edges, magnitude, direction");
+    Shapes@ edges = DetectEdges(landuse);
+    Shapes@ lines = DetectLines(Rasterize(dem * 0.0, LoadVector(d + "roads.geojson"), "traffic") > 0.0, 0.5, 1.0, 200.0);
+    Shapes@ circles = DetectCircles(landuse == 4.0, 0.5);
+    Shapes@ boxes = DetectBoxes(Rasterize(ResampleNearest(dem, 4.0) * 0.0, LoadVector(d + "buildings.geojson"), "height") > 0.0);
+    SaveThisVector(o + "lines.shp") = lines;
+    SaveThisVector(o + "circles.shp") = circles;
+    SaveThisVector(o + "boxes.gpkg") = boxes;
+    Assert(N(LoadVector(o + "boxes.gpkg")) == N(boxes), "the boxes saved");
+    Print("edges " + N(edges) + ", lines " + N(lines) + ", circles " + N(circles) + ", boxes " + N(boxes));
+    Assert(N(edges) > 3, "edges as lines");
+    Assert(N(circles) >= 1 && N(circles) <= 3, "the pond is a circle, the river is not");
+    Assert(N(boxes) > 50, "the buildings as boxes");
+    Assert(N(lines) >= 2, "straight pieces of the roads");
+    //gap filling and shape from shading
+    Map@ bare = Inpaint(dem, built, "biharmonic");
+    Assert(Maximum(abs(bare - dem)) < 5.0, "the town filled close to the terrain");
+    Map@ relief = ShapeFromShading(shade);
+    //segmentation and the spectral angle mapper
+    Map@ slic = SuperpixelsSLIC(bands, 100, 10.0);
+    Map@ graph = GraphSegmentation(bands, 1.0, 20);
+    Map@ ws = WatershedSegmentation(Slope(dem));
+    Map@ region = FloodFill(three, LoadVector(d + "outlets.geojson"), 3.0, false);
+    array<Map@>@ sam = SpectralAngleMapper(three, landuse, 10.0);
+    Assert(sam.length() == 2, "classes and angle");
+    Assert(Maximum(slic) > 20 && Maximum(graph) > 2 && Maximum(ws) > 2 && Maximum(region) >= 1, "segments");
+    Assert(Maximum(relief) > Minimum(relief), "a relief from the shading");
+    //(the examples of the help)
+    array<Map@>@ clean = DenoiseNLMeans(bands, 0.0, 3, 10);
+    Map@ seg = SuperpixelsSLIC(clean, 50, 10.0);
+    Map@ smooth = BilateralFilter(bands[0], 3.0, 0.0);
+    Map@ obj = Morphology(built, "open", 1);
+    Shapes@ bx = DetectBoxes(obj, "", 0.5, 20.0);
+    Print("imagery ok");
+}

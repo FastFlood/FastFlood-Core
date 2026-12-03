@@ -1,0 +1,27 @@
+name: Feature request
+description: A new tool, model option, data source or improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The task or question you have, and why the current tools do not cover it.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Inputs, outputs, an example, or a publication with the method.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now
+      description: Other tools or workarounds you use for it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself (see CONTRIBUTING.md; contributions are accepted under its terms)

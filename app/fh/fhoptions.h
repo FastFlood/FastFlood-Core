@@ -1,0 +1,24 @@
+#ifndef FHOPTIONS_H
+#define FHOPTIONS_H
+
+#include "../common/defines.h"
+
+inline void AddFHCLOptions(ArgParser &g_parser)
+{
+    g_parser.AddOption("version","Prints the version and compilation date",0,{},{},false);
+    g_parser.AddOption("help","Prints the command line options",0,{},{},false);
+    g_parser.AddOption("helpfull","Prints the command line options, and descriptions of all other parameters",0,{},{},false);
+
+    g_parser.AddOption("calc","Executes a calculation statement",1,{"STRING"},{"The script file to be opened and executed"},false);
+    g_parser.AddOption("gui","Open the gui",0,{},{},false);
+    g_parser.AddOption("nosplash","Starts without the splash screen",0,{},{},false);
+    g_parser.AddOption("run","Runs a script when the application has started, and closes it when the script is done (exit code 0 when it ended well, 1 when it failed). File names in the script are relative to the folder of the script",1,{"STRING"},{"The script file to be opened and executed"},false);
+    g_parser.AddOption("noquit","With -run: keep the application open after the script is done",0,{},{},false);
+    g_parser.AddOption("verbose","Verbose message output",0,{},{},false);
+    g_parser.AddOption("cores","Number of cpu cores to utilize",1,{"INT"},{"The number of cores to utilize"},false);
+    g_parser.AddOption("key","API access token",1,{"STRING"},{"The API Access token to be used in verification of data access or local simulation"},false);
+
+}
+
+
+#endif // FHOPTIONS_H

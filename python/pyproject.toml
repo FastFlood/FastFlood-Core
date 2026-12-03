@@ -1,0 +1,51 @@
+# The Python package fasthazard: built from a checkout of the repository with CMake (scikit-build-core), the option
+# FH_PYTHON of the main CMakeLists.txt. One wheel per platform and Python version:
+#
+#   pip wheel ./python -w dist                  (this computer)
+#   python/ci/wheels.yml (in .github/workflows) (Windows, Linux and macOS wheels, CPython 3.9 to 3.13)
+
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "fasthazard"
+version = "1.0.20"
+description = "FastHazard: natural hazard modelling, terrain, hydrology and GIS tools, data downloads and maps for Python"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Proprietary" }
+authors = [{ name = "FastHazard" }]
+dependencies = ["numpy>=1.21"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C++",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+geo = ["rasterio", "geopandas", "affine", "xarray"]
+all = ["matplotlib", "rasterio", "geopandas", "affine", "xarray", "pandas", "pillow"]
+
+[project.urls]
+Homepage = "https://www.fasthazard.com"
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.21"
+cmake.source-dir = ".."
+cmake.build-type = "Release"
+build.targets = ["fasthazard_wheel"]
+install.components = ["python"]
+wheel.packages = []
+build-dir = "build/{wheel_tag}"
+
+[tool.scikit-build.cmake.define]
+FH_PYTHON = "ON"
+FH_BUILD_TESTS = "OFF"
+ENABLE_INSTALLER = "OFF"
+FH_PCH = "ON"

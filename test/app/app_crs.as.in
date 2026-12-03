@@ -1,0 +1,12 @@
+// feature test of the application (fh -run): the coordinate systems of the PROJ database
+void main()
+{
+    array<string> r = CrsSearch("32631",5);
+    Assert(r.length() >= 1,"a code is found");
+    Assert(r[0].findFirst("EPSG:32631") == 0,"the code comes first: " + r[0]);
+    array<string> u = CrsSearch("utm 31n",20);
+    Assert(u.length() >= 3,"systems by words");
+    array<string> rd = CrsSearch("amersfoort",5);
+    Assert(rd.length() >= 1,"the Dutch grid");
+    Print("crs ok: " + r[0] + " / " + rd[0]);
+}

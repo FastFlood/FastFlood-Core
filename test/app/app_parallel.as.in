@@ -1,0 +1,52 @@
+// feature test of the application (fh -run): parallel scripting, kernels, streams, ensembles and calibration
+Map@ g_dem;
+
+string Twice(const string &in s) { return s + s; }
+Map@ Scaled(const string &in s) { return g_dem * ParseNumber(s); }
+double Square(int i) { return double(i * i); }
+Map@ Smooth2(Map@ b) { return WindowAverage(b, 30.0); }
+double Bowl(const array<double> &in v) { return (v[0] - 0.3) * (v[0] - 0.3) + (v[1] - 2.0) * (v[1] - 2.0); }
+array<Map@>@ Member(const array<double> &in v) { array<Map@> r = {g_dem * v[0]}; return r; }
+
+void main()
+{
+    UIAutoShow(false);
+    string d = "@FH_TEST_DATA_DIR@/examples/data/";
+    string o = "@FH_TEST_APP_OUT@/";
+    @g_dem = LoadMap(d + "valley_dem.tif");
+    //parallel map
+    array<string> items = {"a", "b", "c", "d", "e"};
+    array<string>@ t = ParallelMap(Twice, items);
+    Assert(t.length() == 5 && t[2] == "cc", "ParallelMap");
+    array<string> f = {"1", "2", "3"};
+    array<Map@>@ ms = ParallelMaps(Scaled, f);
+    Assert(ms.length() == 3 && abs(Total(ms[2]) - 3.0 * Total(g_dem)) < 1.0 + 1e-3 * abs(Total(g_dem)), "ParallelMaps");
+    array<double>@ sq = ParallelValues(Square, 100);
+    Assert(sq[99] == 9801.0, "ParallelValues");
+    //comparisons
+    Map@ hi = Gt(g_dem, 80.0);
+    Map@ w = Where(hi, g_dem, 0.0);
+    Assert(Maximum(w) == Maximum(g_dem), "Where/Gt");
+    //kernels
+    Print("kernel device: " + KernelDevice());
+    array<Map@> km = {g_dem};
+    Map@ k = Kernel("out = dem > 80 && !(dem > 100) ? dem : 0", km, "dem");
+    Map@ k2 = Where(Gt(g_dem, 80.0) * Not(Gt(g_dem, 100.0)), g_dem, 0.0);
+    Assert(abs(Total(k) - Total(k2)) < 1.0, "Kernel equals Where");
+    Map@ diff = Kernel("h = h + 0.2 * (h[1,0] + h[-1,0] + h[0,1] + h[0,-1] - 4 * h)", km, "h", "iterations=50");
+    Assert(Maximum(diff) < Maximum(g_dem), "Kernel iterations smooth the peak");
+    Map@ kc = Kernel("out = dem > 80 ? dem : 0", km, "dem", "gpu=off");
+    Assert(abs(Total(kc) - Total(Kernel("out = dem > 80 ? dem : 0", km, "dem"))) < 1.0, "CPU and GPU agree");
+    //stream
+    string s = MapStream(Smooth2, d + "valley_dem.tif", o + "slope_stream.tif", "block=128; overlap=5");
+    Map@ sl = LoadMap(s);
+    Map@ sl2 = WindowAverage(g_dem, 30.0);
+    Assert(abs(Total(sl) - Total(sl2)) < 1e-3 * abs(Total(sl2)) + 1.0, "MapStream equals the whole map");
+    //calibration
+    array<double>@ best = Calibrate(Bowl, "a=0..1; b=0.1..10 log", "budget=150");
+    Assert(abs(best[0] - 0.3) < 0.03 && abs(best[1] - 2.0) < 0.1, "Calibrate finds the minimum " + best[0] + " " + best[1]);
+    //ensemble
+    array<string>@ en = EnsembleRun(Member, "m=0.5..1.5", 20, "outputs=dem; exceed=100");
+    Assert(en.length() >= 4, "EnsembleRun maps");
+    Print("parallel ok");
+}

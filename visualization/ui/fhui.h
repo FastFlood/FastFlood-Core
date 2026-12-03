@@ -1,0 +1,149 @@
+#ifndef FHUI_H
+#define FHUI_H
+
+/*
+ * Look of the FastHazard application (Dear ImGui)
+ *
+ * The colors, fonts and shapes of the FastHazard website: Inter for text, Lucide for icons, the slate gray scale with
+ * the FastHazard blue (#3DA1E3), rounded cards with thin borders. A light and a dark theme, both scaled to the screen.
+ * Small helpers draw the recurring elements (ribbon buttons, section headers, icon buttons, cards, badges).
+ */
+
+#include <string>
+#include <vector>
+#include <map>
+#include <functional>
+#include "imgui.h"
+#include "imgui_internal.h"
+#include "icons_lucide.h"
+
+struct NVGcontext;
+
+namespace FHUI
+{
+
+enum FontId
+{
+    FontRegular = 0,     // body text with icons
+    FontBold,            // headings, labels
+    FontSmall,           // secondary text
+    FontTitle,           // titles of panels
+    FontIconLarge,       // icons of the ribbon
+    FontMono,            // code
+    FontCount
+};
+
+struct Palette
+{
+    ImVec4 accent;
+    ImVec4 accent_hover;
+    ImVec4 accent_soft;      // light tint of the accent (selected rows)
+    ImVec4 accent_pressed;   // the accent while pressed
+    ImVec4 background;
+    ImVec4 surface;
+    ImVec4 surface_hover;
+    ImVec4 surface_pushed;
+    ImVec4 border;
+    ImVec4 text;
+    ImVec4 text_secondary;
+    ImVec4 text_disabled;
+    ImVec4 success;
+    ImVec4 warning;
+    ImVec4 error;
+    bool light = true;
+};
+
+// initialize fonts and style (call once after ImGui::CreateContext), scale is the content scale of the monitor
+void Init(float scale, bool light);
+// switch theme at runtime
+void SetTheme(bool light);
+bool IsLight();
+const Palette & Colors();
+float Scale();
+ImFont * Font(FontId id);
+// the folder with the data of the application (fonts, images), data/ next to the program or above it
+std::string DataFolder();
+
+// images of data/img as textures (cached), 0 when the image is not there
+ImTextureID Image(const std::string & name, ImVec2 * size = nullptr);
+// an image file as a texture (cached by its path and time), 0 when it can not be read
+ImTextureID ImageFile(const std::string & path, ImVec2 * size = nullptr);
+// the icon image of a hazard (flood, slide, wind, ...)
+ImTextureID HazardImage(const std::string & hazard, ImVec2 * size = nullptr);
+// the nanovg context used to load images (images are loaded through nanovg so they share its texture handling)
+void SetImageContext(NVGcontext * ctx);
+
+// --- animation ---
+
+// a value that follows target smoothly (about a tenth of a second) for the item id: hover, press and selection fade
+// in and out instead of switching; asks the window for frames while it moves (fhframepacing.h)
+float Anim(ImGuiID id, float target, float speed = 16.0f);
+// a mix of two colours (t 0: a, 1: b)
+ImVec4 Mix(const ImVec4 & a, const ImVec4 & b, float t);
+
+// --- widgets ---
+
+// a large button of the ribbon: icon above the label
+bool RibbonButton(const char * icon, const char * label, bool active = false, const char * tooltip = nullptr, bool enabled = true);
+// a ribbon button with an image (the hazard icons)
+bool RibbonImageButton(ImTextureID img, const char * label, bool active = false, const char * tooltip = nullptr);
+// a separator between groups of ribbon buttons, with the group name below
+void RibbonGroupEnd(const char * name);
+void RibbonGroupBegin();
+
+// the layout of the ribbon: the groups that do not fit go to a menu at the right ("More"). The buttons of a tab are drawn
+// between RibbonLayoutBegin and RibbonLayoutEnd: in the ribbon (RibbonInRibbon) only the groups that fit in width are
+// shown, in the menu (RibbonInMenu, the same drawing code called again in the popup) only the others, each group on a
+// row. Every group is measured every frame (also hidden ones, drawn outside the window), so the split follows the size
+// of the window without any per button code. key: the tab (a group index of one tab is not one of another).
+enum RibbonPlace { RibbonInRibbon = 0, RibbonInMenu = 1 };
+void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place);
+// true when groups did not fit (a "More" menu is needed)
+bool RibbonLayoutEnd();
+// the width the "More" button takes at the right of the ribbon
+float RibbonMoreWidth();
+// for a group that shows as many buttons as fit (such as the categories): the width from where the group starts to the
+// right end of the ribbon (also when the group is measured outside the window), and whether it is drawn in the "More"
+// menu (then all buttons, a few per row)
+float RibbonGroupAvail();
+bool RibbonInMenuNow();
+// small square icon button (toolbars, rows)
+bool IconButton(const char * icon, const char * tooltip = nullptr, bool active = false, float size = 0.0f);
+// a button in the accent color
+bool PrimaryButton(const char * label, const ImVec2 & size = ImVec2(0,0));
+// a button with a border (secondary action)
+bool SecondaryButton(const char * label, const ImVec2 & size = ImVec2(0,0));
+// a heading of a section in a panel
+void SectionHeader(const char * text);
+// the next window (popup, modal) at most a part of the window of the program (85%), so it always fits
+inline void CapNextWindow(float frac = 0.85f)
+{
+    ImVec2 v = ImGui::GetMainViewport()->Size;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0,0),ImVec2(v.x * frac,v.y * frac));
+}
+// a dialog (modal) in the middle of the window when it opens, at most a part of the window large
+inline void CenterNextWindow(float frac = 0.85f)
+{
+    const ImGuiViewport * vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + vp->Size.x * 0.5f,vp->Pos.y + vp->Size.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
+    CapNextWindow(frac);
+}
+// secondary (gray) text, wrapped
+void TextSecondary(const char * fmt, ...);
+// a small rounded label
+void Badge(const char * text, const ImVec4 & color);
+// a text field with a placeholder and an icon (search boxes)
+bool SearchField(const char * id, std::string & value, const char * hint, float width = -1.0f);
+// a tooltip after a short hover
+void Tooltip(const char * text);
+// a row of a list (selectable with an icon, a title and an optional secondary text on the right)
+bool ListRow(const char * icon, const char * title, const char * right = nullptr, bool selected = false);
+// start and end of a card (rounded area with a border)
+void BeginCard(const char * id, const ImVec2 & size = ImVec2(0,0));
+void EndCard();
+// a spinner for things that run
+void Spinner(float radius);
+
+}
+
+#endif // FHUI_H

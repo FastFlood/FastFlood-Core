@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="135" viewBox="0 0 600 135">
+  <defs>
+    <linearGradient id="fireGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#DC2626" />
+      <stop offset="60%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+    <marker id="arrFire" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 7 5 L 0 8.5 z" fill="#DC2626" />
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 7 5 L 0 8.5 z" fill="#0284C7" />
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="598" height="133" rx="3" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  
+  <rect x="1" y="1" width="598" height="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="0.8" />
+  <rect x="8" y="5.5" width="3" height="9" fill="#EA580C" />
+  <text x="16" y="13.5" fill="#0F172A" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold">FastWildfire • Terrain Slope Fireline Acceleration &amp; 12-Sector Anisotropic Spread</text>
+  <rect x="440" y="3.5" width="152" height="13" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.7" />
+  <text x="516" y="12.5" fill="#C2410C" font-family="Arial, sans-serif" font-size="6.2" font-weight="bold" text-anchor="middle">12-SECTOR EIKONAL • WORST FLANK</text>
+
+  <!-- Left: Topographic Slope & Flame Front Acceleration -->
+  <g transform="translate(10, 24)">
+    <rect x="0" y="0" width="370" height="101" rx="2" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="0.8" />
+
+    <!-- Mountain Slope Profile -->
+    <path d="M 0 95 L 80 95 L 260 40 L 370 40 L 370 101 L 0 101 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="0.8" />
+    <g>
+      <rect x="146.4" y="65.8" width="47.2" height="11.2" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1" stroke-width="0.6" />
+      <text x="170" y="72" fill="#475569" font-family="Arial, sans-serif" font-size="5.2" font-weight="bold" text-anchor="middle">Slope Angle θ</text>
+    </g>
+
+    <!-- Surface Fuel Bed -->
+    <line x1="80" y1="94" x2="260" y2="39" stroke="#15803D" stroke-width="2.5" />
+    <g>
+      <rect x="189.9" y="42.0" width="60.2" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BBF7D0" stroke-width="0.6" />
+      <text x="220" y="48" fill="#166534" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">Surface Fuels (mf)</text>
+    </g>
+
+    <!-- Wind Vector -->
+    <line x1="90" y1="25" x2="160" y2="25" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arrB)" />
+    <g>
+      <rect x="97.5" y="13.6" width="55.0" height="11.4" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#BAE6FD" stroke-width="0.6" />
+      <text x="125" y="20" fill="#0284C7" font-family="Arial, sans-serif" font-size="5.4" font-weight="bold" text-anchor="middle">Wind Vector U10</text>
+    </g>
+
+    <!-- Tilted Flame Front with Radiant Pre-Heating -->
+    <path d="M 140 76 Q 160 55 185 45 Q 175 62 165 69 Z" fill="url(#fireGrad)" stroke="#B91C1C" stroke-width="0.8" />
+    
+    <!-- Radiant Preheating Waves -->
+    <path d="M 175 52 Q 185 46 195 44" fill="none" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="2,1" marker-end="url(#arrFire)" />
+    <path d="M 170 58 Q 180 52 190 50" fill="none" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="2,1" marker-end="url(#arrFire)" />
+    <g>
+      <rect x="183.9" y="27.8" width="62.3" height="11.2" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#FECACA" stroke-width="0.6" />
+      <text x="215" y="34" fill="#DC2626" font-family="Arial, sans-serif" font-size="5.2" font-weight="bold" text-anchor="middle">Radiant Preheating</text>
+    </g>
+
+    <!-- Formulas Pill Badges -->
+    <rect x="20" y="32" width="105" height="34" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+    <text x="72" y="44" fill="#0F172A" font-family="Arial, sans-serif" font-size="5.6" font-weight="bold" text-anchor="middle">Rothermel Slope Acceleration</text>
+    <text x="72" y="55" fill="#C2410C" font-family="Arial, sans-serif" font-size="6.0" font-weight="bold" text-anchor="middle">R(θ) = R0 · (1 + φs + φw)</text>
+    <text x="72" y="63" fill="#64748B" font-family="Arial, sans-serif" font-size="4.8" text-anchor="middle">φs = 5.275 (tan θ)^2</text>
+  </g>
+
+  <!-- Right: 12-Sector Anisotropic Wind Rose Spread -->
+  <g transform="translate(390, 24)">
+    <rect x="0" y="0" width="200" height="101" rx="2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8" />
+    <text x="100" y="11" fill="#0F172A" font-family="Arial, sans-serif" font-size="6.5" font-weight="bold" text-anchor="middle">12-SECTOR ANISOTROPIC SPREAD</text>
+
+    <!-- 12 Compass Radials -->
+    <g transform="translate(100, 56)">
+      <circle cx="0" cy="0" r="32" fill="none" stroke="#E2E8F0" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="20" fill="none" stroke="#E2E8F0" stroke-width="0.8" />
+      
+      <line x1="0" y1="-34" x2="0" y2="34" stroke="#CBD5E1" stroke-width="0.6" />
+      <line x1="-34" y1="0" x2="34" y2="0" stroke="#CBD5E1" stroke-width="0.6" />
+      <line x1="-24" y1="-24" x2="24" y2="24" stroke="#CBD5E1" stroke-width="0.6" stroke-dasharray="1,1" />
+      <line x1="-24" y1="24" x2="24" y2="-24" stroke="#CBD5E1" stroke-width="0.6" stroke-dasharray="1,1" />
+
+      <!-- Huygens/Eikonal Elliptical Fire Spread Perimeter -->
+      <ellipse cx="6" cy="-8" rx="26" ry="14" transform="rotate(-35, 6, -8)" fill="#EA580C" fill-opacity="0.25" stroke="#EA580C" stroke-width="1.6" />
+      
+      <!-- Ignition Center -->
+      <circle cx="0" cy="0" r="2.5" fill="#0F172A" />
+
+      <!-- Worst Sector Alignment Arrow -->
+      <line x1="0" y1="0" x2="24" y2="-24" stroke="#DC2626" stroke-width="2" marker-end="url(#arrFire)" />
+    </g>
+
+    <g>
+      <rect x="94.5" y="16.0" width="10.9" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0" stroke-width="0.6" />
+      <text x="100" y="22" fill="#64748B" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">N</text>
+    </g>
+    <g>
+      <rect x="132.6" y="50.0" width="10.9" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0" stroke-width="0.6" />
+      <text x="138" y="56" fill="#64748B" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">E</text>
+    </g>
+    <g>
+      <rect x="94.5" y="86.0" width="10.9" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0" stroke-width="0.6" />
+      <text x="100" y="92" fill="#64748B" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">S</text>
+    </g>
+    <g>
+      <rect x="56.5" y="50.0" width="10.9" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0" stroke-width="0.6" />
+      <text x="62" y="56" fill="#64748B" font-family="Arial, sans-serif" font-size="5.0" font-weight="normal" text-anchor="middle">W</text>
+    </g>
+
+    <g>
+      <rect x="67.8" y="71.6" width="64.4" height="11.4" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#FECACA" stroke-width="0.6" />
+      <text x="100" y="78" fill="#DC2626" font-family="Arial, sans-serif" font-size="5.4" font-weight="bold" text-anchor="middle">Worst-Sector (PoT)</text>
+    </g>
+    <g>
+      <rect x="59.8" y="80.0" width="80.5" height="11.0" rx="2" fill="#FFFFFF" fill-opacity="0.95" stroke="#FED7AA" stroke-width="0.6" />
+      <text x="100" y="86" fill="#C2410C" font-family="Arial, sans-serif" font-size="5.0" font-weight="bold" text-anchor="middle">J_env = max_θ [I_fire(θ)]</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+// fhscript test: tables (CSV of the example data): reading, statistics, sorting, filtering, new columns, writing
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    Table@ t = LoadTable(data + "annual_maxima.csv");
+    Assert(t.Rows() >= 20,"annual maxima " + t.Rows());
+    Assert(t.HasColumn("discharge_m3s"),"the column of the discharge");
+    double mean = t.Stat("discharge_m3s","mean");
+    Assert(mean > 0.0,"a mean discharge");
+    Assert(t.Stat("discharge_m3s","max") >= t.Stat("discharge_m3s","p90"),"the maximum above the 90th percentile");
+    //sorted from the largest
+    Table@ s = t.Sort("discharge_m3s",false);
+    Assert(s.Number(0,"discharge_m3s") >= s.Number(s.Rows() - 1,"discharge_m3s"),"sorted");
+    Assert(abs(s.Number(0,"discharge_m3s") - t.Stat("discharge_m3s","max")) < 1e-9,"the largest first");
+    //a filter and a calculated column
+    Table@ big = t.Filter("discharge_m3s > " + mean);
+    Assert(big.Rows() > 0 && big.Rows() < t.Rows(),"above the mean");
+    t.Calculate("double","discharge_m3s * 2");
+    Assert(abs(t.Stat("double","mean") - 2.0 * mean) < 1e-6,"a calculated column");
+    //written and read back
+    Assert(SaveTable(t,"maxima.csv"),"written");
+    Table@ back = LoadTable("maxima.csv");
+    Assert(back.Rows() == t.Rows() && back.HasColumn("double"),"read back");
+    //a time series: the rain of an event
+    Table@ rain = LoadTable(data + "rain_event.csv");
+    array<double>@ i = rain.Column("intensity_mm_h");
+    Assert(i.length() == uint(rain.Rows()),"a column as numbers");
+    Print("tables ok");
+}

@@ -1,0 +1,30 @@
+// fhscript test: shapes of the example data, a GeoPackage with six layers (data/examples/data/valley.gpkg) and the
+// GeoJSON files: reading, buffers, selection, rasterizing, writing and reading back
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    Shapes@ all = LoadVector(data + "valley.gpkg");
+    Assert(all.GetLayerCount() == 6,"six layers in the GeoPackage, not " + all.GetLayerCount());
+    Shapes@ buildings = LoadVector(data + "buildings.geojson");
+    Table@ at = AttributeTable(buildings);
+    Assert(at.Rows() > 50,"buildings " + at.Rows());
+    Assert(at.HasColumn("height"),"the buildings have a height");
+    //a buffer along the river, and the buildings in it
+    Shapes@ river = LoadVector(data + "river.geojson");
+    Shapes@ zone = Buffer(river,150.0);
+    Table@ zt = AttributeTable(zone);
+    Assert(zt.Rows() >= 1,"a buffer");
+    Shapes@ tall = SelectByAttribute(buildings,"height >= 9");
+    Table@ tt = AttributeTable(tall);
+    Assert(tt.Rows() > 0 && tt.Rows() < at.Rows(),"a selection of the tall buildings");
+    //shapes to a map
+    Map dem = LoadMap(data + "valley_dem.tif");
+    Map heights = Rasterize(dem * 0.0,buildings,"height");
+    Assert(Maximum(heights) >= 9.0,"rasterized heights");
+    //written and read back
+    DataAdd("tall",tall);
+    Assert(DataSave("tall","tall.gpkg"),"written");
+    Shapes@ back = LoadVector("tall.gpkg");
+    Assert(AttributeTable(back).Rows() == tt.Rows(),"written and read back");
+    Print("vectors ok");
+}

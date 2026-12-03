@@ -1,0 +1,74 @@
+// feature test of the application (fh -run): the services of scripts: text in any language, schedules, frequency
+// analysis, 3D models (terrain, water, isosurfaces: saved and read back), and the server with a dashboard, a map,
+// a handler and a folder, with downloads from it (as text, as a file, as a map and in the background)
+string D(const string &in f) { return "@FH_TEST_DATA_DIR@/examples/data/" + f; }
+string Out(const string &in f) { return "@FH_TEST_APP_OUT@/" + f; }
+
+int g_ticks = 0;
+void Tick() { g_ticks++; }
+string Echo(const string &in body, const string &in query) { return "{\"body\":\"" + body + "\",\"query\":\"" + query + "\"}"; }
+
+void main()
+{
+    UIAutoShow(false);
+    //text in any language: characters, not bytes
+    string t = "Zürich – Ωμέγα 東京";
+    Assert(Utf8Length(t) == 17,"17 characters");
+    Assert(Utf8Upper("ωμέγα") == "ΩΜΈΓΑ","Greek upper case");
+    Assert(Utf8Substr(t,16,1) == "京","a character by its place");
+    Assert(Utf8Valid(t) && Utf8Fix(t) == t,"valid UTF-8");
+    //schedules: the next time of a rule, and a function that runs on it
+    Assert(ScheduleNextTime("daily 06:00") != "","the next time of a schedule");
+    int s = Schedule("every 1 s",Tick);
+    ScheduleWait(2.5 / 3600.0);
+    ScheduleCancel(s);
+    Assert(g_ticks >= 1,"a scheduled function ran (" + g_ticks + " times)");
+    //frequency analysis: the 100 year level of yearly maxima
+    array<double> maxima = {45.2,63.4,37.8,45.1,39.3,58.6,33.2,31.0,44.5,50.8,56.9,47.5,55.7,41.0,27.0,31.5,27.4,39.0,44.2,39.8};
+    array<double> periods = {10,100};
+    array<double>@ lv = DistReturnLevels("gumbel",maxima,periods);
+    Assert(lv.length() == 2 && lv[1] > lv[0] && lv[1] > 63.4,"return levels of a Gumbel fit");
+    //a 3D model of the valley: terrain and water, saved, read back and its surface as a map
+    Map dem = LoadMap(D("valley_dem.tif"));
+    double level = Minimum(dem) + 10.0;
+    Map@ depth = Where(Lt(dem,level),dem * -1.0 + level,0.0);
+    Model3D@ m = Model3DNew(2);
+    Assert(m.AddTerrain(dem),"terrain");
+    Assert(m.AddWater(dem,depth),"water");
+    Assert(m.Save(Out("valley.glb")),"saved as glTF");
+    Model3D@ back = Model3DLoad(Out("valley.glb"));
+    Assert(back.Triangles() == m.Triangles(),"read back: " + back.Triangles() + " triangles");
+    Map@ top = back.Surface(dem);
+    Assert(abs(Maximum(top) - Maximum(dem)) < 0.5,"the surface of the model as a map");
+    //the server: a map, a dashboard, a handler and a folder
+    Assert(ServeStart(18764,"token=abc"),"server started at " + ServeUrl());
+    Assert(ServeMap("dem",dem,"ramp=terrain"),"the dem served");
+    Dashboard("valley","The valley");
+    DashboardValue("valley","Highest water","" + Maximum(depth),"unit=m");
+    DashboardMap("valley","Map","dem");
+    ServeHandler("echo",Echo);
+    Assert(ServeFolder("@FH_TEST_APP_OUT@","out"),"a folder served");
+    array<string> auth = {"Authorization: Bearer abc"};
+    string st = DownloadText(ServeUrl() + "/dash/valley/state?since=-1",auth);
+    Assert(st.findFirst("Highest water") >= 0,"the state of the dashboard");
+    //(a handler answers from the script: a request in the background, answered by ServeWait)
+    uint64 job = DownloadAsync(ServeUrl() + "/api/echo?x=1&token=abc","");
+    ServeWait(2.0 / 3600.0);
+    Assert(DownloadWait(job,10),"the handler answered: " + DownloadState(job));
+    string answer = DownloadResultText(job);
+    Assert(answer.findFirst("\"query\":\"x=1\"") >= 0,"the answer of the handler: " + answer);
+    //downloads from the folder: a file, and a map (a GeoTIFF of the folder)
+    SaveMap(dem,Out("dem_copy.tif"));
+    string f = Download(ServeUrl() + "/files/out/dem_copy.tif?token=abc",Out("dem_downloaded.tif"));
+    Assert(f != "","downloaded to a file");
+    Map@ dm = DownloadMap(ServeUrl() + "/files/out/dem_copy.tif?token=abc");
+    Assert(abs(Maximum(dm) - Maximum(dem)) < 1e-3,"downloaded as a map");
+    ServeStop();
+    //AI models: what a model needs, told; the catalog; Copernicus without an account says how to get one
+    string info = OnnxInspect("@FH_TEST_DATA_DIR@/../test/data/onnx/seg_deepness.onnx");
+    Assert(info.findFirst("3 bands") >= 0 && info.findFirst("1 wet") >= 0,"the requirements of a model in words");
+    array<string>@ models = OnnxModels();
+    Assert(models.length() >= 10,"the catalog of models: " + models.length());
+    Assert(CopernicusData().findFirst("s2-mosaic") >= 0,"the data of Copernicus");
+    Print("services ok");
+}

@@ -1,0 +1,51 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "id": "sr_x2",
+  "geometry": null,
+  "properties": {
+    "mlm:tasks": [
+      "super-resolution"
+    ],
+    "gsd": 10,
+    "mlm:input": [
+      {
+        "name": "x",
+        "bands": [
+          "grey"
+        ],
+        "input": {
+          "shape": [
+            1,
+            1,
+            16,
+            16
+          ],
+          "dim_order": [
+            "batch",
+            "channel",
+            "height",
+            "width"
+          ],
+          "data_type": "float32"
+        },
+        "value_scaling": [
+          {
+            "type": "min-max",
+            "minimum": 0,
+            "maximum": 255
+          }
+        ]
+      }
+    ],
+    "mlm:output": [
+      {
+        "name": "y",
+        "tasks": [
+          "super-resolution"
+        ]
+      }
+    ],
+    "fasthazard:overlap": 2
+  }
+}

@@ -1,0 +1,40 @@
+// fhscript test: maps of the example data (data/examples/data): reading, arithmetic, statistics, terrain and
+// hydrology, resampling, writing and reading back. Every check is an Assert: the script fails when one does not hold.
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    Map dem = LoadMap(data + "valley_dem.tif");
+    Assert(dem.Rows() == 320 && dem.Cols() == 400,"the size of the example elevation");
+    double avg = Average(dem);
+    Assert(avg > 50.0 && avg < 110.0,"the mean elevation " + avg);
+    Assert(Maximum(dem) > Minimum(dem),"the elevation has a range");
+    //arithmetic and the functions of maps
+    Map d = dem * 2.0 - dem;
+    Assert(abs(Average(d) - avg) < 1e-3,"arithmetic");
+    Map shifted = dem + 10.0;
+    Assert(abs(Average(shifted - dem) - 10.0) < 1e-4,"adding a number");
+    Assert(Average(IsMV(dem)) < 0.01,"almost no missing values");
+    //terrain: slope and hillshade
+    Map slope = Slope(dem);
+    Assert(Average(slope) > 0.0 && Maximum(slope) < 5.0,"slope in a plausible range");
+    Map shade = TerrainHillshade(dem);
+    Assert(Maximum(shade) <= 255.0 && Minimum(shade) >= 0.0,"hillshade from 0 to 255");
+    //hydrology: the drainage network and the upstream area
+    Map ldd = Ldd(dem);
+    Map accu = Accuflux(ldd,dem * 0.0 + 1.0);
+    Assert(Maximum(accu) > 1000.0,"a river collects the valley");
+    //resampling
+    Map coarse = ResampleNearest(dem,0.5);
+    Assert(coarse.Rows() == 160,"half the rows");
+    Assert(abs(Average(coarse) - avg) < 1.0,"the same mean after resampling");
+    //written and read back
+    SaveMap(slope,"slope.tif");
+    Map back = LoadMap("slope.tif");
+    Assert(abs(Average(back) - Average(slope)) < 1e-5,"written and read back");
+    //the other rasters of the example data
+    Map landuse = LoadMap(data + "landuse.tif");
+    Assert(Maximum(landuse) <= 5.0 && Minimum(landuse) >= 1.0,"land use classes 1 to 5");
+    Map ksat = LoadMap(data + "ksat.tif");
+    Assert(Average(ksat) > 0.0,"conductivity");
+    Print("maps ok");
+}

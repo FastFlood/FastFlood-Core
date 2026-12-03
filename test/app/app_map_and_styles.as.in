@@ -1,0 +1,36 @@
+// feature test of the application (fh -run): loading data, the map, styles, hillshade modes, screenshots
+void main()
+{
+    UIAutoShow(false);
+    string dem = DataLoad("@FH_TEST_DATA_DIR@/dem_rhine.tif","dem");
+    Assert(dem != "","the elevation loads");
+    MapShow(dem);
+    MapZoomToLayer(dem);
+    Sleep(2.0);
+    Assert(MapLayers().length() >= 1,"the layer is on the map");
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_default.png"),"screenshot");
+    Assert(MapLayerColors(dem,"Elevation"),"gradient Elevation");
+    Assert(MapLayerAutoRange(dem,2,98,false),"range from percentiles");
+    Assert(MapLayerRange(dem,0,50),"manual range");
+    string[] modes = {"grey","multi","adaptive"};
+    for(uint i = 0; i < modes.length(); i++)
+    {
+        Assert(MapLayerHillshade(dem,modes[i],315,45,2),"hillshade " + modes[i]);
+        Sleep(0.5);
+        Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_hillshade_" + modes[i] + ".png"),"screenshot " + modes[i]);
+    }
+    MapLayerOpacity(dem,0.5);
+    MapLayerVisible(dem,false);
+    MapLayerVisible(dem,true);
+    Map3D(true);
+    Sleep(1.0);
+    Assert(MapIs3D(),"3D view");
+    Assert(MapScreenshot("@FH_TEST_APP_OUT@/map_3d.png"),"screenshot 3D");
+    Map3D(false);
+    string roads = DataLoad("@FH_TEST_DATA_DIR@/roads.gpkg","roads");
+    Assert(roads != "","the roads load");
+    MapShow(roads);
+    Sleep(1.0);
+    Assert(MapExport("@FH_TEST_APP_OUT@/map_export.png"),"export of the map");
+    Print("map and styles ok");
+}

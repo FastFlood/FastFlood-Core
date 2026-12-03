@@ -1,0 +1,50 @@
+// fhscript test: the animation framework (easing, keyframed tracks, frames added and rendered in parallel, the index
+// that the history player opens) and the AnimatedShading tool on the example data
+Map dem;
+array<Map@>@ Frame(double t)
+{
+    //a wave that moves over the valley: its height eases between keyframes in the track of the animation
+    return {dem * 0.0 + t * 10.0};
+}
+void main()
+{
+    string data = "@FH_TEST_DATA_DIR@/examples/data/";
+    dem = LoadMap(data + "valley_dem.tif");
+    Assert(abs(Ease("linear",0.25) - 0.25) < 1e-9 && Ease("in",0.0) == 0.0 && Ease("out",1.0) == 1.0,"easing");
+    Assert(abs(Lerp(10.0,20.0,Ease("smooth",0.5)) - 15.0) < 1e-9,"lerp with easing");
+    Animation@ a = Animation("anim_test", 0.0, 10.0, 11);
+    Assert(a.Frames() == 11 && abs(a.Time(5) - 5.0) < 1e-9,"the timeline");
+    a.Key("level", 0.0, 0.0, "in_out");
+    a.Key("level", 10.0, 100.0);
+    Assert(abs(a.Value("level", 5.0) - 50.0) < 1e-9 && a.Value("level", 2.0) < 20.0,"an eased track");
+    a.AngleTrack("azimuth");
+    a.Key("azimuth", 0.0, 350.0);
+    a.Key("azimuth", 10.0, 10.0);
+    Assert(abs(a.Value("azimuth", 5.0)) < 1e-9,"angles the short way round");
+    //frames one by one, two layers
+    for(int i = 0; i < a.Frames(); i++)
+    {
+        double t = a.Time(i);
+        Map water = dem * 0.0 + a.Value("level", t);
+        Assert(a.AddMap(t, "water", water),"a frame");
+        if(i % 5 == 0) a.AddMap(t, "marker", dem);
+    }
+    string index = a.Save();
+    Assert(index.length() > 0 && a.FramesWritten() == 11,"history.json with 11 frames");
+    //frames of a function of the time, rendered in parallel
+    Animation@ b = Animation("anim_render", 0.0, 1.0, 8);
+    b.SetLayers("wave");
+    Assert(b.Render(Frame) == 8,"8 frames rendered");
+    Assert(b.Save().length() > 0,"saved");
+    Map last = LoadMap("anim_render/wave_00007.tif");
+    Assert(abs(Maximum(last) - 10.0) < 1e-4,"the last frame is t = 1: " + Maximum(last));
+    //the sun over a day
+    DataAdd("dem", dem);
+    array<string>@ r = RunTool("AnimatedShading","dem=dem; date=2026-06-21; start=6; end=20; frames=8; mode=both; folder=anim_shading");
+    Assert(r.length() == 1,"the middle frame");
+    Map mid = DataMap(r[0]);
+    Assert(Minimum(mid) >= 0.0 && Maximum(mid) <= 1.0 && Maximum(mid) > 0.5,"shading between 0 and 1");
+    Map dawn = LoadMap("anim_shading/shading_00000.tif");
+    Assert(Average(dawn) < Average(mid),"darker in the morning than at noon");
+    Print("animation ok");
+}
