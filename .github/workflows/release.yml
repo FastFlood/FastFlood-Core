@@ -1,0 +1,80 @@
+# A community release: when common/version.h is raised on main (merged pull request), or by hand. It checks that the
+# version is newer than the latest release, builds and tests on all platforms, and publishes the release v<version>
+# with the community packages and their checksums. The job publish runs in the environment "release": give it
+# required reviewers (the admins) in Settings > Environments, so a release waits for an admin's approval.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [common/version.h]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      new: ${{ steps.check.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: python3 tools/ci/version.py --github-output
+      - id: check
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "Release $TAG exists already: nothing to do" >> "$GITHUB_STEP_SUMMARY"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -1)
+          if [ -n "$last" ] && ! python3 tools/ci/version.py --newer-than "$last"; then
+            echo "::error::common/version.h ($TAG) is not newer than the latest release $last"
+            exit 1
+          fi
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      test-labels: "unit|smoke|feature"
+      packages: true
+      retention-days: 30
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "FastHazard Community $VERSION" --generate-notes

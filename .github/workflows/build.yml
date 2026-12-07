@@ -1,0 +1,148 @@
+# Reusable: builds FastFlood-Core on Linux (GCC, Clang, the oldest supported Ubuntu), Windows (MSYS2 MinGW-w64) and
+# macOS (Apple silicon) with the libraries of the system, runs the tests of the given labels, and optionally makes
+# the community packages and a warnings report. Called by ci.yml (every push and pull request), weekly.yml and
+# release.yml.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      test-labels:
+        description: ctest labels (a regular expression), empty for no tests
+        type: string
+        default: "unit|smoke"
+      packages:
+        description: make the community packages (target dist) and keep them as artifacts
+        type: boolean
+        default: false
+      build-id:
+        description: added to the names of the packages (FH_BUILD_ID)
+        type: string
+        default: ""
+      build-type:
+        type: string
+        default: Release
+      warnings:
+        description: build with FH_WARNINGS=ON and keep a warnings report
+        type: boolean
+        default: false
+      retention-days:
+        type: number
+        default: 14
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-gcc,         os: ubuntu-24.04,   shell: bash,        cc: gcc,     cxx: g++ }
+          - { name: linux-clang,       os: ubuntu-24.04,   shell: bash,        cc: clang,   cxx: clang++ }
+          - { name: linux-gcc-ubuntu22, os: ubuntu-22.04,  shell: bash,        cc: gcc-12,  cxx: g++-12 }
+          - { name: windows-mingw64,   os: windows-latest, shell: "msys2 {0}", cc: gcc,     cxx: g++ }
+          - { name: macos-arm64,       os: macos-14,       shell: bash,        cc: clang,   cxx: clang++ }
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev \
+            libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb ${{ matrix.cxx == 'clang++' && 'clang libomp-dev' || '' }} \
+            ${{ matrix.cxx == 'g++-12' && 'g++-12' || '' }}
+      - name: Libraries (Windows, MSYS2)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-ccache
+            mingw-w64-x86_64-gdal mingw-w64-x86_64-proj mingw-w64-x86_64-curl mingw-w64-x86_64-openssl
+            mingw-w64-x86_64-opencv mingw-w64-x86_64-python
+      - name: Libraries (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja ccache gdal proj curl openssl opencv nlohmann-json libomp
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.name }}-${{ inputs.build-type }}-${{ inputs.warnings }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.name }}-${{ inputs.build-type }}-${{ inputs.warnings }}-
+            ccache-${{ matrix.name }}-${{ inputs.build-type }}-
+
+      - name: Version
+        id: version
+        run: python3 tools/ci/version.py --github-output || python tools/ci/version.py --github-output
+
+      - name: Configure
+        run: |
+          extra=""
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            extra="-DCMAKE_PREFIX_PATH=$(brew --prefix);$(brew --prefix libomp)"
+          fi
+          tests=OFF; [ -n "${{ inputs.test-labels }}" ] && tests=ON
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ inputs.build-type }} \
+            -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_FORCE_COMMUNITY_BUILD=ON \
+            -DFH_BUILD_TESTS=$tests -DENABLE_INSTALLER=${{ inputs.packages && 'ON' || 'OFF' }} \
+            -DFH_WARNINGS=${{ inputs.warnings && 'ON' || 'OFF' }} \
+            -DFH_BUILD_ID="${{ inputs.build-id }}" "$extra"
+
+      - name: Build
+        run: |
+          echo "::add-matcher::.github/problem-matchers/gcc.json"
+          set -o pipefail
+          cmake --build build -- -k 0 2>&1 | tee build.log
+          echo "::remove-matcher owner=fh-gcc::"
+
+      - name: Warnings report
+        if: inputs.warnings && always()
+        run: |
+          py=python3; command -v python3 >/dev/null || py=python
+          $py tools/warnings_report.py build.log > warnings-${{ matrix.name }}.txt || true
+          { echo "### Warnings, ${{ matrix.name }}"; echo '```'; head -40 warnings-${{ matrix.name }}.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the warnings report
+        if: inputs.warnings && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: warnings-${{ matrix.name }}
+          path: warnings-${{ matrix.name }}.txt
+          retention-days: ${{ inputs.retention-days }}
+
+      - name: Tests
+        if: inputs.test-labels != ''
+        run: |
+          run=""
+          if [ "${{ runner.os }}" = "Linux" ]; then run="xvfb-run -a"; fi
+          $run ctest --test-dir build -L "${{ inputs.test-labels }}" --output-on-failure -j 4 --timeout 1800
+
+      - name: Packages
+        if: inputs.packages
+        run: cmake --build build --target dist
+      - name: Keep the packages
+        if: inputs.packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.name }}
+          path: build/packages/*
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error
