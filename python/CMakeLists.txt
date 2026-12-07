@@ -18,15 +18,15 @@ option(FH_PYTHON_BUNDLE "Python package: the shared libraries the module needs i
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter Development.Module)
 
 # the data of the PROJ and GDAL libraries the module uses (proj.db must be that of the same PROJ): as set, else from
-# the environment (PROJ_DATA, GDAL_DATA), else those of external/dist (the libraries of the Windows build)
-set(FH_PYTHON_PROJ_DATA "" CACHE PATH "Python package: the folder with proj.db of the PROJ library (empty: PROJ_DATA, else external/dist)")
+# the environment (PROJ_DATA, GDAL_DATA), else that of the PROJ library linked (FH_PROJ_DATA_DIR, CMakeLists.txt)
+set(FH_PYTHON_PROJ_DATA "" CACHE PATH "Python package: the folder with proj.db of the PROJ library (empty: PROJ_DATA, else FH_PROJ_DATA_DIR)")
 set(FH_PYTHON_GDAL_DATA "" CACHE PATH "Python package: the GDAL data folder (empty: GDAL_DATA, else none)")
 set(_fh_proj_data "${FH_PYTHON_PROJ_DATA}")
 if(NOT _fh_proj_data AND DEFINED ENV{PROJ_DATA} AND EXISTS "$ENV{PROJ_DATA}/proj.db")
   set(_fh_proj_data "$ENV{PROJ_DATA}")
 endif()
 if(NOT _fh_proj_data)
-  set(_fh_proj_data "${CMAKE_SOURCE_DIR}/external/dist")
+  set(_fh_proj_data "${FH_PROJ_DATA_DIR}")
 endif()
 set(_fh_gdal_data "${FH_PYTHON_GDAL_DATA}")
 if(NOT _fh_gdal_data AND DEFINED ENV{GDAL_DATA} AND EXISTS "$ENV{GDAL_DATA}")
@@ -117,9 +117,14 @@ if(FH_PYTHON_BUNDLE)
   else()
     set(_fh_py_libs fasthazard/lib)
   endif()
+  # (the shared libraries of the bundled build, when it is one)
+  set(_fh_py_bundled_dirs)
+  if(USE_BUILTIN_EXTERNAL_BINS)
+    set(_fh_py_bundled_dirs "${FH_BUNDLED_DIR}/dist" "${FH_BUNDLED_DIR}/lib" "${FH_BUNDLED_DIR}/lib_linux_x86")
+  endif()
   install(RUNTIME_DEPENDENCY_SET fh_python_runtime
           DESTINATION ${_fh_py_libs} COMPONENT python
-          DIRECTORIES "${_fh_py_compiler_dir}" "${CMAKE_SOURCE_DIR}/external/dist" "${CMAKE_SOURCE_DIR}/external/lib" "${CMAKE_SOURCE_DIR}/external/lib_linux_x86"
+          DIRECTORIES "${_fh_py_compiler_dir}" ${_fh_py_bundled_dirs}
           PRE_EXCLUDE_REGEXES "api-ms-.*" "ext-ms-.*" "^python[0-9]*\\.dll$" "^libpython.*"
                               "^(kernel32|user32|gdi32|shell32|ole32|oleaut32|advapi32|ws2_32|comdlg32|opengl32|winmm|crypt32|bcrypt|secur32|wldap32|normaliz|iphlpapi|dbghelp|psapi|imm32|version|setupapi|cfgmgr32|dwmapi|uxtheme|shlwapi|rpcrt4|ntdll|msvcrt|ucrtbase)\\.dll$"
                               "^libGL.*" "^libEGL.*" "^libGLX.*" "^libX.*" "^libxcb.*" "^libc\\.so.*" "^libm\\.so.*" "^libdl\\.so.*" "^libpthread\\.so.*" "^librt\\.so.*" "^ld-linux.*"

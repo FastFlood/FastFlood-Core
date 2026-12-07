@@ -33,10 +33,12 @@ jobs:
           path-type: inherit
           install: >-
             mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-curl
+            mingw-w64-x86_64-gdal mingw-w64-x86_64-proj mingw-w64-x86_64-openssl mingw-w64-x86_64-opencv
       - name: Wheel
         env:
           CMAKE_GENERATOR: Ninja
-          CMAKE_ARGS: -DFH_PYTHON_PROJ_DATA=${{ github.workspace }}/external/dist
+          # (the libraries of MSYS2: the bundled ones are in FastFlood-Core-Private; proj.db is found from the PROJ of MSYS2)
+          CMAKE_ARGS: -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF
         run: |
           python -m pip install --upgrade pip
           python -m pip wheel ./python -w dist --no-deps -v

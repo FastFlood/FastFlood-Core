@@ -70,7 +70,7 @@ target_compile_definitions(test_suite PRIVATE
   FH_TEST_BUILD=1
   FH_TEST_OUTPUT_DIR="${FH_TEST_OUTPUT_DIR}"
   FH_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
-  FH_TEST_PROJ_DIR="${CMAKE_SOURCE_DIR}/external/dist")
+  FH_TEST_PROJ_DIR="${FH_PROJ_DATA_DIR}")
 
 target_link_libraries(
   test_suite

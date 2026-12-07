@@ -44,10 +44,9 @@ cmake --build build --target build_all        # programs, tests and packages (cm
 ```
 
 Dependencies: GDAL (with PROJ), libcurl, OpenSSL, OpenMP (optional), OpenGL and GLFW (the application), OpenCV
-(optional). They are either the bundled prebuilt libraries of `external/` (`-DUSE_BUILTIN_EXTERNAL_BINS=ON`, the
-default on Windows) or the libraries of the system found with `find_package` (`-DUSE_BUILTIN_EXTERNAL_BINS=OFF`, the
-default on Linux and macOS); both work on every platform. Only header-only and system libraries are added beyond
-these.
+(optional), from the system (package manager, MSYS2, Homebrew, vcpkg, conda), found with `find_package`. The repository
+has only source code and header-only libraries (`external/`); the prebuilt static libraries of the official builds are
+in the private repository (below).
 
 Useful options: `FF_HAS_VISUAL` (the application), `FH_BUILD_TESTS`, `FH_GUI_CONSOLE` (Windows: keep a console window
 with the application).
@@ -56,7 +55,10 @@ with the application).
 
 This repository builds a **community build**: all models, tools and the application, working with your own data,
 without the licence check and without the data services of FastHazard (the servers check every request). The licence
-check, the server programs, the installers and the branding of the official builds are not part of the public source.
+check, the server programs, the installers and the branding of the official builds are not part of the public source:
+they are in the private repository FastFlood-Core-Private, with the prebuilt static libraries of the official programs.
+Checked out next to this repository (`../FastFlood-Core-Private`), or given with `-DFH_PRIVATE_DIR`, the same CMake
+makes the official build (`-DFH_FORCE_COMMUNITY_BUILD=ON` for a community build anyway).
 
 ## Testing
 
@@ -145,8 +147,7 @@ The source code is available under the **PolyForm Noncommercial License 1.0.0** 
 noncommercial purpose (personal use, study, research and teaching, and use by charities, educational and public
 research institutions and government bodies), including changes and distribution under the same terms. Commercial use
 needs a licence agreed with Fast Hazard B.V. (info@fasthazard.com). The licence covers only the work of Fast Hazard B.V.:
-the third-party code, headers, prebuilt libraries and data in this repository (`external/`, `wasm/lib_opencv/`,
-`wasm/opencv2/`, `common/threading/libomp*.a`, `data/fonts/`) are not ours, are included only for build and runtime
+the third-party code and data in this repository (`external/`, `data/fonts/`) are not ours, are included only for build and runtime
 compatibility, and keep their own licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The official binaries come with their own end user licence
 agreement.
 

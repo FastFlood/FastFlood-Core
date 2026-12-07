@@ -14,9 +14,10 @@ you publish it (90 days, or less when it is fixed sooner).
 - The certificate of the licence server is checked (with the certificates of the system where curl supports it).
 
 ## For maintainers
-- The private part of the repository is the folder `private/` (licence check, its settings, server programs,
-  installers and branding); the secrets themselves are in `private/secrets/`, which is never committed. Keep them in CI
-  secret variables; never print them in build logs. See `private/private.cmake`.
-- Earlier versions of the code had the secrets in the source. Publish from a clean export
-  (`tools/release/export_open_source.py`), not from the history of the private repository, and rotate the secrets
-  on the licence server and in the official builds before the first public release.
+- The private part (licence check, its settings, server programs, installers, branding and the prebuilt libraries)
+  is the separate private repository FastFlood-Core-Private; the secrets themselves are in its `private/secrets/`,
+  which is never committed, not even there. Keep them in CI secret variables; never print them in build logs.
+- This repository never contains a `private/` folder (it is ignored here, for a local checkout) nor secrets:
+  `tools/git-hooks/pre-commit` refuses such commits (`git config core.hooksPath tools/git-hooks`).
+- Earlier versions of the code (the former FastFlood-Kernel repository) had the secrets in the source: rotate them on
+  the licence server and in the official builds before the first public release.

@@ -1,0 +1,54 @@
+#!/bin/sh
+# FastFlood-Core pre-commit check (enable once: git config core.hooksPath tools/git-hooks).
+# Refuses a commit that adds or changes:
+#   - the private part of the official builds (private/), or the bundled prebuilt libraries (external/lib, ...):
+#     they belong in FastFlood-Core-Private
+#   - secrets and local files (private/secrets, *.pem, *.key, .env, tmp.json, *.user)
+#   - files larger than FH_MAX_FILE_KB (default 1024 KB), except those in tools/git-hooks/large-files-allowed.txt:
+#     generated outputs (example results, rasters, images) are not committed
+# and runs tools/release/check_secrets.py when Python is there. Skip once with: git commit --no-verify
+max_kb="${FH_MAX_FILE_KB:-1024}"
+root="$(git rev-parse --show-toplevel)"
+allow="$root/tools/git-hooks/large-files-allowed.txt"
+fail=0
+files="$(git diff --cached --name-only --diff-filter=ACMR)"
+[ -z "$files" ] && exit 0
+IFS='
+'
+for f in $files; do
+  case "$f" in
+    private/*|external/lib/*|external/lib_linux_x86/*|external/include/*|external/include_linux/*|external/dist/*|external/opencv2/*|wasm/opencv2/*|wasm/lib_opencv/*)
+      echo "pre-commit: $f belongs in FastFlood-Core-Private, not in the public repository"; fail=1; continue ;;
+    *.pem|*.key|*.p12|*.pfx|.env|*/.env|tmp.json|*/tmp.json|*.user)
+      echo "pre-commit: $f looks like a secret or a local settings file"; fail=1; continue ;;
+  esac
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  kb=$(( size / 1024 ))
+  if [ "$kb" -gt "$max_kb" ]; then
+    ok=0
+    if [ -f "$allow" ]; then
+      while IFS= read -r pat; do
+        case "$pat" in ''|'#'*) continue ;; esac
+        pat="$(printf '%s' "$pat" | tr -d '\r')"
+        # shellcheck disable=SC2254
+        case "$f" in $pat) ok=1; break ;; esac
+      done < "$allow"
+    fi
+    if [ "$ok" -eq 0 ]; then
+      echo "pre-commit: $f is ${kb} KB (limit ${max_kb} KB): leave generated outputs out, or add it to tools/git-hooks/large-files-allowed.txt"
+      fail=1
+    fi
+  fi
+done
+unset IFS
+py=""
+for p in python3 python py; do
+  if command -v "$p" >/dev/null 2>&1 && "$p" -c "import sys" >/dev/null 2>&1; then py="$p"; break; fi
+done
+if [ -n "$py" ]; then
+  "$py" "$root/tools/release/check_secrets.py" || fail=1
+else
+  echo "pre-commit: no Python found, tools/release/check_secrets.py skipped"
+fi
+[ "$fail" -ne 0 ] && echo "pre-commit: commit refused (git commit --no-verify to skip once)"
+exit $fail

@@ -37,3 +37,21 @@ __pycache__/
 /python/build/
 /python/dist/
 *.whl
+
+# --- the private repository and the bundled prebuilt libraries: never here (FastFlood-Core-Private) ---
+/private/
+/external/lib/
+/external/lib_linux_x86/
+/external/include/
+/external/include_linux/
+/external/dist/
+/external/opencv2/
+/wasm/opencv2/
+/wasm/lib_opencv/
+
+# --- generated: the outputs of the example scripts and of the WebAssembly build ---
+/data/examples/output/*
+!/data/examples/output/.gitkeep
+/wasm/fastflood.js
+/wasm/fastflood.wasm
+/wasm/fastflood.worker.js

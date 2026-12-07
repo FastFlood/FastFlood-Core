@@ -45,17 +45,62 @@ endfunction()
 # ------------------------------------------------------------------------------
 # User-facing options
 # ------------------------------------------------------------------------------
-# the libraries: the bundled prebuilt ones (external/lib, cmake/BuiltinDeps.cmake; the default on Windows) or the
-# libraries of the system, found with find_package (package manager, vcpkg, Homebrew, conda; the default on Linux and
-# macOS). Either works on every platform: -DUSE_BUILTIN_EXTERNAL_BINS=ON or OFF.
+# The private part of the official builds: the repository FastFlood-Core-Private (licence check, server programs,
+# installers, branding) with the bundled prebuilt libraries in its folder external/. FastFlood-Core builds without it
+# (a community build, with the libraries of the system). Its folder private/ is found, in this order:
+#   -DFH_PRIVATE_DIR=<folder>                    given on the command line (empty with FH_FORCE_COMMUNITY_BUILD)
+#   the environment variable FH_PRIVATE_DIR
+#   <this tree>/private                          a checkout or link inside this tree (ignored by git)
+#   <this tree>/../private                       this tree is the submodule core/ of FastFlood-Core-Private
+#   <this tree>/../FastFlood-Core-Private/private  the two repositories side by side
+option(FH_FORCE_COMMUNITY_BUILD "A community build even when FastFlood-Core-Private is found" OFF)
+if(NOT FH_FORCE_COMMUNITY_BUILD AND NOT FH_PRIVATE_DIR)
+  foreach(_fh_c "$ENV{FH_PRIVATE_DIR}" "${CMAKE_SOURCE_DIR}/private" "${CMAKE_SOURCE_DIR}/../private"
+                "${CMAKE_SOURCE_DIR}/../FastFlood-Core-Private/private")
+    if(_fh_c AND EXISTS "${_fh_c}/private.cmake")
+      get_filename_component(_fh_c "${_fh_c}" REALPATH)
+      set(FH_PRIVATE_DIR "${_fh_c}" CACHE PATH "The folder private/ of FastFlood-Core-Private (empty: a community build)" FORCE)
+      break()
+    endif()
+  endforeach()
+endif()
+if(FH_FORCE_COMMUNITY_BUILD)
+  set(FH_PRIVATE_DIR "" CACHE PATH "The folder private/ of FastFlood-Core-Private (empty: a community build)" FORCE)
+endif()
+set(FH_PRIVATE_DIR "${FH_PRIVATE_DIR}" CACHE PATH "The folder private/ of FastFlood-Core-Private (empty: a community build)")
+if(FH_PRIVATE_DIR AND NOT EXISTS "${FH_PRIVATE_DIR}/private.cmake")
+  message(FATAL_ERROR "FH_PRIVATE_DIR=${FH_PRIVATE_DIR} has no private.cmake: give the folder private/ of FastFlood-Core-Private, or configure with -DFH_FORCE_COMMUNITY_BUILD=ON")
+endif()
+
+# The bundled prebuilt libraries (static GDAL, PROJ, curl, OpenSSL, OpenCV ... for self-contained programs) are not
+# part of FastFlood-Core: they are in FastFlood-Core-Private/external (lib: Windows, lib_linux_x86: Linux, include,
+# dist: the PROJ and country data that go with them), or in a folder given with -DFH_BUNDLED_DIR.
+if(NOT FH_BUNDLED_DIR AND FH_PRIVATE_DIR AND EXISTS "${FH_PRIVATE_DIR}/../external/include")
+  get_filename_component(_fh_b "${FH_PRIVATE_DIR}/../external" REALPATH)
+  set(FH_BUNDLED_DIR "${_fh_b}" CACHE PATH "The bundled prebuilt libraries (FastFlood-Core-Private/external)" FORCE)
+endif()
+set(FH_BUNDLED_DIR "${FH_BUNDLED_DIR}" CACHE PATH "The bundled prebuilt libraries (FastFlood-Core-Private/external)")
 if(WIN32)
+  set(_fh_bundled_libdir "${FH_BUNDLED_DIR}/lib")
+else()
+  set(_fh_bundled_libdir "${FH_BUNDLED_DIR}/lib_linux_x86")
+endif()
+
+# the libraries: the bundled prebuilt ones (cmake/BuiltinDeps.cmake; the default on Windows when they are there) or
+# the libraries of the system, found with find_package (package manager, MSYS2, vcpkg, Homebrew, conda; the default
+# otherwise). Either works on every platform where the bundled ones exist: -DUSE_BUILTIN_EXTERNAL_BINS=ON or OFF.
+if(WIN32 AND FH_BUNDLED_DIR AND EXISTS "${_fh_bundled_libdir}")
   set(_fh_bundled_default ON)
 else()
   set(_fh_bundled_default OFF)
 endif()
 option(USE_BUILTIN_EXTERNAL_BINS
-       "Link the bundled prebuilt libraries of external/ (ON, the default on Windows) or the libraries of the system with find_package (OFF, the default on Linux and macOS)"
+       "Link the bundled prebuilt libraries of FastFlood-Core-Private/external (ON, the default on Windows when they are found) or the libraries of the system with find_package (OFF)"
        ${_fh_bundled_default})
+if(USE_BUILTIN_EXTERNAL_BINS AND NOT (FH_BUNDLED_DIR AND EXISTS "${_fh_bundled_libdir}" AND EXISTS "${FH_BUNDLED_DIR}/include"))
+  message(FATAL_ERROR "USE_BUILTIN_EXTERNAL_BINS=ON needs the bundled libraries of FastFlood-Core-Private (${_fh_bundled_libdir} and ${FH_BUNDLED_DIR}/include; now FH_BUNDLED_DIR='${FH_BUNDLED_DIR}'). "
+                      "Check out FastFlood-Core-Private next to this tree (or set -DFH_BUNDLED_DIR), or configure with -DUSE_BUILTIN_EXTERNAL_BINS=OFF for the libraries of the system.")
+endif()
 option(ENABLE_INSTALLER "Generate a platform installer with CPack" ON)
 
 set(FF_HAS_VISUAL         ON  CACHE BOOL "Build visualisation back-end")
@@ -76,16 +121,25 @@ foreach(flag VISUAL OPENCV SCRIPT GDAL CURL MODEL OMP)
 endforeach()
 
 # The parts of the official builds (licence check and its settings, server programs, installers and branding) are in
-# private/, which is not in the open-source release (tools/release/export_open_source.py). Without it this is a
-# community build: no licence check, and the data services of FastHazard refuse the requests.
+# FastFlood-Core-Private (FH_PRIVATE_DIR, found above). Without it this is a community build: no licence check, and
+# the data services of FastHazard refuse the requests.
 option(FF_HAS_AUTH "Licence check and data services (official builds only)" ON)
-set(FH_PRIVATE_DIR "${CMAKE_SOURCE_DIR}/private")
-if(EXISTS "${FH_PRIVATE_DIR}/private.cmake")
+if(FH_PRIVATE_DIR)
   include("${FH_PRIVATE_DIR}/private.cmake")
 else()
   set(FH_OFFICIAL_BUILD OFF)
   add_compile_definitions(FF_HAS_AUTH=0)
   message(STATUS "Licence check and data services: off (community build)")
+endif()
+if(USE_BUILTIN_EXTERNAL_BINS)
+  set(_fh_libs_text "bundled (${FH_BUNDLED_DIR})")
+else()
+  set(_fh_libs_text "of the system (find_package)")
+endif()
+if(FH_PRIVATE_DIR)
+  message(STATUS "FastHazard: official build with ${FH_PRIVATE_DIR}; libraries ${_fh_libs_text}")
+else()
+  message(STATUS "FastHazard: community build; libraries ${_fh_libs_text}")
 endif()
 
 # ------------------------------------------------------------------------------
@@ -210,10 +264,26 @@ else()
   list(APPEND FH_LINK_LIBS FH::externallib)
 endif()
 
+# the PROJ database (proj.db) for the tests and the Python package: it must be that of the PROJ library linked, so of
+# the bundled libraries (their dist/), else of the PROJ of the system, else the copy in data/dist
+if(NOT FH_PROJ_DATA_DIR)
+  if(USE_BUILTIN_EXTERNAL_BINS AND EXISTS "${FH_BUNDLED_DIR}/dist/proj.db")
+    set(_fh_proj_dir "${FH_BUNDLED_DIR}/dist")
+  else()
+    find_path(FH_SYSTEM_PROJ_DATA_DIR proj.db PATH_SUFFIXES share/proj proj)
+    if(FH_SYSTEM_PROJ_DATA_DIR)
+      set(_fh_proj_dir "${FH_SYSTEM_PROJ_DATA_DIR}")
+    else()
+      set(_fh_proj_dir "${CMAKE_SOURCE_DIR}/data/dist")
+    endif()
+  endif()
+  set(FH_PROJ_DATA_DIR "${_fh_proj_dir}" CACHE PATH "The folder with proj.db of the PROJ library linked (tests, Python package)" FORCE)
+endif()
+
 # headers of the bundled (prebuilt) libraries, only for the build with the bundled libraries; with the libraries of the
 # system their own headers are used
 if(USE_BUILTIN_EXTERNAL_BINS)
-  set(FH_BUNDLED_INCLUDE ${CMAKE_SOURCE_DIR}/external/include)
+  set(FH_BUNDLED_INCLUDE ${FH_BUNDLED_DIR}/include)
 else()
   set(FH_BUNDLED_INCLUDE ${CMAKE_BINARY_DIR}/generated)
   file(MAKE_DIRECTORY ${FH_BUNDLED_INCLUDE})
@@ -300,7 +370,7 @@ if(FH_PYTHON)
 endif()
 
 # installers and standalone archives of the official builds (private/): the targets dist and dist_zip
-if(ENABLE_INSTALLER AND EXISTS "${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
+if(ENABLE_INSTALLER AND FH_PRIVATE_DIR AND EXISTS "${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
   include("${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
 endif()
 
@@ -344,7 +414,9 @@ endif()
 # the targets build_all, build_programs, check (check_unit, check_smoke, ...) and release_all
 include(cmake/BuildAll.cmake)
 # the target release of the official builds (private/): installers, archives, AppImage, checksums
-include("${FH_PRIVATE_DIR}/cmake/Release.cmake" OPTIONAL)
+if(FH_PRIVATE_DIR)
+  include("${FH_PRIVATE_DIR}/cmake/Release.cmake" OPTIONAL)
+endif()
 
 # ------------------------------------------------------------------------------
 # Final flags to be set for the default options

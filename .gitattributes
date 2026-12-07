@@ -1,2 +1,24 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# scripts that run in a shell keep LF everywhere, Windows batch files CRLF
+*.sh                 text eol=lf
+tools/git-hooks/*    text eol=lf
+*.bat                text eol=crlf
+*.cmd                text eol=crlf
+# binary files: never converted
+*.tif   binary
+*.tiff  binary
+*.gpkg  binary
+*.db    binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.ttf   binary
+*.otf   binary
+*.wasm  binary
+*.a     binary
+*.dll   binary
+*.so    binary
+*.exe   binary

@@ -7,7 +7,7 @@
 #include "../algorithms/rasteralgorithms/rasterize.h"
 #include "../io/iogdal.h"
 
-#include "../external/opencv2/opencv.hpp"
+#include <opencv2/opencv.hpp>
 
 inline static cTMapf * BilateralFilter(cTMapf * Map, int size,  float sigma_space, float sigma_val)
 {

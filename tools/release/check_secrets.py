@@ -26,6 +26,7 @@ PATTERNS = [
 ]
 NAMES = [(r"(^|/)tmp\.json$", "a licence cache"), (r"\.user$", "local IDE settings"), (r"(^|/)cmake/private/", "private build settings"),
          (r"(^|/)private/secrets/", "the secrets of the official builds"),
+         (r"^private/", "the private part of the official builds (it belongs in FastFlood-Core-Private)"),
          (r"\.(pem|key|p12|pfx)$", "a key file"), (r"(^|/)\.env$", "an environment file")]
 
 
@@ -35,7 +36,11 @@ def private_values():
     for name in ("FH_AUTH_MAGIC_KEY", "FH_AUTH_TOKEN_SALT"):
         if os.environ.get(name):
             vals.append(os.environ[name])
-    for p in (os.path.join(ROOT, "private", "secrets", "authsecrets.cmake"), os.path.join(ROOT, "cmake", "private", "authsecrets.cmake")):
+    # (the private repository FastFlood-Core-Private: as given, inside this tree, or next to it)
+    dirs = [os.environ.get("FH_PRIVATE_DIR", ""), os.path.join(ROOT, "private"), os.path.join(ROOT, "..", "private"),
+            os.path.join(ROOT, "..", "FastFlood-Core-Private", "private")]
+    cands = [os.path.join(d, "secrets", "authsecrets.cmake") for d in dirs if d] + [os.path.join(ROOT, "cmake", "private", "authsecrets.cmake")]
+    for p in cands:
         if not os.path.exists(p):
             continue
         for m in re.finditer(r'set\((FH_AUTH_[A-Z_]+)\s+"([^"]+)"\)', open(p, encoding="utf-8", errors="replace").read()):
