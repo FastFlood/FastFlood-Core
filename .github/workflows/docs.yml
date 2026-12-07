@@ -75,7 +75,7 @@ jobs:
 
       - name: Keep the site (to look at)
         if: ${{ !inputs.deploy }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docs-site
           path: build/docs_site/html
