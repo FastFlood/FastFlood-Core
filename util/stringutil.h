@@ -177,8 +177,10 @@ inline std::string to_string_scientific(T value) {
 // or 0). The type of x decides; T only names the type at the call. One template for every integer type: the overloads
 // for int, long, int64_t and uint64_t that were here did not cover size_t, long long and int64_t on every platform
 // (macOS: int64_t is long long, size_t is unsigned long), which made calls ambiguous there.
+// (the argument by value: to_string<float> etc. are also used as plain function pointers, std::string (*)(float), to
+// register them in the scripting engine; the type of the pointer then gives A)
 template <typename T, typename A>
-inline std::string to_string(const A & a_value)
+inline std::string to_string(A a_value)
 {
     std::ostringstream out;
     if constexpr(std::is_same_v<A,bool>)
