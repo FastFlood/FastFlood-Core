@@ -205,18 +205,13 @@ public:
                     int nProjCode = atoi(pszCode); // Will correctly return 3857
                     if (nProjCode > 0) {
                         return nProjCode;
-                    }else {
-                        return m_GDALSpatialReference.GetEPSGGeogCS();
                     }
-
                 }
-            }else {
-                return m_GDALSpatialReference.GetEPSGGeogCS();
             }
-        }else {
-            return -1;
+            // no code of its own (or not identified): the code of its geographic coordinate system, -1 if none
+            return m_GDALSpatialReference.GetEPSGGeogCS();
         }
-
+        return -1;
     }
     bool operator==(const GeoProjection& rhs) const
       {

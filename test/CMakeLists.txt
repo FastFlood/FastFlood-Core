@@ -219,3 +219,22 @@ if(NOT "${FF_TEST_API_KEY}" STREQUAL "")
     set_tests_properties(fastflood_key_autohazard PROPERTIES LABELS "key" TIMEOUT 1800)
   endif()
 endif()
+
+# ------------------------------------------------------------------------------
+# PROJ for the programs run by the tests (fh, fhscript, the command-line programs): they look for proj.db next to the
+# program and in the working folder, where a build has none, so they get the proj.db of the PROJ library linked
+# (FH_PROJ_DATA_DIR, as the unit tests). Without it, coordinate systems are unknown ("Failed to process SRS
+# definition: EPSG:4326") and the scripts fail. A PROJ_DATA set in the environment of ctest is kept.
+# ------------------------------------------------------------------------------
+if(DEFINED ENV{PROJ_DATA})
+  set(_fh_test_proj "$ENV{PROJ_DATA}")
+else()
+  set(_fh_test_proj "${FH_PROJ_DATA_DIR}")
+endif()
+get_property(_fh_cli_tests DIRECTORY PROPERTY TESTS)
+if(_fh_cli_tests AND EXISTS "${_fh_test_proj}/proj.db")
+  set_property(TEST ${_fh_cli_tests} APPEND PROPERTY ENVIRONMENT "PROJ_DATA=${_fh_test_proj}")
+elseif(_fh_cli_tests)
+  message(WARNING "No proj.db in ${_fh_test_proj} (FH_PROJ_DATA_DIR): the script and example tests will fail. "
+    "Set -DFH_PROJ_DATA_DIR=<folder with the proj.db of the PROJ library linked>.")
+endif()
