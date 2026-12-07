@@ -35,13 +35,23 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build &
 
 ## Building
 
-CMake 3.21 or newer and a C++20 compiler (MinGW-w64 GCC on Windows, GCC or Clang on Linux and macOS).
+CMake 3.21 or newer, Ninja (or make) and a C++20 compiler (MinGW-w64 GCC in the MSYS2 MINGW64 shell on Windows, GCC
+or Clang on Linux and macOS). The same commands on every platform, from the folder of this repository:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j 4                      # all programs
-cmake --build build --target build_all        # programs, tests and packages (cmake/BuildAll.cmake)
+# configure (once; again after changing options)
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFH_ALL_TESTS=ON -DFH_ALL_PACKAGES=ON
+
+# build
+cmake --build build --target build_all        # everything: all programs, then the tests, then the packages
+cmake --build build                           # only the programs
+cmake --build build --target fh               # one program (fh, fastflood, fhscript, ...)
 ```
+
+`build_all` stops at the first step that fails, so no packages are made when a test fails (`cmake/BuildAll.cmake`).
+The programs are in `build/app`, the packages in `build/packages`. A Debug build: `-DCMAKE_BUILD_TYPE=Debug` in another
+folder (`-B build-debug`). Delete a build folder made by another machine or an older checkout before configuring:
+its CMake cache keeps the old paths.
 
 Dependencies: GDAL (with PROJ), libcurl, OpenSSL, OpenMP (optional), OpenGL and GLFW (the application), OpenCV
 (optional), from the system (package manager, MSYS2, Homebrew, vcpkg, conda), found with `find_package`. The repository
@@ -58,7 +68,19 @@ without the licence check and without the data services of FastHazard (the serve
 check, the server programs, the installers and the branding of the official builds are not part of the public source:
 they are in the private repository FastFlood-Core-Private, with the prebuilt static libraries of the official programs.
 Checked out next to this repository (`../FastFlood-Core-Private`), or given with `-DFH_PRIVATE_DIR`, the same CMake
-makes the official build (`-DFH_FORCE_COMMUNITY_BUILD=ON` for a community build anyway).
+makes the official build (`-DFH_FORCE_COMMUNITY_BUILD=ON` for a community build anyway). The first line of the
+configure output says which build it is.
+
+```bash
+# with ../FastFlood-Core-Private next to this folder: the official build, the same commands as above
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFH_ALL_TESTS=ON -DFH_ALL_PACKAGES=ON
+cmake --build build --target build_all        # programs, tests, installers and archives
+cmake --build build --target release          # the release: installers, archives, AppImage, checksums
+
+# the bundled static libraries of FastFlood-Core-Private (the default on Windows; on Linux for self-contained programs)
+cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_BUILTIN_EXTERNAL_BINS=ON -DFH_ALL_TESTS=ON -DFH_ALL_PACKAGES=ON
+cmake --build build-static --target build_all
+```
 
 ## Testing
 
