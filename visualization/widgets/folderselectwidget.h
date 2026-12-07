@@ -158,7 +158,7 @@ namespace nanogui {
             // Call NanoGUI’s file dialog to select a folder.
             // The dialog is expected to return the selected folder as a string.
             std::vector<std::string> selected = openFolderDialog();//file_dialog({{"", "Folders"}}, true,false);
-            if (!selected.size() == 0) {
+            if (!selected.empty()) {
                 setFolder(selected[0]);
             }
         }

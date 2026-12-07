@@ -62,7 +62,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build ccache libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev \
-            libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb ${{ matrix.cxx == 'clang++' && 'clang libomp-dev' || '' }} \
+            libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb gdb ${{ matrix.cxx == 'clang++' && 'clang libomp-dev' || '' }} \
             ${{ matrix.cxx == 'g++-12' && 'g++-12' || '' }}
       - name: Libraries (Windows, MSYS2)
         if: runner.os == 'Windows'
@@ -133,7 +133,14 @@ jobs:
         run: |
           run=""
           if [ "${{ runner.os }}" = "Linux" ]; then run="xvfb-run -a"; fi
+          set +e
           $run ctest --test-dir build -L "${{ inputs.test-labels }}" --output-on-failure -j 4 --timeout 1800
+          rc=$?
+          # a crashed test once more under gdb: the backtrace in the log (Linux)
+          if [ $rc -ne 0 ] && [ "${{ runner.os }}" = "Linux" ]; then
+            $run python3 tools/ci/backtrace.py build "${{ inputs.test-labels }}"
+          fi
+          exit $rc
 
       - name: Packages
         if: inputs.packages

@@ -569,8 +569,8 @@ void MultiLineTextBox::draw(NVGcontext *ctx) {
             float bounds[4];
             nvgTextBounds(ctx, cursorDrawX, cursorDrawY, lineStr.c_str(), nullptr, bounds);
             const int maxGlyphs = lineStr.size();
-            NVGglyphPosition glyphs[maxGlyphs+1];
-            int nGlyphs = nvgTextGlyphPositions(ctx, cursorDrawX, cursorDrawY, lineStr.c_str(), nullptr, glyphs, maxGlyphs);
+            std::vector<NVGglyphPosition> glyphs((size_t)maxGlyphs + 1);
+            int nGlyphs = nvgTextGlyphPositions(ctx, cursorDrawX, cursorDrawY, lineStr.c_str(), nullptr, glyphs.data(), maxGlyphs);
             auto cursorPos = [&](int index) -> float {
                 if (nGlyphs == 0) return bounds[2];
                 if (index < 0) index = 0;

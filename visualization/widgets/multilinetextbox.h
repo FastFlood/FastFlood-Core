@@ -144,7 +144,7 @@ public:
         return m_toolTipper;
     }
 
-    bool mouseMotionEvent(const Vector2i &p, const Vector2i &rel, int button, int modifiers);
+    bool mouseMotionEvent(const Vector2i &p, const Vector2i &rel, int button, int modifiers) override;
 
     //we override the regular tooltip functionality to improve placement within the widget
     void setTooltip(const std::string &tooltip) override;
