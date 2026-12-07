@@ -6,8 +6,9 @@
 # linux-gcc job of build.yml keeps it as the artifact tool-docs. Without it (a run by hand) the tool pages have no
 # parameter tables.
 #
-# Once: Settings > Pages > Build and deployment > Source: GitHub Actions. (Pages of a private repository needs a paid
-# plan of GitHub; for a public repository it is free.)
+# Once: Settings > Pages > Build and deployment > Source: GitHub Actions, then the repository variable DOCS_PUBLISH = true
+# (Settings > Secrets and variables > Actions > Variables), which lets ci.yml publish. Pages of a private repository needs
+# a paid plan, and its site is public anyway (except on Enterprise Cloud): wait until the repository is public.
 name: docs
 
 on:
@@ -47,7 +48,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y doxygen
 
+      # (from the build of the same run of ci.yml; a run by hand has no build, its tool pages have no parameter tables)
       - name: The tools of the build (tools.json)
+        if: github.event_name != 'workflow_dispatch'
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -55,7 +58,9 @@ jobs:
           path: build/tool_docs
 
       - name: API reference (Doxygen)
-        run: doxygen documentation/site/Doxyfile
+        run: |
+          mkdir -p build/docs_api       # (Doxygen creates its output folder, but not the folders above it)
+          doxygen documentation/site/Doxyfile
 
       - name: Site
         run: |

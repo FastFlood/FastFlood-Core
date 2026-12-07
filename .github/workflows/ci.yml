@@ -41,4 +41,6 @@ jobs:
       pages: write
       id-token: write
     with:
-      deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      # (published only when the repository variable DOCS_PUBLISH is true: Settings > Secrets and variables > Actions >
+      # Variables; set it once GitHub Pages is on. Without it the site is built and kept as the artifact docs-site.)
+      deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH == 'true' }}
