@@ -384,10 +384,11 @@ ImTextureID Image(const std::string & name, ImVec2 * size)
 
 ImTextureID ImageFile(const std::string & path, ImVec2 * size)
 {
-    //(by the time of the file too: a picture that is written again is read again)
+    //(by the time of the file too: a picture that is written again is read again; the tick count is a 128 bit integer
+    // with libc++ (macOS), for which std::to_string has no overload, and fits in 64 bits everywhere)
     std::error_code tec;
     auto mt = std::filesystem::last_write_time(path,tec);
-    std::string key = "file:" + path + ":" + (tec? std::string("0") : std::to_string(mt.time_since_epoch().count()));
+    std::string key = "file:" + path + ":" + (tec? std::string("0") : std::to_string(static_cast<long long>(mt.time_since_epoch().count())));
     auto it = s_Images.find(key);
     if(it == s_Images.end())
     {
