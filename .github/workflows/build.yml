@@ -46,7 +46,7 @@ jobs:
           - { name: linux-clang,       os: ubuntu-24.04,   shell: bash,        cc: clang,   cxx: clang++ }
           - { name: linux-gcc-ubuntu22, os: ubuntu-22.04,  shell: bash,        cc: gcc-12,  cxx: g++-12 }
           - { name: windows-ucrt64,    os: windows-latest, shell: "msys2 {0}", cc: gcc,     cxx: g++ }
-          - { name: macos-arm64,       os: macos-14,       shell: bash,        cc: clang,   cxx: clang++ }
+          - { name: macos-arm64,       os: macos-latest,   shell: bash,        cc: clang,   cxx: clang++ }
     defaults:
       run:
         shell: ${{ matrix.shell }}
