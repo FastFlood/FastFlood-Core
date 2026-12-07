@@ -76,9 +76,9 @@ public:
 
     }
 
-    virtual float MinimumLegendHeight(){     return 0.0;  }
-    virtual float MaximumLegendHeight(){     return 0.0;  }
-    virtual bool RequiresRedraw(){   return false;   }
+    virtual float MinimumLegendHeight() override{     return 0.0;  }
+    virtual float MaximumLegendHeight() override{     return 0.0;  }
+    virtual bool RequiresRedraw() override{   return false;   }
 
     void PrepareChannelBufferArray(std::vector<std::shared_ptr<RasterGPUBuffer>> & channelbufferarray, std::vector<bool> &used);
     void FillChannelBufferArray(std::vector<std::shared_ptr<RasterGPUBuffer>> & channelbufferarray,std::vector<bool> &used, GeoWindowState s,std::shared_ptr<GraphicsResourceManager> rm,std::shared_ptr<WorldGLTransformManager> crsmanager,int band = 0, bool can_async =true );
@@ -86,8 +86,8 @@ public:
 
     virtual bool DirectReplace(std::vector<GeoMapf*>);
 
-    inline virtual bool HasDirectReplace(){ return true; }
-    inline virtual std::string GetTypeName(){ return "rasterlayer";}
+    inline virtual bool HasDirectReplace() override{ return true; }
+    inline virtual std::string GetTypeName() override{ return "rasterlayer";}
     inline virtual bool IsHillshadeAble() override { return true; }
     virtual void OnDraw(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override;
     virtual void OnDraw3D(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override ;

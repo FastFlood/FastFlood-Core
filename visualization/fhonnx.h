@@ -410,9 +410,17 @@ inline std::vector<double> Numbers(const std::string & t)
 inline std::vector<double> Numbers(const json & j)
 {
     std::vector<double> v;
-    if(j.is_number()) v.push_back(j.get<double>());
-    else if(j.is_array()) for(auto & x : j) if(x.is_number()) v.push_back(x.get<double>());
-    else if(j.is_string()) v = Numbers(j.get<std::string>());
+    //(braces: without them the last else belonged to the if inside the loop, so a text was never read)
+    if(j.is_number())
+    {
+        v.push_back(j.get<double>());
+    }else if(j.is_array())
+    {
+        for(auto & x : j) { if(x.is_number()) v.push_back(x.get<double>()); }
+    }else if(j.is_string())
+    {
+        v = Numbers(j.get<std::string>());
+    }
     return v;
 }
 inline std::string Join(const std::vector<double> & v)

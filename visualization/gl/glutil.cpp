@@ -8,7 +8,6 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
-#include "error.h"
 #include "string"
 #include "errno.h"
 #include <locale>

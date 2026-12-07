@@ -173,7 +173,7 @@ public:
 
     void ProcessCache(std::shared_ptr<GraphicsResourceManager> rm);
     void StartCacheUpdates(GeoWindowState s,BoundingBox Screen);
-    inline virtual std::string GetTypeName(){ return "webrasterlayer";}
+    inline virtual std::string GetTypeName() override{ return "webrasterlayer";}
     virtual void OnDraw(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override;
     virtual void OnDraw3D(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override ;
     virtual void OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetMain2D,GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm )  override;

@@ -15,7 +15,7 @@
  *  - CreateRasterPMTiles: image tiles (PNG, JPEG, WEBP) in a PMTiles archive from rasters, as they are (8-bit), in grey,
  *    in colors of a gradient, or as Terrarium elevation tiles (RGB-encoded heights for terrain), every source for a
  *    range of zoom levels
- * Inputs are files, folders (every raster or vector file in them), patterns (folder/*.tif) or names of data in the
+ * Inputs are files, folders (every raster or vector file in them), patterns (such as *.tif in a folder) or names of data in the
  * catalog, separated by ; or new lines.
  */
 

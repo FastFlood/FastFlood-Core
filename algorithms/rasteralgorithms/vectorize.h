@@ -7,7 +7,6 @@
 #include "gdal_utils.h"
 #include "../geospatial/shape/shapefile.h"
 #include <string>
-#include "error.h"
 #include <iostream>
 #include "ogr_api.h"
 #include "ogrsf_frmts.h"
@@ -67,7 +66,14 @@ inline ShapeFile * Vectorize(GeoMapf * m,std::string attributename = "value", bo
     OGRLayer * l = poDS->CreateLayer("Vectorize",ref,wkbPolygon,nullptr);
     //the field the values go into (field 0)
     OGRFieldDefn fd(attributename.c_str(),OFTReal);
-    l->CreateField(&fd);
+    if(l == nullptr || l->CreateField(&fd) != OGRERR_NONE)
+    {
+        FF_ERROR("Could not make the layer with the field " + attributename + " to vectorize into");
+        delete ref;
+        GDALClose((GDALDataset*) d);
+        GDALClose((GDALDataset*) poDS);
+        return new ShapeFile();
+    }
 
     if(d->GetRasterBand(1) != nullptr)
     {

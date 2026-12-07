@@ -888,8 +888,10 @@ void FHRegisterGISTools()
             GDALDataset * vd = rd? VectorMemory(m->projectionstring(),wkbLineString,lay) : nullptr;
             if(rd == nullptr || vd == nullptr) { if(rd) GDALClose(rd); ctx.error = "No memory driver of GDAL"; return false; }
             OGRFieldDefn fid("id",OFTInteger), fv("value",OFTReal);
-            lay->CreateField(&fid);
-            lay->CreateField(&fv);
+            if(lay->CreateField(&fid) != OGRERR_NONE || lay->CreateField(&fv) != OGRERR_NONE)
+            {
+                GDALClose(vd); GDALClose(rd); ctx.error = "Could not make the fields of the contour lines"; return false;
+            }
             CPLErr e = GDALContourGenerate(GDALRasterBand::ToHandle(rd->GetRasterBand(1)),iv,ctx.args.GetNumber("base",0.0),0,nullptr,TRUE,-FLT_MAX,OGRLayer::ToHandle(lay),0,1,nullptr,nullptr);
             ShapeFile * o = e == CE_None? ShapesOf(vd,m) : nullptr;
             GDALClose(vd);
@@ -915,7 +917,10 @@ void FHRegisterGISTools()
             GDALDataset * vd = rd? VectorMemory(m->projectionstring(),wkbPolygon,lay) : nullptr;
             if(rd == nullptr || vd == nullptr) { if(rd) GDALClose(rd); ctx.error = "No memory driver of GDAL"; return false; }
             OGRFieldDefn fv("value",OFTReal);
-            lay->CreateField(&fv);
+            if(lay->CreateField(&fv) != OGRERR_NONE)
+            {
+                GDALClose(vd); GDALClose(rd); ctx.error = "Could not make the field of the polygons"; return false;
+            }
             char ** opt = nullptr;
             if(ctx.args.GetBool("eight",false)) opt = CSLSetNameValue(opt,"8CONNECTED","8");
             GDALRasterBand * band = rd->GetRasterBand(1);

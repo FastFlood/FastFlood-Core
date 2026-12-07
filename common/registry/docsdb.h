@@ -4,7 +4,7 @@
 /*
  * The documentation of FastHazard: pages for hazards, functions, tools and topics, with sections (text, items, tables,
  * images), examples of scripts or commands, links and related pages.
- *  - one source: data/docs/*.json (the hazard pages are generated from the website, tools/docs/export_hazard_docs.mjs),
+ *  - one source: the .json files of data/docs (the hazard pages are generated from the website, tools/docs/export_hazard_docs.mjs),
  *    built into the program by tools/docs/embed_docs.mjs (docsdb_data.h)
  *  - a docs folder next to the program adds pages or replaces pages with the same key (images are looked for in
  *    docs/images)

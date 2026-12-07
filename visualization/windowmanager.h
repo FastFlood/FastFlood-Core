@@ -102,7 +102,7 @@ public:
     FFUIWindow(GLFWwindow * w, std::shared_ptr<GraphicsManager> g);
 
     virtual void performLayout(NVGcontext *ctx) override;
-    virtual void performLayout();
+    virtual void performLayout() override;
     virtual void drawAll() override;
 
     ~FFUIWindow();

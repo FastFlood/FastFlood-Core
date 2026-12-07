@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 
 #include "../../common/defines.h"
@@ -8,13 +9,11 @@
 
 int GLGeometry::CreateUnitQuad()
 {
-    m_vertexdata = std::vector<float>(12);
-    m_texcoorddata = std::vector<float>(8);
-    m_indices = std::vector<int>(6);
-
-    std::copy(&quad_vertices[0], &quad_vertices[12], back_inserter(m_vertexdata));
-    std::copy(&quad_texcords[0], &quad_texcords[12], back_inserter(m_texcoorddata));
-    std::copy(&quad_indices[0], &quad_indices[12], back_inserter(m_indices));
+    //(the arrays as they are: before, 12 values were read from the arrays of 8 and 6, past their end, and appended
+    //after as many zeros)
+    m_vertexdata.assign(std::begin(quad_vertices), std::end(quad_vertices));
+    m_texcoorddata.assign(std::begin(quad_texcords), std::end(quad_texcords));
+    m_indices.assign(std::begin(quad_indices), std::end(quad_indices));
 
     m_vbo  = createBuffer(12,quad_vertices,GL_STATIC_DRAW);
     m_tbo  = createBuffer(8,quad_texcords,GL_STATIC_DRAW);

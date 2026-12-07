@@ -100,7 +100,7 @@ public:
 public:
 
     MapWidget(nanogui::Widget*parent,std::shared_ptr<GraphicsManager> g, bool has_basebar =true, bool has_layermanager = true);
-    nanogui::Vector2i preferredSize(NVGcontext *ctx) const;
+    nanogui::Vector2i preferredSize(NVGcontext *ctx) const override;
     virtual void drawGL(NVGcontext *ctx) override;
 
     int CreateOrResizeRenderBuffers();

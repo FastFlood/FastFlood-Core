@@ -6,7 +6,6 @@
 #include "ogr_api.h"
 #include "gdal_utils.h"
 #include "../geospatial/shape/shapefile.h"
-#include "error.h"
 #include <iostream>
 #include "ogr_api.h"
 #include "ogrsf_frmts.h"

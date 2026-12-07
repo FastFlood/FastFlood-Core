@@ -206,6 +206,11 @@ if(NOT FF_BUILD_STATIC)
       add_compile_definitions(FF_HAS_OPENMP=1)
       set(CMAKE_THREAD_LIBS_INIT    ${OpenMP_CXX_LIBRARIES})
       set(CMAKE_CXX_FLAGS           "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
+      # (the flags above are for every target, so is omp.h: with Apple Clang it comes from Homebrew's libomp, which is
+      # not on the default include path)
+      if(OpenMP_CXX_INCLUDE_DIRS)
+        include_directories(SYSTEM ${OpenMP_CXX_INCLUDE_DIRS})
+      endif()
     endif()
 endif()
 # ------------------------------------------------------------------------------
@@ -300,6 +305,25 @@ endif()
 message("Print external contents")
 print_target_contents(FH_externallib)
 set_property(GLOBAL PROPERTY FH_3P_TARGET FH::externallib)
+
+# std::atomic of a type that is not lock-free (quickpool's padded loop state) calls __atomic_* functions of libatomic;
+# GCC and Clang only link libatomic themselves on some platforms, so link it where a program needs it to link
+include(CheckCXXSourceCompiles)
+set(_fh_atomic_src "
+#include <atomic>
+struct alignas(64) S { int a; int b; char pad[56]; };
+int main() { std::atomic<S> x{S{}}; S e = x.load(); S d{}; d.a = 1; x.compare_exchange_weak(e, d); return x.load().a; }")
+check_cxx_source_compiles("${_fh_atomic_src}" FH_ATOMIC_LINKS_WITHOUT_LIBATOMIC)
+if(NOT FH_ATOMIC_LINKS_WITHOUT_LIBATOMIC)
+  set(CMAKE_REQUIRED_LIBRARIES atomic)
+  check_cxx_source_compiles("${_fh_atomic_src}" FH_ATOMIC_LINKS_WITH_LIBATOMIC)
+  unset(CMAKE_REQUIRED_LIBRARIES)
+  if(FH_ATOMIC_LINKS_WITH_LIBATOMIC)
+    link_libraries(atomic)
+  else()
+    message(WARNING "std::atomic of large types does not link, also not with libatomic (install libatomic)")
+  endif()
+endif()
 
 # GCC 12 reports -Wstringop-overflow inside libstdc++ for "text" + std::string (a false positive of its analysis of
 # basic_string, fixed in GCC 13); only for GCC 12, where every such string concatenation would be reported

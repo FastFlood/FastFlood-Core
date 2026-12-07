@@ -15,8 +15,17 @@ namespace
 
 using MapPtr = std::unique_ptr<GeoMapf>;
 
+// GDAL, PROJ, the data types and the tools, once, before the first map is made: ctest runs every test in its own
+// process, so a test that puts maps in the catalog before it runs a tool must not find these uninitialised
+void Init()
+{
+    static bool done = false;
+    if(!done) { done = true; FHTestInit(); RegisterDefaultDataTypes(); FHRegisterGisMoreTools(); }
+}
+
 MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
+    Init();
     MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
@@ -39,8 +48,7 @@ struct TRes
 
 TRes Tool(const std::string & id, std::map<std::string,std::any> args, bool expect_ok = true)
 {
-    static bool done = false;
-    if(!done) { done = true; FHTestInit(); RegisterDefaultDataTypes(); FHRegisterGisMoreTools(); }
+    Init();
     TRes r;
     r.ctx = std::make_unique<ToolContext>();
     r.ctx->add_to_catalog = false;

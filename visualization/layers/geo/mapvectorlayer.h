@@ -85,14 +85,14 @@ public:
         m_Extrusion->Draw(mvp,cx,cy,kscale,terrain,st.m_ExtrudeAbsolute,(float)(std::clamp(1.0 - st.m_transparency,0.0,1.0)));
     }
 
-    virtual float MinimumLegendHeight(){     return 0.0;  }
-    virtual float MaximumLegendHeight(){     return 0.0;  }
-    virtual bool RequiresRedraw(){   return false;   }
+    virtual float MinimumLegendHeight() override{     return 0.0;  }
+    virtual float MaximumLegendHeight() override{     return 0.0;  }
+    virtual bool RequiresRedraw() override{   return false;   }
 
     virtual bool DirectReplace(std::vector<ShapeFile*>);
 
-    inline virtual bool HasDirectReplace(){ return true; }
-    inline virtual std::string GetTypeName(){ return "vectorlayer";}
+    inline virtual bool HasDirectReplace() override{ return true; }
+    inline virtual std::string GetTypeName() override{ return "vectorlayer";}
     virtual void OnDraw(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override;
     virtual void OnDraw3D(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm ) override ;
     virtual void OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetMain2D,GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm )  override;

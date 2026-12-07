@@ -37,7 +37,6 @@ engine->RegisterGlobalFunction("array<Map> @funcname(const array<Map> &in A, con
 #include "../../common/traits.h"
 #include "../external/angelscript/scriptarray.h"
 #include "functional"
-#include "error.h"
 #include "../geospatial/map/map.h"
 #include "../util/vec.h"
 
