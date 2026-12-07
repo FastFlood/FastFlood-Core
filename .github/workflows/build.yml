@@ -98,7 +98,11 @@ jobs:
             extra="-DCMAKE_PREFIX_PATH=$(brew --prefix);$(brew --prefix libomp)"
           fi
           tests=OFF; [ -n "${{ inputs.test-labels }}" ] && tests=ON
+          # memory of the runner (7 GB on the 2-core runners of private repositories): one link at a time (linking the
+          # programs and the test suite against all static libraries takes the most memory) and no more compiles than cores
+          cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
           cmake -S . -B build -G Ninja \
+            "-DCMAKE_JOB_POOLS=compile=$cpus;link=1" -DCMAKE_JOB_POOL_COMPILE=compile -DCMAKE_JOB_POOL_LINK=link \
             -DCMAKE_BUILD_TYPE=${{ inputs.build-type }} \
             -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
