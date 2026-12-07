@@ -2471,6 +2471,11 @@ static bool UIScriptField3DShow(CScriptArray * maps, CScriptArray * heights, con
 static bool UIScriptField3DView(const std::string & settings);
 static bool UIScriptField3DShowField(const FHScriptField3D * field, const std::string & name);
 static bool UIScriptField3DShowVectors(CScriptArray * u, CScriptArray * v, CScriptArray * w, CScriptArray * heights, const std::string & ground, const std::string & name, bool terrain_following);
+static bool UIScriptMapCompare(const std::string & a, const std::string & b, const std::string & mode);
+static void UIScriptMapCompareOff();
+static bool UIScriptMapCompareSet(const std::string & settings);
+static std::string UIScriptMapCompareSave();
+static std::string UIScriptLayerExpression(const std::string & expr, const std::string & a, const std::string & b, const std::string & name);
 static bool UIScriptServiceAdd(const std::string & url, const std::string & layer);
 static std::string UIScriptServiceDownload(const std::string & url, const std::string & layer, const std::string & file);
 
@@ -3326,6 +3331,16 @@ void FFUIWindow::setupScriptHost()
     e->RegisterGlobalFunction("bool Field3DShow(const Field3D &in field, const string &in name = \"\")",asFUNCTION(UIScriptField3DShowField),asCALL_CDECL);
     UIScriptDocs().push_back({"bool Field3DShow(const Field3D &in field, const string &in name = \"\")","Interface/Map","Shows a Field3D in the 3D field window (slices, transects, volume rendering); with a ground (SetGround) the levels are drawn above it."});
     e->RegisterGlobalFunction("bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)",asFUNCTION(UIScriptField3DShowVectors),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool MapCompare(const string &in a, const string &in b, const string &in mode = \"swipe\")",asFUNCTION(UIScriptMapCompare),asCALL_CDECL);
+    UIScriptDocs().push_back({"bool MapCompare(const string &in a, const string &in b, const string &in mode = \"swipe\")","Interface/Map","Compares two layers on the map: mode swipe (a divider, A on one side and B on the other), lens (B in a circle around the cursor), side (two panes that move together) or difference (the difference of two rasters, computed live on the GPU: also while a simulation runs). The settings with MapCompareSet; MapCompareOff stops."});
+    e->RegisterGlobalFunction("void MapCompareOff()",asFUNCTION(UIScriptMapCompareOff),asCALL_CDECL);
+    UIScriptDocs().push_back({"void MapCompareOff()","Interface/Map","Stops comparing layers on the map (MapCompare)."});
+    e->RegisterGlobalFunction("bool MapCompareSet(const string &in settings)",asFUNCTION(UIScriptMapCompareSet),asCALL_CDECL);
+    UIScriptDocs().push_back({"bool MapCompareSet(const string &in settings)","Interface/Map","The settings of the comparison on the map, as key=value; ...: mode (swipe, lens, side, difference), diff (difference, percent, ratio, categories, expression), expr (an expression of A and B, such as A > 0.3 && B < 0.3), hide (smaller changes are not shown), range (auto or a number), wet (categories: wet from), nodata0 (on: no data counts as 0), opacity, split (the divider, 0 to 1), vertical (on/off), lens (radius in pixels), preset (flood, wind, landslide, heat, risk, climate)."});
+    e->RegisterGlobalFunction("string MapCompareSave()",asFUNCTION(UIScriptMapCompareSave),asCALL_CDECL);
+    UIScriptDocs().push_back({"string MapCompareSave()","Interface/Map","Saves the difference of the comparison on the map (MapCompare with mode difference and its settings) for the whole raster on the grid of A as a new layer; returns its name (it is made in the background)."});
+    e->RegisterGlobalFunction("string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")",asFUNCTION(UIScriptLayerExpression),asCALL_CDECL);
+    UIScriptDocs().push_back({"string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")","Interface/Map","Map algebra of two rasters A and B (data names) on the grid of A: the expression of A and B (numbers, + - * / ^, < > <= >= == !=, && || !, c ? x : y, abs sqrt log log10 exp floor ceil round sign min max pow clamp), the same as the expression of the live difference on the map. Returns the name of the new raster in the data (shown on the map)."});
     UIScriptDocs().push_back({"bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)","Interface/Map","Shows a three-dimensional vector field (such as the wind of FastWind) in the 3D field window: for every level from the lowest a map of the component towards the east (u), the north (v) and up (w; the array may be empty), the heights of the levels, the elevation as the ground. The values shown are the speed; the window adds arrows and streamlines (Field3DView(\"mode=streamlines\"), \"arrows=on\", \"streamlines=all\", ...) to the slices, transects and volume rendering."});
     e->RegisterGlobalFunction("bool Field3DView(const string &in settings)",asFUNCTION(UIScriptField3DView),asCALL_CDECL);
     UIScriptDocs().push_back({"bool Field3DView(const string &in settings)","Interface/Map","Settings of the 3D field window as name=value;...: slice (a level index, or off), transect (x:0.5, y:0.3, angle:0.5 or off), angle (degrees), volume (on/off), opacity, threshold (0 to 1), exaggeration, min, max, colors (Turbo, Viridis, Inferno, Blue to red, Greys), box, ground, yaw, pitch (degrees), distance; for vector fields arrows (on, slice, all, off), arrow_spacing (cells), arrow_size, streamlines (on, slice, all, off), stream_spacing (cells); mode (slice, volume, arrows, streamlines) sets them together."});
@@ -3450,6 +3465,140 @@ static bool UIScriptField3DShowVectors(CScriptArray * u, CScriptArray * v, CScri
     });
     if(!ok) ScriptSetException(err.empty()? std::string("The field could not be shown") : err);
     return ok;
+}
+
+cTMapf * FHCompareComputeMap(const std::shared_ptr<cTMapf> & ca, const std::shared_ptr<cTMapf> & cb, const FHCompareState & st, const FHExpr * ex,
+                             size_t * cat, size_t & n, double & sum, double & mx);
+
+static int UIScriptCompareMode(const std::string & m)
+{
+    std::string s = m;
+    std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){ return (char)(std::tolower(c)); });
+    if(s == "lens") return FHCMP_LENS;
+    if(s == "side" || s == "sidebyside" || s == "side by side") return FHCMP_SIDE;
+    if(s == "difference" || s == "diff") return FHCMP_DIFF;
+    return FHCMP_SWIPE;
+}
+
+static bool UIScriptMapCompare(const std::string & a, const std::string & b, const std::string & mode)
+{
+    bool ok = false;
+    UIInvoke([&]()
+    {
+        if(!s_CharWindow || !s_CharWindow->m_Shell) return;
+        for(const std::string & n : {a,b})
+        {
+            if(!s_CharWindow->GetLayerByName(n))
+            {
+                if(std::shared_ptr<DataItem> d = GetDataCatalog().Find(n)) s_CharWindow->ShowData(d,false);
+            }
+        }
+        if(!s_CharWindow->GetLayerByName(a) || !s_CharWindow->GetLayerByName(b)) return;
+        s_CharWindow->m_Shell->StartCompare(a,b,UIScriptCompareMode(mode),b);
+        ok = true;
+    });
+    if(!ok) ScriptSetException("MapCompare: no layers or data named '" + a + "' and '" + b + "'");
+    return ok;
+}
+
+static void UIScriptMapCompareOff()
+{
+    UIInvoke([&](){ if(s_CharWindow && s_CharWindow->m_Shell) s_CharWindow->m_Shell->StopCompare(); });
+}
+
+static bool UIScriptMapCompareSet(const std::string & settings)
+{
+    bool ok = true;
+    std::string err;
+    UIInvoke([&]()
+    {
+        if(!s_CharWindow || !s_CharWindow->GetMapWidget()) { ok = false; return; }
+        FHCompareState & st = s_CharWindow->GetMapWidget()->m_Compare;
+        auto trim = [](std::string x){ size_t a = x.find_first_not_of(" \t"), b = x.find_last_not_of(" \t"); return a == std::string::npos? std::string() : x.substr(a,b - a + 1); };
+        auto on = [](const std::string & v){ return v == "on" || v == "true" || v == "1" || v == "yes"; };
+        size_t pos = 0;
+        while(pos <= settings.size())
+        {
+            size_t end = settings.find(';',pos);
+            if(end == std::string::npos) end = settings.size();
+            std::string kv = settings.substr(pos,end - pos);
+            pos = end + 1;
+            size_t eq = kv.find('=');
+            if(eq == std::string::npos) { if(!trim(kv).empty()) err = "no value in '" + trim(kv) + "'"; continue; }
+            std::string k = trim(kv.substr(0,eq)), v = trim(kv.substr(eq + 1));
+            try
+            {
+                if(k == "mode") st.mode = UIScriptCompareMode(v);
+                else if(k == "diff")
+                {
+                    static const char * names[] = {"difference","percent","ratio","categories","expression"};
+                    int d = -1;
+                    for(int i = 0; i < 5; i++) if(v == names[i]) d = i;
+                    if(v == "diff") d = 0;
+                    if(d < 0) err = "unknown diff '" + v + "'"; else st.diff = d;
+                }
+                else if(k == "expr") { st.expr = v; st.diff = FHCMPD_EXPR; FHExpr x; std::string e2; if(!x.Parse(v,e2)) err = "expression: " + e2; }
+                else if(k == "hide") st.hide = std::stof(v);
+                else if(k == "range") { if(v == "auto") st.auto_range = true; else { st.auto_range = false; st.range = std::stof(v); } }
+                else if(k == "wet") st.wet = std::stof(v);
+                else if(k == "nodata0") st.nodata_zero = on(v);
+                else if(k == "opacity") st.opacity = std::stof(v);
+                else if(k == "split") st.split = std::clamp(std::stof(v),0.0f,1.0f);
+                else if(k == "vertical") st.vertical = on(v);
+                else if(k == "lens") st.lens_r = std::max(10.0f,std::stof(v));
+                else if(k == "preset") { if(s_CharWindow->m_Shell) s_CharWindow->m_Shell->ComparePreset(v); }
+                else err = "unknown setting '" + k + "'";
+            }catch(...)
+            {
+                err = "not a number for " + k + ": '" + v + "'";
+            }
+        }
+        st.stats_dirty = true;
+        st.version++;
+    });
+    if(!err.empty()) { ScriptSetException("MapCompareSet: " + err); return false; }
+    return ok;
+}
+
+static std::string UIScriptMapCompareSave()
+{
+    std::string name, err;
+    bool ok = false;
+    UIInvoke([&](){ if(s_CharWindow && s_CharWindow->m_Shell) ok = s_CharWindow->m_Shell->CompareSaveLayer(err,&name); });
+    if(!ok) ScriptSetException("MapCompareSave: " + (err.empty()? std::string("nothing is compared") : err));
+    return name;
+}
+
+static std::string UIScriptLayerExpression(const std::string & expr, const std::string & a, const std::string & b, const std::string & name)
+{
+    FHExpr ex;
+    std::string err;
+    if(!ex.Parse(expr,err)) { ScriptSetException("LayerExpression: " + err); return ""; }
+    std::string made;
+    UIInvoke([&]()
+    {
+        std::shared_ptr<DataItem> da = GetDataCatalog().Find(a), db = GetDataCatalog().Find(b.empty()? a : b);
+        if(!da) da = GetDataCatalog().Load(a);
+        if(!db) db = GetDataCatalog().Load(b.empty()? a : b);
+        cTMapf * ma = da? da->As<cTMapf>() : nullptr;
+        cTMapf * mb = db? db->As<cTMapf>() : nullptr;
+        if(ma == nullptr || mb == nullptr) { err = "no raster '" + (ma == nullptr? a : b) + "'"; return; }
+        FHCompareState st;
+        st.diff = FHCMPD_EXPR;
+        st.expr = expr;
+        size_t cat[5];
+        size_t n = 0;
+        double sum = 0.0, mx = 0.0;
+        std::shared_ptr<cTMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
+        cTMapf * out = FHCompareComputeMap(ca,cb,st,&ex,cat,n,sum,mx);
+        std::string base = name.empty()? std::string("Expression ") + expr : name;
+        made = base;
+        for(int k = 2; GetDataCatalog().Find(made); k++) made = base + " " + std::to_string(k);
+        std::shared_ptr<DataItem> d = GetDataCatalog().Add(out,made,"Results","LayerExpression: " + expr + " (A " + a + ", B " + b + ")");
+        if(d && s_CharWindow) s_CharWindow->ShowData(d,false);
+    });
+    if(made.empty()) ScriptSetException("LayerExpression: " + err);
+    return made;
 }
 
 static bool UIScriptField3DView(const std::string & settings)

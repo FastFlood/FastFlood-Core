@@ -793,6 +793,12 @@ void FHShell::FrameContents()
     {
         DrawMapControls();
     }
+    //(the comparison: its labels and divider also in an export as on the screen, its bar not)
+    DrawCompareOverlay();
+    if(!clean)
+    {
+        DrawCompareBar();
+    }
     if(m_ShowLegend)
     {
         DrawLegend();
@@ -1371,6 +1377,28 @@ void FHShell::DrawRibbonHome()
         tools.push_back({ICON_LC_RULER,"Measure",FHTip("Measure distances and areas on the map (geodesic, on the ellipsoid)","measure"),[this](){ if(m_MapTool == MapTool::Measure) StopMapTool(); else StartMeasure(false); },m_MapTool == MapTool::Measure});
         tools.push_back({ICON_LC_CHART_SPLINE,"Profile",FHTip("Draw a line on the map for a profile of a layer (elevation, water height, ...) or of the live simulation","profile"),[this](){ StartProfileOfTop(); },m_MapTool == MapTool::Profile});
         FHRibbonMenu(ICON_LC_PENCIL_RULER,"Map tools","Draw an area, select features, measure, profiles","##maptools",tools);
+    }
+    {
+        //compare: the two layers on top (B the upper one), as a swipe; again: stop
+        Ref<MapWidget> cmw = m_Window->GetMapWidget();
+        bool on = cmw && cmw->m_Compare.active;
+        if(FHUI::RibbonButton(ICON_LC_COLUMNS_2,"Compare",on,"Compare two layers: swipe, lens, side by side, or their difference computed live (layer menu: Compare with...)"))
+        {
+            if(on)
+            {
+                StopCompare();
+            }else
+            {
+                std::vector<std::string> top;
+                std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
+                for(int i = (int)(ls.size()) - 1; i >= 0 && top.size() < 2; i--)
+                {
+                    const std::shared_ptr<UILayer> & l = ls[(size_t)(i)];
+                    if(l && l != m_Window->m_BaseLayer && l->IsActive() && !l->GetName().empty()) top.push_back(l->GetName());
+                }
+                StartCompare(top.size() > 1? top[1] : std::string(),top.empty()? std::string() : top[0],FHCMP_SWIPE);
+            }
+        }
     }
     FHUI::RibbonGroupEnd("Map");
 

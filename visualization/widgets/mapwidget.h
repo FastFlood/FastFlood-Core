@@ -15,6 +15,7 @@
 #include "../geospatial/map/map.h"
 #include "functional"
 #include "../fhterrain.h"
+#include "../fhcompare.h"
 
 #define MAPWIDGET_UI_DEFAULT_TEXT_SIZE 10.0
 #define MAPWIDGET_UI_DEFAULT_BORDER_SIZE 1.0
@@ -180,6 +181,29 @@ public:
     inline nanogui::Vector2f CursorMapPosition() const { return m_MapCursorPosition; }
     // width of the view in map units per pixel
     double UnitsPerPixel() const;
+
+    // --- comparison of maps (fhcompare.h, widgets/mapwidgetcompare.cpp) ---
+    // swipe, lens, side by side and the live difference of two rasters; set by the interface, used by the drawing (2D)
+    FHCompareState m_Compare;
+    // is a comparison drawn now (not in the 3D view)
+    bool CompareDrawn() const { return m_Compare.active && m_Mode == MAPWIDGET2D; }
+    // side by side: the pixel of the drawing (x) for a pixel of the widget (both panes show the middle of their drawing)
+    double CompareDrawX(double px) const;
+    // side by side: the pane (0 left, 1 right) of a pixel of the widget, -1 when not side by side
+    int ComparePane(double px) const;
+private:
+    std::shared_ptr<GLMSAARenderTarget> RenderTargetCompareB;   // the drawing of B (swipe, lens, side by side)
+    std::shared_ptr<GLMSAARenderTarget> RenderTargetRawA;       // the values of A and B (difference): float
+    std::shared_ptr<GLMSAARenderTarget> RenderTargetRawB;
+    std::unique_ptr<FHExpr> m_CompareExpr;
+    std::string m_CompareExprText;
+    std::string m_CompareExprShader;
+    size_t m_CompareStatsVersion = (size_t)(-1);
+    double m_CompareStatsView[4] = {0,0,0,0};
+    void DrawCompare2D(NVGcontext *ctx, GeoWindowState s);
+    void DrawCompareDifference(GeoWindowState s, const std::shared_ptr<UILayer> & la, const std::shared_ptr<UILayer> & lb);
+    void CompositeCompare(int vx, int vy, int vw, int vh);
+public:
 private:
 
     std::function<void(const GeoProjection &p)> m_CallBackProjectionChanged;

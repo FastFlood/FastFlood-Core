@@ -268,6 +268,46 @@ void MapRasterLayer::OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetM
     */
 
 }
+bool MapRasterLayer::DrawRaw(std::shared_ptr<GLMSAARenderTarget> target, GeoWindowState s, std::shared_ptr<WorldGLTransformManager> crsmanager, std::shared_ptr<GraphicsResourceManager> rm)
+{
+    if(!m_RasterDataProvider || m_Style.m_IsRasterDualVector || m_GPUBufferR.empty())
+    {
+        return false;
+    }
+    BoundingBox bbload = BoundingBox(s.map_crs_tlx,s.map_crs_brx,s.map_crs_bry,s.map_crs_tly);
+    std::shared_ptr<WorldGLTransform> tf = crsmanager->Get(s.projection,GetProjection());
+    if(tf && !tf->IsGeneric() && tf->IsCreated())
+    {
+        bbload = tf->GetBoundingBoxTarget();
+    }
+    PrepareBuffers(s,rm,crsmanager);
+    std::shared_ptr<RasterGPUBuffer> buf = GetBestBuffer(m_GPUBufferR,bbload);
+    if(!buf || !buf->GetGLTexture())
+    {
+        return false;
+    }
+    //(the values themselves: no height scale, no hillshade, colors or transparency)
+    MapLayerStyle style = m_Style;
+    style.m_ZScale = 1.0;
+    style.m_IsHS = false;
+    style.m_IsRGB = false;
+    style.m_IsLDD = false;
+    style.m_transparency = 0.0;
+    std::shared_ptr<WorldGLTransform> gltransform = crsmanager->Get(s.projection,this->GetProjection());
+    DrawRasterBufferToScreen(target,buf->GetGLTexture(),buf->GetCurrentBufferExtent(),bbload,style,rm,buf->GetCurrentDataInterval(),
+                             buf->GetCurrentMapExtent(),gltransform,true,
+                             buf->GetCurrentOriginalRows(),buf->GetCurrentOriginalCols(),buf->GetCurrentOriginalDX(),buf->GetCurrentOriginalDY(),
+                             s.map_scr_pixwidth,s.map_scr_pixheight,BoundingBox(s.map_crs_tlx,s.map_crs_brx,s.map_crs_bry,s.map_crs_tly),
+                             buf->GetDataFracX(),buf->GetDataFracY());
+    //(the cells themselves, not smoothed: no values mixed with the cells around them)
+    glad_glBindTexture(GL_TEXTURE_2D,buf->GetGLTexture()->m_texgl);
+    GLenum f = m_Style.m_Interpolation == 1? GL_LINEAR : GL_NEAREST;
+    glad_glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f);
+    glad_glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,f);
+    glad_glBindTexture(GL_TEXTURE_2D,0);
+    return true;
+}
+
 void MapRasterLayer::OnDrawGeoElevation(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm )
 {
 

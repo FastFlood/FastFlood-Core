@@ -464,6 +464,20 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     }
     //(on this layer itself, also when another layer has the same name; the history gets the line of a script)
     auto done = [](const std::string & line){ size_t id = GetCommandLog().Add("ui",line); GetCommandLog().Finish(id,true); };
+    if(ImGui::BeginMenu(ICON_LC_COLUMNS_2 "  Compare with"))
+    {
+        //(this layer is B, the one chosen A: swipe, or the live difference of two rasters)
+        for(const std::shared_ptr<UILayer> & o : m_Window->Layers())
+        {
+            if(!o || o == l || o == m_Window->m_BaseLayer || o->GetName().empty()) continue;
+            if(ImGui::MenuItem(o->GetName().c_str()))
+            {
+                bool rasters = ras != nullptr && FHRasterOf(o) != nullptr;
+                StartCompare(o->GetName(),name,rasters? FHCMP_DIFF : FHCMP_SWIPE,name);
+            }
+        }
+        ImGui::EndMenu();
+    }
     if(ImGui::MenuItem(ICON_LC_SCAN "  Zoom to layer"))
     {
         m_Window->ZoomToLayer(l);
@@ -1099,6 +1113,11 @@ void FHShell::UpdateProfile()
         o.precision(10);
         for(const auto & p : t.profile_pts) o << p.first << "," << p.second << ";";
         o << t.profile_layer << "|" << (t.profile_sim? 1 : 0);
+        //(comparing: the other layer is in the profile too)
+        if(Ref<MapWidget> kmw = m_Window->GetMapWidget())
+        {
+            if(kmw->m_Compare.active) o << "|cmp|" << kmw->m_Compare.a << "|" << kmw->m_Compare.b << "|" << kmw->m_Compare.nodata_zero;
+        }
         key = o.str();
     }
     if(t.profile_sim && m_Sim)
@@ -1363,6 +1382,46 @@ void FHShell::UpdateProfile()
         ch.xlabel = "Distance (m)";
         ch.ylabel = lname;
         ch.Add(lname,dd,val,FHChartKind::Area);
+        //comparing this layer: the other layer of the comparison along the same line, and B - A (right axis)
+        Ref<MapWidget> pmw = m_Window->GetMapWidget();
+        if(pmw && pmw->m_Compare.active && (lname == pmw->m_Compare.a || lname == pmw->m_Compare.b))
+        {
+            const FHCompareState & cs = pmw->m_Compare;
+            std::string other = lname == cs.a? cs.b : cs.a;
+            std::shared_ptr<UILayer> ol = FHLayerNamed(m_Window,other);
+            MapRasterLayer * oras = ol? FHRasterOf(ol) : nullptr;
+            cTMapf * omem = (oras && oras->m_RasterDataProvider && oras->m_RasterDataProvider->IsMemoryMap())? oras->m_RasterDataProvider->GetMemoryMap(0) : nullptr;
+            if(omem != nullptr)
+            {
+                std::vector<double> od,ov,ddf,vdf;
+                for(size_t i = 0; i < lon.size(); i++)
+                {
+                    double x,y,xs,ys;
+                    LonLatToLayer(ol,lon[i],lat[i],x,y);
+                    LonLatToLayer(l,lon[i],lat[i],xs,ys);
+                    double v = FHSampleMap(omem,x,y);
+                    double own = mem != nullptr? FHSampleMap(mem,xs,ys) : std::nan("");
+                    if(cs.nodata_zero)
+                    {
+                        if(!std::isfinite(v)) v = 0.0;
+                        if(!std::isfinite(own)) own = 0.0;
+                    }
+                    if(std::isfinite(v)) { od.push_back(dist[i]); ov.push_back(v); }
+                    if(std::isfinite(v) && std::isfinite(own))
+                    {
+                        double a = lname == cs.a? own : v, b = lname == cs.a? v : own;
+                        ddf.push_back(dist[i]);
+                        vdf.push_back(b - a);
+                    }
+                }
+                ch.Add(other,od,ov,FHChartKind::Line);
+                FHChartSeries & sd = ch.Add("B - A",ddf,vdf,FHChartKind::Line);
+                sd.y2 = true;
+                sd.color = 0xD7301FFF;
+                ch.y2label = "B - A";
+                ch.title = "A: " + cs.a + "   B: " + cs.b;
+            }
+        }
         if(!val.empty())
         {
             double mn = *std::min_element(val.begin(),val.end()), mx = *std::max_element(val.begin(),val.end());

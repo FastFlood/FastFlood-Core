@@ -852,6 +852,23 @@ public:
     // the command palette, for everything or for the tools of the data of a layer
     void OpenPalette(const std::string & layer = "");
     void Message(const std::string & title, const std::string & text, int kind = 0);
+
+    // --- comparison of maps (ui/fhcompareui.cpp, fhcompare.h): swipe, lens, side by side, live difference ---
+    // mode: FHCMP_SWIPE, FHCMP_LENS, FHCMP_SIDE, FHCMP_DIFF; preset: a hazard (flood, wind, ...) or a layer name for the
+    // settings of the difference
+    void StartCompare(const std::string & a, const std::string & b, int mode, const std::string & preset = "");
+    void StopCompare();
+    void ComparePreset(const std::string & what);
+    void CompareResultWith(const std::string & result, const std::string & other);
+    // the difference on the grid of A as a new layer (in the background); its name in made
+    bool CompareSaveLayer(std::string & err, std::string * made = nullptr);
+    // A, B and their difference at a place (the probe); false when nothing is compared
+    bool CompareProbe(double lon, double lat, std::vector<std::pair<std::string,std::string>> & out);
+    void DrawCompareBar();
+    void DrawCompareDifferenceSettings();
+    void DrawCompareOverlay();
+    void DrawCompareLayerChip(const std::shared_ptr<UILayer> & l, float size);
+    bool m_CompareBlocked = false;       // the map does not move while the divider is dragged
     void SetLightTheme(bool light);
     bool IsLightTheme() const;
     void ShowToolCategory(const std::string & category);

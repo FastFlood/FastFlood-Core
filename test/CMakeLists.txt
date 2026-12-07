@@ -29,6 +29,7 @@ add_executable(
   test_fastwildfire.cc
   test_fastdrought.cc
   test_bathymetry.cc
+  test_compare.cc
   test_histogram.cc
   test_spline.cc
   test_tools.cc

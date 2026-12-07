@@ -1,8 +1,14 @@
 Required Notice: Copyright (c) Fast Hazard B.V., the Netherlands (https://www.fasthazard.com)
 
 The source code of FastHazard is available under the PolyForm Noncommercial License 1.0.0 below. Commercial use
-needs a separate licence from Fast Hazard B.V. (info@fasthazard.com). Third-party components in this repository keep
-their own licences (THIRD_PARTY_NOTICES.md).
+needs a separate licence from Fast Hazard B.V. (info@fasthazard.com).
+
+These terms cover only the work of Fast Hazard B.V. The third-party code, headers, prebuilt libraries and data in this
+repository are NOT ours and are NOT covered by these terms: they keep their own licences and are included only so the
+programs build and run with the exact versions they were made for (build and runtime compatibility). This is in
+particular everything in external/ (including external/include, external/include_linux, external/lib,
+external/lib_linux_x86, external/dist and external/opencv2), wasm/lib_opencv/, wasm/opencv2/,
+common/threading/libomp*.a and data/fonts/. See THIRD_PARTY_NOTICES.md.
 
 # PolyForm Noncommercial License 1.0.0
 

@@ -1282,6 +1282,8 @@ void FHShell::DrawLayers()
             l->SetActive(!vis);
             done("MapLayerVisible(" + ScriptQuote(name) + ", " + (vis? "false" : "true") + ")");
         }
+        //(comparing: in which pane the layer is shown)
+        DrawCompareLayerChip(l,fh);
         //the heights of the 3D view: a toggle of its own, apart from the visibility (a hidden raster still gives the
         //heights); on the right with the other buttons, shown when this raster is the terrain, and on hovering over the
         //other rasters

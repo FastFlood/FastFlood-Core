@@ -19,7 +19,7 @@
 #include "../common/defines.h"
 #include "../common/fferror.h"
 
-#include "../external/eigen/Core"
+#include <Eigen/Core>
 #include "../io/csv.h"
 #include "../io/ffio.h"
 

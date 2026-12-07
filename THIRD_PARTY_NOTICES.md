@@ -1,6 +1,8 @@
 # Third-party notices
 
-FastHazard includes or uses the components below. They keep their own licences. The licence texts are in the folders
+FastHazard includes or uses the components below. **They are not the work of Fast Hazard B.V.**: they keep their own
+licences, the licence of FastHazard ([LICENSE](LICENSE)) does not apply to them, and they are included only so the
+programs build and run with the versions they were made for (build and runtime compatibility). The licence texts are in the folders
 of the components (`external/`, `data/fonts/`) or in the header of the file named. Linked libraries are listed with
 the licence of the project that makes them; check it against the exact version and package that a build links.
 
@@ -48,6 +50,26 @@ THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. I
 FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA
 OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION
 WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## 1b. Third-party headers, libraries and runtime files kept in this repository
+
+Not ours: copies of the files of other projects, kept unchanged so a build links the same versions everywhere. Each
+keeps the licence of its project (sections 1 and 2), and its source code is available from that project in the version
+named in the file names.
+
+| Folder | What | Project and licence |
+|--------|------|---------------------|
+| `external/include`, `external/include_linux` | headers of the linked libraries (GDAL, PROJ, GEOS, curl, ...) | the projects of section 2 |
+| `external/lib` | Windows libraries (GDAL, PROJ, GEOS, HDF5, OpenCV, libdeflate, tinyxml2, GoogleTest) | the projects of section 2 |
+| `external/lib_linux_x86` | Linux static libraries (including the C library and the copyleft libraries of section 2) | the projects of section 2 |
+| `external/dist` | runtime files: the PROJ grids and database files, `libwinpthread-1.dll` | PROJ (MIT), MinGW-w64 (MIT and ZPL) |
+| `external/opencv2`, `wasm/opencv2`, `wasm/lib_opencv` | OpenCV headers and its WebAssembly build (with its 3rdparty libraries) | OpenCV (Apache 2.0) |
+| `common/threading/libomp*.a` | LLVM OpenMP runtime | LLVM (Apache 2.0 with LLVM exception) |
+| `external/glfw-*.zip` | the GLFW source archive | GLFW (zlib) |
+
+The libraries under the GPL or LGPL (section 2) ask that whoever distributes them also makes their source code
+available: it is the source of the same library and version from its project (or the package collection the binary came
+from). Contact info@fasthazard.com if you can not find it.
 
 ## 2. Linked libraries
 
@@ -148,6 +170,9 @@ Build tools: appimagetool (MIT) makes the AppImage of Linux; its runtime (MIT) i
 
 ## 4. Licence review (November 2026)
 
+- The parts of FastHazard that build on LISEM come from LISEM Hazard, the code of Bastian van den Bout, not from
+  openLISEM (GPL); its contributors, including Victor Jetten, contributed knowing that it is commercial code (see
+  CONTRIBUTORS.md). It is not third-party GPL code.
 - The licences of FastHazard (PolyForm Noncommercial 1.0.0 for the source, an end user licence for official binaries)
   add terms that the GPL does not allow. The GPL libraries of the Linux static list (JBIG-KIT, GNU GSS, Shishi, gpm,
   the MySQL client) and Berkeley DB should not be linked into distributed programs. They come in through GDAL drivers

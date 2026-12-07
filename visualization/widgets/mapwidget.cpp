@@ -575,7 +575,14 @@ void MapWidget::drawGL(NVGcontext *ctx) {
         glad_glViewport(0,0,RenderTargetMain2D->GetWidth(),RenderTargetMain2D->GetHeight());
         m_Outer3D = true;
     }
-    Draw2DToRenderTarget(ctx, s);
+    if(CompareDrawn())
+    {
+        //(a comparison: A and B drawn apart, or the difference of two rasters over the map)
+        DrawCompare2D(ctx,s);
+    }else
+    {
+        Draw2DToRenderTarget(ctx, s);
+    }
     if(is3d)
     {
         //the state of the window is the 2D view again (cursor position, zoom, drawing of areas)
@@ -605,6 +612,12 @@ void MapWidget::drawGL(NVGcontext *ctx) {
 
     glad_glDisable(GL_DEPTH_TEST);
 
+    if(CompareDrawn() && m_Compare.mode != FHCMP_DIFF && RenderTargetCompareB)
+    {
+        //(A and B together: swipe, lens or side by side)
+        CompositeCompare(imagePosition[0],imagePosition[1],size[0],size[1]);
+    }else
+    {
     glad_glDisable(GL_DEPTH_TEST);
     // bind shader
     glad_glUseProgram(m_GraphicsManager->GetResourceManager()->GetCopyShader()->m_program);
@@ -621,6 +634,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
     glad_glBindVertexArray(m_GraphicsManager->GetResourceManager()->GetUnitQuad()->m_vao);
     glad_glDrawElements(GL_TRIANGLES,6,GL_UNSIGNED_INT,0);
     glad_glBindVertexArray(0);
+    }
 
     glad_glEnable(GL_DEPTH_TEST);
 
@@ -1091,7 +1105,7 @@ bool MapWidget::mouseMotionEvent(const nanogui::Vector2i &p, const nanogui::Vect
     float ratio = screen()->pixelRatio();
 
     nanogui::Vector2i sizesc = size();
-    m_MapCursorPosition = m_MapSpacePosition + nanogui::Vector2f({m_MapSpaceSize[0] * ((double)(p[0] - mPos.x())/(double)sizesc[0]),m_MapSpaceSize[1] * (1.0-((double)(p[1]-mPos.y())/(double)sizesc[1]))});
+    m_MapCursorPosition = m_MapSpacePosition + nanogui::Vector2f({m_MapSpaceSize[0] * (CompareDrawX((double)(p[0] - mPos.x()))/(double)sizesc[0]),m_MapSpaceSize[1] * (1.0-((double)(p[1]-mPos.y())/(double)sizesc[1]))});
     return true;
 }
 
@@ -1175,7 +1189,7 @@ bool MapWidget::scrollEvent(const nanogui::Vector2i &p, const nanogui::Vector2f 
         ZoomAt(factor,0.5 * size()[0],0.5 * size()[1],true);
     }else
     {
-        ZoomAt(factor,(double)(p[0] - mPos.x()),(double)(p[1] - mPos.y()),true);
+        ZoomAt(factor,CompareDrawX((double)(p[0] - mPos.x())),(double)(p[1] - mPos.y()),true);
     }
     return true;
 }
@@ -1185,6 +1199,7 @@ bool MapWidget::ScreenToMap(double px, double py, double & x, double & y) const
     double w = std::max(1,size()[0]);
     double h = std::max(1,size()[1]);
     double sy = (double)m_MapSpaceSize[0] * h/w;
+    px = CompareDrawX(px);
     x = m_MapSpacePosition[0] + m_MapSpaceSize[0] * (px/w);
     y = m_MapSpacePosition[1] + sy * (1.0 - py/h);
     return true;
@@ -1201,6 +1216,11 @@ bool MapWidget::MapToScreen(double x, double y, double & px, double & py) const
     }
     px = (x - m_MapSpacePosition[0])/m_MapSpaceSize[0] * w;
     py = (1.0 - (y - m_MapSpacePosition[1])/sy) * h;
+    //(side by side: the place in the left pane)
+    if(ComparePane(px) >= 0)
+    {
+        px -= 0.25 * w;
+    }
     return true;
 }
 

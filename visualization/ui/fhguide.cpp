@@ -1035,6 +1035,24 @@ void FHShell::DrawResultCard()
     {
         if(FHChip(ICON_LC_CHART_SPLINE "  Profile",false,"The values of the shown result along a line you draw")) StartProfile(first_layer);
         ImGui::SameLine(0,4.0f * s);
+        //compare with another layer (an earlier run, another scenario): the difference with the settings of the hazard
+        if(FHChip(ICON_LC_COLUMNS_2 "  Compare with...",false,"The difference with another layer (an earlier run, with or without a measure, another climate), computed live: for floods newly and no longer flooded, deeper and shallower")) ImGui::OpenPopup("##cmpresult");
+        FHUI::CapNextWindow();
+        if(ImGui::BeginPopup("##cmpresult"))
+        {
+            ImGui::TextColored(c.text_secondary,"Compare %s with",first_layer.c_str());
+            ImGui::Separator();
+            int nother = 0;
+            for(const std::shared_ptr<UILayer> & o : m_Window->Layers())
+            {
+                if(!o || o == m_Window->m_BaseLayer || o->GetName().empty() || o->GetName() == first_layer) continue;
+                nother++;
+                if(ImGui::MenuItem(o->GetName().c_str())) CompareResultWith(first_layer,o->GetName());
+            }
+            if(nother == 0) ImGui::TextColored(c.text_disabled,"No other layers on the map (run again with other settings)");
+            ImGui::EndPopup();
+        }
+        ImGui::SameLine(0,4.0f * s);
     }
     if(sim)
     {

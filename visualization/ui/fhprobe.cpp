@@ -174,6 +174,12 @@ bool FHFileValuesAt(const std::string & file, double lon, double lat, std::vecto
 
 } // namespace
 
+// the value of a map at a place in longitude and latitude, for the other parts of the interface (the comparison)
+bool FHMapValueAt(cTMapf * m, double lon, double lat, double & v, FFUIWindow * w)
+{
+    return FHMapValue(m,lon,lat,v,w);
+}
+
 void FHShell::SetLayerClick(const std::string & layer, const std::string & kind)
 {
     if(kind.empty() || kind == "auto") m_ClickLayers.erase(layer);
@@ -914,6 +920,17 @@ void FHShell::ProbeAt(double lon, double lat)
         }
     }
     std::vector<std::shared_ptr<UILayer>> layers = m_Window->Layers();
+    //comparing: A, B and their difference first
+    {
+        ProbeRow cr;
+        if(CompareProbe(lon,lat,cr.attrs))
+        {
+            cr.layer = "Compare";
+            cr.kind = "raster";
+            cr.all = cr.attrs;
+            m_Probe.push_back(cr);
+        }
+    }
     for(int i = (int)(layers.size()) - 1; i >= 0; i--)
     {
         std::shared_ptr<UILayer> l = layers[(size_t)(i)];

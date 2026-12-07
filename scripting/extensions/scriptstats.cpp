@@ -8,7 +8,7 @@
 #include "../../external/angelscript/angelscript.h"
 #include "../../external/angelscript/scriptarray.h"
 #include "../../geospatial/map/map.h"
-#include "../../external/eigen/Dense"
+#include <Eigen/Dense>
 
 // the tests of the statistics tool box (external/stats/stb_stats_impl.c)
 extern "C"

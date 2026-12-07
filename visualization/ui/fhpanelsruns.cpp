@@ -97,6 +97,54 @@ void FHShell::DrawRuns()
         {
             m_SelectedRun = r->id == m_SelectedRun? 0 : r->id;
         }
+        //(a right click: compare the results with those of another run)
+        if(st == ToolRunState::Done && ImGui::BeginPopupContextItem("##runcmp"))
+        {
+            auto rasters = [](const std::shared_ptr<ToolRun> & x)
+            {
+                std::vector<std::string> v;
+                if(x && x->ctx) for(const auto & o : x->ctx->Outputs()) if(o && o->Kind() == DataKind::Raster) v.push_back(o->Name());
+                return v;
+            };
+            //(the name without a number at its end: the same output of two runs)
+            auto base = [](std::string n)
+            {
+                while(!n.empty() && (std::isdigit((unsigned char)(n.back())) || n.back() == ' ' || n.back() == '(' || n.back() == ')' || n.back() == '_')) n.pop_back();
+                return n;
+            };
+            std::vector<std::string> mine = rasters(r);
+            ImGui::TextColored(c.text_secondary,"%s  Compare the results with",ICON_LC_COLUMNS_2);
+            ImGui::Separator();
+            int nother = 0;
+            for(const auto & o : runs)
+            {
+                if(o == r || o->State() != ToolRunState::Done) continue;
+                std::vector<std::string> theirs = rasters(o);
+                if(mine.empty() || theirs.empty()) continue;
+                std::string a = theirs[0], b = mine[0];
+                for(const std::string & m : mine)
+                {
+                    bool found = false;
+                    for(const std::string & q : theirs) if(base(q) == base(m)) { a = q; b = m; found = true; break; }
+                    if(found) break;
+                }
+                nother++;
+                std::string label = (o->tool_name.empty()? o->tool_id : o->tool_name) + "  (" + FHTimeText(o->Elapsed()) + ")##" + std::to_string(o->id);
+                if(ImGui::MenuItem(label.c_str()))
+                {
+                    for(const std::string & n : {a,b})
+                    {
+                        if(!m_Window->GetLayerByName(n))
+                        {
+                            if(std::shared_ptr<DataItem> d = GetDataCatalog().Find(n)) m_Window->ShowData(d,false);
+                        }
+                    }
+                    StartCompare(a,b,FHCMP_DIFF,b);
+                }
+            }
+            if(nother == 0) ImGui::TextColored(c.text_disabled,"No other finished runs with raster results");
+            ImGui::EndPopup();
+        }
         if(st == ToolRunState::Running)
         {
             float pr = (float)(r->ctx->progress.load());

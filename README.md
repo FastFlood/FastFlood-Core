@@ -12,7 +12,8 @@ It is made by Fast Hazard B.V. (www.fasthazard.com, www.fastflood.org).
   (`fastflood`, `fastwind`, ...) and in the application.
 - **The application** (`fh`): a map with raster, vector, tile and PMTiles layers, styles, hillshading and a 3D view;
   a data catalog; tools (hydrology, terrain, statistics, interpolation, 26 GIS tools for vectors and rasters); live
-  simulations with history and playback; projects; selection, measuring, profiles, export of maps and figures; a
+  simulations with history and playback; projects; selection, measuring, profiles, export of maps and figures;
+  comparison of maps (swipe, lens, side by side, and the live difference of two rasters on the GPU); a
   script editor with debugger; the 3D field view (slices, transects, volume rendering); web services (WMS, WMTS, WFS,
   OGC API Features, ArcGIS REST); and an agent that works with your own Claude, OpenAI, Gemini or Mistral account.
 - **The scripting language** (AngelScript): maps, vectors, tables, 3D fields (`Field3D`, from NetCDF, HDF5, Zarr and
@@ -143,8 +144,10 @@ GDAL, libtiff and libcurl that should be left out of distributed programs; see t
 The source code is available under the **PolyForm Noncommercial License 1.0.0** ([LICENSE](LICENSE)): free for any
 noncommercial purpose (personal use, study, research and teaching, and use by charities, educational and public
 research institutions and government bodies), including changes and distribution under the same terms. Commercial use
-needs a licence agreed with Fast Hazard B.V. (info@fasthazard.com). Third-party components keep their own licences
-([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The official binaries come with their own end user licence
+needs a licence agreed with Fast Hazard B.V. (info@fasthazard.com). The licence covers only the work of Fast Hazard B.V.:
+the third-party code, headers, prebuilt libraries and data in this repository (`external/`, `wasm/lib_opencv/`,
+`wasm/opencv2/`, `common/threading/libomp*.a`, `data/fonts/`) are not ours, are included only for build and runtime
+compatibility, and keep their own licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The official binaries come with their own end user licence
 agreement.
 
 Results of the models are estimates with uncertainty; they support, and do not replace, professional judgement.

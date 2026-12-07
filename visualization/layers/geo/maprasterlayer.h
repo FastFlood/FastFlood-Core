@@ -101,6 +101,11 @@ public:
 
     virtual std::vector<std::pair<std::string,std::string>> SampleInfo(LSMVector2 p) override;
 
+    // the values (not the colors) of the first band for the view into a float target (no value: what the target had,
+    // cleared to -1e30 by the caller); for the live difference of two rasters (fhcompare.h). Loads the data of the view
+    // as the drawing does; the preparation of the frame (OnDraw) must have been called. False without data.
+    bool DrawRaw(std::shared_ptr<GLMSAARenderTarget> target, GeoWindowState s, std::shared_ptr<WorldGLTransformManager> crsmanager, std::shared_ptr<GraphicsResourceManager> rm);
+
 };
 #endif
 
