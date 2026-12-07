@@ -1,0 +1,6 @@
+# Sanitizer ignore list (clang -fsanitize-ignorelist, .github/workflows/sanitizers.yml).
+# UndefinedBehaviorSanitizer does not check the third-party code in external/ (AngelScript, nanogui, imgui, glfw, ...):
+# its undefined behaviour is not ours to fix, and AngelScript relies on some of it by design. The code of FastHazard,
+# and with AddressSanitizer all code, is checked.
+[undefined]
+src:*/external/*

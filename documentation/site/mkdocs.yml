@@ -1,0 +1,93 @@
+# The documentation site (MkDocs Material, in the FastHazard house style). Do not run mkdocs on this file directly:
+# tools/docs/build_site.py generates the pages and the navigation and writes the complete configuration to
+# build/docs_site/mkdocs.yml (@DOCS_DIR@ and @OVERRIDES@ are filled in there).
+site_name: FastHazard
+site_description: Natural hazard models, GIS tools and scripting for any area on Earth.
+site_url: https://fastflood.github.io/FastFlood-Core/
+repo_url: https://github.com/FastFlood/FastFlood-Core
+repo_name: FastFlood/FastFlood-Core
+edit_uri: ""
+copyright: Copyright &copy; Fast Hazard B.V. &mdash; documentation generated from the repository
+docs_dir: @DOCS_DIR@
+
+theme:
+  name: material
+  custom_dir: @OVERRIDES@
+  logo: assets/images/fasthazard-mark.png
+  favicon: assets/images/favicon.png
+  language: en
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Dark
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Light
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - assets/stylesheets/fasthazard.css
+
+extra_javascript:
+  # (the equations of the model pages, $...$ and $$...$$)
+  - assets/javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+validation:
+  links:
+    not_found: warn
+    absolute_links: info
+    unrecognized_links: info
+    anchors: info
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/FastFlood/FastFlood-Core
+    - icon: fontawesome/solid/globe
+      link: https://www.fasthazard.com/

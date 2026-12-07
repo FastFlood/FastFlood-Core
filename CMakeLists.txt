@@ -8,6 +8,17 @@ include(cmake/Version.cmake)                  # sets FASTHAZARD_VERSION_*
 project(FastHazard
         VERSION ${FASTHAZARD_VERSION}
         LANGUAGES C CXX ASM)
+# (macOS: nanogui's platform code is Objective-C++, external/CMakeLists.txt)
+if(APPLE)
+  enable_language(OBJCXX)
+  # (CMake repeats static libraries on the link line so that their mutual references resolve; the linker of Xcode 15
+  # and later warns about every repeat, which is expected here)
+  include(CheckLinkerFlag)
+  check_linker_flag(CXX "LINKER:-no_warn_duplicate_libraries" FH_LD_NO_WARN_DUPLICATE_LIBS)
+  if(FH_LD_NO_WARN_DUPLICATE_LIBS)
+    add_link_options("LINKER:-no_warn_duplicate_libraries")
+  endif()
+endif()
 
 
 # ------------------------------------------------------------------------------

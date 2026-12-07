@@ -1,0 +1,35 @@
+name: Documentation
+description: Something in the documentation is wrong, unclear or missing
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The documentation site and the help in the application are made from the same files (`data/docs/*.json`,
+        `documentation/`), so a fix appears in both.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The link to the page, or the name of the tool, function or topic in the help.
+      placeholder: https://fastflood.github.io/FastFlood-Core/tools/Slope/
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is the problem
+      options:
+        - It is wrong (it does not work like this)
+        - It is unclear
+        - Something is missing (a parameter, an example, a page)
+        - A broken link or picture
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Details
+      description: What it says now, and what it should say (if you know).
+    validations:
+      required: true

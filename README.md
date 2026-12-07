@@ -1,9 +1,20 @@
+![FastHazard](documentation/image/readme-banner.png)
+
 # FastHazard and FastFlood
+
+[![ci](https://github.com/FastFlood/FastFlood-Core/actions/workflows/ci.yml/badge.svg)](https://github.com/FastFlood/FastFlood-Core/actions/workflows/ci.yml)
+[![weekly](https://github.com/FastFlood/FastFlood-Core/actions/workflows/weekly.yml/badge.svg)](https://github.com/FastFlood/FastFlood-Core/actions/workflows/weekly.yml)
+[![documentation](https://img.shields.io/badge/documentation-fastflood.github.io-0E2A4E)](https://fastflood.github.io/FastFlood-Core/)
 
 FastHazard is a desktop GIS for natural hazards, built on the FastFlood kernel: fast models for floods, landslides,
 wind, heat, hail, drought, coastal flooding, erosion, noise, wildfire and risk, with the data they need, a map with
 GIS tools, a scripting language in which everything can be done, and command-line programs of every model.
 It is made by Fast Hazard B.V. (www.fasthazard.com, www.fastflood.org).
+
+**Documentation**: [fastflood.github.io/FastFlood-Core](https://fastflood.github.io/FastFlood-Core/), with the guides,
+the hazard models, every tool and script function with its parameters and an example, the command line programs, and
+the code (building, architecture, a map of the code and the API reference). It is generated from this repository
+(`documentation/site/README.md`).
 
 ## What is in it
 

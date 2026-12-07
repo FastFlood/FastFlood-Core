@@ -146,6 +146,16 @@ jobs:
           fi
           exit $rc
 
+      # (the tools with their parameters, written by the test suite: the tool pages of the documentation site, docs.yml)
+      - name: Keep the list of the tools (tools.json)
+        if: always() && matrix.name == 'linux-gcc' && inputs.test-labels != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tool-docs
+          path: build/test_output/tool_docs/tools.json
+          if-no-files-found: ignore
+          retention-days: ${{ inputs.retention-days }}
+
       - name: Packages
         if: inputs.packages
         run: cmake --build build --target dist

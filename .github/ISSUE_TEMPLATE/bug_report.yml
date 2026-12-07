@@ -5,9 +5,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a problem. Please search the existing issues first.
+        Thank you for reporting a problem. Please search the [existing issues](https://github.com/FastFlood/FastFlood-Core/issues?q=is%3Aissue) first.
+
         **Security problems** (a way to run code, read files or get access that should not be possible): do not report
-        them here, write to security@fasthazard.com (see SECURITY.md).
+        them here, write to security@fasthazard.com (see [SECURITY.md](https://github.com/FastFlood/FastFlood-Core/blob/main/SECURITY.md)).
         Never paste API keys, tokens or passwords: remove them from logs and commands.
   - type: textarea
     id: what
@@ -45,7 +46,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Help > About, or the output of fh -version. For a build from source the commit.
+      description: Help > About, or the output of `fh -version`. For a build from source the commit.
     validations:
       required: true
   - type: dropdown

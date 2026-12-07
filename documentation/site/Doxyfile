@@ -1,0 +1,88 @@
+# The API reference of FastHazard (Doxygen), published with the documentation site under api/.
+# From the top folder of the repository:   doxygen documentation/site/Doxyfile     -> build/docs_api/html
+# The code documents itself with plain // comments: tools/docs/doxygen_filter.py lets Doxygen read the comment above a
+# declaration as its documentation (only for Doxygen, the files are not changed).
+
+PROJECT_NAME           = "FastHazard"
+PROJECT_BRIEF          = "API reference"
+PROJECT_LOGO           = documentation/site/assets/images/fasthazard-mark.png
+OUTPUT_DIRECTORY       = build/docs_api
+CREATE_SUBDIRS         = NO
+STRIP_FROM_PATH        = .
+FULL_PATH_NAMES        = YES
+JAVADOC_AUTOBRIEF      = YES
+QT_AUTOBRIEF           = YES
+MULTILINE_CPP_IS_BRIEF = NO
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+DISTRIBUTE_GROUP_DOC   = YES
+NUM_PROC_THREADS       = 0
+
+# what is documented: everything (most of the code has no Doxygen comments), not the private parts
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+EXTRACT_ANON_NSPACES   = NO
+HIDE_UNDOC_RELATIONS   = YES
+CASE_SENSE_NAMES       = YES
+SORT_MEMBER_DOCS       = NO
+SHOW_USED_FILES        = NO
+SHOW_INCLUDE_FILES     = NO
+
+# the code of FastHazard; not third-party code (external/), the tests, the build or scratch folders
+INPUT                  = common util math geospatial io algorithms model web scripting visualization app ARCHITECTURE.md
+FILE_PATTERNS          = *.h *.hpp *.cpp *.cc
+RECURSIVE              = YES
+EXCLUDE                = external build scratch test oss wasm
+EXCLUDE_PATTERNS       = */external/* */build/* */generated/* *_data.h *docsdb_data.h \
+                         */simdjson.* */geoprojectiondb.h */BS_thread_pool* */ctpl_stl.h */quickpool.hpp \
+                         */optimization/bfgs/*
+# (bundled third-party code inside the modules, see THIRD_PARTY_NOTICES.md, and generated tables)
+INPUT_FILTER           = "python3 tools/docs/doxygen_filter.py"
+FILTER_SOURCE_FILES    = NO
+USE_MDFILE_AS_MAINPAGE = ARCHITECTURE.md
+
+# the preprocessor: the code paths of the community build
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+SEARCH_INCLUDES        = NO
+PREDEFINED             = FF_HAS_GDAL=1 FF_HAS_SCRIPT=1 FF_HAS_VISUAL=1 FF_HAS_MODEL=1 FF_HAS_CURL=1 FF_HAS_OPENCV=1
+
+# no source browser: the code is on GitHub (the code map of the site links every file there); it would double the size
+SOURCE_BROWSER         = NO
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = NO
+REFERENCES_RELATION    = NO
+VERBATIM_HEADERS       = NO
+
+# the output: HTML in the house style, no LaTeX, no graphs (dot)
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_EXTRA_STYLESHEET  = documentation/site/doxygen/fasthazard-doxygen.css
+HTML_COLORSTYLE        = LIGHT
+HTML_COLORSTYLE_HUE    = 213
+HTML_COLORSTYLE_SAT    = 120
+HTML_COLORSTYLE_GAMMA  = 90
+HTML_DYNAMIC_SECTIONS  = YES
+HTML_INDEX_NUM_ENTRIES = 100
+GENERATE_TREEVIEW      = YES
+TREEVIEW_WIDTH         = 280
+SEARCHENGINE           = YES
+SERVER_BASED_SEARCH    = NO
+GENERATE_LATEX         = NO
+GENERATE_XML           = NO
+HAVE_DOT               = NO
+CLASS_GRAPH            = NO
+COLLABORATION_GRAPH    = NO
+INCLUDE_GRAPH          = NO
+INCLUDED_BY_GRAPH      = NO
+
+# quiet: the code is not written for Doxygen, the warnings about it are not useful here
+QUIET                  = YES
+WARNINGS               = NO
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = NO
+WARN_NO_PARAMDOC       = NO

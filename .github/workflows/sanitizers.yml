@@ -1,0 +1,107 @@
+# The tests under AddressSanitizer and UndefinedBehaviorSanitizer (Linux, clang): memory errors (use after free,
+# out of bounds, double free, stack and heap overflows) and undefined behaviour (overflow of signed integers, invalid
+# shifts, misaligned or null pointers, ...) stop the test with the stack of where it happened.
+#   - every week (weekly.yml), with the unit, smoke and feature tests
+#   - by hand: Actions > sanitizers > Run workflow (the labels of the tests, and leak detection)
+#   - on a pull request with the label "sanitizers" (and again after every push to it)
+# UndefinedBehaviorSanitizer leaves out the third-party code of external/ (tools/ci/sanitizers/ignorelist.txt);
+# AddressSanitizer checks all code. Leaks are only reported when asked for (the libraries keep memory until exit).
+name: sanitizers
+
+on:
+  workflow_call:
+    inputs:
+      test-labels:
+        description: ctest labels (a regular expression)
+        type: string
+        default: "unit|smoke|feature"
+      leaks:
+        description: Report memory leaks (LeakSanitizer)
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      test-labels:
+        description: ctest labels (a regular expression)
+        type: string
+        default: "unit|smoke"
+      leaks:
+        description: Report memory leaks (LeakSanitizer)
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanitizers-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  asan-ubsan:
+    name: linux-clang-asan-ubsan
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sanitizers')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache clang libomp-dev libgdal-dev libproj-dev libcurl4-openssl-dev \
+            libssl-dev libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-sanitizers-${{ github.sha }}
+          restore-keys: ccache-sanitizers-
+
+      - name: Configure
+        run: |
+          san="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          # function: AngelScript calls native functions through casts of function pointers (by design);
+          # vptr: needs the type information of every library, also of those built without the sanitizer
+          san="$san -fno-sanitize=function,vptr -fsanitize-ignorelist=${{ github.workspace }}/tools/ci/sanitizers/ignorelist.txt"
+          cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+          cmake -S . -B build -G Ninja \
+            "-DCMAKE_JOB_POOLS=compile=$cpus;link=1" -DCMAKE_JOB_POOL_COMPILE=compile -DCMAKE_JOB_POOL_LINK=link \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_FLAGS_RELWITHDEBINFO="-O1 -g" -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g" \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_FLAGS="$san" -DCMAKE_CXX_FLAGS="$san" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined" \
+            -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_FORCE_COMMUNITY_BUILD=ON \
+            -DFH_BUILD_TESTS=ON -DENABLE_INSTALLER=OFF -DFH_BUILD_ID=sanitizers
+
+      - name: Build
+        run: cmake --build build -- -k 0
+
+      - name: Tests
+        env:
+          ASAN_OPTIONS: >-
+            detect_leaks=${{ inputs.leaks && '1' || '0' }}:halt_on_error=1:abort_on_error=1:
+            check_initialization_order=1:detect_stack_use_after_return=0:print_summary=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1:print_summary=1
+          LSAN_OPTIONS: suppressions=${{ github.workspace }}/tools/ci/sanitizers/lsan.supp:print_suppressions=0
+        run: |
+          export ASAN_OPTIONS="${ASAN_OPTIONS// /}"
+          labels="${{ inputs.test-labels || 'unit|smoke' }}"
+          # (fewer tests at once than normal: every test needs about twice the memory under the sanitizers)
+          xvfb-run -a ctest --test-dir build -L "$labels" --output-on-failure -j 2 --timeout 3600
+
+      - name: Keep the logs of the tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanitizer-logs
+          path: build/Testing/Temporary/
+          retention-days: 14

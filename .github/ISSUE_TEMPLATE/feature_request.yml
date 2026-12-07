@@ -2,6 +2,11 @@ name: Feature request
 description: A new tool, model option, data source or improvement
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [documentation](https://fastflood.github.io/FastFlood-Core/) and the
+        [existing issues](https://github.com/FastFlood/FastFlood-Core/issues?q=is%3Aissue) first: it may already be possible.
   - type: textarea
     id: need
     attributes:
@@ -24,4 +29,4 @@ body:
     attributes:
       label: Contributing
       options:
-        - label: I would like to work on this myself (see CONTRIBUTING.md; contributions are accepted under its terms)
+        - label: I would like to work on this myself (see [CONTRIBUTING.md](https://github.com/FastFlood/FastFlood-Core/blob/main/CONTRIBUTING.md); contributions are accepted under its terms)

@@ -1,0 +1,4 @@
+# The documentation site (tools/docs/build_site.py --build). MkDocs 2 drops the plugins and theme overrides that
+# Material uses, so both stay on their current major version.
+mkdocs>=1.6,<2
+mkdocs-material>=9.6,<10

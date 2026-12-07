@@ -12,6 +12,20 @@ file(GLOB_RECURSE GLFW_EXT_SRC
 
 list(REMOVE_ITEM FH_external_SRC ${GLAD_SRC})
 list(REMOVE_ITEM FH_external_SRC ${GLFW_EXT_SRC})
+# the platform files that the glob above does not take, as the own builds of AngelScript and nanogui add them:
+#  - AngelScript calls native functions on ARM64 through assembly (as_callfunc_arm64.cpp needs it)
+#  - nanogui's file dialog and window state on macOS are Objective-C++ (darwin.mm)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64|ARM64)$" AND NOT MSVC)
+  if(APPLE)
+    list(APPEND FH_external_SRC ${CMAKE_CURRENT_SOURCE_DIR}/angelscript/as_callfunc_arm64_xcode.S)
+  else()
+    list(APPEND FH_external_SRC ${CMAKE_CURRENT_SOURCE_DIR}/angelscript/as_callfunc_arm64_gcc.S)
+  endif()
+endif()
+if(APPLE)
+  list(APPEND FH_external_SRC ${CMAKE_CURRENT_SOURCE_DIR}/nanogui/src/darwin.mm)
+endif()
+
 add_library(FH_external STATIC ${FH_external_SRC} ${FH_external_HDR})
 add_library(FH::external ALIAS FH_external)               # export-friendly name
 target_include_directories(FH_external SYSTEM

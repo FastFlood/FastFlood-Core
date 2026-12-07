@@ -1,0 +1,18 @@
+# LeakSanitizer suppressions (.github/workflows/sanitizers.yml, only used when leak detection is switched on).
+# Memory that the system libraries allocate once and keep until the program ends (drivers, caches, fonts); a leak in
+# the code of FastHazard is still reported.
+leak:libgdal
+leak:libproj
+leak:libgeos
+leak:libcurl
+leak:libcrypto
+leak:libssl
+leak:libfontconfig
+leak:libGLX
+leak:libGL.so
+leak:libEGL
+leak:libX11
+leak:libdbus
+leak:libomp
+leak:libgomp
+leak:libopencv

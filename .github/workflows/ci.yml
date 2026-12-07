@@ -1,5 +1,6 @@
 # Every pull request and every push to main: the repository checks, then the build matrix with the unit and smoke
-# tests (build.yml). Make the jobs of this workflow required checks of the branch rules of main.
+# tests (build.yml), then the documentation site (docs.yml: built for a pull request, published for main).
+# Make the jobs of this workflow required checks of the branch rules of main.
 name: ci
 
 on:
@@ -31,3 +32,13 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       test-labels: "unit|smoke"
+
+  docs:
+    needs: build
+    uses: ./.github/workflows/docs.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

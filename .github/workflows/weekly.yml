@@ -36,26 +36,8 @@ jobs:
       warnings: true
       retention-days: 30
 
+  # (AddressSanitizer and UndefinedBehaviorSanitizer, sanitizers.yml)
   sanitizers:
-    name: linux-sanitizers
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-      - name: Libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev libopencv-dev \
-            zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev
-      - name: Build (AddressSanitizer, UndefinedBehaviorSanitizer)
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFH_FORCE_COMMUNITY_BUILD=ON -DENABLE_INSTALLER=OFF \
-            -DFF_HAS_VISUAL=OFF -DFH_PCH=OFF \
-            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
-          cmake --build build --target test_suite
-      - name: Unit tests
-        env:
-          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
-          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: ctest --test-dir build -L unit --output-on-failure -j 4 --timeout 1800
+    uses: ./.github/workflows/sanitizers.yml
+    with:
+      test-labels: "unit|smoke|feature"

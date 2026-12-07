@@ -1,0 +1,19 @@
+{#- The home page: the hero of the house style (navy contours, the orange line, the waves) above the page. -#}
+{% extends "main.html" %}
+
+{% block tabs %}
+  {{ super() }}
+  <section class="fh-hero">
+    <div class="fh-hero__inner">
+      <img class="fh-hero__mark" src="{{ 'assets/images/fasthazard-mark.png' | url }}" alt="">
+      <div>
+        <h1>{{ page.meta.hero_title | default(config.site_name) }}</h1>
+        <p>{{ page.meta.hero_text | default(config.site_description) }}</p>
+        <a class="md-button md-button--primary" href="{{ 'start/' | url }}">Get started</a>
+        <a class="md-button" href="{{ 'tools/' | url }}">Tools</a>
+        <a class="md-button" href="{{ 'develop/' | url }}">For developers</a>
+        <a class="md-button" href="{{ config.repo_url }}">GitHub</a>
+      </div>
+    </div>
+  </section>
+{% endblock %}
