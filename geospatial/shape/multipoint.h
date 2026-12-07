@@ -69,7 +69,7 @@ public:
         return LSMVector2(0.0,0.0);
     }
 
-    inline void GetVertexP(int i, double ** x , double **y)
+    inline void GetVertexP(int i, double ** x , double **y) override
     {
         for(int j = 0; j < m_List.size() ; j++)
         {
@@ -88,7 +88,7 @@ public:
     }
 
 
-    inline void RemoveVertex(int i)
+    inline void RemoveVertex(int i) override
     {
         for(int j = 0; j < m_List.size() ; j++)
         {
@@ -293,12 +293,12 @@ public:
     }
 
 
-    inline BoundingBox GetBoundingBox()
+    inline BoundingBox GetBoundingBox() override
     {
         return m_BoundingBox;
     }
 
-    virtual bool Contains(LSMVector2 pos, double tolerence)
+    virtual bool Contains(LSMVector2 pos, double tolerence) override
     {
 
         for(int i = 0; i < m_List.size(); i++)

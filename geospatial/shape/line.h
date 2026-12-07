@@ -73,7 +73,7 @@ public:
     {
         return m_vertices.size()/2;
     }
-    inline LSMVector2 GetVertex(int i)
+    inline LSMVector2 GetVertex(int i) override
     {
         return LSMVector2(m_vertices.at(i*2),m_vertices.at(i*2 +1));
     }
@@ -83,7 +83,7 @@ public:
         m_vertices[i*2+1] = p.y;
     }
 
-    virtual void GetVertexP(int i, double ** x , double **y)
+    virtual void GetVertexP(int i, double ** x , double **y) override
     {
         if(i < m_vertices.size()/2)
         {
@@ -98,14 +98,14 @@ public:
     }
 
 
-    inline void RemoveVertex(int i)
+    inline void RemoveVertex(int i) override
     {
         m_vertices.erase(m_vertices.begin() + i);
         m_vertices.erase(m_vertices.begin() + i);
     }
 
     //input is polygon (provided in non-closed form)
-    virtual bool Overlaps(std::vector<double> & x,std::vector<double> & y)
+    virtual bool Overlaps(std::vector<double> & x,std::vector<double> & y) override
     {
         int vcount = GetVertexCount();
 
@@ -131,7 +131,7 @@ public:
 
         return false;
     }
-    virtual std::vector<LSMShape *> Split(std::vector<double> & x,std::vector<double> & y)
+    virtual std::vector<LSMShape *> Split(std::vector<double> & x,std::vector<double> & y) override
     {
         std::vector<LSMShape *> list;
 

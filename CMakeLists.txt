@@ -301,6 +301,12 @@ message("Print external contents")
 print_target_contents(FH_externallib)
 set_property(GLOBAL PROPERTY FH_3P_TARGET FH::externallib)
 
+# GCC 12 reports -Wstringop-overflow inside libstdc++ for "text" + std::string (a false positive of its analysis of
+# basic_string, fixed in GCC 13); only for GCC 12, where every such string concatenation would be reported
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 12 AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-stringop-overflow>)
+endif()
+
 if(FF_HAS_VISUAL)
     message("add glfw dir")
     # (glfw is linked statically: its headers and library are not part of the packages)
@@ -311,9 +317,11 @@ if(FF_HAS_VISUAL)
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     add_subdirectory(external/glfw)
     # (third-party C code: its own warnings are not ours to fix)
-    if(TARGET glfw AND NOT MSVC)
-      target_compile_options(glfw PRIVATE -w)
-    endif()
+    foreach(_fh_glfw_t glfw glfw_objects)
+      if(TARGET ${_fh_glfw_t} AND NOT MSVC)
+        target_compile_options(${_fh_glfw_t} PRIVATE -w)
+      endif()
+    endforeach()
 
 endif()
 # headers that come with the bundled libraries (glfw, glad) and nlohmann json: <nlohmann/json.hpp> always forwards to

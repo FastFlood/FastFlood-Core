@@ -20,6 +20,7 @@
  */
 
 #include <algorithm>
+#include <concepts>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -181,6 +182,20 @@ inline std::string AttributeText(AttributeList * al, int i)
 }
 
 // the geometry of a feature for GDAL (several shapes: a collection of them), forced to the type of the layer
+// OGRGeometryFactory::forceTo: newer GDAL takes and gives a std::unique_ptr (the variant with raw pointers is deprecated
+// there), older GDAL has only the raw pointers. The one this GDAL has is chosen when the template is compiled.
+template<typename Factory = OGRGeometryFactory>
+inline std::unique_ptr<OGRGeometry> ForceGeometryTo(std::unique_ptr<OGRGeometry> g, OGRwkbGeometryType type)
+{
+    if constexpr(requires(std::unique_ptr<OGRGeometry> p) { { Factory::forceTo(std::move(p),OGRwkbGeometryType{}) } -> std::convertible_to<std::unique_ptr<OGRGeometry>>; })
+    {
+        return Factory::forceTo(std::move(g),type);
+    }else
+    {
+        return std::unique_ptr<OGRGeometry>(Factory::forceTo(g.release(),type));
+    }
+}
+
 inline std::unique_ptr<OGRGeometry> GeometryOf(Feature * f, OGRwkbGeometryType layer_type)
 {
     if(f == nullptr || f->GetShapeCount() == 0) return nullptr;
@@ -202,8 +217,7 @@ inline std::unique_ptr<OGRGeometry> GeometryOf(Feature * f, OGRwkbGeometryType l
     if(flat != wkbUnknown && flat != wkbNone && wkbFlatten(g->getGeometryType()) != flat)
     {
         //(a polygon into a layer of multipolygons and the like; forceTo takes the geometry and gives another)
-        OGRGeometry * forced = OGRGeometryFactory::forceTo(g.release(),layer_type);
-        g.reset(forced);
+        g = ForceGeometryTo(std::move(g),layer_type);
     }
     return g;
 }

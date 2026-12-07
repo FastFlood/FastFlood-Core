@@ -3,6 +3,8 @@
 
 
 #include <atomic>
+#include <cstddef>
+#include <type_traits>
 #include "defines.h"
 #include "fferror.h"
 /**
@@ -127,17 +129,15 @@ public:
         return *this;
     }
 
-    /// Compare this reference with another reference
-    bool operator==(const Ref &r) const { return m_ptr == r.m_ptr; }
+    // Comparisons (C++20: != and the reversed order, pointer == reference, follow from these). They take a pointer of
+    // any type that converts to T* (Window * with a Ref<Widget>): with only const T* there were several equally good
+    // ways (through Ref(T*), through operator T*), which Clang reports as ambiguous in C++20.
+    friend bool operator==(const Ref & a, const Ref & b) { return a.m_ptr == b.m_ptr; }
 
-    /// Compare this reference with another reference
-    bool operator!=(const Ref &r) const { return m_ptr != r.m_ptr; }
+    template <typename U> requires std::is_convertible_v<U *, const T *>
+    friend bool operator==(const Ref & a, U * b) { return a.m_ptr == b; }
 
-    /// Compare this reference with a pointer
-    bool operator==(const T* ptr) const { return m_ptr == ptr; }
-
-    /// Compare this reference with a pointer
-    bool operator!=(const T* ptr) const { return m_ptr != ptr; }
+    friend bool operator==(const Ref & a, std::nullptr_t) { return a.m_ptr == nullptr; }
 
     /// Access the object referenced by this reference
     T* operator->() { return m_ptr; }

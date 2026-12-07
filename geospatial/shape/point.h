@@ -63,7 +63,7 @@ public:
         return m_radius;
     }
 
-    bool Contains(LSMVector2 pos, double tolerence)
+    bool Contains(LSMVector2 pos, double tolerence) override
     {
         float xdifsq = (pos.x-m_x);
         float ydifsq = (pos.y-m_y);
@@ -167,12 +167,12 @@ public:
 
     }
 
-    virtual LSMVector2 GetCentroid()
+    virtual LSMVector2 GetCentroid() override
     {
         return LSMVector2(m_x,m_y);
     }
 
-    inline BoundingBox GetBoundingBox()
+    inline BoundingBox GetBoundingBox() override
     {
         BoundingBox b;
         b.Set(m_x - m_radius,m_x + m_radius,m_y - m_radius,m_y + m_radius);

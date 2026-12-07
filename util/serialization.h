@@ -250,7 +250,7 @@ public:
         FromJson(nlohmann::json::parse(jstr),*(static_cast<T*>(this)));
         return true;
     }
-    inline std::string GetTypeNameString() const
+    inline std::string GetTypeNameString() const override
     {
         return GetTypeName<T>();
     }

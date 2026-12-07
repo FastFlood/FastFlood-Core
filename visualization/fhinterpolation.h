@@ -143,7 +143,13 @@ inline GeoMapf * GridPoints(GeoMapf * ref, const std::vector<double> & x, const 
     }
     GDALGridAlgorithm alg;
     void * opts = nullptr;
+    //(newer GDAL renamed ParseAlgorithmAndOptions to GDALGridParseAlgorithmAndOptions and keeps the old name as a
+    //macro; older GDAL has only the old function)
+#if defined(ParseAlgorithmAndOptions) || GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,7,0)
     if(GDALGridParseAlgorithmAndOptions(algo.c_str(),&alg,&opts) != CE_None || opts == nullptr)
+#else
+    if(ParseAlgorithmAndOptions(algo.c_str(),&alg,&opts) != CE_None || opts == nullptr)
+#endif
     {
         err = "The interpolation method is not known (" + algo + ")";
         return nullptr;

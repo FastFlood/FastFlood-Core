@@ -1354,7 +1354,8 @@ inline std::string Fetch(const std::string & name, const std::string & folder, s
         CSLDestroy(list);
         fs::path un = file;
         un += ".unzip";
-        if(inner.empty() || VSICopyFile((zip + "/" + inner).c_str(),fhutf8::PathText(un).c_str(),nullptr,(vsi_l_offset)(-1),nullptr,nullptr,nullptr) != 0)
+        //(CPLCopyFile reads through the /vsizip/ path; it is in every GDAL version, VSICopyFile only in newer ones)
+        if(inner.empty() || CPLCopyFile(fhutf8::PathText(un).c_str(),(zip + "/" + inner).c_str()) != 0)
         { fs::remove(part,ec); fs::remove(un,ec); err = inner.empty()? "The download of " + name + " has no .onnx file" : "Can not unpack " + inner; return ""; }
         fs::remove(part,ec);
         fs::rename(un,part,ec);

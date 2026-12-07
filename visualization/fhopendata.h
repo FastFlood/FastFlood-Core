@@ -728,7 +728,7 @@ inline std::string EcmwfUrl(const std::string & base, const std::string & model,
 
 inline std::string GfsUrl(const std::string & day, int hour, int step)
 {
-    char hh[8], ff[8];
+    char hh[16], ff[16];   //(room for any int, also when hour and step are not checked)
     std::snprintf(hh,sizeof(hh),"%02d",hour);
     std::snprintf(ff,sizeof(ff),"%03d",step);
     return "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs." + day + "/" + hh + "/atmos/gfs.t" + hh + "z.pgrb2.0p25.f" + ff;

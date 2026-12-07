@@ -51,11 +51,11 @@ public:
     int GetVertexCount() override;
     LSMVector2 GetVertex(int i) override;
     void SetVertex(size_t i, LSMVector2 p) override;
-    void GetVertexP(int i, double ** x , double **y);
-    void RemoveVertex(int i);
+    void GetVertexP(int i, double ** x , double **y) override;
+    void RemoveVertex(int i) override;
     void Destroy() override;
 
-    bool Contains(LSMVector2 pos, double tolerence);
+    bool Contains(LSMVector2 pos, double tolerence) override;
 
     virtual double Area() override;
     virtual double Length() override;
@@ -65,7 +65,7 @@ public:
 
     inline void Move(LSMVector2 d) override;
 
-    inline BoundingBox GetBoundingBox()
+    inline BoundingBox GetBoundingBox() override
     {
         return m_BoundingBox;
     }

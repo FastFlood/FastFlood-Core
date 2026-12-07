@@ -187,7 +187,7 @@ inline int FFPrepOSMWater(FFPrepContext &ctx)
                 }
 
                 //clump it
-                GeoMapf* zones = Clump(mask_water,99999999999,true);
+                GeoMapf* zones = Clump(mask_water,1e11f,true);   //(1e11: any value, no threshold)
 
                 //apply zonal window average
                 GeoMapf* water_bath = ZonalWindowAverage(mask_water,zones,std::max(dx,size),dx);

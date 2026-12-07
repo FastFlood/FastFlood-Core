@@ -12,7 +12,6 @@
 #include "string"
 #include "errno.h"
 #include <locale>
-#include <codecvt>
 #include "../../io/ffio.h"
 #include "../../util/stringutil.h"
 
@@ -40,20 +39,67 @@ size_t to_narrow(const wchar_t * src, char * dest, size_t dest_len){
   return i - 1;
 
 }
+// UTF-8 and wide strings (UTF-16 where wchar_t has 16 bits, Windows; UTF-32 elsewhere), without std::wstring_convert
+// (deprecated since C++17). Invalid bytes become U+FFFD.
 std::wstring s2ws(const std::string& str)
 {
-    using convert_typeX = std::codecvt_utf8<wchar_t>;
-    std::wstring_convert<convert_typeX, wchar_t> converterX;
-
-    return converterX.from_bytes(str);
+    std::wstring out;
+    out.reserve(str.size());
+    size_t i = 0;
+    while(i < str.size())
+    {
+        unsigned char c = (unsigned char)(str[i]);
+        char32_t cp = 0xFFFD;
+        size_t n = (c < 0x80)? 1 : ((c >> 5) == 0x6)? 2 : ((c >> 4) == 0xE)? 3 : ((c >> 3) == 0x1E)? 4 : 0;
+        if(n == 0 || i + n > str.size())
+        {
+            i += 1;
+        }else
+        {
+            cp = (n == 1)? c : (n == 2)? (c & 0x1F) : (n == 3)? (c & 0x0F) : (c & 0x07);
+            bool ok = true;
+            for(size_t k = 1; k < n; k++)
+            {
+                unsigned char cc = (unsigned char)(str[i + k]);
+                if((cc >> 6) != 0x2) { ok = false; break; }
+                cp = (cp << 6) | (cc & 0x3F);
+            }
+            if(!ok || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) { cp = 0xFFFD; i += 1; } else { i += n; }
+        }
+        if(sizeof(wchar_t) == 2 && cp >= 0x10000)
+        {
+            cp -= 0x10000;
+            out.push_back((wchar_t)(0xD800 + (cp >> 10)));
+            out.push_back((wchar_t)(0xDC00 + (cp & 0x3FF)));
+        }else
+        {
+            out.push_back((wchar_t)(cp));
+        }
+    }
+    return out;
 }
 
 std::string ws2s(const std::wstring& wstr)
 {
-    using convert_typeX = std::codecvt_utf8<wchar_t>;
-    std::wstring_convert<convert_typeX, wchar_t> converterX;
-
-    return converterX.to_bytes(wstr);
+    std::string out;
+    out.reserve(wstr.size());
+    for(size_t i = 0; i < wstr.size(); i++)
+    {
+        char32_t cp = (char32_t)(wstr[i]);
+        if(sizeof(wchar_t) == 2 && cp >= 0xD800 && cp <= 0xDBFF && i + 1 < wstr.size() && (char32_t)(wstr[i + 1]) >= 0xDC00 && (char32_t)(wstr[i + 1]) <= 0xDFFF)
+        {
+            cp = 0x10000 + ((cp - 0xD800) << 10) + ((char32_t)(wstr[i + 1]) - 0xDC00);
+            i++;
+        }else if(cp >= 0xD800 && cp <= 0xDFFF)
+        {
+            cp = 0xFFFD;
+        }
+        if(cp < 0x80) { out.push_back((char)(cp)); }
+        else if(cp < 0x800) { out.push_back((char)(0xC0 | (cp >> 6))); out.push_back((char)(0x80 | (cp & 0x3F))); }
+        else if(cp < 0x10000) { out.push_back((char)(0xE0 | (cp >> 12))); out.push_back((char)(0x80 | ((cp >> 6) & 0x3F))); out.push_back((char)(0x80 | (cp & 0x3F))); }
+        else { out.push_back((char)(0xF0 | (cp >> 18))); out.push_back((char)(0x80 | ((cp >> 12) & 0x3F))); out.push_back((char)(0x80 | ((cp >> 6) & 0x3F))); out.push_back((char)(0x80 | (cp & 0x3F))); }
+    }
+    return out;
 }
 char* loadFile(const char *fname, GLint &fSize)
 {

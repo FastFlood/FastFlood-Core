@@ -164,7 +164,7 @@ public:
 
     }
 
-    inline BoundingBox GetBoundingBox()
+    inline BoundingBox GetBoundingBox() override
     {
         return m_BoundingBox;
     }
@@ -203,7 +203,7 @@ public:
         }
     }
 
-    virtual bool Contains(LSMVector2 point, double tolerence)
+    virtual bool Contains(LSMVector2 point, double tolerence) override
     {
         BoundingBox bbox = GetBoundingBox();
 
@@ -492,7 +492,7 @@ public:
     }
 
 
-    inline int GetVertexCount()
+    inline int GetVertexCount() override
     {
         int count = 0;
         if(m_Ext_Ring != nullptr)
@@ -560,7 +560,7 @@ public:
         return LSMVector2(0.0f,0.0f);
 
     }
-    inline void GetVertexP(int i, double ** x , double **y)
+    inline void GetVertexP(int i, double ** x , double **y) override
     {
         int count = 0;
         if(m_Ext_Ring != nullptr)
@@ -591,7 +591,7 @@ public:
         *y = nullptr;
     }
 
-    inline  void RemoveVertex(int i)
+    inline  void RemoveVertex(int i) override
     {
         if(m_Ext_Ring != nullptr)
         {
@@ -620,7 +620,7 @@ public:
     }
 
     //input is polygon (provided in non-closed form)
-    inline bool Overlaps(std::vector<double> & x,std::vector<double> & y)
+    inline bool Overlaps(std::vector<double> & x,std::vector<double> & y) override
     {
         bool intersect = false;
         int count = 0;
@@ -676,7 +676,7 @@ public:
         return false;
 
     }
-    std::vector<LSMShape *> Split(std::vector<double> & x,std::vector<double> & y);
+    std::vector<LSMShape *> Split(std::vector<double> & x,std::vector<double> & y) override;
 
 
 

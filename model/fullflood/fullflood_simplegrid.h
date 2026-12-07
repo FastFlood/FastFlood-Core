@@ -1,6 +1,8 @@
 #ifndef FULLFLOOD_SIMPLEGRID_H
 #define FULLFLOOD_SIMPLEGRID_H
 
+#include "../../common/fhomp.h"
+
 static inline void flow_saintvenantdtandflow(double _dt,float dx, GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f)
 {
 
@@ -358,7 +360,7 @@ static inline void flow_saintvenantdtandflow(double _dt,float dx, GeoMapf * DEM,
 
         }
 
-        #pragma omp master
+        FH_OMP_MASKED
         {
 
         }

@@ -1006,15 +1006,21 @@ void LoadScriptFile(const char *fileName, string &script)
 {
   // Open the file in binary mode
   FILE *f = fopen("test.as", "rb");
+  if(f == nullptr)
+  {
+    script.clear();
+    return;
+  }
 
   // Determine the size of the file
   fseek(f, 0, SEEK_END);
-  int len = ftell(f);
+  long len = ftell(f);
   fseek(f, 0, SEEK_SET);
 
-  // Load the entire file in one call
-  script.resize(len);
-  fread(&script[0], len, 1, f);
+  // Load the entire file in one call (what could not be read is left out)
+  script.resize(len > 0? (size_t)(len) : 0);
+  size_t got = script.empty()? 0 : fread(&script[0], 1, script.size(), f);
+  script.resize(got);
 
   fclose(f);
 }

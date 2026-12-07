@@ -226,7 +226,7 @@ namespace fhcrash
         std::snprintf(buf,sizeof(buf),"\n=== %s crashed: %s (thread %lu, image base 0x%llx) ===\n",g_App,what,(unsigned long)(GetCurrentThreadId()),(unsigned long long)(exe));
         Line(f,buf);
         Frames(f,ctx);
-        std::snprintf(buf,sizeof(buf),"=== report: %s ===\n",g_Path);
+        std::snprintf(buf,sizeof(buf),"=== report: %.480s ===\n",g_Path);   //(at most 480 characters of the path: buf has 512)
         Line(f,buf);
         if(f != nullptr) std::fclose(f);
         MiniDump(ep);
@@ -267,7 +267,7 @@ namespace fhcrash
             backtrace_symbols_fd(addrs,n,fileno(f));
         }
 #endif
-        std::snprintf(buf,sizeof(buf),"=== report: %s ===\n",g_Path);
+        std::snprintf(buf,sizeof(buf),"=== report: %.480s ===\n",g_Path);   //(at most 480 characters of the path: buf has 512)
         Line(f,buf);
         if(f != nullptr) std::fclose(f);
     }

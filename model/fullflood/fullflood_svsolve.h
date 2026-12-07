@@ -1,6 +1,8 @@
 #ifndef FULLFLOOD_SVSOLVE_H
 #define FULLFLOOD_SVSOLVE_H
 
+#include "../../common/fhomp.h"
+
 
 #include "../common/defines.h"
 
@@ -87,7 +89,7 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
         {
 
             #pragma omp barrier
-            #pragma omp master
+            FH_OMP_MASKED
             {
                 //FF::cout << "time : " << t << " " << t_end  << " " << std::endl;
 
@@ -160,7 +162,7 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
 
             //wait
             #pragma omp barrier
-            #pragma omp master
+            FH_OMP_MASKED
             {
                 dt = std::min(1.5 * dtlast,dt);
               //FF::cout << " dt: " << _dt << " " << tglob << " "  << dt << " " << dt_min  << " " << dtleft << std::endl;
@@ -329,7 +331,7 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
 
         }
 
-        #pragma omp master
+        FH_OMP_MASKED
         {
             FF::cout << "sub iteration done, time: " << t << " steps: " << iter <<std::endl;
         }

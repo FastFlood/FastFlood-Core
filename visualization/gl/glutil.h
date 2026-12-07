@@ -4,13 +4,13 @@
 #include "../common/defines.h"
 #include "../external/glad/include/glad/glad.h"
 
-typedef struct {
+struct shaders_t {
     GLuint vertex = 0;
     GLuint fragment = 0;
     GLuint geometry = 0;
     GLuint tc = 0;
     GLuint te = 0;
-} shaders_t;
+};
 
 
 char* loadFile(const char *fname, GLint &fSize);
