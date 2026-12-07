@@ -21,7 +21,7 @@ jobs:
     name: repository checks
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: No private files, secrets or large files
         run: python3 tools/ci/check_files.py
       - name: Version
