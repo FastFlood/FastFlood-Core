@@ -807,6 +807,11 @@ public:
 
 
 //genera case
+// placeholder number N for std::bind (std::placeholders::_1, _2, ... by number): std::_Placeholder used here before is
+// a name inside GCC's library only, not in the libc++ of macOS
+template<size_t N> struct FHPlaceholder {};
+namespace std { template<size_t N> struct is_placeholder<FHPlaceholder<N>> : std::integral_constant<int,(int)(N)> {}; }
+
 template<typename R, typename... Params, size_t... Is>
 auto call_bindconvert(R(*fl)(Params...), index_list<Is...>)
 {
@@ -815,7 +820,7 @@ auto call_bindconvert(R(*fl)(Params...), index_list<Is...>)
 
     //convert input params and output parameter
     //many overload may be required
-    auto in_changed = std::bind(asbindc_convert<R,std::conditional_t<is_std_vector<R>::value,CScriptArray*,R>>::asbind_convert ,std::bind(fl,std::bind(asbindc_convert<std::conditional_t<is_std_vector<Params>::value,CScriptArray*,Params>,Params>::asbind_convert,std::_Placeholder<Is+1>())...));
+    auto in_changed = std::bind(asbindc_convert<R,std::conditional_t<is_std_vector<R>::value,CScriptArray*,R>>::asbind_convert ,std::bind(fl,std::bind(asbindc_convert<std::conditional_t<is_std_vector<Params>::value,CScriptArray*,Params>,Params>::asbind_convert,FHPlaceholder<Is+1>())...));
 
     return in_changed;
 }
@@ -828,7 +833,7 @@ auto call_bindconvert(void(*fl)(Params...), index_list<Is...>)
 
     //convert input params
     //many overload may be required
-    auto in_changed = std::bind(fl,std::bind(asbindc_convert<std::conditional_t<is_std_vector<Params>::value,CScriptArray*,Params>,Params>::asbind_convert,std::_Placeholder<Is+1>())...);
+    auto in_changed = std::bind(fl,std::bind(asbindc_convert<std::conditional_t<is_std_vector<Params>::value,CScriptArray*,Params>,Params>::asbind_convert,FHPlaceholder<Is+1>())...);
 
     return in_changed;
 }

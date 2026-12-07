@@ -1,6 +1,7 @@
 #ifndef STRINGUTIL_H
 #define STRINGUTIL_H
 
+#include <type_traits>
 #include <string>
 #include <vector>
 #include "cctype"
@@ -172,67 +173,32 @@ inline std::string to_string_scientific(T value) {
   out << value;
   return out.str();
 }
-template <typename T>
-inline std::string to_string(const int a_value)
+// to_string<T>(x): a number as text (fixed, with 12 decimals for floating point; whole numbers as they are; bool as 1
+// or 0). The type of x decides; T only names the type at the call. One template for every integer type: the overloads
+// for int, long, int64_t and uint64_t that were here did not cover size_t, long long and int64_t on every platform
+// (macOS: int64_t is long long, size_t is unsigned long), which made calls ambiguous there.
+template <typename T, typename A>
+inline std::string to_string(const A & a_value)
 {
     std::ostringstream out;
-    out << std::fixed << a_value;
+    if constexpr(std::is_same_v<A,bool>)
+    {
+        return a_value? "1" : "0";
+    }else if constexpr(std::is_floating_point_v<A>)
+    {
+        out.precision(12);
+        out << std::fixed << a_value;
+    }else if constexpr(std::is_enum_v<A>)
+    {
+        out << static_cast<long long>(a_value);
+    }else if constexpr(std::is_integral_v<A> && sizeof(A) == 1)
+    {
+        out << static_cast<int>(a_value);   //(a number, not a character)
+    }else
+    {
+        out << a_value;
+    }
     return std::move(out).str();
-}
-template <typename T>
-inline std::string to_string(const float a_value)
-{
-    std::ostringstream out;
-    out.precision(12);
-    out << std::fixed << a_value;
-    return std::move(out).str();
-}
-
-template <typename T>
-inline std::string to_string(const double a_value)
-{
-    std::ostringstream out;
-    out.precision(12);
-    out << std::fixed << a_value;
-    return std::move(out).str();
-}
-template <typename T>
-inline std::string to_string(const long int a_value)
-{
-    std::ostringstream out;
-    out << a_value;
-    return std::move(out).str();
-}
-template <typename T>
-inline std::string to_string(const uint32_t a_value)
-{
-    std::ostringstream out;
-    out << a_value;
-    return std::move(out).str();
-}
-
-
-//(where int64_t is long, the version for long above already covers it)
-#if !(defined(__LP64__) || defined(_LP64))
-template <typename T>
-inline std::string to_string(const int64_t a_value)
-{
-    std::ostringstream out;
-    out << a_value;
-    return std::move(out).str();
-}
-#endif
-template <typename T>
-inline std::string to_string(const uint64_t a_value)
-{
-    std::ostringstream out;
-    out << a_value;
-    return std::move(out).str();
-}
-template <typename T>
-inline std::string to_string(const bool x)
-{
-    return x? "1":"0";
 }
 
 template<typename T>

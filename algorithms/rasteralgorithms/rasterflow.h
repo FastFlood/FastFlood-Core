@@ -1978,8 +1978,8 @@ inline GeoMapf * SteadyStateWave(GeoMapf * DEM,GeoMapf * N, GeoMapf * Source,Geo
                     q = std::min(q,h * _dx * _dx);
                     double V = h > 0? std::sqrt(HL) * std::sqrt(std::fabs(S->data[r][c] + 0.001))*(1.0/N->Drc) *std::pow((HL*_dx)/(2.0 * HL + _dx),2.0/3.0) : 0.0;
 
-                    double qx = (demhx1 < demhx2 > 0? -1.0:1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
-                    double qy = (demhy1 < demhy2 > 0? -1.0:1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
+                    double qx = ((demhx1 < demhx2)? -1.0 : 1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
+                    double qy = ((demhy1 < demhy2)? -1.0 : 1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
 
                     QX1->Drc = qx < 0? qx :0.0;
                     QX2->Drc = qx > 0? qx :0.0;
@@ -2208,8 +2208,8 @@ inline GeoMapf * FlowSteadyDiffusive(GeoMapf * DEM, GeoMapf * FlowSource, int it
                     q = std::min(q,h * _dx * _dx);
                     double V = h > 0? std::sqrt(HL) * std::sqrt(std::fabs(S->data[r][c] + 0.001))*(1.0/N) *std::pow((HL*_dx)/(2.0 * HL + _dx),2.0/3.0) : 0.0;
 
-                    double qx = (demhx1 < demhx2 > 0? -1.0:1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
-                    double qy = (demhy1 < demhy2 > 0? -1.0:1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
+                    double qx = ((demhx1 < demhx2)? -1.0 : 1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
+                    double qy = ((demhy1 < demhy2)? -1.0 : 1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
 
                     QX1->Drc = qx < 0? qx :0.0;
                     QX2->Drc = qx > 0? qx :0.0;
@@ -3083,8 +3083,8 @@ inline GeoMapf * SteadyStateSoil(GeoMapf * DEM, GeoMapf * Source, GeoMapf * QS, 
 
                     double q = h * _dx * _dx;
 
-                    double qx = (demhx1 < demhx2 > 0? -1.0:1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
-                    double qy = (demhy1 < demhy2 > 0? -1.0:1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
+                    double qx = ((demhx1 < demhx2)? -1.0 : 1.0) * (std::fabs(SX->Drc)/S->Drc) * q;
+                    double qy = ((demhy1 < demhy2)? -1.0 : 1.0) * (std::fabs(SY->Drc)/S->Drc) * q;
 
                     QX1->Drc = qx < 0? qx :0.0;
                     QX2->Drc = qx > 0? qx :0.0;
