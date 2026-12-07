@@ -38,6 +38,7 @@
   `node tools/docs/import_doc_images.mjs <build>/test_output/doc_images && node tools/docs/embed_docs.mjs` (pictures in
   `data/docs/images/examples`, a section "Example" in `data/docs/functions.json`). Inputs and values per function are
   in `Overrides()` of the test, for functions that need other inputs than the defaults to show something meaningful.
-- PROJ: the tests look for `proj.db` in `external/dist`. When that copy is from another PROJ version than the one the
+- PROJ: the tests look for `proj.db` in `FH_PROJ_DATA_DIR`, found by CMake: the PROJ of the system, or `external/dist`
+  of FastFlood-Core-Private in an official build. When that copy is from another PROJ version than the one the
   programs link (Linux, macOS), set `PROJ_DATA` to the `proj` folder of that PROJ (for example `/usr/share/proj`), or
   projections fail depending on the order of the tests.

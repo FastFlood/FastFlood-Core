@@ -35,13 +35,11 @@ Compiled into the programs; header-only unless a source file is named.
 | simdjson | `util/simdjson.h`, `.cpp` | fast JSON | Apache 2.0 or MIT | header of the file |
 | gzip-hpp (Mapbox) | `external/gzip` | compression | BSD 2-clause | `external/gzip/LICENSE.md` |
 | Statistics Tool Box (Gerben Voshol) | `external/stats` | statistical tests | Unlicense (public domain) | `external/stats/LICENSE` |
-| OpenCV headers | `external/opencv2` | image processing (optional) | Apache 2.0 | `external/opencv2/LICENSE` |
 | earcut.hpp (Mapbox) | `geospatial/shape/triangulate.h` | triangles of polygons | ISC | see below |
 | jc_voronoi (Mathias Westerdahl) | `geospatial/shape/voronoi.h` | Voronoi diagrams | MIT | header of the file |
 | BS::thread_pool (Barak Shoshany) | `common/threading/threadpool.h`, `BS_thread_pool_utils.hpp` | threads | MIT | header of the file |
 | quickpool (Thomas Nagler) | `common/threading/quickpool.hpp` | threads | MIT | header of the file |
 | CTPL (Vitaliy Vitsentiy) | `common/threading/ctpl_stl.h` | threads | Apache 2.0 | header of the file |
-| OpenMP headers (LLVM) | `common/threading/omp*.h` | OpenMP | Apache 2.0 with LLVM exception | header of the file |
 
 earcut.hpp, ISC licence: Copyright (c) 2015, Mapbox. Permission to use, copy, modify, and/or distribute this software
 for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission

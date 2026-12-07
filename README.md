@@ -54,9 +54,10 @@ folder (`-B build-debug`). Delete a build folder made by another machine or an o
 its CMake cache keeps the old paths.
 
 Dependencies: GDAL (with PROJ), libcurl, OpenSSL, OpenMP (optional), OpenGL and GLFW (the application), OpenCV
-(optional), from the system (package manager, MSYS2, Homebrew, vcpkg, conda), found with `find_package`. The repository
-has only source code and header-only libraries (`external/`); the prebuilt static libraries of the official builds are
-in the private repository (below).
+(optional), from the system (package manager, MSYS2, Homebrew, vcpkg, conda), found with `find_package`. `external/` in
+this repository holds only third-party source code and header-only libraries (ImGui, NanoGUI, GLFW, Eigen, ...), built
+with the programs. There are no prebuilt libraries here: those of the official builds are in `external/` of the private
+repository FastFlood-Core-Private (below).
 
 Useful options: `FF_HAS_VISUAL` (the application), `FH_BUILD_TESTS`, `FH_GUI_CONSOLE` (Windows: keep a console window
 with the application).
@@ -77,7 +78,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFH_ALL_TESTS=ON -DFH_A
 cmake --build build --target build_all        # programs, tests, installers and archives
 cmake --build build --target release          # the release: installers, archives, AppImage, checksums
 
-# the bundled static libraries of FastFlood-Core-Private (the default on Windows; on Linux for self-contained programs)
+# the prebuilt static libraries in FastFlood-Core-Private/external (the default on Windows; on Linux for self-contained programs)
 cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release -DUSE_BUILTIN_EXTERNAL_BINS=ON -DFH_ALL_TESTS=ON -DFH_ALL_PACKAGES=ON
 cmake --build build-static --target build_all
 ```

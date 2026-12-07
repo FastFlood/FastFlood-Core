@@ -60,6 +60,7 @@ Wheels for Windows, Linux and macOS: the workflow `python/ci/wheels.yml` (copy i
 builds them for CPython 3.9 to 3.13 in the environments of the packages of the program (MinGW on Windows, Ubuntu 22.04
 on Linux: glibc 2.35 and later, Homebrew on macOS 14 and later, Apple silicon), tests every wheel and keeps them as
 artifacts (with a tag also in the release). For the data of PROJ the build takes `FH_PYTHON_PROJ_DATA`, else the
-environment variable PROJ_DATA, else external/dist: proj.db must be that of the PROJ library the module uses.
+environment variable PROJ_DATA, else the PROJ data that CMake found (`FH_PROJ_DATA_DIR`: the system's PROJ, or
+`external/dist` of FastFlood-Core-Private in an official build): proj.db must be that of the PROJ library the module uses.
 
 pybind11 (BSD licence) is in `external/pybind11`, headers only.
