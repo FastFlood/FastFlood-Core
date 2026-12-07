@@ -1,7 +1,14 @@
-# keeps the GitHub Actions of the workflows up to date (a pull request per update, weekly)
+# keeps the GitHub Actions of the workflows up to date: once a week, all updates together in one pull request (one
+# build of the whole matrix instead of one per action; upload-artifact and download-artifact move together)
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci

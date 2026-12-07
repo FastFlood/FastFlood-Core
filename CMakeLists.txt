@@ -8,6 +8,12 @@ include(cmake/Version.cmake)                  # sets FASTHAZARD_VERSION_*
 project(FastHazard
         VERSION ${FASTHAZARD_VERSION}
         LANGUAGES C CXX ASM)
+# The same numbers on every platform: no contraction of a * b + c into a fused multiply-add (one rounding instead of
+# two). Clang does that by default on ARM64 (Apple Silicon), GCC wherever the CPU has FMA (-march=native); MSVC and
+# x86-64 builds without FMA never do. The models and the tests (e.g. test_spline.cc, to the last bit) rely on it.
+add_compile_options("$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-ffp-contract=off>"
+                    "$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-ffp-contract=off>")
+
 # (macOS: nanogui's platform code is Objective-C++, external/CMakeLists.txt)
 if(APPLE)
   enable_language(OBJCXX)
