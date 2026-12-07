@@ -29,7 +29,7 @@ struct FHDebugVar
     std::string name;
     std::string type;
     std::string value;
-    cTMapf * map = nullptr;                // a map of the script (only valid while it stands still)
+    GeoMapf * map = nullptr;                // a map of the script (only valid while it stands still)
 };
 
 struct FHDebugFrame
@@ -248,7 +248,7 @@ public:
     }
 
     // a value as text (numbers, texts, maps, regions, arrays of these)
-    static std::string ValueText(asIScriptEngine * engine, int type_id, void * addr, cTMapf *& map_out)
+    static std::string ValueText(asIScriptEngine * engine, int type_id, void * addr, GeoMapf *& map_out)
     {
         map_out = nullptr;
         if(addr == nullptr)
@@ -295,7 +295,7 @@ public:
         }
         if(tn == "Map")
         {
-            cTMapf * m = (cTMapf *)(obj);
+            GeoMapf * m = (GeoMapf *)(obj);
             map_out = m;
             o << m->nrRows() << " x " << m->nrCols() << " cells";
             //the range of a part of the cells (quick for large maps)
@@ -335,7 +335,7 @@ public:
                 o << " ";
                 for(asUINT i = 0; i < a->GetSize() && i < 12; i++)
                 {
-                    cTMapf * dummy = nullptr;
+                    GeoMapf * dummy = nullptr;
                     o << (i > 0? ", " : "") << ValueText(engine,sub,a->At(i),dummy);
                 }
                 if(a->GetSize() > 12) o << ", ...";

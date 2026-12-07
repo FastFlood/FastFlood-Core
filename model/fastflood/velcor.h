@@ -3,11 +3,11 @@
 
 extern "C"
 {
-inline cTMapf * WindowDistributeWRDir(cTMapf  *Other, cTMapf  *sx,cTMapf  *sy,cTMapf * WindowSizeL,cTMapf * WindowSizeR, cTMapf * WindowW ,float dx)
+inline GeoMapf * WindowDistributeWRDir(GeoMapf  *Other, GeoMapf  *sx,GeoMapf  *sy,GeoMapf * WindowSizeL,GeoMapf * WindowSizeR, GeoMapf * WindowW ,float dx)
 {
 
-    cTMapf * map = Other->GetCopy0();
-    cTMapf * mapw = Other->GetCopy0();
+    GeoMapf * map = Other->GetCopy0();
+    GeoMapf * mapw = Other->GetCopy0();
 
    for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -83,14 +83,14 @@ inline cTMapf * WindowDistributeWRDir(cTMapf  *Other, cTMapf  *sx,cTMapf  *sy,cT
 //results are the same as two calls of WindowDistributeWRDir to the last bit: the work is split by the rows of the target
 //cells, and every band runs over the source cells in the same order as the serial version, adding only to its own rows,
 //so every target cell gets the same sums in the same order. The weights are computed once for both maps.
-inline void WindowDistributeWRDir2(cTMapf  *OtherA, cTMapf  *OtherB, cTMapf  *sx,cTMapf  *sy,cTMapf * WindowSizeL,cTMapf * WindowSizeR, cTMapf * WindowW ,float dx, cTMapf ** ret_a, cTMapf ** ret_b)
+inline void WindowDistributeWRDir2(GeoMapf  *OtherA, GeoMapf  *OtherB, GeoMapf  *sx,GeoMapf  *sy,GeoMapf * WindowSizeL,GeoMapf * WindowSizeR, GeoMapf * WindowW ,float dx, GeoMapf ** ret_a, GeoMapf ** ret_b)
 {
     const int rows = OtherA->data.nr_rows();
     const int cols = OtherA->data.nr_cols();
-    cTMapf * mapa = OtherA->GetCopy0();
-    cTMapf * mapb = OtherB->GetCopy0();
-    cTMapf * mapwa = OtherA->GetCopy0();
-    cTMapf * mapwb = OtherB->GetCopy0();
+    GeoMapf * mapa = OtherA->GetCopy0();
+    GeoMapf * mapb = OtherB->GetCopy0();
+    GeoMapf * mapwa = OtherA->GetCopy0();
+    GeoMapf * mapwb = OtherB->GetCopy0();
 
     //the window of every source cell (in cells), -1 where the source is missing in both maps
     std::vector<int> win((size_t)rows * (size_t)cols,-1);
@@ -222,11 +222,11 @@ inline void WindowDistributeWRDir2(cTMapf  *OtherA, cTMapf  *OtherB, cTMapf  *sx
     *ret_b = mapb;
 }
 
-inline cTMapf * WindowDistributeWR(cTMapf  *Other, cTMapf * WindowSize, cTMapf * WindowW ,float dx)
+inline GeoMapf * WindowDistributeWR(GeoMapf  *Other, GeoMapf * WindowSize, GeoMapf * WindowW ,float dx)
 {
 
-    cTMapf * map = Other->GetCopy0();
-    cTMapf * mapw = Other->GetCopy0();
+    GeoMapf * map = Other->GetCopy0();
+    GeoMapf * mapw = Other->GetCopy0();
 
    for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -279,10 +279,10 @@ inline cTMapf * WindowDistributeWR(cTMapf  *Other, cTMapf * WindowSize, cTMapf *
     return map;
 
 }
-inline cTMapf * WindowAverageWR(cTMapf * Other,cTMapf * WindowSizepx, float dx)
+inline GeoMapf * WindowAverageWR(GeoMapf * Other,GeoMapf * WindowSizepx, float dx)
 {
 
-    cTMapf * map = Other->GetCopy0();
+    GeoMapf * map = Other->GetCopy0();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -341,10 +341,10 @@ inline cTMapf * WindowAverageWR(cTMapf * Other,cTMapf * WindowSizepx, float dx)
 
 }
 
-inline cTMapf * WindowAverageWR2(cTMapf * Other,cTMapf * WindowSizepx,cTMapf * WindowW, float dx)
+inline GeoMapf * WindowAverageWR2(GeoMapf * Other,GeoMapf * WindowSizepx,GeoMapf * WindowW, float dx)
 {
 
-    cTMapf * map = Other->GetCopy0();
+    GeoMapf * map = Other->GetCopy0();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -402,9 +402,9 @@ inline cTMapf * WindowAverageWR2(cTMapf * Other,cTMapf * WindowSizepx,cTMapf * W
 
 
 }
-inline cTMapf* EMSCRIPTEN_KEEPALIVE SmoothWHOscillations(cTMapf * DEM, cTMapf *wh)
+inline GeoMapf* EMSCRIPTEN_KEEPALIVE SmoothWHOscillations(GeoMapf * DEM, GeoMapf *wh)
 {
-    cTMapf * whn= wh->GetCopy();
+    GeoMapf * whn= wh->GetCopy();
 
     for(int i = 0; i < 50; i++)
     {

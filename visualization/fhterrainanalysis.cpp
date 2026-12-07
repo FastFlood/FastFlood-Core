@@ -18,11 +18,11 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("slope","Map","The slope")},
         [sigma_of](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             std::string u = ctx.args.GetText("units","degrees");
             bool horn = ctx.args.GetText("method","horn") != "zevenbergen-thorne";
-            cTMapf * res = DerivMap(dem,sigma_of(ctx),horn,[u](const Derivs & d)
+            GeoMapf * res = DerivMap(dem,sigma_of(ctx),horn,[u](const Derivs & d)
             {
                 double g = std::sqrt(d.p * d.p + d.q * d.q);
                 return u == "degrees"? std::atan(g) * 180.0/PI : (u == "percent"? 100.0 * g : g);
@@ -37,10 +37,10 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("aspect","Map","The aspect (degrees)")},
         [sigma_of](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             bool horn = ctx.args.GetText("method","horn") != "zevenbergen-thorne";
-            cTMapf * res = DerivMap(dem,sigma_of(ctx),horn,[](const Derivs & d)
+            GeoMapf * res = DerivMap(dem,sigma_of(ctx),horn,[](const Derivs & d)
             {
                 if(std::fabs(d.p) < 1e-12 && std::fabs(d.q) < 1e-12) return -1.0;
                 //(the downslope direction, east and north components)
@@ -60,11 +60,11 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("curvature","Map","The curvature")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             std::string type = ctx.args.GetText("type","total");
             double f100 = ctx.args.GetBool("times_100",false)? 100.0 : 1.0;
-            cTMapf * res = DerivMap(dem,ctx.args.GetNumber("smoothing",0.0),false,[type,f100](const Derivs & d)
+            GeoMapf * res = DerivMap(dem,ctx.args.GetNumber("smoothing",0.0),false,[type,f100](const Derivs & d)
             {
                 double G = d.p, H = d.q, g2 = G * G + H * H;
                 double v;
@@ -85,10 +85,10 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("tri","Map","The ruggedness (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             bool mean = ctx.args.GetText("variant","riley") == "mean";
-            cTMapf * out = dem->GetCopy();
+            GeoMapf * out = dem->GetCopy();
             for(int r = 0; r < dem->nrRows(); r++)
             {
                 for(int c = 0; c < dem->nrCols(); c++)
@@ -110,15 +110,15 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("roughness","Map","The roughness (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             std::string st = ctx.args.GetText("statistic","range");
             int n = std::max(1,(int)(std::lround(ctx.args.GetNumber("radius",1.0))));
-            cTMapf * src = dem;
-            cTMapf * resid = nullptr;
+            GeoMapf * src = dem;
+            GeoMapf * resid = nullptr;
             if(st == "residual")
             {
-                cTMapf * sm = Smooth(dem,n);
+                GeoMapf * sm = Smooth(dem,n);
                 resid = dem->GetCopy();
                 for(int r = 0; r < dem->nrRows(); r++)
                     for(int c = 0; c < dem->nrCols(); c++)
@@ -126,7 +126,7 @@ void FHRegisterTerrainAnalysisTools()
                 delete sm;
                 src = resid;
             }
-            cTMapf * out = WindowMap(src,n,[st](float, const std::vector<double> & v)
+            GeoMapf * out = WindowMap(src,n,[st](float, const std::vector<double> & v)
             {
                 if(v.empty()) return 0.0;
                 if(st == "range") return *std::max_element(v.begin(),v.end()) - *std::min_element(v.begin(),v.end());
@@ -147,11 +147,11 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("tpi","Map","The topographic position (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             int n = std::max(1,(int)(std::lround(ctx.args.GetNumber("radius",10.0))));
             //(the mean of the window with a box sum of the rows and columns: fast for large windows)
-            cTMapf * out = dem->GetCopy();
+            GeoMapf * out = dem->GetCopy();
             int rows = dem->nrRows(), cols = dem->nrCols();
             std::vector<double> S((size_t)(rows + 1) * (cols + 1),0.0), N((size_t)(rows + 1) * (cols + 1),0.0);
             for(int r = 0; r < rows; r++)
@@ -191,13 +191,13 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("hillshade","Map","The hillshade (0 to 255)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double zf = ctx.args.GetNumber("z_factor",1.0);
             double alt = ctx.args.GetNumber("altitude",45.0) * PI/180.0;
             double az0 = ctx.args.GetNumber("azimuth",315.0);
             bool multi = ctx.args.GetBool("multidirectional",false);
-            cTMapf * res = DerivMap(dem,0.0,true,[=](const Derivs & d)
+            GeoMapf * res = DerivMap(dem,0.0,true,[=](const Derivs & d)
             {
                 double p = d.p * zf, q = d.q * zf;
                 double slope = std::atan(std::sqrt(p * p + q * q));
@@ -227,16 +227,16 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("twi","Map","The topographic wetness index")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             ctx.Progress(0.2,"Drain directions");
-            cTMapf * ldd = fhhydro::Ldd(dem,false);
+            GeoMapf * ldd = fhhydro::Ldd(dem,false);
             ctx.Progress(0.6,"Upstream area");
-            cTMapf * area = fhhydro::UpstreamArea(ldd);
+            GeoMapf * area = fhhydro::UpstreamArea(ldd);
             double dx, dy;
             CellMeters(dem,dx,dy);
-            cTMapf * slope = DerivMap(dem,0.0,true,[](const Derivs & d){ return std::sqrt(d.p * d.p + d.q * d.q); });
-            cTMapf * out = dem->GetCopy();
+            GeoMapf * slope = DerivMap(dem,0.0,true,[](const Derivs & d){ return std::sqrt(d.p * d.p + d.q * d.q); });
+            GeoMapf * out = dem->GetCopy();
             for(int r = 0; r < dem->nrRows(); r++)
             {
                 for(int c = 0; c < dem->nrCols(); c++)
@@ -263,7 +263,7 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("smoothed","Map","The smoothed elevation")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             ctx.Output(Smooth(dem,std::max(0.0,ctx.args.GetNumber("radius",2.0))),"smoothed","Smoothed elevation","TerrainSmooth");
             return true;
@@ -278,10 +278,10 @@ void FHRegisterTerrainAnalysisTools()
         {ToolOutput("mask","Map","The objects (1) and ground (0)"),ToolOutput("object_height","Map","The height above the terrain (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dsm = NeedMap(ctx,"dsm","surface model");
+            GeoMapf * dsm = NeedMap(ctx,"dsm","surface model");
             if(dsm == nullptr) return false;
-            cTMapf * dtm = ctx.args.GetData<cTMapf>("dtm");
-            std::unique_ptr<cTMapf> est;
+            GeoMapf * dtm = ctx.args.GetData<GeoMapf>("dtm");
+            std::unique_ptr<GeoMapf> est;
             if(dtm != nullptr && (dtm->nrRows() != dsm->nrRows() || dtm->nrCols() != dsm->nrCols()))
             {
                 ctx.error = "The terrain model is not on the grid of the surface model (resample it first)";
@@ -293,14 +293,14 @@ void FHRegisterTerrainAnalysisTools()
                 CellMeters(dsm,dx,dy);
                 int n = std::max(1,(int)(std::lround(0.5 * ctx.args.GetNumber("window",40.0)/std::max(1e-6,std::min(dx,dy)))));
                 ctx.Progress(0.2,"Estimating the terrain (opening)");
-                cTMapf * mn = MinMaxFilter(dsm,n,false);
+                GeoMapf * mn = MinMaxFilter(dsm,n,false);
                 est.reset(MinMaxFilter(mn,n,true));
                 delete mn;
                 dtm = est.get();
             }
             double hmin = ctx.args.GetNumber("min_height",2.0);
-            cTMapf * h = dsm->GetCopy();
-            cTMapf * mask = dsm->GetCopy0();
+            GeoMapf * h = dsm->GetCopy();
+            GeoMapf * mask = dsm->GetCopy0();
             for(int r = 0; r < dsm->nrRows(); r++)
             {
                 for(int c = 0; c < dsm->nrCols(); c++)

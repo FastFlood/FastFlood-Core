@@ -34,7 +34,7 @@ namespace fhterrain
 const double PI = 3.14159265358979323846;
 
 // the cell size in meters (x, y)
-inline void CellMeters(cTMapf * m, double & dx, double & dy)
+inline void CellMeters(GeoMapf * m, double & dx, double & dy)
 {
     double kx, ky;
     fhrivers::MetersPerUnit(m,kx,ky);
@@ -43,7 +43,7 @@ inline void CellMeters(cTMapf * m, double & dx, double & dy)
 }
 
 // the 3 x 3 window around a cell (z[0..8], row by row from the north-west), missing neighbours as the cell itself
-inline bool Window(cTMapf * m, int r, int c, double z[9])
+inline bool Window(GeoMapf * m, int r, int c, double z[9])
 {
     float z5 = m->data[r][c];
     if(pcr::isMV(z5) || !std::isfinite(z5)) return false;
@@ -61,9 +61,9 @@ inline bool Window(cTMapf * m, int r, int c, double z[9])
 }
 
 // a Gaussian smoothed copy (sigma in cells; 0: a copy), missing values left out of the averages
-inline cTMapf * Smooth(cTMapf * m, double sigma)
+inline GeoMapf * Smooth(GeoMapf * m, double sigma)
 {
-    cTMapf * out = m->GetCopy();
+    GeoMapf * out = m->GetCopy();
     if(sigma <= 0.0) return out;
     int R = std::max(1,(int)(std::ceil(3.0 * sigma)));
     std::vector<double> w((size_t)(2 * R + 1));
@@ -133,12 +133,12 @@ inline Derivs Derivatives(const double z[9], double dx, double dy, bool horn)
 
 // a map of a function of the derivatives of every cell, of the terrain smoothed with a Gaussian of sigma cells
 template<typename Fn>
-inline cTMapf * DerivMap(cTMapf * dem, double sigma, bool horn, Fn fn)
+inline GeoMapf * DerivMap(GeoMapf * dem, double sigma, bool horn, Fn fn)
 {
-    cTMapf * src = Smooth(dem,sigma);
+    GeoMapf * src = Smooth(dem,sigma);
     double dx, dy;
     CellMeters(dem,dx,dy);
-    cTMapf * out = dem->GetCopy();
+    GeoMapf * out = dem->GetCopy();
     for(int r = 0; r < dem->nrRows(); r++)
     {
         for(int c = 0; c < dem->nrCols(); c++)
@@ -160,9 +160,9 @@ inline cTMapf * DerivMap(cTMapf * dem, double sigma, bool horn, Fn fn)
 
 // a statistic of the window of radius n cells around every cell (missing cells left out)
 template<typename Fn>
-inline cTMapf * WindowMap(cTMapf * dem, int n, Fn fn)
+inline GeoMapf * WindowMap(GeoMapf * dem, int n, Fn fn)
 {
-    cTMapf * out = dem->GetCopy();
+    GeoMapf * out = dem->GetCopy();
     std::vector<double> vals;
     for(int r = 0; r < dem->nrRows(); r++)
     {
@@ -187,7 +187,7 @@ inline cTMapf * WindowMap(cTMapf * dem, int n, Fn fn)
 
 // the minimum (or maximum) over a square window of radius n cells, separable and with a running deque (fast for large
 // windows)
-inline cTMapf * MinMaxFilter(cTMapf * m, int n, bool is_max)
+inline GeoMapf * MinMaxFilter(GeoMapf * m, int n, bool is_max)
 {
     int rows = m->nrRows(), cols = m->nrCols();
     const float big = is_max? -1e30f : 1e30f;
@@ -217,7 +217,7 @@ inline cTMapf * MinMaxFilter(cTMapf * m, int n, bool is_max)
         pass(cols,[&](int c){ float v = m->data[r][c]; return (pcr::isMV(v) || !std::isfinite(v))? big : v; },
              [&](int c, float v){ tmp[(size_t)(r) * cols + c] = v; });
     }
-    cTMapf * out = m->GetCopy();
+    GeoMapf * out = m->GetCopy();
     for(int c = 0; c < cols; c++)
     {
         pass(rows,[&](int r){ return tmp[(size_t)(r) * cols + c]; },
@@ -226,9 +226,9 @@ inline cTMapf * MinMaxFilter(cTMapf * m, int n, bool is_max)
     return out;
 }
 
-inline cTMapf * NeedMap(ToolContext & ctx, const char * name, const char * what)
+inline GeoMapf * NeedMap(ToolContext & ctx, const char * name, const char * what)
 {
-    cTMapf * m = ctx.args.GetData<cTMapf>(name);
+    GeoMapf * m = ctx.args.GetData<GeoMapf>(name);
     if(m == nullptr) ctx.error = std::string("No ") + what + " (" + name + ")";
     return m;
 }

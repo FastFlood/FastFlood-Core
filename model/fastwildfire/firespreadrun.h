@@ -29,10 +29,10 @@ namespace FireSpreadRun
 
 struct Inputs
 {
-    std::shared_ptr<cTMapf> DEM, LU, FUEL, BH, MAN;   // FUEL: flammability 0..1 (optional), BH and MAN for FastWind
+    std::shared_ptr<GeoMapf> DEM, LU, FUEL, BH, MAN;   // FUEL: flammability 0..1 (optional), BH and MAN for FastWind
     //(the fuel models: the climate of the cells (annual rain mm, mean temperature C, dry summer 0/1) or the Scott and
     // Burgan codes directly; the curing of the herbs 0..1 (FastWildfire: from the drought factor of the soil moisture))
-    std::shared_ptr<cTMapf> PRECIP, TMEAN, DRYSUMMER, FUELCODES, CURING;
+    std::shared_ptr<GeoMapf> PRECIP, TMEAN, DRYSUMMER, FUELCODES, CURING;
     double curing = NAN;
     std::vector<std::pair<int,int>> ignitions;          // rows and columns
     double duration_min = 360.0, frame_step_min = 60.0;
@@ -53,12 +53,12 @@ struct Outputs
 {
     fhalg::FireResult result;
     std::vector<double> frame_minutes;
-    std::vector<std::shared_ptr<cTMapf>> wind_u, wind_v;    // the wind of every frame (m/s, at wind_height)
+    std::vector<std::shared_ptr<GeoMapf>> wind_u, wind_v;    // the wind of every frame (m/s, at wind_height)
     double wind_height = 10.0;
     std::string log;
 };
 
-inline void CellMetres(cTMapf * m, double & dx, double & dy)
+inline void CellMetres(GeoMapf * m, double & dx, double & dy)
 {
     dx = std::fabs(m->cellSizeX());
     dy = std::fabs(m->cellSizeY());
@@ -70,7 +70,7 @@ inline void CellMetres(cTMapf * m, double & dx, double & dy)
     }
 }
 
-inline fhalg::Grid GridOf(cTMapf * m)
+inline fhalg::Grid GridOf(GeoMapf * m)
 {
     fhalg::Grid g;
     g.rows = m->nrRows(); g.cols = m->nrCols();
@@ -80,17 +80,17 @@ inline fhalg::Grid GridOf(cTMapf * m)
     return g;
 }
 
-inline std::shared_ptr<cTMapf> MapOf(const fhalg::Grid & g, cTMapf * like)
+inline std::shared_ptr<GeoMapf> MapOf(const fhalg::Grid & g, GeoMapf * like)
 {
-    std::shared_ptr<cTMapf> m(like->GetCopy0());
+    std::shared_ptr<GeoMapf> m(like->GetCopy0());
     for(int r = 0; r < g.rows; r++) for(int c = 0; c < g.cols; c++) { float v = g.at(r,c); if(std::isfinite(v)) m->data[r][c] = v; else pcr::setMV(m->data[r][c]); }
     return m;
 }
 
 // a roughness (Manning) of the land cover when there is none, for FastWind
-inline std::shared_ptr<cTMapf> RoughnessOfLandCover(cTMapf * lu)
+inline std::shared_ptr<GeoMapf> RoughnessOfLandCover(GeoMapf * lu)
 {
-    std::shared_ptr<cTMapf> m(lu->GetCopy0());
+    std::shared_ptr<GeoMapf> m(lu->GetCopy0());
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
     {
         float v = lu->data[r][c];
@@ -105,14 +105,14 @@ inline std::shared_ptr<cTMapf> RoughnessOfLandCover(cTMapf * lu)
 inline bool Run(Inputs & in, Outputs & out, std::string & err)
 {
     if(!in.DEM || !in.LU) { err = "The fire spread needs an elevation model and a land cover map"; return false; }
-    cTMapf * dem = in.DEM.get();
+    GeoMapf * dem = in.DEM.get();
     int R = dem->nrRows(), C = dem->nrCols();
     if(in.LU->nrRows() != R || in.LU->nrCols() != C || (in.FUEL && (in.FUEL->nrRows() != R || in.FUEL->nrCols() != C))) { err = "The land cover and fuel maps need the rows and columns of the elevation model"; return false; }
     if(in.ignitions.empty()) { err = "No ignitions in the area"; return false; }
     fhalg::Grid g_dem = GridOf(dem), g_lu = GridOf(in.LU.get()), g_fuel, g_p, g_t, g_d, g_c, g_cur;
     if(in.FUEL) g_fuel = GridOf(in.FUEL.get());
     fhalg::FireFuels fuels;
-    auto same = [&](const std::shared_ptr<cTMapf> & m) { return m && m->nrRows() == R && m->nrCols() == C; };
+    auto same = [&](const std::shared_ptr<GeoMapf> & m) { return m && m->nrRows() == R && m->nrCols() == C; };
     if(same(in.PRECIP)) { g_p = GridOf(in.PRECIP.get()); fuels.precip = &g_p; }
     if(same(in.TMEAN)) { g_t = GridOf(in.TMEAN.get()); fuels.temp = &g_t; }
     if(same(in.DRYSUMMER)) { g_d = GridOf(in.DRYSUMMER.get()); fuels.dry_summer = &g_d; }
@@ -122,13 +122,13 @@ inline bool Run(Inputs & in, Outputs & out, std::string & err)
     out.wind_height = in.fastwind? 2.0 : 10.0;
     std::vector<fhalg::Grid> gu, gv, gt, gr;
     gu.reserve((size_t)(frames)); gv.reserve((size_t)(frames)); gt.reserve((size_t)(frames)); gr.reserve((size_t)(frames));
-    std::shared_ptr<cTMapf> man = in.MAN? in.MAN : RoughnessOfLandCover(in.LU.get());
-    std::shared_ptr<cTMapf> bh = in.BH? in.BH : std::shared_ptr<cTMapf>(dem->GetCopy0());
+    std::shared_ptr<GeoMapf> man = in.MAN? in.MAN : RoughnessOfLandCover(in.LU.get());
+    std::shared_ptr<GeoMapf> bh = in.BH? in.BH : std::shared_ptr<GeoMapf>(dem->GetCopy0());
     for(int k = 0; k < frames; k++)
     {
         double tmin = k * in.frame_step_min;
         out.frame_minutes.push_back(tmin);
-        std::shared_ptr<cTMapf> u, v, t, rain;
+        std::shared_ptr<GeoMapf> u, v, t, rain;
         if(in.use_forecast)
         {
             double h = in.start_hour + tmin / 60.0;
@@ -140,13 +140,13 @@ inline bool Run(Inputs & in, Outputs & out, std::string & err)
         }else
         {
             double a = in.wind_from_deg * 3.14159265358979 / 180.0;
-            u = std::shared_ptr<cTMapf>(dem->GetCopy0()); u->setAllValue((float)(-in.wind_speed * std::sin(a)));
-            v = std::shared_ptr<cTMapf>(dem->GetCopy0()); v->setAllValue((float)(-in.wind_speed * std::cos(a)));
+            u = std::shared_ptr<GeoMapf>(dem->GetCopy0()); u->setAllValue((float)(-in.wind_speed * std::sin(a)));
+            v = std::shared_ptr<GeoMapf>(dem->GetCopy0()); v->setAllValue((float)(-in.wind_speed * std::cos(a)));
         }
         if(in.fastwind)
         {
             if(in.progress) in.progress((double)(k) / frames,"FastWind for frame " + std::to_string(k + 1) + " of " + std::to_string(frames));
-            std::vector<std::shared_ptr<cTMapf>> ox, oy, oz, op, og;
+            std::vector<std::shared_ptr<GeoMapf>> ox, oy, oz, op, og;
             std::vector<float> lz = {2,6,12,20,50,100,200,500};
             std::vector<int> ls = {1,1,1,3,3,9,27,81};
             int ret = FastWind(dem,bh.get(),man.get(),lz,ls,u.get(),v.get(),ox,oy,oz,op,og,false,6,10.0f,250,3,0.4f,1.0f,0.25f,0.1f,0.25f,0.41f,0,0.5f,1.0f,1.0f,100.0f,nullptr,3,0);

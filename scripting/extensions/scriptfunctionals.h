@@ -18,8 +18,8 @@ inline void RegisterFunctionalsToScriptEngine(asIScriptEngine *engine)
 
         engine->RegisterObjectMethod("MathExpression", "MathExpression opAssign(string)", asMETHODPR(MathFunction,AS_OpAssign,(std::string),MathFunction), asCALL_THISCALL);
 
-        engine->RegisterGlobalFunction("Map @MapFunction(Map &in val, MathExpression m)", asFUNCTIONPR(AS_MapFunction,(cTMapf*,MathFunction),cTMapf*),asCALL_CDECL);
-        engine->RegisterGlobalFunction("Map @MapFunction(array<Map> &in vals, MathExpression m)", asFUNCTIONPR(AS_MapFunction,(std::vector<cTMapf*>,MathFunction),cTMapf*),asCALL_CDECL);
+        engine->RegisterGlobalFunction("Map @MapFunction(Map &in val, MathExpression m)", asFUNCTIONPR(AS_MapFunction,(GeoMapf*,MathFunction),GeoMapf*),asCALL_CDECL);
+        engine->RegisterGlobalFunction("Map @MapFunction(array<Map> &in vals, MathExpression m)", asFUNCTIONPR(AS_MapFunction,(std::vector<GeoMapf*>,MathFunction),GeoMapf*),asCALL_CDECL);
 
 
 }

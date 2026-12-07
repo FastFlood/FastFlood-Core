@@ -29,7 +29,7 @@ void FHRegisterClassTools()
         t.params.back().optional = true;
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
             if(m == nullptr) { ctx.error = "No map"; return false; }
             FHClassTable tb;
             std::string err;
@@ -43,7 +43,7 @@ void FHRegisterClassTools()
             std::string dt = FHClassTrim(ctx.args.GetText("other",""));
             double def = dt.empty()? std::numeric_limits<double>::quiet_NaN() : std::atof(dt.c_str());
             int unmatched = 0;
-            std::vector<cTMapf *> maps = FHReclassify(m,rules,vcols.size(),def,unmatched);
+            std::vector<GeoMapf *> maps = FHReclassify(m,rules,vcols.size(),def,unmatched);
             std::string src = ctx.args.GetText("map","classes");
             for(size_t k = 0; k < maps.size(); k++)
             {

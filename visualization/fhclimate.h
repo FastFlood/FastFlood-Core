@@ -285,17 +285,17 @@ inline FHClimateResult FHClimateAt(const std::string & hazard, double lon, doubl
         //a small grid around the point, the global rainfall statistics warped to it
         float data[9] = {0,0,0,0,0,0,0,0,0};
         float d = 0.01f;
-        cTMapf ref(data,3,3,(float)(lat + 1.5 * d),(float)(lon - 1.5 * d),d,-d,GeoProjection::GetFromEPSG(4326).GetWKT());
-        std::vector<cTMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,&ref,FHDataToken(),1.0,"");
+        GeoMapf ref(data,3,3,(float)(lat + 1.5 * d),(float)(lon - 1.5 * d),d,-d,GeoProjection::GetFromEPSG(4326).GetWKT());
+        std::vector<GeoMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,&ref,FHDataToken(),1.0,"");
         if(idf.size() < 81)
         {
-            for(cTMapf * m : idf) delete m;
+            for(GeoMapf * m : idf) delete m;
             r.error = "No rainfall statistics here (or no access: sign in with your account)";
             return r;
         }
         static const double dur[] = {1,3,6,12,24,48,72,120,240};
         std::vector<double> v;
-        for(cTMapf * m : idf)
+        for(GeoMapf * m : idf)
         {
             v.push_back(m->data[1][1]);
             delete m;

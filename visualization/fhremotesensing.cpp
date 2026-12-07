@@ -39,7 +39,7 @@ void FHRegisterRemoteSensingTools()
                 fhstream::Result res;
                 auto row = fhstream::ParallelBlocks([&](fhstream::Block & b, std::string & e) -> bool
                 {
-                    std::vector<Grid> g = GridsOf(std::vector<const cTMapf *>(b.in.begin(),b.in.end()));
+                    std::vector<Grid> g = GridsOf(std::vector<const GeoMapf *>(b.in.begin(),b.in.end()));
                     std::vector<Grid> out;
                     if(!ComputeIndices(Ptrs(g),s,which,out,e)) return false;
                     for(Grid & o : out) b.out.push_back(fhfilt::ToMap(o,b.in[0]));
@@ -50,7 +50,7 @@ void FHRegisterRemoteSensingTools()
                 ctx.Log(std::to_string(which.size()) + " indices of " + file + " in " + std::to_string(res.blocks) + " blocks: " + output);
                 return true;
             }
-            std::vector<const cTMapf *> b = NamedBands(ctx,"bands",err);
+            std::vector<const GeoMapf *> b = NamedBands(ctx,"bands",err);
             if(!err.empty() || b.empty()) { ctx.error = err.empty()? std::string("Give the bands or a file") : err; return false; }
             std::vector<Grid> g = GridsOf(b), out;
             if(!ComputeIndices(Ptrs(g),s,which,out,err)) { ctx.error = err; return false; }
@@ -68,11 +68,11 @@ void FHRegisterRemoteSensingTools()
         {
             std::string kind = ctx.args.GetText("kind","scl");
             Grid m;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(kind == "spectral")
             {
                 std::string err;
-                std::vector<const cTMapf *> b = NamedBands(ctx,"bands",err);
+                std::vector<const GeoMapf *> b = NamedBands(ctx,"bands",err);
                 if(!err.empty() || b.size() < 4) { ctx.error = err.empty()? std::string("Give bands=blue,green,red,nir[,swir1]") : err; return false; }
                 std::vector<Grid> g = GridsOf(b);
                 for(Grid & x : g) { double mx = 0; for(float v : x.v) if(!std::isnan(v)) mx = std::max(mx,(double)(v)); if(mx > 1.5) for(float & v : x.v) if(!std::isnan(v)) v *= 0.0001f; }
@@ -80,7 +80,7 @@ void FHRegisterRemoteSensingTools()
                 like = b[0];
             }else
             {
-                cTMapf * q = NeedMap(ctx,"map","classification");
+                GeoMapf * q = NeedMap(ctx,"map","classification");
                 if(q == nullptr) return false;
                 m = CloudMaskOf(fhfilt::FromMap(q),kind,ctx.args.GetBool("snow",false),ctx.args.GetBool("shadow",true),ctx.args.GetBool("cirrus",true));
                 like = q;
@@ -106,7 +106,7 @@ void FHRegisterRemoteSensingTools()
             if(me == "cva")
             {
                 std::string err;
-                std::vector<const cTMapf *> b0 = NamedBands(ctx,"before_bands",err), b1 = err.empty()? NamedBands(ctx,"after_bands",err) : std::vector<const cTMapf *>{};
+                std::vector<const GeoMapf *> b0 = NamedBands(ctx,"before_bands",err), b1 = err.empty()? NamedBands(ctx,"after_bands",err) : std::vector<const GeoMapf *>{};
                 if(!err.empty() || b0.empty() || b0.size() != b1.size()) { ctx.error = err.empty()? std::string("Give as many bands before as after") : err; return false; }
                 if(!SameGrid(b0[0],b1[0])) { ctx.error = "The dates need the same rows and columns"; return false; }
                 std::vector<Grid> g0 = GridsOf(b0), g1 = GridsOf(b1);
@@ -121,7 +121,7 @@ void FHRegisterRemoteSensingTools()
                 ctx.Output(fhfilt::ToMap(dir,b0[0]),"direction","Change direction","ChangeDetection");
                 return true;
             }
-            cTMapf * a = NeedMap(ctx,"before","map before"), * b = a? NeedMap(ctx,"after","map after") : nullptr;
+            GeoMapf * a = NeedMap(ctx,"before","map before"), * b = a? NeedMap(ctx,"after","map after") : nullptr;
             if(a == nullptr || b == nullptr) return false;
             if(!SameGrid(a,b)) { ctx.error = "The dates need the same rows and columns (RasterWarp brings one to the grid of the other)"; return false; }
             Grid g0 = fhfilt::FromMap(a), g1 = fhfilt::FromMap(b), ch(g0.w,g0.h,NaNf), size(g0.w,g0.h,NaNf);
@@ -158,12 +158,12 @@ void FHRegisterRemoteSensingTools()
         {ToolOutput("classes","Map","0 dry, 1 permanent water, 2 flooded, 3 receded"),ToolOutput("flooded","Map","1 flooded"),ToolOutput("water_after","Map","1 water after")},
         [](ToolContext & ctx)
         {
-            cTMapf * a = NeedMap(ctx,"before","image before"), * b = a? NeedMap(ctx,"after","image after") : nullptr;
+            GeoMapf * a = NeedMap(ctx,"before","image before"), * b = a? NeedMap(ctx,"after","image after") : nullptr;
             if(a == nullptr || b == nullptr) return false;
             if(!SameGrid(a,b)) { ctx.error = "The images need the same rows and columns (RasterWarp brings one to the grid of the other)"; return false; }
             bool sar = ctx.args.GetText("kind","index") == "sar";
             double thr = ctx.args.GetNumber("threshold",0.0);
-            auto water = [&](const cTMapf * m, double & t)
+            auto water = [&](const GeoMapf * m, double & t)
             {
                 Grid g = fhfilt::FromMap(m);
                 if(sar)
@@ -182,7 +182,7 @@ void FHRegisterRemoteSensingTools()
             Grid w0 = water(a,t0), w1 = water(b,t1);
             Grid cls(w0.w,w0.h,NaNf), fl(w0.w,w0.h,NaNf);
             Grid mk;
-            if(cTMapf * m = ctx.args.GetData<cTMapf>("mask")) { if(!SameGrid(m,a)) { ctx.error = "The mask needs the grid of the images"; return false; } mk = fhfilt::FromMap(m); }
+            if(GeoMapf * m = ctx.args.GetData<GeoMapf>("mask")) { if(!SameGrid(m,a)) { ctx.error = "The mask needs the grid of the images"; return false; } mk = fhfilt::FromMap(m); }
             for(size_t i = 0; i < w0.N(); i++)
             {
                 if(std::isnan(w0.v[i]) || std::isnan(w1.v[i])) continue;
@@ -235,7 +235,7 @@ void FHRegisterRemoteSensingTools()
         {ToolOutput("shifted","Map","The moved image on the reference")},
         [](ToolContext & ctx)
         {
-            cTMapf * a = NeedMap(ctx,"reference","reference"), * b = a? NeedMap(ctx,"moving","moving image") : nullptr;
+            GeoMapf * a = NeedMap(ctx,"reference","reference"), * b = a? NeedMap(ctx,"moving","moving image") : nullptr;
             if(a == nullptr || b == nullptr) return false;
             if(!SameGrid(a,b)) { ctx.error = "The images need the same rows and columns (RasterWarp first)"; return false; }
             double dx = 0, dy = 0, peak = 0;
@@ -247,7 +247,7 @@ void FHRegisterRemoteSensingTools()
             ctx.result_text = buf;
             ctx.Output(fhfilt::ToMap(Shifted(fhfilt::FromMap(b),dx,dy),a),"shifted","Co-registered","Coregister");
             std::string err;
-            for(const cTMapf * o : fhgis::MapsOfNames(ctx.args.GetText("other",""),err)) if(o != nullptr && SameGrid(o,a)) ctx.Output(fhfilt::ToMap(Shifted(fhfilt::FromMap(o),dx,dy),a),"shifted","Co-registered","Coregister");
+            for(const GeoMapf * o : fhgis::MapsOfNames(ctx.args.GetText("other",""),err)) if(o != nullptr && SameGrid(o,a)) ctx.Output(fhfilt::ToMap(Shifted(fhfilt::FromMap(o),dx,dy),a),"shifted","Co-registered","Coregister");
             return true;
         });
 
@@ -258,11 +258,11 @@ void FHRegisterRemoteSensingTools()
         {ToolOutput("aligned","Map","The moved elevation on the reference"),ToolOutput("difference","Map","The difference after the co-registration (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * a = NeedMap(ctx,"reference","reference elevation"), * b = a? NeedMap(ctx,"moving","elevation to move") : nullptr;
+            GeoMapf * a = NeedMap(ctx,"reference","reference elevation"), * b = a? NeedMap(ctx,"moving","elevation to move") : nullptr;
             if(a == nullptr || b == nullptr) return false;
-            cTMapf * st = ctx.args.GetData<cTMapf>("stable");
+            GeoMapf * st = ctx.args.GetData<GeoMapf>("stable");
             if(!SameGrid(a,b) || (st && !SameGrid(st,a))) { ctx.error = "The elevation models need the same rows and columns (RasterWarp first)"; return false; }
-            auto grid = [](const cTMapf * m)
+            auto grid = [](const GeoMapf * m)
             {
                 DEMGrid g;
                 g.rows = m->nrRows(); g.cols = m->nrCols();
@@ -281,7 +281,7 @@ void FHRegisterRemoteSensingTools()
             std::snprintf(buf,sizeof(buf),"shift %.2f m east, %.2f m north, %.2f m up (%d iterations); NMAD %.2f m before, %.2f m after",res.east,res.north,res.up,res.iterations,res.nmad_before,res.nmad_after);
             ctx.Log(buf);
             ctx.result_text = buf;
-            cTMapf * o = NewMV(a), * d = NewMV(a);
+            GeoMapf * o = NewMV(a), * d = NewMV(a);
             for(int r = 0; r < ga.rows; r++) for(int c = 0; c < ga.cols; c++)
             {
                 float v = res.aligned[(size_t)(r) * ga.cols + c];
@@ -325,7 +325,7 @@ void FHRegisterRemoteSensingTools()
                 size_t nf = files.size();
                 auto row = fhstream::ParallelBlocks([&](fhstream::Block & b, std::string & e) -> bool
                 {
-                    std::vector<Grid> g = GridsOf(std::vector<const cTMapf *>(b.in.begin(),b.in.end()));
+                    std::vector<Grid> g = GridsOf(std::vector<const GeoMapf *>(b.in.begin(),b.in.end()));
                     std::vector<const Grid *> ser, mk;
                     for(size_t i = 0; i < g.size(); i++) (i < nf? ser : mk).push_back(&g[i]);
                     std::vector<Grid> out;
@@ -339,12 +339,12 @@ void FHRegisterRemoteSensingTools()
                 ctx.Log(s.method + " of " + std::to_string(nf) + " dates in " + std::to_string(res.blocks) + " blocks: " + output);
                 return true;
             }
-            std::vector<const cTMapf *> maps = NamedBands(ctx,"maps",err);
+            std::vector<const GeoMapf *> maps = NamedBands(ctx,"maps",err);
             if(!err.empty() || maps.empty()) { ctx.error = err.empty()? std::string("Give files, a folder or maps") : err; return false; }
             std::vector<std::string> mn = fhstream::Split(ctx.args.GetText("maps",""),',');
             std::vector<double> t;
             if(!DatesOf(mn,ctx.args.GetText("dates",""),t,err)) { ctx.error = err; return false; }
-            std::vector<const cTMapf *> mm;
+            std::vector<const GeoMapf *> mm;
             if(!ctx.args.GetText("masks","").empty()) { mm = fhgis::MapsOfNames(ctx.args.GetText("masks",""),err); if(!err.empty()) { ctx.error = err; return false; } }
             std::vector<Grid> g = GridsOf(maps), gm = GridsOf(mm), out;
             if(!SeriesOfCells(Ptrs(g),Ptrs(gm),t,s,out,err)) { ctx.error = err; return false; }

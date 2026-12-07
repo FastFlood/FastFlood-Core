@@ -48,7 +48,7 @@ static std::string FHFreeDataName(const std::string & path)
 // the file kinds of the open dialog of a data field: rasters for maps, vectors for shapes
 static std::vector<std::pair<std::string,std::string>> FHDataFileFilter(const std::string & data_type)
 {
-    if(data_type == "Map" || data_type == "cTMapf") return {{"tif;tiff;asc;map;img;nc;vrt;png;jpg","Rasters"},{"*","All files"}};
+    if(data_type == "Map" || data_type == "GeoMapf") return {{"tif;tiff;asc;map;img;nc;vrt;png;jpg","Rasters"},{"*","All files"}};
     if(data_type == "ShapeFile") return {{"gpkg;shp;geojson;json;kml;fgb;gml","Vectors"},{"*","All files"}};
     if(data_type == "Table") return {{"csv;xlsx;xls;ods;txt","Tables"},{"*","All files"}};
     return {{"*","All files"}};

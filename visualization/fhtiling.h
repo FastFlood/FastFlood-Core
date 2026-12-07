@@ -387,13 +387,13 @@ inline void FHMercatorToLonLat(double x, double y, double & lon, double & lat)
 
 class FHSampler
 {
-    cTMapf * m_Map = nullptr;
+    GeoMapf * m_Map = nullptr;
     OGRCoordinateTransformation * m_Transform = nullptr;
     bool m_Nearest = false;
 
 public:
     // samples map at coordinates of the projection wkt (empty or equal: the coordinates of the map)
-    FHSampler(cTMapf * map, const std::string & wkt, bool nearest) : m_Map(map), m_Nearest(nearest)
+    FHSampler(GeoMapf * map, const std::string & wkt, bool nearest) : m_Map(map), m_Nearest(nearest)
     {
         std::string mw = map->projectionstring();
         if(!wkt.empty() && !mw.empty() && wkt != mw)
@@ -477,10 +477,10 @@ public:
 };
 
 // a new map on a grid, all cells without value (north is the top edge, dy negative)
-inline cTMapf * FHNewMap(int rows, int cols, double north, double west, double dx, double dy, const std::string & wkt)
+inline GeoMapf * FHNewMap(int rows, int cols, double north, double west, double dx, double dy, const std::string & wkt)
 {
     MaskedRaster<float> raster(rows,cols,north,west,dx,dy);
-    cTMapf * m = new cTMapf(std::move(raster),wkt,"");
+    GeoMapf * m = new GeoMapf(std::move(raster),wkt,"");
     m->setprojectionstring(wkt);
     for(int r = 0; r < rows; r++)
     {
@@ -542,7 +542,7 @@ public:
         m_Setup = true;
     }
     // the grid of a map
-    void SetupLike(cTMapf * m)
+    void SetupLike(GeoMapf * m)
     {
         m_West = m->west();
         m_North = m->north();
@@ -557,7 +557,7 @@ public:
     std::vector<std::string> Names() const { return m_Order; }
 
     // adds an output of a tile (any projection and resolution) to the output with this name
-    void Add(const std::string & name, const FHTile & tile, cTMapf * map, const FHTiling & t)
+    void Add(const std::string & name, const FHTile & tile, GeoMapf * map, const FHTiling & t)
     {
         if(map == nullptr || !m_Setup)
         {
@@ -641,7 +641,7 @@ public:
     }
 
     // the blended map of an output (a new map, nullptr when there is no such output)
-    cTMapf * Result(const std::string & name, const FHTiling & t)
+    GeoMapf * Result(const std::string & name, const FHTiling & t)
     {
         std::lock_guard<std::mutex> lock(m_Mutex);
         auto it = m_Layers.find(name);
@@ -650,7 +650,7 @@ public:
             return nullptr;
         }
         Layer & l = it->second;
-        cTMapf * m = FHNewMap(m_Rows,m_Cols,m_North,m_West,m_DX,m_DY,m_WKT);
+        GeoMapf * m = FHNewMap(m_Rows,m_Cols,m_North,m_West,m_DX,m_DY,m_WKT);
         bool none = t.blend == "none";
         for(int r = 0; r < m_Rows; r++)
         {
@@ -704,7 +704,7 @@ struct FHTileJob
 {
     FHTile tile;
     BoundingBox lonlat;                 // the tile in longitude and latitude (west, east, south, north)
-    std::vector<cTMapf *> inputs;       // for tiles of maps: the input maps cut to the tile
+    std::vector<GeoMapf *> inputs;       // for tiles of maps: the input maps cut to the tile
     ToolContext * parent = nullptr;     // the tiled run (for cancelling and the log)
 };
 
@@ -712,10 +712,10 @@ struct FHTileJob
 struct FHTileOutputs
 {
     std::vector<std::string> names;
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::vector<std::shared_ptr<void>> hold;
 
-    void Add(const std::string & name, cTMapf * map, std::shared_ptr<void> keep = nullptr)
+    void Add(const std::string & name, GeoMapf * map, std::shared_ptr<void> keep = nullptr)
     {
         if(map == nullptr)
         {
@@ -768,7 +768,7 @@ inline std::string FHFileSafe(std::string s)
 // runs the tiles (in parallel when asked) and blends their outputs; mosaic is set up before, or from the first output
 // with setup (for tiles of an area, of which the resolution follows from the model)
 inline bool FHRunTiles(const std::string & id, std::vector<FHTileJob> & jobs, FHMosaic & mosaic, const FHTiling & t, const FHTileFunction & f,
-                       std::function<bool(cTMapf *)> setup, ToolContext & ctx, FHTiledResult & res)
+                       std::function<bool(GeoMapf *)> setup, ToolContext & ctx, FHTiledResult & res)
 {
     res.tiles = (int)(jobs.size());
     ctx.Log("Tiled run: " + std::to_string(jobs.size()) + " tiles (" + t.Text() + ")");
@@ -877,7 +877,7 @@ inline bool FHRunTiles(const std::string & id, std::vector<FHTileJob> & jobs, FH
     }
     for(const std::string & name : mosaic.Names())
     {
-        cTMapf * m = mosaic.Result(name,t);
+        GeoMapf * m = mosaic.Result(name,t);
         mosaic.Release(name);
         if(m == nullptr)
         {
@@ -946,7 +946,7 @@ inline bool FHRunTiledArea(const std::string & id, const BoundingBox & area, con
     }
     std::string wkt = GeoProjection::GetFromEPSG(3857).GetWKT();
     FHMosaic mosaic;
-    auto setup = [&](cTMapf * m) -> bool
+    auto setup = [&](GeoMapf * m) -> bool
     {
         double dx = t.resolution;
         if(dx <= 0.0)
@@ -987,14 +987,14 @@ inline bool FHRunTiledArea(const std::string & id, const BoundingBox & area, con
 
 // tiles of maps: the tiles are cut from the maps (the other maps sampled on the grid of the first), the mosaic is on the
 // grid of the first map
-inline bool FHRunTiledMaps(const std::string & id, const std::vector<cTMapf *> & inputs, const FHTiling & t, const FHTileFunction & f, ToolContext & ctx, FHTiledResult & res)
+inline bool FHRunTiledMaps(const std::string & id, const std::vector<GeoMapf *> & inputs, const FHTiling & t, const FHTileFunction & f, ToolContext & ctx, FHTiledResult & res)
 {
     if(inputs.empty() || inputs[0] == nullptr)
     {
         ctx.error = "No map to tile";
         return false;
     }
-    cTMapf * m0 = inputs[0];
+    GeoMapf * m0 = inputs[0];
     double dx = m0->cellSizeX(), dy = std::fabs(m0->cellSizeY());
     double x0 = m0->west(), y1 = m0->north();
     double x1 = x0 + dx * m0->nrCols(), y0 = y1 - dy * m0->nrRows();
@@ -1031,7 +1031,7 @@ inline bool FHRunTiledMaps(const std::string & id, const std::vector<cTMapf *> &
     FHMosaic mosaic;
     mosaic.SetupLike(m0);
     //the inputs are cut when the tile runs (so only the tiles that run are in memory)
-    std::vector<cTMapf *> ins = inputs;
+    std::vector<GeoMapf *> ins = inputs;
     FHTileFunction cut = [ins, m0, f, dx, dy, x0, y1](const FHTileJob & job, FHTileOutputs & out, std::string & err) -> bool
     {
         int c0 = (int)(std::round((job.tile.x0 - x0)/dx)), c1 = (int)(std::round((job.tile.x1 - x0)/dx));
@@ -1043,12 +1043,12 @@ inline bool FHRunTiledMaps(const std::string & id, const std::vector<cTMapf *> &
             err = "empty tile";
             return false;
         }
-        std::vector<Ref<cTMapf>> pieces;
+        std::vector<Ref<GeoMapf>> pieces;
         FHTileJob j = job;
         j.inputs.clear();
-        for(cTMapf * in : ins)
+        for(GeoMapf * in : ins)
         {
-            cTMapf * m = FHNewMap(r1 - r0,c1 - c0,y1 - r0 * dy,x0 + c0 * dx,dx,m0->cellSizeY(),m0->projectionstring());
+            GeoMapf * m = FHNewMap(r1 - r0,c1 - c0,y1 - r0 * dy,x0 + c0 * dx,dx,m0->cellSizeY(),m0->projectionstring());
             if(in == m0)
             {
                 for(int r = r0; r < r1; r++)
@@ -1082,14 +1082,14 @@ inline bool FHRunTiledMaps(const std::string & id, const std::vector<cTMapf *> &
                     }
                 }
             }
-            pieces.push_back(Ref<cTMapf>(m));
+            pieces.push_back(Ref<GeoMapf>(m));
             j.inputs.push_back(m);
         }
         bool ok = f(j,out,err);
         //the pieces stay alive as long as an output may be one of them
-        for(const Ref<cTMapf> & p : pieces)
+        for(const Ref<GeoMapf> & p : pieces)
         {
-            out.hold.push_back(std::make_shared<Ref<cTMapf>>(p));
+            out.hold.push_back(std::make_shared<Ref<GeoMapf>>(p));
         }
         return ok;
     };
@@ -1161,10 +1161,10 @@ inline std::string FHTileOutputName(const ToolContext & ctx, const std::string &
 }
 
 // a map as a data item (tools take their data as items)
-inline std::shared_ptr<DataItem> FHMapItem(cTMapf * m, const std::string & name)
+inline std::shared_ptr<DataItem> FHMapItem(GeoMapf * m, const std::string & name)
 {
-    auto nk = DataTypeNameKind<cTMapf>();
-    auto item = std::make_shared<TypedDataItem<cTMapf>>(DataHolder<cTMapf>(m),nk.first,nk.second);
+    auto nk = DataTypeNameKind<GeoMapf>();
+    auto item = std::make_shared<TypedDataItem<GeoMapf>>(DataHolder<GeoMapf>(m),nk.first,nk.second);
     item->SetName(name);
     return item;
 }
@@ -1211,7 +1211,7 @@ inline bool FHRunToolForTile(const ToolInfo & t, const FHTileJob & job, const To
     watch.join();
     for(const std::shared_ptr<DataItem> & item : tc.Outputs())
     {
-        cTMapf * m = item? item->As<cTMapf>() : nullptr;
+        GeoMapf * m = item? item->As<GeoMapf>() : nullptr;
         if(m != nullptr)
         {
             out.Add(FHTileOutputName(tc,item->Name()),m,item);
@@ -1262,12 +1262,12 @@ inline bool FHRunToolTiled(const ToolInfo & t, const ToolArgs & args, ToolContex
     }
     //the input maps (all map parameters that are set)
     std::vector<std::string> names;
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     for(const ToolParam & p : t.params)
     {
         if(p.type == ParamType::Data && p.data_type == "Map")
         {
-            cTMapf * m = args.GetData<cTMapf>(p.name);
+            GeoMapf * m = args.GetData<GeoMapf>(p.name);
             if(m != nullptr)
             {
                 names.push_back(p.name);

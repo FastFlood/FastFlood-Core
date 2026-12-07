@@ -177,11 +177,11 @@ namespace SolarShadow
     }
 
     // -------------------------------------------------------------------------
-    // Create a cTMapf with the same geometry as DEM.
+    // Create a GeoMapf with the same geometry as DEM.
     // -------------------------------------------------------------------------
 
-    inline std::shared_ptr<cTMapf> makeLike(
-        const std::shared_ptr<cTMapf>& DEM)
+    inline std::shared_ptr<GeoMapf> makeLike(
+        const std::shared_ptr<GeoMapf>& DEM)
     {
         if (!DEM)
             return nullptr;
@@ -194,13 +194,13 @@ namespace SolarShadow
             std::abs(DEM->cellSizeX()),
             DEM->data.cell_sizeY());
 
-        return std::make_shared<cTMapf>(
+        return std::make_shared<GeoMapf>(
             std::move(raster),
             DEM->projectionstring(),
             "");
     }
 
-    inline std::shared_ptr<cTMapf> makeLike(cTMapf* DEM)
+    inline std::shared_ptr<GeoMapf> makeLike(GeoMapf* DEM)
     {
         if (!DEM)
             return nullptr;
@@ -213,7 +213,7 @@ namespace SolarShadow
             std::abs(DEM->cellSizeX()),
             DEM->data.cell_sizeY());
 
-        return std::make_shared<cTMapf>(
+        return std::make_shared<GeoMapf>(
             std::move(raster),
             DEM->projectionstring(),
             "");
@@ -237,10 +237,10 @@ namespace SolarShadow
     // -------------------------------------------------------------------------
 
     inline void shadowSweepInto(
-        const std::shared_ptr<cTMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& DEM,
         double solarAzimuthDeg,
         double solarElevationDeg,
-        const std::shared_ptr<cTMapf>& result,
+        const std::shared_ptr<GeoMapf>& result,
         std::vector<float>& horizonTan,
         std::vector<float>& horizonDistance)
     {
@@ -521,11 +521,11 @@ namespace SolarShadow
     // Convenience wrapper.
     //
     // Only one output map is allocated.
-    // Horizon information lives in vectors rather than additional cTMapf's.
+    // Horizon information lives in vectors rather than additional GeoMapf's.
     // -------------------------------------------------------------------------
 
-    inline std::shared_ptr<cTMapf> shadowMap(
-        const std::shared_ptr<cTMapf>& DEM,
+    inline std::shared_ptr<GeoMapf> shadowMap(
+        const std::shared_ptr<GeoMapf>& DEM,
         double solarAzimuthDeg,
         double solarElevationDeg)
     {
@@ -554,14 +554,14 @@ namespace SolarShadow
         return result;
     }
 
-    inline std::shared_ptr<cTMapf> shadowMap(
-        cTMapf* DEM,
+    inline std::shared_ptr<GeoMapf> shadowMap(
+        GeoMapf* DEM,
         double solarAzimuthDeg,
         double solarElevationDeg)
     {
         if (!DEM)
             return nullptr;
-        std::shared_ptr<cTMapf> sp(DEM, [](cTMapf*) {});
+        std::shared_ptr<GeoMapf> sp(DEM, [](GeoMapf*) {});
         return shadowMap(sp, solarAzimuthDeg, solarElevationDeg);
     }
 
@@ -636,8 +636,8 @@ namespace SolarShadow
     // Multithreaded across the solar sample steps using std::thread.
     // -------------------------------------------------------------------------
 
-    inline std::shared_ptr<cTMapf> dailySunHours(
-        const std::shared_ptr<cTMapf>& DEM,
+    inline std::shared_ptr<GeoMapf> dailySunHours(
+        const std::shared_ptr<GeoMapf>& DEM,
         double latitudeDeg,
         double longitudeDeg,
         int year,
@@ -830,8 +830,8 @@ namespace SolarShadow
         return result;
     }
 
-    inline std::shared_ptr<cTMapf> dailySunHours(
-        cTMapf* DEM,
+    inline std::shared_ptr<GeoMapf> dailySunHours(
+        GeoMapf* DEM,
         double latitudeDeg,
         double longitudeDeg,
         int year,
@@ -841,7 +841,7 @@ namespace SolarShadow
     {
         if (!DEM)
             return nullptr;
-        std::shared_ptr<cTMapf> sp(DEM, [](cTMapf*) {});
+        std::shared_ptr<GeoMapf> sp(DEM, [](GeoMapf*) {});
         return dailySunHours(sp, latitudeDeg, longitudeDeg, year, month, day, nSteps);
     }
 
@@ -971,7 +971,7 @@ namespace SolarShadow
     // Computes max tan(horizon_elevation) in direction azimuthDeg for every cell.
     // -------------------------------------------------------------------------
     inline void horizonSlopeSweep(
-        const std::shared_ptr<cTMapf>& surface,
+        const std::shared_ptr<GeoMapf>& surface,
         double azimuthDeg,
         std::vector<float>& horizonTan,
         std::vector<float>& horizonDistance)
@@ -1161,10 +1161,10 @@ namespace SolarShadow
     // Multi-directional horizon sweep around the azimuth circle.
     // Accounts for both buildings and vegetation canopy with canopy transmissivity.
     // -------------------------------------------------------------------------
-    inline std::shared_ptr<cTMapf> skyViewFactor(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
+    inline std::shared_ptr<GeoMapf> skyViewFactor(
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
         float canopyTransmissivity = 0.1f,
         int nDirections = 16)
     {
@@ -1292,10 +1292,10 @@ namespace SolarShadow
     //   2) DTM + Forest Canopy (forest shades with transmissivity tau, default 0.1)
     // Returns direct beam factor map in [0.0, 1.0].
     // -------------------------------------------------------------------------
-    inline std::shared_ptr<cTMapf> shadowSweepCanopy(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
+    inline std::shared_ptr<GeoMapf> shadowSweepCanopy(
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
         double solarAzimuthDeg,
         double solarElevationDeg,
         float canopyTransmissivity = 0.1f)
@@ -1409,10 +1409,10 @@ namespace SolarShadow
     // Accounts for building shade (100%) and forest canopy shade (tau factor, default 0.1).
     // A cell behind a tree gets 10% of sun hours.
     // -------------------------------------------------------------------------
-    inline std::shared_ptr<cTMapf> dailySunHoursWithCanopy(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
+    inline std::shared_ptr<GeoMapf> dailySunHoursWithCanopy(
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
         float canopyTransmissivity,
         double latitudeDeg,
         double longitudeDeg,

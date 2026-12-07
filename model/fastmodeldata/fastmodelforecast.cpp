@@ -138,9 +138,9 @@ int Band(const std::string & var, size_t step) { return IsRain(var)? (int)(step)
 
 RegionReader CogReader(const std::string & token, const std::string & customurl)
 {
-    return [token,customurl](const std::string & path, int band, double x0, double y0, double x1, double y1, std::string & err) -> std::shared_ptr<cTMapf>
+    return [token,customurl](const std::string & path, int band, double x0, double y0, double x1, double y1, std::string & err) -> std::shared_ptr<GeoMapf>
     {
-        auto read = [&](const std::string & url, const std::string & tok) -> std::shared_ptr<cTMapf>
+        auto read = [&](const std::string & url, const std::string & tok) -> std::shared_ptr<GeoMapf>
         {
             COG::COGTiff cog(url,tok);
             if(!cog.Initialize()) return nullptr;
@@ -148,11 +148,11 @@ RegionReader CogReader(const std::string & token, const std::string & customurl)
             if(dx <= 0.0) dx = 0.25;
             if(dy <= 0.0) dy = 0.25;
             int w = std::max(2,(int)(std::ceil((x1 - x0) / dx))), h = std::max(2,(int)(std::ceil((y1 - y0) / dy)));
-            std::shared_ptr<cTMapf> m = cog.GetRegion(x0,y1,x1,y0,w,h,0,band);
+            std::shared_ptr<GeoMapf> m = cog.GetRegion(x0,y1,x1,y0,w,h,0,band);
             if(m && m->projectionstring().empty()) m->SetProjection(GeoProjection::GetFromEPSG(4326));
             return m;
         };
-        std::shared_ptr<cTMapf> m;
+        std::shared_ptr<GeoMapf> m;
         try
         {
             if(path.rfind("http",0) == 0) m = read(path,"");
@@ -179,13 +179,13 @@ RegionReader CogReader(const std::string & token, const std::string & customurl)
 
 RegionReader FolderReader(const std::string & folder)
 {
-    return [folder](const std::string & path, int band, double x0, double y0, double x1, double y1, std::string & err) -> std::shared_ptr<cTMapf>
+    return [folder](const std::string & path, int band, double x0, double y0, double x1, double y1, std::string & err) -> std::shared_ptr<GeoMapf>
     {
         std::string rel = path.rfind("forecast/",0) == 0? path.substr(9) : path;
         std::string file = (std::filesystem::path(folder) / rel).string();
         GDALDataset * ds = (GDALDataset *)(GDALOpen(file.c_str(),GA_ReadOnly));
         if(ds == nullptr) { err = "No file " + file; return nullptr; }
-        std::shared_ptr<cTMapf> out;
+        std::shared_ptr<GeoMapf> out;
         double gt[6];
         if(ds->GetGeoTransform(gt) == CE_None && band >= 1 && band <= ds->GetRasterCount())
         {
@@ -199,7 +199,7 @@ RegionReader FolderReader(const std::string & folder)
             double nd = b->GetNoDataValue(&has);
             if(b->RasterIO(GF_Read,c0,r0,w,h,buf.data(),w,h,GDT_Float32,0,0) == CE_None)
             {
-                out = std::make_shared<cTMapf>(MaskedRaster<float>(h,w,gt[3] + r0 * gt[5],gt[0] + c0 * gt[1],gt[1],gt[5]),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
+                out = std::make_shared<GeoMapf>(MaskedRaster<float>(h,w,gt[3] + r0 * gt[5],gt[0] + c0 * gt[1],gt[1],gt[5]),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
                 for(int r = 0; r < h; r++) for(int c = 0; c < w; c++)
                 {
                     float v = buf[(size_t)(r) * w + c];
@@ -214,22 +214,22 @@ RegionReader FolderReader(const std::string & folder)
 }
 
 // a band of the region of the reference map (with a margin), warped to its grid
-static std::shared_ptr<cTMapf> BandOn(cTMapf * ref, const std::string & path, int band, const RegionReader & reader, std::string & err)
+static std::shared_ptr<GeoMapf> BandOn(GeoMapf * ref, const std::string & path, int band, const RegionReader & reader, std::string & err)
 {
     FFLngLatBox b = MapLngLatBox(*ref,0.5);
     double m = 0.5;
-    std::shared_ptr<cTMapf> r = reader(path,band,std::max(-180.0,b.min_lng - m),std::max(-90.0,b.min_lat - m),std::min(180.0,b.max_lng + m),std::min(90.0,b.max_lat + m),err);
+    std::shared_ptr<GeoMapf> r = reader(path,band,std::max(-180.0,b.min_lng - m),std::max(-90.0,b.min_lat - m),std::min(180.0,b.max_lng + m),std::min(90.0,b.max_lat + m),err);
     if(!r) return nullptr;
     for(int i = 0; i < r->nrRows(); i++) for(int j = 0; j < r->nrCols(); j++) { float v = r->data[i][j]; if(!std::isfinite(v) || v < -1e20f || v > 1e20f) pcr::setMV(r->data[i][j]); }
     MapDataFill(r.get(),std::max(r->nrRows(),r->nrCols()),10,false);
-    std::shared_ptr<cTMapf> w(RasterWarpGetCopy(ref,r.get(),"bilinear"));
+    std::shared_ptr<GeoMapf> w(RasterWarpGetCopy(ref,r.get(),"bilinear"));
     if(!w) { err = "Could not warp " + path + " to the grid"; return nullptr; }
     MapDataFill(w.get(),std::max(w->nrRows(),w->nrCols()),10,false);
     return w;
 }
 
 // a variable that is in a file, linear between its bands
-static std::shared_ptr<cTMapf> Interpolated(cTMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err)
+static std::shared_ptr<GeoMapf> Interpolated(GeoMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err)
 {
     const std::vector<double> & hs = BandHours(var);
     double h = std::clamp(hour,hs.front(),hs.back());
@@ -240,10 +240,10 @@ static std::shared_ptr<cTMapf> Interpolated(cTMapf * ref, const Run & run, const
     if(w <= 1e-9) j = i;
     if(w >= 1.0 - 1e-9) { i = j; w = 0.0; }
     std::string path = RelPath(run,var);
-    std::shared_ptr<cTMapf> a = BandOn(ref,path,Band(var,i),reader,err);
+    std::shared_ptr<GeoMapf> a = BandOn(ref,path,Band(var,i),reader,err);
     if(!a) return nullptr;
     if(j == i) return a;
-    std::shared_ptr<cTMapf> b = BandOn(ref,path,Band(var,j),reader,err);
+    std::shared_ptr<GeoMapf> b = BandOn(ref,path,Band(var,j),reader,err);
     if(!b) return nullptr;
     for(int r = 0; r < a->nrRows(); r++) for(int c = 0; c < a->nrCols(); c++)
     {
@@ -254,14 +254,14 @@ static std::shared_ptr<cTMapf> Interpolated(cTMapf * ref, const Run & run, const
     return a;
 }
 
-std::shared_ptr<cTMapf> Field(cTMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err)
+std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err)
 {
     if(ref == nullptr) { err = "No grid for the forecast"; return nullptr; }
     if(!IsVariable(var)) { err = "No forecast variable " + var + " (u10, v10, speed, direction, t2m, rain, rain_acc, rain_24h)"; return nullptr; }
     if(var == "speed" || var == "direction")
     {
-        std::shared_ptr<cTMapf> u = Interpolated(ref,run,"u10",hour,reader,err);
-        std::shared_ptr<cTMapf> v = u? Interpolated(ref,run,"v10",hour,reader,err) : nullptr;
+        std::shared_ptr<GeoMapf> u = Interpolated(ref,run,"u10",hour,reader,err);
+        std::shared_ptr<GeoMapf> v = u? Interpolated(ref,run,"v10",hour,reader,err) : nullptr;
         if(!u || !v) return nullptr;
         for(int r = 0; r < u->nrRows(); r++) for(int c = 0; c < u->nrCols(); c++)
         {
@@ -279,10 +279,10 @@ std::shared_ptr<cTMapf> Field(cTMapf * ref, const Run & run, const std::string &
     }
     if(!IsRain(var)) return Interpolated(ref,run,var,hour,reader,err);
     //(the rain: the median accumulation in m, to mm; never decreasing)
-    auto acc = [&](double h) -> std::shared_ptr<cTMapf>
+    auto acc = [&](double h) -> std::shared_ptr<GeoMapf>
     {
-        if(h <= 0.0) { std::shared_ptr<cTMapf> z(ref->GetCopy0()); return z; }
-        std::shared_ptr<cTMapf> m = Interpolated(ref,run,var,h,reader,err);
+        if(h <= 0.0) { std::shared_ptr<GeoMapf> z(ref->GetCopy0()); return z; }
+        std::shared_ptr<GeoMapf> m = Interpolated(ref,run,var,h,reader,err);
         if(m) for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) m->data[r][c] = std::max(0.0f,m->data[r][c] * 1000.0f);
         return m;
     };
@@ -299,9 +299,9 @@ std::shared_ptr<cTMapf> Field(cTMapf * ref, const Run & run, const std::string &
         if(i + 1 >= hs.size()) i = hs.size() - 2;
         h0 = hs[i]; h1 = hs[i + 1];
     }
-    std::shared_ptr<cTMapf> b = acc(h1);
+    std::shared_ptr<GeoMapf> b = acc(h1);
     if(!b) return nullptr;
-    std::shared_ptr<cTMapf> a = acc(h0);
+    std::shared_ptr<GeoMapf> a = acc(h0);
     if(!a) return nullptr;
     double len = var == "rain"? std::max(1e-6,h1 - h0) : 1.0;
     for(int r = 0; r < b->nrRows(); r++) for(int c = 0; c < b->nrCols(); c++)
@@ -320,7 +320,7 @@ bool LatestRun(const RegionReader & reader, Run & run, std::string & err, std::t
     for(const Run & r : RunsBefore(now,8))
     {
         std::string e;
-        std::shared_ptr<cTMapf> m = reader(RelPath(r,"u10"),1,lng - 0.5,lat - 0.5,lng + 0.5,lat + 0.5,e);
+        std::shared_ptr<GeoMapf> m = reader(RelPath(r,"u10"),1,lng - 0.5,lat - 0.5,lng + 0.5,lat + 0.5,e);
         if(m) { run = r; return true; }
     }
     err = "No ECMWF forecast run found in the last days (check the connection and the data token)";

@@ -172,7 +172,7 @@ inline int MainCLIFunc(int argc, const char ** argv)
             {
                 //inline const std::vector<std::string> g_floodprocesses_ordered = {"flashflood","fluvialflood","coastalflood","dambreak"};
 
-                std::vector<cTMapf*> data_lr_globals;
+                std::vector<GeoMapf*> data_lr_globals;
                 bool data_lr_globals_set = false;
 
                 std::string active_processes = "";

@@ -21,12 +21,12 @@ inline int FFPrepRouting(FFPrepContext &ctx)
 
     if(g_parser.IsArgSet( "sim") || g_parser.IsArgSet( "channelout") || g_parser.IsArgSet("d_culverts") ||  (g_parser.IsArgSet("channel") && (!g_input.nowater || g_parser.IsArgSet("chwout") || g_parser.IsArgSet("chhout")))){
 
-        cTMapf* DEMCHAN = g_input.CHDEM.get();
-        cTMapf* DEM = g_input.DEM.get();
-        cTMapf* GradX1 = g_input.DEM->GetCopy0();
-        cTMapf* GradY1 = g_input.DEM->GetCopy0();
-        cTMapf* GradX2 = g_input.DEM->GetCopy0();
-        cTMapf* GradY2 = g_input.DEM->GetCopy0();
+        GeoMapf* DEMCHAN = g_input.CHDEM.get();
+        GeoMapf* DEM = g_input.DEM.get();
+        GeoMapf* GradX1 = g_input.DEM->GetCopy0();
+        GeoMapf* GradY1 = g_input.DEM->GetCopy0();
+        GeoMapf* GradX2 = g_input.DEM->GetCopy0();
+        GeoMapf* GradY2 = g_input.DEM->GetCopy0();
 
 
         //writeRaster(*DEM,"dem_in.tif");
@@ -35,7 +35,7 @@ inline int FFPrepRouting(FFPrepContext &ctx)
             DEM = DEMCHAN;
         }
 
-        cTMapf* DEM2;
+        GeoMapf* DEM2;
         if (g_parser.IsArgSet("chandeprextr")) {
 
             DEM2 = SpreadMonotonicReconstructIncr(DEM,g_input.delta,70 + 10 * g_input.accuracy_setting);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
@@ -77,7 +77,7 @@ inline int FFPrepRouting(FFPrepContext &ctx)
                 }
             }
         }
-        cTMapf * Rain = DEM->GetCopy1();
+        GeoMapf * Rain = DEM->GetCopy1();
 
         for(int i = 0; i < g_input.vals_da_cond.size(); i++)
         {
@@ -111,7 +111,7 @@ inline int FFPrepRouting(FFPrepContext &ctx)
             ShapeFile * s = new ShapeFile();
             s->SetProjection(GeoProjection::FromString(g_input.DEM->projectionstring()));
             ShapeLayer * l = new ShapeLayer();
-            l->SetType(LISEM_SHAPE_LINE);
+            l->SetType(FH_SHAPE_LINE);
             l->SetName("riversplits");
             int a_type = l->AddAttribute("type",ATTRIBUTE_TYPE_FLOAT64);
             int a_frac = l->AddAttribute("fraction",ATTRIBUTE_TYPE_FLOAT64);
@@ -153,19 +153,19 @@ inline int FFPrepRouting(FFPrepContext &ctx)
             delete s;
         }
 
-        g_input.GradX1= std::shared_ptr<cTMapf>(GradX1);
-        g_input.GradX2= std::shared_ptr<cTMapf>(GradX2);
-        g_input.GradY1= std::shared_ptr<cTMapf>(GradY1);
-        g_input.GradY2= std::shared_ptr<cTMapf>(GradY2);
-        g_input.DEMMON= std::shared_ptr<cTMapf>(DEM2);
+        g_input.GradX1= std::shared_ptr<GeoMapf>(GradX1);
+        g_input.GradX2= std::shared_ptr<GeoMapf>(GradX2);
+        g_input.GradY1= std::shared_ptr<GeoMapf>(GradY1);
+        g_input.GradY2= std::shared_ptr<GeoMapf>(GradY2);
+        g_input.DEMMON= std::shared_ptr<GeoMapf>(DEM2);
 
 
-        cTMapf * q;
+        GeoMapf * q;
 
         q = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,70 + 10 * g_input.accuracy_setting);
 
-        g_input.DA_SOURCE_PIX = std::shared_ptr<cTMapf>(Rain);
-        g_input.Q1 = std::shared_ptr<cTMapf>(q);
+        g_input.DA_SOURCE_PIX = std::shared_ptr<GeoMapf>(Rain);
+        g_input.Q1 = std::shared_ptr<GeoMapf>(q);
 
         //writeRaster(*(g_input.DEM.get()),"dem1.tif");
         //writeRaster(*(g_input.Q1.get()),"q1.tif");
@@ -193,11 +193,11 @@ inline int FFPrepBaseflow(FFPrepContext &ctx)
         //for now we want to model this based on the largest drainage area in the area,
         //then search the global river data for the corrected discharge value for 2 year return period
 
-        std::vector<cTMapf*> data_qda;
+        std::vector<GeoMapf*> data_qda;
 
 
         int bias_fc = 0;
-        cTMapf * data_da;
+        GeoMapf * data_da;
 
         data_qda = FFFetchGlobalTiledAlt("calib_q",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,2.0,customurl,{},{},50);
         data_da = data_qda.size() > 4 ? data_qda[2] : nullptr;
@@ -308,7 +308,7 @@ inline int FFPrepChannels(FFPrepContext &ctx)
             }
             FF::coutI << "Do channel estimation " << channel_a << " " << channel_b << " " << channel_c << " " << channel_d <<  " min cross: "  << channel_e << std::endl;
 
-            std::vector<cTMapf *> band_rainclim = FFFetchRTMap(g_input.ff_ret_WH.get(),"climrainmonthavg",{6,7},g_input.ff_input_token,"nearest",true,1e-30,customurl);
+            std::vector<GeoMapf *> band_rainclim = FFFetchRTMap(g_input.ff_ret_WH.get(),"climrainmonthavg",{6,7},g_input.ff_input_token,"nearest",true,1e-30,customurl);
             if(band_rainclim.size() == 0)
             {
                 for(int i = 0; i < band_rainclim.size(); i++)
@@ -321,7 +321,7 @@ inline int FFPrepChannels(FFPrepContext &ctx)
 
             //run the channel algorithms
             double min_drainchancor = 0.0 * dx * dx;
-            cTMapf*q = g_input.Q1.get();
+            GeoMapf*q = g_input.Q1.get();
 
             //writeRaster(*band_rainclim[0],"climrainmonthavg.tif");
             for(int r = 0; r < g_input.DEM->Rows(); r++) {
@@ -489,7 +489,7 @@ inline int FFPrepDrainageArea(FFPrepContext &ctx)
     if(g_parser.IsArgSet("d_obs_flood") || g_parser.IsArgSet("d_obs_q") || (g_parser.IsArgSet("drainageareaout") || g_parser.IsArgSet("channelmv"))) {
         //we need our drainage area map to set the right calibration data!
         double min_drainchancor = 0.0 * dx * dx;
-        cTMapf * demptr = g_input.DEM.get();
+        GeoMapf * demptr = g_input.DEM.get();
         if(g_input.CHDEM != nullptr)
         {
             demptr = g_input.CHDEM.get();

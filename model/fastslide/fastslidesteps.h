@@ -23,19 +23,19 @@
 
 // the depressions of an elevation model: their ids (DEMDID), depths (DEMD) and volumes (the caller deletes the maps)
 inline void GetDepressions(
-    cTMapf * DEM,
-    cTMapf *& DEMDID, // output
+    GeoMapf * DEM,
+    GeoMapf *& DEMDID, // output
     std::vector<float> & depressionvols, // output
     std::vector<float> & depressioncvols, // output
-    cTMapf *& DEMD // output
+    GeoMapf *& DEMD // output
     )
 {
     float dx = DEM->cellSize();
-    cTMapf * DEMDM = nullptr;
+    GeoMapf * DEMDM = nullptr;
 
     DEMD = SpreadDepressionFind(DEM);
 
-    DEMDM = new cTMapf(nullptr,  DEM->nrCols(),DEM->nrRows(), DEM->north(), DEM->west(), DEM->cellSize(),DEM->cellSizeY());
+    DEMDM = new GeoMapf(nullptr,  DEM->nrCols(),DEM->nrRows(), DEM->north(), DEM->west(), DEM->cellSize(),DEM->cellSizeY());
 
     int depressioncells = 0;
     #pragma omp parallel for collapse(2) reduction(+:depressioncells)
@@ -116,12 +116,12 @@ inline void GetDepressions(
 }
 
 // the routing fractions of D-infinity to the four neighbours (x left, x right, y up, y down), the caller deletes them
-inline std::vector<cTMapf*> FSDinfGradients(cTMapf * DEM)
+inline std::vector<GeoMapf*> FSDinfGradients(GeoMapf * DEM)
 {
-    cTMapf* GradX1 = DEM->GetCopy0();
-    cTMapf* GradX2 = DEM->GetCopy0();
-    cTMapf* GradY1 = DEM->GetCopy0();
-    cTMapf* GradY2 = DEM->GetCopy0();
+    GeoMapf* GradX1 = DEM->GetCopy0();
+    GeoMapf* GradX2 = DEM->GetCopy0();
+    GeoMapf* GradY1 = DEM->GetCopy0();
+    GeoMapf* GradY2 = DEM->GetCopy0();
 
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
@@ -157,7 +157,7 @@ struct FSSoilDepthOptions
     float movement = 0.01f;
     int iterations = 25;
     double mult = 1.0;                     // multiplier of the depth (calibration)
-    cTMapf * reference = nullptr;          // a regional soil depth (for example SoilGrids) for the rapid calibration
+    GeoMapf * reference = nullptr;          // a regional soil depth (for example SoilGrids) for the rapid calibration
     double reference_to_m = 0.001;         // the units of the reference to meters (mm: 0.001)
     double reference_scale = 3.0;          // the depth that can fail as a multiple of the reference (SoilGrids gives
                                            // shallow regional depths: without it the volumes are far too small)
@@ -167,13 +167,13 @@ struct FSSoilDepthOptions
 
 // the soil depth of the steady state between production and downslope movement of the soil (AS_SoilDepthSolve), with
 // the rapid calibration: the model is scaled region by region to the average of the reference (the caller deletes it)
-inline cTMapf * FSSoilDepth(cTMapf * DEM, const std::vector<cTMapf*> & dinf, const FSSoilDepthOptions & o)
+inline GeoMapf * FSSoilDepth(GeoMapf * DEM, const std::vector<GeoMapf*> & dinf, const FSSoilDepthOptions & o)
 {
     float dx = DEM->cellSize();
-    cTMapf* prod = DEM->GetCopy0();
-    cTMapf* thickness = DEM->GetCopy0();
-    cTMapf* mov = DEM->GetCopy0();
-    cTMapf* flowwidth = DEM->GetCopy0();
+    GeoMapf* prod = DEM->GetCopy0();
+    GeoMapf* thickness = DEM->GetCopy0();
+    GeoMapf* mov = DEM->GetCopy0();
+    GeoMapf* flowwidth = DEM->GetCopy0();
 
     #pragma omp parallel for collapse(2)
     for(int r=0; r<DEM->Rows(); r++) {
@@ -185,7 +185,7 @@ inline cTMapf * FSSoilDepth(cTMapf * DEM, const std::vector<cTMapf*> & dinf, con
         }
     }
 
-    cTMapf* sd_res = AS_SoilDepthSolve(dinf, DEM, prod, thickness, mov, flowwidth, o.iterations, true);
+    GeoMapf* sd_res = AS_SoilDepthSolve(dinf, DEM, prod, thickness, mov, flowwidth, o.iterations, true);
 
     // Apply calibration modifiers and adjust derived result
     if(o.mult != 1.0) {
@@ -202,8 +202,8 @@ inline cTMapf * FSSoilDepth(cTMapf * DEM, const std::vector<cTMapf*> & dinf, con
     if (o.reference != nullptr) {
         FF_INFO("Rapid soil depth calibration");
         //see what average soil depth we have
-        cTMapf* SD_AV = WindowAverageCasc(sd_res,o.model_window,dx);
-        cTMapf* SD_ARCAV = WindowAverageCasc(o.reference,o.reference_window,dx);
+        GeoMapf* SD_AV = WindowAverageCasc(sd_res,o.model_window,dx);
+        GeoMapf* SD_ARCAV = WindowAverageCasc(o.reference,o.reference_window,dx);
 
         //make it match on average region by region
         #pragma omp parallel for collapse(2)
@@ -226,15 +226,15 @@ inline cTMapf * FSSoilDepth(cTMapf * DEM, const std::vector<cTMapf*> & dinf, con
 // the properties of the flow
 struct FSRunoutInputs
 {
-    cTMapf * manning = nullptr;
-    cTMapf * density = nullptr;
-    cTMapf * bfa = nullptr;                // basal friction angle (radians)
-    cTMapf * flood_wh = nullptr;           // water of a flood the flow runs into (optional)
-    cTMapf * coh = nullptr;                // erosion of the soil on the way (optional): cohesion, friction angle, soil depth
-    cTMapf * ifa = nullptr;
-    cTMapf * sd = nullptr;
-    cTMapf * source_solid = nullptr;
-    cTMapf * source_fluid = nullptr;
+    GeoMapf * manning = nullptr;
+    GeoMapf * density = nullptr;
+    GeoMapf * bfa = nullptr;                // basal friction angle (radians)
+    GeoMapf * flood_wh = nullptr;           // water of a flood the flow runs into (optional)
+    GeoMapf * coh = nullptr;                // erosion of the soil on the way (optional): cohesion, friction angle, soil depth
+    GeoMapf * ifa = nullptr;
+    GeoMapf * sd = nullptr;
+    GeoMapf * source_solid = nullptr;
+    GeoMapf * source_fluid = nullptr;
     int pulses = 1;
     bool bfa_auto = false;                 // the apparent friction of the volume and drop above each cell (and Voellmy xi)
     float xi = 0.0f;
@@ -253,32 +253,32 @@ struct FSRunoutInputs
 // the results of the runout (the caller deletes the maps; erosion only with the erosion)
 struct FSRunoutResult
 {
-    cTMapf * hmax = nullptr;               // maximum flow height (m)
-    cTMapf * vmax = nullptr;               // maximum velocity (m/s)
-    cTMapf * dep = nullptr;                // deposit (m)
-    cTMapf * erosion = nullptr;            // erosion (m)
+    GeoMapf * hmax = nullptr;               // maximum flow height (m)
+    GeoMapf * vmax = nullptr;               // maximum velocity (m/s)
+    GeoMapf * dep = nullptr;                // deposit (m)
+    GeoMapf * erosion = nullptr;            // erosion (m)
     double vol_source = 0.0, vol_dep = 0.0, vol_dep_depr = 0.0, vol_lost_relax = 0.0;
 };
 
 // the runout of the failed material over the terrain in pulses (tick: the part done, false stops early)
-inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const std::function<bool(double)> & tick = nullptr)
+inline FSRunoutResult FSRunout(GeoMapf * DEM, const FSRunoutInputs & in, const std::function<bool(double)> & tick = nullptr)
 {
     float dx = DEM->cellSize();
-    cTMapf * source_solid = in.source_solid;
-    cTMapf * source_fluid = in.source_fluid;
+    GeoMapf * source_solid = in.source_solid;
+    GeoMapf * source_fluid = in.source_fluid;
     //the runout is done in pulses. Every pulse has the flow of the whole event (its velocity and height depend on the
     //volume), runs over the terrain with the deposits of the earlier pulses, and deposits its share of the material.
     //So the deposits of the earlier pulses divert the later material, and lobes and fans build up.
     int n_pulses = std::max(1,in.pulses);
     float pulse_frac = 1.0f/((float)(n_pulses));
 
-    cTMapf * DEPACC = DEM->GetCopy0();
-    cTMapf * MUACC = DEM->GetCopy0();
-    cTMapf * HLACC = DEM->GetCopy0();
-    cTMapf * HMAXACC = DEM->GetCopy0();
-    cTMapf * VMAXACC = DEM->GetCopy0();
-    cTMapf * EROSIONACC = DEM->GetCopy0();
-    cTMapf * EROSIONK = DEM->GetCopy0();
+    GeoMapf * DEPACC = DEM->GetCopy0();
+    GeoMapf * MUACC = DEM->GetCopy0();
+    GeoMapf * HLACC = DEM->GetCopy0();
+    GeoMapf * HMAXACC = DEM->GetCopy0();
+    GeoMapf * VMAXACC = DEM->GetCopy0();
+    GeoMapf * EROSIONACC = DEM->GetCopy0();
+    GeoMapf * EROSIONK = DEM->GetCopy0();
     double vol_source = 0.0;
     double vol_lost_relax = 0.0;
     double vol_dep_solve = 0.0;
@@ -301,7 +301,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             break;
         }
         //terrain with the deposits of the earlier pulses
-        cTMapf * DEMK = DEM->GetCopy();
+        GeoMapf * DEMK = DEM->GetCopy();
         #pragma omp parallel for collapse(2)
         for(int r=0; r<DEMK->Rows(); r++) {
             for(int c=0; c<DEMK->Cols(); c++) {
@@ -312,12 +312,12 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
         }
 
         //network without pits (see GetRunoutNetwork), all routing of the runout uses it
-        cTMapf * DEMM = nullptr;
-        std::vector<cTMapf*> dinfr = GetRunoutNetwork(DEMK,&DEMM);
+        GeoMapf * DEMM = nullptr;
+        std::vector<GeoMapf*> dinfr = GetRunoutNetwork(DEMK,&DEMM);
 
-        cTMapf * SourceONE = source_solid->GetCopy1();
-        cTMapf * SourceH = source_solid->GetCopy();
-        cTMapf * SourceHZ = source_solid->GetCopy0();
+        GeoMapf * SourceONE = source_solid->GetCopy1();
+        GeoMapf * SourceH = source_solid->GetCopy();
+        GeoMapf * SourceHZ = source_solid->GetCopy0();
         #pragma omp parallel for collapse(2)
         for(int r=0; r<DEM->Rows(); r++) {
             for(int c=0; c<DEM->Cols(); c++) {
@@ -333,10 +333,10 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * ACC1 = AccufluxDInfinite(dinfr,SourceONE,25);
-        cTMapf * ACCH = AccufluxDInfinite(dinfr,SourceH,25);
-        cTMapf * ACCACC1 = AccufluxDInfinite(dinfr,ACC1,25);
-        cTMapf * ACCDIST = DEM->GetCopy0();
+        GeoMapf * ACC1 = AccufluxDInfinite(dinfr,SourceONE,25);
+        GeoMapf * ACCH = AccufluxDInfinite(dinfr,SourceH,25);
+        GeoMapf * ACCACC1 = AccufluxDInfinite(dinfr,ACC1,25);
+        GeoMapf * ACCDIST = DEM->GetCopy0();
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < DEM->Rows(); r++)
         {
@@ -349,7 +349,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * ACCDISTVAR = DInfiniteVariance(dinfr,ACCDIST,SourceONE,ACC1,25);
+        GeoMapf * ACCDISTVAR = DInfiniteVariance(dinfr,ACCDIST,SourceONE,ACC1,25);
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < DEM->Rows(); r++)
         {
@@ -362,7 +362,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * LSH = DEM->GetCopy0();
+        GeoMapf * LSH = DEM->GetCopy0();
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < DEM->Rows(); r++)
         {
@@ -375,11 +375,11 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * FW = GetFlowWidthFromRiverVolume(DEMK,LSH,5);
+        GeoMapf * FW = GetFlowWidthFromRiverVolume(DEMK,LSH,5);
 
-        cTMapf* manning = in.manning;
-        cTMapf* ifa = in.bfa;
-        cTMapf* rocksizemap = DEM->GetCopy0();
+        GeoMapf* manning = in.manning;
+        GeoMapf* ifa = in.bfa;
+        GeoMapf* rocksizemap = DEM->GetCopy0();
 
         #pragma omp parallel for collapse(2)
         for(int r=0; r<DEM->Rows(); r++) {
@@ -391,12 +391,12 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
         //friction: the apparent friction of the landslides (volume and drop above each cell), or the basal friction angle
         FSRunoutOptions ropt;
         ropt.mult_bfa = in.mult_bfa;
-        cTMapf * MUAUTO = nullptr;
+        GeoMapf * MUAUTO = nullptr;
         if(in.bfa_auto)
         {
-            cTMapf * ACCHZ = AccufluxDInfinite(dinfr,SourceHZ,25);
-            cTMapf * ACCV = ACCH->GetCopy();
-            cTMapf * ACCVZ = ACCHZ->GetCopy();
+            GeoMapf * ACCHZ = AccufluxDInfinite(dinfr,SourceHZ,25);
+            GeoMapf * ACCV = ACCH->GetCopy();
+            GeoMapf * ACCVZ = ACCHZ->GetCopy();
             #pragma omp parallel for collapse(2)
             for(int r=0; r<DEM->Rows(); r++) {
                 for(int c=0; c<DEM->Cols(); c++) {
@@ -414,8 +414,8 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
 
         std::vector<float> depr_vols;
         std::vector<float> depr_cvols;
-        cTMapf * DEMDID = nullptr;
-        cTMapf * DEMD = nullptr;
+        GeoMapf * DEMDID = nullptr;
+        GeoMapf * DEMD = nullptr;
 
         if(in.depressions) {
           GetDepressions(DEMK, DEMDID, depr_vols, depr_cvols, DEMD);
@@ -445,7 +445,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
           }
         }
 
-        std::vector<cTMapf *> runout_res;
+        std::vector<GeoMapf *> runout_res;
 
         //the monotonic DEM drives the flow (no slopes into the pits that the network passes over)
         if(in.erosion && in.coh && in.ifa && in.sd) {
@@ -463,7 +463,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
                 depr_vols, depr_cvols, 25, ropt);
         }
 
-        cTMapf * FHM = DEM->GetCopy0();
+        GeoMapf * FHM = DEM->GetCopy0();
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < DEM->Rows(); r++)
         {
@@ -480,7 +480,7 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * DEMTEMP = DEMK->GetCopy();
+        GeoMapf * DEMTEMP = DEMK->GetCopy();
         if(in.flood_wh) {
             #pragma omp parallel for collapse(2)
             for(int r=0; r<DEMTEMP->Rows(); r++) {
@@ -492,11 +492,11 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        std::vector<cTMapf *> results_widthdir = GetFlowWidthDirectionFromRiverVolume(DEMTEMP,FHM,5);
-        cTMapf * RATIO = DEM->GetCopy0();
-        cTMapf * HTEMP = DEM->GetCopy0();
+        std::vector<GeoMapf *> results_widthdir = GetFlowWidthDirectionFromRiverVolume(DEMTEMP,FHM,5);
+        GeoMapf * RATIO = DEM->GetCopy0();
+        GeoMapf * HTEMP = DEM->GetCopy0();
         //deposit of this pulse (m), from the solver and in the depressions
-        cTMapf * DEPK = DEM->GetCopy0();
+        GeoMapf * DEPK = DEM->GetCopy0();
 
         float scale_subcell = std::min(1.0f,(float)(std::max(0.1,std::exp(-0.075*dx))));
 
@@ -535,11 +535,11 @@ inline FSRunoutResult FSRunout(cTMapf * DEM, const FSRunoutInputs & in, const st
             }
         }
 
-        cTMapf * FHCORR = DiffusiveMaxWavePrefDir(DEMTEMP,HTEMP, results_widthdir[1], results_widthdir[2],75,0.1);
-        cTMapf * FHCORR2 = DiffusiveMaxWave(DEMTEMP,FHCORR,50,0.1);
+        GeoMapf * FHCORR = DiffusiveMaxWavePrefDir(DEMTEMP,HTEMP, results_widthdir[1], results_widthdir[2],75,0.1);
+        GeoMapf * FHCORR2 = DiffusiveMaxWave(DEMTEMP,FHCORR,50,0.1);
 
         //maximum flow height of this pulse
-        cTMapf * HMAXK = DEM->GetCopy0();
+        GeoMapf * HMAXK = DEM->GetCopy0();
         #pragma omp parallel for collapse(2)
         for (int r = 0; r < DEM->Rows(); r++)
         {

@@ -725,7 +725,7 @@ inline bool Need(std::string & err)
 
 // --- datasets of patches ----------------------------------------------------------------------------------------------
 
-inline std::string Dataset(const std::vector<const cTMapf *> & pred, const cTMapf * labels, const std::string & folder, const std::map<std::string,std::string> & o,
+inline std::string Dataset(const std::vector<const GeoMapf *> & pred, const GeoMapf * labels, const std::string & folder, const std::map<std::string,std::string> & o,
                            const std::vector<std::string> & names, std::string & err)
 {
     int P = (int)(fhml::OptNum(o,"patch",256));
@@ -875,7 +875,7 @@ inline std::string Train(const std::string & folder, const std::map<std::string,
 }
 
 // predicts for maps (channels x rows x cols) through Python; out: K x rows x cols
-inline bool PredictArray(const std::string & folder, const std::vector<const cTMapf *> & pred, const std::map<std::string,std::string> & o,
+inline bool PredictArray(const std::string & folder, const std::vector<const GeoMapf *> & pred, const std::map<std::string,std::string> & o,
                          std::vector<size_t> & shape, std::vector<float> & out, std::string & err)
 {
     if(!Need(err)) return false;
@@ -906,7 +906,7 @@ inline bool PredictArray(const std::string & folder, const std::vector<const cTM
 }
 
 // the map of a prediction: probability (binary), class (classes) or the probability of class cls, the value
-inline cTMapf * PredictMap(const std::string & folder, const std::vector<const cTMapf *> & pred, const std::map<std::string,std::string> & o, std::string & err)
+inline GeoMapf * PredictMap(const std::string & folder, const std::vector<const GeoMapf *> & pred, const std::map<std::string,std::string> & o, std::string & err)
 {
     std::vector<size_t> shape;
     std::vector<float> out;
@@ -920,7 +920,7 @@ inline cTMapf * PredictMap(const std::string & folder, const std::vector<const c
     if(shape.size() != 3 || shape[1] != (size_t)(H) || shape[2] != (size_t)(W)) { err = "The prediction has another size"; return nullptr; }
     std::string output = o.count("output")? o.at("output") : "";
     int cls = o.count("class")? std::atoi(o.at("class").c_str()) : 0;
-    cTMapf * m = pred[0]->GetCopy();
+    GeoMapf * m = pred[0]->GetCopy();
     for(int r = 0; r < H; r++) for(int c = 0; c < W; c++)
     {
         auto at = [&](size_t k){ return out[(k * (size_t)(H) + (size_t)(r)) * (size_t)(W) + (size_t)(c)]; };
@@ -942,13 +942,13 @@ inline cTMapf * PredictMap(const std::string & folder, const std::vector<const c
 
 // --- graphs from line networks ---------------------------------------------------------------------------------------
 
-inline std::string GraphFromLines(ShapeFile * lines, const std::vector<const cTMapf *> & maps, const std::vector<std::string> & names, const std::string & folder,
+inline std::string GraphFromLines(ShapeFile * lines, const std::vector<const GeoMapf *> & maps, const std::vector<std::string> & names, const std::string & folder,
                                   const std::string & attribute, const std::map<std::string,std::string> & o, std::string & err)
 {
     if(lines == nullptr || maps.empty()) { err = "Give lines and maps"; return ""; }
     ShapeFile * w = lines;
     bool warped = false;
-    const cTMapf * ref = maps[0];
+    const GeoMapf * ref = maps[0];
     if(!lines->GetProjection().IsGeneric() && lines->GetProjection().IsValid() && !lines->GetProjection().IsEqualTo(GeoProjection::FromString(ref->projectionstring())))
     {
         w = VectorWarp(lines,GeoProjection::GetFromWKT(ref->projectionstring()));
@@ -1004,8 +1004,8 @@ inline std::string GraphFromLines(ShapeFile * lines, const std::vector<const cTM
             for(int si = 0; si < f->GetShapeCount(); si++)
             {
                 LSMShape * sh = f->GetShape(si);
-                if(sh->GetType() == LISEM_SHAPE_LINE) add_line((LSMLine *)(sh));
-                else if(sh->GetType() == LISEM_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add_line(ml->GetLine(k)); }
+                if(sh->GetType() == FH_SHAPE_LINE) add_line((LSMLine *)(sh));
+                else if(sh->GetType() == FH_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add_line(ml->GetLine(k)); }
             }
         }
     }
@@ -1018,7 +1018,7 @@ inline std::string GraphFromLines(ShapeFile * lines, const std::vector<const cTM
     {
         for(size_t k = 0; k < maps.size(); k++)
         {
-            const cTMapf * m = maps[k];
+            const GeoMapf * m = maps[k];
             int c = (int)(std::floor((xy[i].first - m->west()) / m->cellSizeX()));
             int r = (int)(std::floor((xy[i].second - m->north()) / m->cellSizeY()));
             if(r >= 0 && c >= 0 && r < m->nrRows() && c < m->nrCols() && !pcr::isMV(m->data[r][c])) X[i * F + k] = m->data[r][c];
@@ -1063,10 +1063,10 @@ inline std::string GraphFromLines(ShapeFile * lines, const std::vector<const cTM
 namespace fhtorchapi
 {
 
-inline std::vector<const cTMapf *> MapsOf(const CScriptArray * a)
+inline std::vector<const GeoMapf *> MapsOf(const CScriptArray * a)
 {
-    std::vector<const cTMapf *> v;
-    if(a) for(asUINT i = 0; i < a->GetSize(); i++) v.push_back(*(const cTMapf * const *)(a->At(i)));
+    std::vector<const GeoMapf *> v;
+    if(a) for(asUINT i = 0; i < a->GetSize(); i++) v.push_back(*(const GeoMapf * const *)(a->At(i)));
     return v;
 }
 
@@ -1078,10 +1078,10 @@ inline bool TorchSetPython(const std::string & path)
     return fhtorch::Python(true).found;
 }
 
-inline std::string TorchDataset(const CScriptArray * predictors, const cTMapf & labels, const std::string & folder, const std::string & options)
+inline std::string TorchDataset(const CScriptArray * predictors, const GeoMapf & labels, const std::string & folder, const std::string & options)
 {
     std::map<std::string,std::string> o = fhpar::Options(options);
-    std::vector<const cTMapf *> p = MapsOf(predictors);
+    std::vector<const GeoMapf *> p = MapsOf(predictors);
     std::string err;
     if(p.empty() || !fhmlapi::SameGrid(p,&labels,err)) { ScriptSetException("TorchDataset: " + (err.empty()? std::string("no predictors") : err)); return ""; }
     std::string r = fhtorch::Dataset(p,&labels,folder,o,fhmlapi::Names(o,p.size()),err);
@@ -1103,12 +1103,12 @@ inline std::string TorchTrain(const std::string & folder, const std::string & op
     return r;
 }
 
-inline cTMapf * TorchPredict(const std::string & folder, const CScriptArray * predictors, const std::string & options)
+inline GeoMapf * TorchPredict(const std::string & folder, const CScriptArray * predictors, const std::string & options)
 {
-    std::vector<const cTMapf *> p = MapsOf(predictors);
+    std::vector<const GeoMapf *> p = MapsOf(predictors);
     std::string err;
     if(p.empty() || !fhmlapi::SameGrid(p,p[0],err)) { ScriptSetException("TorchPredict: " + (err.empty()? std::string("no maps") : err)); return nullptr; }
-    cTMapf * m = fhtorch::PredictMap(folder,p,fhpar::Options(options),err);
+    GeoMapf * m = fhtorch::PredictMap(folder,p,fhpar::Options(options),err);
     if(m == nullptr) ScriptSetException("TorchPredict: " + err);
     return m;
 }
@@ -1123,11 +1123,11 @@ inline std::string TorchPredictFiles(const std::string & folder, const std::stri
     if(!o.count("overlap")) o["overlap"] = std::to_string(P / 2);
     if(!o.count("threads")) o["threads"] = "1";
     std::string err;
-    bool ok = fhpar::BlockProcess(fhpar::SplitList(inputs,';'),output,o,[&](const std::vector<cTMapf *> & maps) -> cTMapf *
+    bool ok = fhpar::BlockProcess(fhpar::SplitList(inputs,';'),output,o,[&](const std::vector<GeoMapf *> & maps) -> GeoMapf *
     {
-        std::vector<const cTMapf *> p(maps.begin(),maps.end());
+        std::vector<const GeoMapf *> p(maps.begin(),maps.end());
         std::string e;
-        cTMapf * m = fhtorch::PredictMap(folder,p,o,e);
+        GeoMapf * m = fhtorch::PredictMap(folder,p,o,e);
         if(m == nullptr) AS_PRINT_STRING("TorchPredictFiles: " + e);
         return m;
     },err);
@@ -1138,7 +1138,7 @@ inline std::string TorchPredictFiles(const std::string & folder, const std::stri
 inline std::string TorchGraphFromLines(ShapeFile & lines, const CScriptArray * maps, const std::string & folder, const std::string & attribute, const std::string & options)
 {
     std::map<std::string,std::string> o = fhpar::Options(options);
-    std::vector<const cTMapf *> p = MapsOf(maps);
+    std::vector<const GeoMapf *> p = MapsOf(maps);
     std::string err;
     std::string r = fhtorch::GraphFromLines(&lines,p,fhmlapi::Names(o,p.size()),folder,attribute,o,err);
     if(r.empty()) { ScriptSetException("TorchGraphFromLines: " + err); return ""; }

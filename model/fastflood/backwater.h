@@ -6,7 +6,7 @@
 #define BACKWATER_H
 
 
-inline cTMapf * BackWaterEffect(cTMapf * DEM, cTMapf * Q, cTMapf* GradX1,  cTMapf* GradX2,  cTMapf* GradY1,  cTMapf* GradY2)
+inline GeoMapf * BackWaterEffect(GeoMapf * DEM, GeoMapf * Q, GeoMapf* GradX1,  GeoMapf* GradX2,  GeoMapf* GradY1,  GeoMapf* GradY2)
 {
   //detect all of the places with backwater effect,
   //partial obstruction of flow cross sectional area

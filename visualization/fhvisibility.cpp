@@ -27,7 +27,7 @@ void FHRegisterVisibilityTools()
         t.outputs.push_back(ToolOutput("viewshed","Map","Visible cells"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr) { ctx.error = "No elevation model"; return false; }
             std::vector<std::pair<double,double>> obs;
             if(ShapeFile * s = ctx.args.GetData<ShapeFile>("observers"))
@@ -45,12 +45,12 @@ void FHRegisterVisibilityTools()
                     for(int si = 0; si < f->GetShapeCount(); si++)
                     {
                         LSMShape * sh = f->GetShape(si);
-                        if(sh->GetType() == LISEM_SHAPE_POINT) { LSMPoint * p = (LSMPoint *)(sh); obs.push_back({p->GetX(),p->GetY()}); }
+                        if(sh->GetType() == FH_SHAPE_POINT) { LSMPoint * p = (LSMPoint *)(sh); obs.push_back({p->GetX(),p->GetY()}); }
                     }
                 }
                 if(warped) { w->Destroy(); delete w; }
             }else obs.push_back({ctx.args.GetNumber("x",0.0),ctx.args.GetNumber("y",0.0)});
-            cTMapf * vis = dem->GetCopy0();
+            GeoMapf * vis = dem->GetCopy0();
             int n = 0;
             for(size_t i = 0; i < obs.size(); i++)
             {
@@ -89,14 +89,14 @@ void FHRegisterVisibilityTools()
         t.outputs.push_back(ToolOutput("svf_buildings","Map","Sky view factor of the terrain and the buildings (with vegetation)"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr) { ctx.error = "No elevation model"; return false; }
-            cTMapf * bh = ctx.args.GetData<cTMapf>("buildings"), * vh = ctx.args.GetData<cTMapf>("vegetation");
-            for(cTMapf * m : {bh,vh}) if(m && (m->nrRows() != dem->nrRows() || m->nrCols() != dem->nrCols())) { ctx.error = "The heights need the rows and columns of the elevation"; return false; }
+            GeoMapf * bh = ctx.args.GetData<GeoMapf>("buildings"), * vh = ctx.args.GetData<GeoMapf>("vegetation");
+            for(GeoMapf * m : {bh,vh}) if(m && (m->nrRows() != dem->nrRows() || m->nrCols() != dem->nrCols())) { ctx.error = "The heights need the rows and columns of the elevation"; return false; }
             //(the surface: the terrain with the buildings, and with the vegetation on top)
             auto surface = [&](bool veg)
             {
-                std::unique_ptr<cTMapf> s(dem->GetCopy());
+                std::unique_ptr<GeoMapf> s(dem->GetCopy());
                 for(int r = 0; r < s->nrRows(); r++) for(int c = 0; c < s->nrCols(); c++)
                 {
                     if(pcr::isMV(s->data[r][c])) continue;
@@ -109,22 +109,22 @@ void FHRegisterVisibilityTools()
             bool open = ctx.args.GetBool("openness",false);
             double radius = ctx.args.GetNumber("radius",100.0);
             int ndir = (int)(ctx.args.GetNumber("directions",16));
-            std::unique_ptr<cTMapf> sb = (bh || vh)? surface(false) : nullptr;
-            const cTMapf * base = sb? sb.get() : dem;
-            cTMapf * svf = dem->GetCopy0();
-            cTMapf * pos = open? dem->GetCopy0() : nullptr;
-            cTMapf * neg = open? dem->GetCopy0() : nullptr;
+            std::unique_ptr<GeoMapf> sb = (bh || vh)? surface(false) : nullptr;
+            const GeoMapf * base = sb? sb.get() : dem;
+            GeoMapf * svf = dem->GetCopy0();
+            GeoMapf * pos = open? dem->GetCopy0() : nullptr;
+            GeoMapf * neg = open? dem->GetCopy0() : nullptr;
             ctx.Progress(0.1,"Horizons");
             fhvis::SkyView(base,radius,ndir,svf,pos,neg);
             if(vh)
             {
                 //the sky blocked by the crowns lets the transmissivity through
                 ctx.Progress(0.5,"Horizons with the vegetation");
-                std::unique_ptr<cTMapf> sv = surface(true);
-                std::unique_ptr<cTMapf> svfv(dem->GetCopy0());
+                std::unique_ptr<GeoMapf> sv = surface(true);
+                std::unique_ptr<GeoMapf> svfv(dem->GetCopy0());
                 fhvis::SkyView(sv.get(),radius,ndir,svfv.get(),nullptr,nullptr);
                 double tr = std::clamp(ctx.args.GetNumber("transmissivity",0.03),0.0,1.0);
-                cTMapf * svfb = svf->GetCopy();
+                GeoMapf * svfb = svf->GetCopy();
                 for(int r = 0; r < svf->nrRows(); r++) for(int c = 0; c < svf->nrCols(); c++)
                 {
                     if(pcr::isMV(svf->data[r][c]) || pcr::isMV(svfv->data[r][c])) continue;

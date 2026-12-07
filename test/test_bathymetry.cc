@@ -20,7 +20,7 @@ FFBathyOptions OfflineOptions()
 // a valley with a flat water surface of a river of width w (m) along it, and the river as a polygon
 struct River
 {
-    std::unique_ptr<cTMapf> dem;
+    std::unique_ptr<GeoMapf> dem;
     std::unique_ptr<ShapeFile> water;
     int row_center = 0;
 };
@@ -63,9 +63,9 @@ TEST(BathymetrySuite, ParabolicSectionOfAWideRiver)
     FHTestInit();
     River rv = MakeRiver(FHTestDir("bathy_parabola"),60.0);
     ASSERT_TRUE(rv.water && rv.water->GetFeatureCount() == 1);
-    cTMapf * area = nullptr;
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get(),&area));
-    std::unique_ptr<cTMapf> area_owned(area);
+    GeoMapf * area = nullptr;
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get(),&area));
+    std::unique_ptr<GeoMapf> area_owned(area);
     ASSERT_TRUE(cut != nullptr);
     //deepest in the middle, shallow at the banks: the bankfull depth of a 60 m river minus the height of its banks
     int c = 100;
@@ -85,7 +85,7 @@ TEST(BathymetrySuite, NarrowStreamsAreLeftToThe1DChannels)
 {
     FHTestInit();
     River rv = MakeRiver(FHTestDir("bathy_stream"),60.0,6.0);
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get()));
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get()));
     ASSERT_TRUE(cut != nullptr);
     //the stream (300 m south of the river, 6 m wide: about one cell) is not lowered
     int rs = rv.row_center + 60;
@@ -99,8 +99,8 @@ TEST(BathymetrySuite, DepthMultiplier)
     River b = MakeRiver(FHTestDir("bathy_mult2"),60.0);
     FFBathyOptions o1 = OfflineOptions(), o2 = OfflineOptions();
     o2.mult = 2.0;
-    std::unique_ptr<cTMapf> c1(FFEstimateBathymetry(a.dem.get(),o1,{},a.water.get()));
-    std::unique_ptr<cTMapf> c2(FFEstimateBathymetry(b.dem.get(),o2,{},b.water.get()));
+    std::unique_ptr<GeoMapf> c1(FFEstimateBathymetry(a.dem.get(),o1,{},a.water.get()));
+    std::unique_ptr<GeoMapf> c2(FFEstimateBathymetry(b.dem.get(),o2,{},b.water.get()));
     ASSERT_TRUE(c1 && c2);
     //(the banks stay as they are: the multiplier works on the bankfull depth, so the cut grows by more than the factor)
     double m1 = FHTestStatsOf(c1.get()).mx, m2 = FHTestStatsOf(c2.get()).mx;
@@ -113,11 +113,11 @@ TEST(BathymetrySuite, NoWaterNoChange)
 {
     FHTestInit();
     std::string dir = FHTestDir("bathy_none");
-    std::unique_ptr<cTMapf> dem(FHTestValley(50,50,5.0));
-    std::unique_ptr<cTMapf> before(dem->GetCopy());
+    std::unique_ptr<GeoMapf> dem(FHTestValley(50,50,5.0));
+    std::unique_ptr<GeoMapf> before(dem->GetCopy());
     //(a polygon far outside the grid)
     std::unique_ptr<ShapeFile> w(LoadVector(FHTestPolygons(dir + "/w.geojson",{FHTestBand(160000.0,161000.0,460000.0,50.0)})));
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(dem.get(),OfflineOptions(),{},w.get()));
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(dem.get(),OfflineOptions(),{},w.get()));
     EXPECT_TRUE(cut == nullptr);
     EXPECT_FLOAT_EQ(dem->data[25][25],before->data[25][25]);
 }
@@ -126,8 +126,8 @@ TEST(BathymetrySuite, BedNeverAboveTheElevation)
 {
     FHTestInit();
     River rv = MakeRiver(FHTestDir("bathy_below"),80.0);
-    std::unique_ptr<cTMapf> before(rv.dem->GetCopy());
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get()));
+    std::unique_ptr<GeoMapf> before(rv.dem->GetCopy());
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(rv.dem.get(),OfflineOptions(),{},rv.water.get()));
     ASSERT_TRUE(cut != nullptr);
     for(int r = 0; r < 200; r++)
         for(int c = 0; c < 200; c++)
@@ -141,7 +141,7 @@ TEST(BathymetrySuite, NoStepsNoHoleAtACliff)
     std::string dir = FHTestDir("bathymetry_step");
     const int n = 360;
     const double cs = 5.0, w = 150.0, yc = 450000.0 - 0.5 * n * cs;
-    std::unique_ptr<cTMapf> dem(FHTestValley(n,n,cs));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(n,n,cs));
     int rtop = -1;
     for(int r = 0; r < n; r++)
         for(int c = 0; c < n; c++)
@@ -153,7 +153,7 @@ TEST(BathymetrySuite, NoStepsNoHoleAtACliff)
     std::unique_ptr<ShapeFile> water(LoadVector(FHTestPolygons(dir + "/water.geojson",{FHTestBand(150000.0,150000.0 + n * cs,yc,w)})));
     FFBathyOptions o = OfflineOptions();
     o.max_cells = 40000;
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(dem.get(),o,{},water.get()));
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(dem.get(),o,{},water.get()));
     ASSERT_TRUE(cut != nullptr);
     double jump = 0.0;
     for(int r = rtop; r < rtop + (int)(w/cs); r++)
@@ -172,7 +172,7 @@ TEST(BathymetrySuite, WideWaterWithoutSeams)
     std::string dir = FHTestDir("bathymetry_estuary");
     const int n = 400;
     const double cs = 10.0, x0 = 150000.0, y0 = 450000.0;
-    std::unique_ptr<cTMapf> dem(FHTestValley(n,n,cs));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(n,n,cs));
     for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) dem->data[r][c] = (float)(5.0 + 0.002 * c * cs + 0.01 * r * cs);
     std::vector<std::vector<std::pair<double,double>>> polys;
     std::vector<std::pair<double,double>> e;
@@ -182,7 +182,7 @@ TEST(BathymetrySuite, WideWaterWithoutSeams)
     polys.push_back({{x0 + 247 * cs,y0 - 400 * cs},{x0 + 253 * cs,y0 - 400 * cs},{x0 + 253 * cs,y0 - 215 * cs},{x0 + 247 * cs,y0 - 215 * cs}});
     for(int k = 0; k < 8; k++) polys.push_back(FHTestBand(x0 + 20 * cs,x0 + 380 * cs,y0 - (10 + 10 * k) * cs,40.0));
     std::unique_ptr<ShapeFile> w(LoadVector(FHTestPolygons(dir + "/water.geojson",polys)));
-    std::unique_ptr<cTMapf> cut(FFEstimateBathymetry(dem.get(),OfflineOptions(),{},w.get()));
+    std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(dem.get(),OfflineOptions(),{},w.get()));
     ASSERT_TRUE(cut != nullptr);
     double jump = 0.0;
     for(int r = 1; r < n - 1; r++)

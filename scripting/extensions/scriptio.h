@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <stdexcept>
 
-inline cTMapf * AS_SaveThisMapToFile(std::string path)
+inline GeoMapf * AS_SaveThisMapToFile(std::string path)
 {
 
     if(PathUtils::isRelativePath(path))
@@ -41,8 +41,8 @@ inline cTMapf * AS_SaveThisMapToFile(std::string path)
     _M->AS_IsBandLoadable    = true;
     _M->AS_BandFilePath      = path;
 
-    std::function<void(cTMapf *,std::string)> writecall;
-    writecall = [](cTMapf * m, std::string p)
+    std::function<void(GeoMapf *,std::string)> writecall;
+    writecall = [](GeoMapf * m, std::string p)
     {
         if(m == nullptr)
         {
@@ -62,18 +62,18 @@ inline cTMapf * AS_SaveThisMapToFile(std::string path)
     _M->AS_writefunc = writecall;
 
 
-    /*std::function<void(QList<cTMap *>,std::string)> writecall3;
-    writecall3 = [](QList<cTMap * >m, std::string p){AS_SaveMapQListToFile(m,p);};
+    /*std::function<void(QList<GeoMap *>,std::string)> writecall3;
+    writecall3 = [](QList<GeoMap * >m, std::string p){AS_SaveMapQListToFile(m,p);};
     _M->AS_writefunclist = writecall3;
 
-    std::function<void(cTMap *,std::string, int)> writecall2;
-    writecall2 = [](cTMap * m, std::string p, int i){AS_SaveMapToBandFile(m,p,i);};
+    std::function<void(GeoMap *,std::string, int)> writecall2;
+    writecall2 = [](GeoMap * m, std::string p, int i){AS_SaveMapToBandFile(m,p,i);};
     _M->AS_writebandfunc = writecall2;*/
 
-    std::function<cTMapf *(std::string)> readcall;
+    std::function<GeoMapf *(std::string)> readcall;
     readcall = [](std::string p)
     {
-        cTMapf * m = std::filesystem::exists(p)? readRaster(p) : nullptr;
+        GeoMapf * m = std::filesystem::exists(p)? readRaster(p) : nullptr;
         if(m == nullptr)
         {
             throw std::runtime_error("The map file does not exist or can not be read: " + p);
@@ -82,23 +82,23 @@ inline cTMapf * AS_SaveThisMapToFile(std::string path)
     };
     _M->AS_readfunc = readcall;
 
-    /*std::function<cTMap *(std::string,int )> readcall2;
+    /*std::function<GeoMap *(std::string,int )> readcall2;
     readcall2 = [](std::string p, int i){return AS_LoadMapFromFileBand(p,i);};
     _M->AS_readbandfunc = readcall2;
 
-    std::function<QList<cTMap *>(std::string)> readcall3;
+    std::function<QList<GeoMap *>(std::string)> readcall3;
     readcall3 = [](std::string p){return AS_LoadMapQListFromFile(p);};
     _M->AS_readallfunc = readcall3;
 
 
-    std::function<cTMap *(std::string,int)> readcall4;
+    std::function<GeoMap *(std::string,int)> readcall4;
     readcall4 = [](std::string p,int i){return AS_LoadMapFromAbsFileBand(p,i);};
     _M->AS_readbandabsfunc = readcall4;*/
 
     return _M;
 }
 
-inline void WriteMapToFile(cTMap<float> * map, std::string path)
+inline void WriteMapToFile(GeoMap<float> * map, std::string path)
 {
 
     if(PathUtils::isRelativePath(path))
@@ -110,7 +110,7 @@ inline void WriteMapToFile(cTMap<float> * map, std::string path)
 }
 
 
-inline cTMapf *LoadMapFromFile(const std::string &file)
+inline GeoMapf *LoadMapFromFile(const std::string &file)
 {
     //(a copy: the argument can be a string constant of the script, which must not change)
     std::string path = file;
@@ -123,7 +123,7 @@ inline cTMapf *LoadMapFromFile(const std::string &file)
     {
         throw std::runtime_error("The map file does not exist: " + path + "  (file names are looked up in the working folder, set it under the script editor or with SetScriptWorkingDir)");
     }
-    cTMap<float> *map = nullptr;
+    GeoMap<float> *map = nullptr;
     try
     {
         map = readRaster(path);

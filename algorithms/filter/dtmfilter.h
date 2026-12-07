@@ -9,10 +9,10 @@ extern "C"
 #include "../algorithms/rasteralgorithms/distancefield.h"
 #include "../algorithms/rasteralgorithms/datafill.h"
 
-inline cTMapf * WindowMaximum(cTMapf * Other,float WindowSize, float dx)
+inline GeoMapf * WindowMaximum(GeoMapf * Other,float WindowSize, float dx)
 {
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -53,10 +53,10 @@ inline cTMapf * WindowMaximum(cTMapf * Other,float WindowSize, float dx)
 
 }
 
-inline cTMapf * WindowMinimumM(cTMapf * Other,cTMapf * WindowSize, float dx)
+inline GeoMapf * WindowMinimumM(GeoMapf * Other,GeoMapf * WindowSize, float dx)
 {
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -102,10 +102,10 @@ inline cTMapf * WindowMinimumM(cTMapf * Other,cTMapf * WindowSize, float dx)
 }
 
 
-inline cTMapf * WindowMinimum(cTMapf * Other,float WindowSize, float dx)
+inline GeoMapf * WindowMinimum(GeoMapf * Other,float WindowSize, float dx)
 {
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -150,10 +150,10 @@ inline cTMapf * WindowMinimum(cTMapf * Other,float WindowSize, float dx)
 
 }
 
-inline cTMapf * ZonalWindowAverage(cTMapf * Other,cTMapf * Zones,float WindowSize,float dx)
+inline GeoMapf * ZonalWindowAverage(GeoMapf * Other,GeoMapf * Zones,float WindowSize,float dx)
 {
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -220,10 +220,10 @@ inline cTMapf * ZonalWindowAverage(cTMapf * Other,cTMapf * Zones,float WindowSiz
 
 
 
-inline cTMapf * WindowAverage(cTMapf * Other,float WindowSize,float dx)
+inline GeoMapf * WindowAverage(GeoMapf * Other,float WindowSize,float dx)
 {
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -297,18 +297,18 @@ inline static float CubicInterpolate(float p0, float p1, float p2, float p3, flo
     return ((a0*t + a1)*t + a2)*t + a3;
 }
 
-inline cTMapf * WindowAverageCasc(
-        cTMapf * Other,
+inline GeoMapf * WindowAverageCasc(
+        GeoMapf * Other,
         float WindowSize,
         float dx,
         float casc_ratio = 1.0f)
 {
     int scale = std::max(1,(int)std::round(casc_ratio * WindowSize/dx));
 
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     // Create low-resolution map
-    cTMapf *map_lr = Other->GetCopy0Cascade(scale);
+    GeoMapf *map_lr = Other->GetCopy0Cascade(scale);
 
     // Downsample by block averaging
     #pragma omp parallel for
@@ -350,7 +350,7 @@ inline cTMapf * WindowAverageCasc(
     // Window average on low-resolution map
     float dx_lr = dx * scale;
 
-    cTMapf *avg_lr = WindowAverage(
+    GeoMapf *avg_lr = WindowAverage(
                 map_lr,
                 WindowSize,
                 dx_lr);
@@ -467,9 +467,9 @@ inline cTMapf * WindowAverageCasc(
 }
 
 
-inline cTMapf * WindowVariance(cTMapf * Other,float WindowSize, float dx)
+inline GeoMapf * WindowVariance(GeoMapf * Other,float WindowSize, float dx)
 {
-    cTMapf *map = Other->GetCopy();
+    GeoMapf *map = Other->GetCopy();
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -563,16 +563,16 @@ inline cTMapf * WindowVariance(cTMapf * Other,float WindowSize, float dx)
 
 }
 
-inline cTMapf * DTMFillSlopeMaskLimitedDiffused(cTMapf * DEM, cTMapf * Mask_Limit, float dx, float min_slope = 0.01, int iters = 100, bool do_both_sign = false)
+inline GeoMapf * DTMFillSlopeMaskLimitedDiffused(GeoMapf * DEM, GeoMapf * Mask_Limit, float dx, float min_slope = 0.01, int iters = 100, bool do_both_sign = false)
 {
 
     //get boundary pixel-perfect gradients
-    cTMapf * GRADX1 = DEM->GetCopy0();
-    cTMapf * GRADX2 = DEM->GetCopy0();
-    cTMapf * GRADY1 = DEM->GetCopy0();
-    cTMapf * GRADY2 = DEM->GetCopy0();
+    GeoMapf * GRADX1 = DEM->GetCopy0();
+    GeoMapf * GRADX2 = DEM->GetCopy0();
+    GeoMapf * GRADY1 = DEM->GetCopy0();
+    GeoMapf * GRADY2 = DEM->GetCopy0();
 
-    cTMapf * DEMN = DEM->GetCopy0();
+    GeoMapf * DEMN = DEM->GetCopy0();
 
     for(int r = 0; r < DEM->Rows(); r++)
     {
@@ -760,7 +760,7 @@ inline cTMapf * DTMFillSlopeMaskLimitedDiffused(cTMapf * DEM, cTMapf * Mask_Limi
    
 
 
-    auto lambda = [](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1, cTMapf * GRADX2, cTMapf * GRADY2, cTMapf * MASK, int r, int c, float limit_dh)
+    auto lambda = [](GeoMapf * DEM, GeoMapf * DEMN, GeoMapf * GRADX1, GeoMapf * GRADY1, GeoMapf * GRADX2, GeoMapf * GRADY2, GeoMapf * MASK, int r, int c, float limit_dh)
     {
 
         //accept all outside boundary pixels
@@ -861,7 +861,7 @@ inline cTMapf * DTMFillSlopeMaskLimitedDiffused(cTMapf * DEM, cTMapf * Mask_Limi
     };
 
 
-auto lambda3 = [](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1, cTMapf * GRADX2, cTMapf * GRADY2, cTMapf * MASK, int r, int c, float limit_dh)
+auto lambda3 = [](GeoMapf * DEM, GeoMapf * DEMN, GeoMapf * GRADX1, GeoMapf * GRADY1, GeoMapf * GRADX2, GeoMapf * GRADY2, GeoMapf * MASK, int r, int c, float limit_dh)
     {
 
         //accept all outside boundary pixels
@@ -963,7 +963,7 @@ auto lambda3 = [](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1,
 
 
 
-    auto lambda2 = [](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1, cTMapf * GRADX2, cTMapf * GRADY2, cTMapf * MASK, int r, int c, float limit_dh)
+    auto lambda2 = [](GeoMapf * DEM, GeoMapf * DEMN, GeoMapf * GRADX1, GeoMapf * GRADY1, GeoMapf * GRADX2, GeoMapf * GRADY2, GeoMapf * MASK, int r, int c, float limit_dh)
     {
 
         //accept all outside boundary pixels
@@ -1191,16 +1191,16 @@ auto lambda3 = [](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1,
 
 
 
-inline cTMapf * DTMFillSlopeMaskLimitedDiffusedEnforce0(cTMapf * DEM, cTMapf * Mask_Limit, cTMapf * Enforce_0,cTMapf* max_h, float max_h_add,cTMapf * regionslopes,float dx, float min_slope = 0.01, int iters = 100, float sens_mult = 1.0,bool do_both_sign = false)
+inline GeoMapf * DTMFillSlopeMaskLimitedDiffusedEnforce0(GeoMapf * DEM, GeoMapf * Mask_Limit, GeoMapf * Enforce_0,GeoMapf* max_h, float max_h_add,GeoMapf * regionslopes,float dx, float min_slope = 0.01, int iters = 100, float sens_mult = 1.0,bool do_both_sign = false)
 {
 
     //get boundary pixel-perfect gradients
-    cTMapf * GRADX1 = DEM->GetCopy0();
-    cTMapf * GRADX2 = DEM->GetCopy0();
-    cTMapf * GRADY1 = DEM->GetCopy0();
-    cTMapf * GRADY2 = DEM->GetCopy0();
+    GeoMapf * GRADX1 = DEM->GetCopy0();
+    GeoMapf * GRADX2 = DEM->GetCopy0();
+    GeoMapf * GRADY1 = DEM->GetCopy0();
+    GeoMapf * GRADY2 = DEM->GetCopy0();
 
-    cTMapf * DEMN = DEM->GetCopy0();
+    GeoMapf * DEMN = DEM->GetCopy0();
 
     for(int r = 0; r < DEM->Rows(); r++)
     {
@@ -1362,7 +1362,7 @@ inline cTMapf * DTMFillSlopeMaskLimitedDiffusedEnforce0(cTMapf * DEM, cTMapf * M
 
 
 
-    auto lambda = [&](cTMapf * DEM, cTMapf * DEMN, cTMapf * GRADX1, cTMapf * GRADY1, cTMapf * GRADX2, cTMapf * GRADY2, cTMapf * MASK, int r, int c, float limit_dh)
+    auto lambda = [&](GeoMapf * DEM, GeoMapf * DEMN, GeoMapf * GRADX1, GeoMapf * GRADY1, GeoMapf * GRADX2, GeoMapf * GRADY2, GeoMapf * MASK, int r, int c, float limit_dh)
     {
 
         //accept all outside boundary pixels
@@ -1531,11 +1531,11 @@ inline cTMapf * DTMFillSlopeMaskLimitedDiffusedEnforce0(cTMapf * DEM, cTMapf * M
 }
 
 
-inline cTMapf * SpreadMonotonicReconstructLimitSlope(cTMapf * DEM, cTMapf * MASK, float delta_max,int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstructLimitSlope(GeoMapf * DEM, GeoMapf * MASK, float delta_max,int iter_max = 0)
 {
 
     //MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-    cTMapf *map = DEM->GetCopy0();
+    GeoMapf *map = DEM->GetCopy0();
 
     //initialize the map with friction values
     for(int r = 0; r < map->data.nr_rows();r++)
@@ -1829,10 +1829,10 @@ inline cTMapf * SpreadMonotonicReconstructLimitSlope(cTMapf * DEM, cTMapf * MASK
     return map;
 
 }
-inline cTMapf * FillIterativeLaplace(cTMapf * DEM,int iters_ui)
+inline GeoMapf * FillIterativeLaplace(GeoMapf * DEM,int iters_ui)
 {
-    cTMapf * DEM2 = DEM->GetCopy();
-    cTMapf * DEM2N = DEM->GetCopy();
+    GeoMapf * DEM2 = DEM->GetCopy();
+    GeoMapf * DEM2N = DEM->GetCopy();
 
     for(int i = 0; i < iters_ui; i++)
     {
@@ -1906,10 +1906,10 @@ inline cTMapf * FillIterativeLaplace(cTMapf * DEM,int iters_ui)
 }
 
 
-inline cTMapf * FillIterativeLaplaceGradientBiased(cTMapf * DEM,cTMapf * GUIDE, int iters_ui, float w)
+inline GeoMapf * FillIterativeLaplaceGradientBiased(GeoMapf * DEM,GeoMapf * GUIDE, int iters_ui, float w)
 {
-    cTMapf * DEM2 = DEM->GetCopy();
-    cTMapf * DEM2N = DEM->GetCopy();
+    GeoMapf * DEM2 = DEM->GetCopy();
+    GeoMapf * DEM2N = DEM->GetCopy();
 
     for(int i = 0; i < iters_ui; i++)
     {
@@ -2013,9 +2013,9 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     ////////////////////////
     /// initial input maps, dont delete at end
     ///////////////////////
-    cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, dx,- dx);
-    cTMapf * BH = new cTMapf(data_bh,w,h,0.0,0.0, dx,- dx);
-    cTMapf * CH = new cTMapf(data_ch,w,h,0.0,0.0, dx,- dx);
+    GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, dx,- dx);
+    GeoMapf * BH = new GeoMapf(data_bh,w,h,0.0,0.0, dx,- dx);
+    GeoMapf * CH = new GeoMapf(data_ch,w,h,0.0,0.0, dx,- dx);
 
     sens_mult = sens_mult *5.0;
 
@@ -2026,16 +2026,16 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     ///////////////////////
 
     //filter object prototype with h = 0.1*dx and angle tan(theta) = 0.3 radians
-    cTMapf * Average3 = WindowAverage(DEM,dx * 3.0,dx);
-    cTMapf * Average6 = WindowAverage(DEM,dx * 6.0,dx);
+    GeoMapf * Average3 = WindowAverage(DEM,dx * 3.0,dx);
+    GeoMapf * Average6 = WindowAverage(DEM,dx * 6.0,dx);
 
     float scale_minbuf = std::max(2.0f,6.0f/dx);//scale_minbuf =12 for dx = 0.5
     float scale_minbuf2 = std::max(2.0f,3.0f/dx);//scale_minbuf2 =6 for dx = 0.5
     float scale_minbuf3  = std::max(4.0f,10.0f/dx);//scale_minbuf2 =6 for dx = 0.5
     float scale_aveo = std::min(40.0,std::max(2.0,20.0 * 12.0/dx));
 
-    //cTMapf * Max6_O = WindowMaximum(DEM,dx * scale_minbuf3,dx);
-    //cTMapf * Average6_O = WindowAverage(Max6_O,dx * scale_aveo,dx);
+    //GeoMapf * Max6_O = WindowMaximum(DEM,dx * scale_minbuf3,dx);
+    //GeoMapf * Average6_O = WindowAverage(Max6_O,dx * scale_aveo,dx);
 
     for(int r = 0; r < Average3->nrRows(); r++)
     {
@@ -2048,11 +2048,11 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
             }
         }
     }
-    cTMapf * Variance3 = WindowVariance(Average3,dx * 3.0,dx);
-    cTMapf * Variance6 = WindowVariance(Average6,dx * 6.0,dx);
+    GeoMapf * Variance3 = WindowVariance(Average3,dx * 3.0,dx);
+    GeoMapf * Variance6 = WindowVariance(Average6,dx * 6.0,dx);
     float mins = 3.0/dx;
-    cTMapf * Slopem = Slope(DEM, dx);
-    cTMapf * SlopemAv = WindowAverage(Slopem, dx * 6.0,dx);
+    GeoMapf * Slopem = Slope(DEM, dx);
+    GeoMapf * SlopemAv = WindowAverage(Slopem, dx * 6.0,dx);
 
 
 
@@ -2102,17 +2102,17 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     /// to get a object susceptibility
     /// more obstacles in the way means more certain
     ///////////////////////
-    cTMapf * Average3O = Average3->GetCopy();
+    GeoMapf * Average3O = Average3->GetCopy();
 
     //this gets us the initial building/tree mask
-    cTMapf * DEMN2 = DTMFillSlopeMaskLimitedDiffused(DEM, Average3, dx,0.00,iters_ui);
+    GeoMapf * DEMN2 = DTMFillSlopeMaskLimitedDiffused(DEM, Average3, dx,0.00,iters_ui);
 
     //writeRaster(*DEMN2,"maskb.tif");
 
     ////////////////////////
     /// Do object mask based on this
     ///////////////////////
-    std::shared_ptr<cTMapf> mask = std::shared_ptr<cTMapf>(DEM->GetCopy());
+    std::shared_ptr<GeoMapf> mask = std::shared_ptr<GeoMapf>(DEM->GetCopy());
     for(int r = 0; r < Average3->nrRows(); r++)
     {
         for(int c = 0; c < Average3->nrCols(); c++)
@@ -2132,7 +2132,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     /// also do a distance estimation from the source edge areas
     ///////////////////////
 
-    std::shared_ptr<cTMapf> dist = EikonalSolve(mask,dx,4);
+    std::shared_ptr<GeoMapf> dist = EikonalSolve(mask,dx,4);
 
     //writeRaster(*dist,"maskeikonal.tif");
 
@@ -2193,9 +2193,9 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     /// This is the key part, we sweep-integrate a data-fusione enhanced, limited abs-value min obstacle path integral over
     /// the landscape
     ///////////////////////
-    cTMapf * DEMN5 = DTMFillSlopeMaskLimitedDiffusedEnforce0(DEM, Average3 ,Average3, BH,0.5,nullptr, dx,0.00,iters_ui,sens_mult,false);
+    GeoMapf * DEMN5 = DTMFillSlopeMaskLimitedDiffusedEnforce0(DEM, Average3 ,Average3, BH,0.5,nullptr, dx,0.00,iters_ui,sens_mult,false);
 
-    cTMapf* DEM_MaskB = DEM->GetCopy();
+    GeoMapf* DEM_MaskB = DEM->GetCopy();
     //writeRaster(*DEMN5,"maskb2.tif");
     for(int r = 0; r < Average3->nrRows(); r++)
     {
@@ -2214,10 +2214,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
         }
     }
 
-    cTMapf * Min6 = WindowMinimumM(DEM_MaskB,SlopemAv ,dx);
-    cTMapf * Minregional = WindowAverage(Min6,std::max(dx * 5.0f,200.0f),dx);
+    GeoMapf * Min6 = WindowMinimumM(DEM_MaskB,SlopemAv ,dx);
+    GeoMapf * Minregional = WindowAverage(Min6,std::max(dx * 5.0f,200.0f),dx);
 
-    cTMapf * DEMN4 = SpreadMonotonicReconstructLimitSlope(DEM,Average3, 0.5f * dx/5.0,25);
+    GeoMapf * DEMN4 = SpreadMonotonicReconstructLimitSlope(DEM,Average3, 0.5f * dx/5.0,25);
 
     //writeRaster(*DEMN4,"maskb3.tif");
 
@@ -2226,12 +2226,12 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
     /// Finally, we want to have a low-res WindowAverage(WindowMin()) to approximate terrain trends
     /// and apply these on top of the flat regions resulting of the sweep-integrated result below
     ///////////////////////
-    cTMapf * DEMN3 = DEM->GetCopy0();
+    GeoMapf * DEMN3 = DEM->GetCopy0();
 
-    std::shared_ptr<cTMapf> ZERO = DEM->GetCopySP0();
-    std::shared_ptr<cTMapf> BHT = DEM->GetCopySP0();
-    std::shared_ptr<cTMapf> MASKSP = DEM->GetCopySP0();
-    cTMapf * Average33 = WindowAverage(Average3,dx * 3.0,dx);
+    std::shared_ptr<GeoMapf> ZERO = DEM->GetCopySP0();
+    std::shared_ptr<GeoMapf> BHT = DEM->GetCopySP0();
+    std::shared_ptr<GeoMapf> MASKSP = DEM->GetCopySP0();
+    GeoMapf * Average33 = WindowAverage(Average3,dx * 3.0,dx);
     for(int r = 0; r < Average3->nrRows(); r++)
     {
         for(int c = 0; c < Average3->nrCols(); c++)
@@ -2265,7 +2265,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
 
     //spread to get accumulated filter influence
     //then merge in the low-res terrain approximation, but only if its higher than the filter we did
-    std::shared_ptr<cTMapf> spread_bh = MapSpreadM(MASKSP,ZERO,BHT);
+    std::shared_ptr<GeoMapf> spread_bh = MapSpreadM(MASKSP,ZERO,BHT);
     for(int r = 0; r < Average3->nrRows(); r++)
     {
         for(int c = 0; c < Average3->nrCols(); c++)

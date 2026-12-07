@@ -361,20 +361,20 @@ private:
                     LSMShape * s = f->GetShape(si);
                     if(!s) continue;
                     int type = s->GetType();
-                    if(type == LISEM_SHAPE_POLYGON)
+                    if(type == FH_SHAPE_POLYGON)
                     {
                         AppendPolygon((LSMPolygon *)s, min_h, h, has_h, entry->fill_verts, entry->line_verts, entry->extrude_verts, tb);
-                    }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+                    }else if(type == FH_SHAPE_MULTIPOLYGON)
                     {
                         LSMMultiPolygon * mp = (LSMMultiPolygon *)s;
                         for(int pi = 0; pi < mp->GetPolygonCount(); pi++)
                         {
                             AppendPolygon(mp->GetPolygon(pi), min_h, h, has_h, entry->fill_verts, entry->line_verts, entry->extrude_verts, tb);
                         }
-                    }else if(type == LISEM_SHAPE_POINT || type == LISEM_SHAPE_MULTIPOINT)
+                    }else if(type == FH_SHAPE_POINT || type == FH_SHAPE_MULTIPOINT)
                     {
                         //(a dot at the point, or at every point of a multipoint, in the point color of the feature)
-                        if(type == LISEM_SHAPE_POINT)
+                        if(type == FH_SHAPE_POINT)
                         {
                             LSMPoint * pt = (LSMPoint *)s;
                             entry->point_verts.push_back({(float)pt->GetX(), (float)pt->GetY(), pc.r, pc.g, pc.b, pc.a});
@@ -387,7 +387,7 @@ private:
                                 entry->point_verts.push_back({(float)v.x, (float)v.y, pc.r, pc.g, pc.b, pc.a});
                             }
                         }
-                    }else if(type == LISEM_SHAPE_LINE)
+                    }else if(type == FH_SHAPE_LINE)
                     {
                         LSMLine * ln = (LSMLine *)s;
                         double * v = ln->GetVertexData();
@@ -397,7 +397,7 @@ private:
                             entry->line_verts.push_back({(float)v[2 * k], (float)v[2 * k + 1]});
                             entry->line_verts.push_back({(float)v[2 * (k + 1)], (float)v[2 * (k + 1) + 1]});
                         }
-                    }else if(type == LISEM_SHAPE_MULTILINE)
+                    }else if(type == FH_SHAPE_MULTILINE)
                     {
                         LSMMultiLine * ml = (LSMMultiLine *)s;
                         for(int lni = 0; lni < ml->GetLineCount(); lni++)
@@ -986,7 +986,7 @@ public:
                         LSMShape * sh = f->GetShape(si);
                         if(!sh) continue;
                         double d;
-                        if(sh->GetType() == LISEM_SHAPE_POINT || sh->GetType() == LISEM_SHAPE_MULTIPOINT)
+                        if(sh->GetType() == FH_SHAPE_POINT || sh->GetType() == FH_SHAPE_MULTIPOINT)
                         {
                             LSMVector2 c = sh->GetClosestVertex(p);
                             d = std::hypot(c.x - x, c.y - y);

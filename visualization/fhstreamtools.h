@@ -31,7 +31,7 @@ namespace fhstream
 using fhflow::Network;
 
 // the cells with a value of a map (true) or of an accumulation at least the threshold
-inline std::vector<char> StreamsOf(const Network & n, const cTMapf * streams, const std::vector<double> & area, double threshold)
+inline std::vector<char> StreamsOf(const Network & n, const GeoMapf * streams, const std::vector<double> & area, double threshold)
 {
     std::vector<char> s(n.N(),0);
     for(size_t i = 0; i < n.N(); i++)
@@ -145,10 +145,10 @@ inline std::vector<int> Orders(const Network & n, const std::vector<char> & stre
 }
 
 // outlets of a tool: a map of ids (> 0) or points (snapped within a radius to the largest upstream area)
-inline bool Outlets(ToolContext & ctx, const Network & n, const cTMapf * like, const std::vector<double> & area, std::vector<int> & target, std::vector<std::pair<int,int>> & cells)
+inline bool Outlets(ToolContext & ctx, const Network & n, const GeoMapf * like, const std::vector<double> & area, std::vector<int> & target, std::vector<std::pair<int,int>> & cells)
 {
     target.assign(n.N(),0);
-    cTMapf * om = ctx.args.GetData<cTMapf>("outlets_map");
+    GeoMapf * om = ctx.args.GetData<GeoMapf>("outlets_map");
     ShapeFile * pts = ctx.args.GetData<ShapeFile>("outlets");
     double radius = ctx.args.GetNumber("snap",0.0);
     if(om)
@@ -193,7 +193,7 @@ inline bool Outlets(ToolContext & ctx, const Network & n, const cTMapf * like, c
 }
 
 // slope (radians) with the kernel of Horn
-inline std::vector<double> SlopeOf(const cTMapf * dem)
+inline std::vector<double> SlopeOf(const GeoMapf * dem)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     double dx, dy;
@@ -213,7 +213,7 @@ inline std::vector<double> SlopeOf(const cTMapf * dem)
     });
     return s;
 }
-inline std::vector<double> AspectOf(const cTMapf * dem)
+inline std::vector<double> AspectOf(const GeoMapf * dem)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     double dx, dy;
@@ -318,7 +318,7 @@ inline double CircularVariance(const std::vector<int> & cells, const std::vector
 // slope units (Alvioli et al. 2016): half basins of streams from an upstream area threshold, split again with the
 // threshold times the reduction factor until a unit is smaller than area_min or its circular variance of the aspect
 // is below cv_min; units smaller than clean_size are merged with the neighbour they share the longest border with
-inline std::vector<int> SlopeUnits(const cTMapf * dem, double threshold, double area_min, double cv_min, double rf, int iterations, double clean_size, int & units, std::vector<double> * cv_out = nullptr)
+inline std::vector<int> SlopeUnits(const GeoMapf * dem, double threshold, double area_min, double cv_min, double rf, int iterations, double clean_size, int & units, std::vector<double> * cv_out = nullptr)
 {
     Network n = fhflow::FromDem(dem,"d8");
     size_t N = n.N();
@@ -456,12 +456,12 @@ inline Stability InfiniteSlope(double slope, double sca, double cohesion_pa, dou
 }
 
 // a lake from seed cells up to a level: the depth of the connected cells below the level
-inline cTMapf * Lake(const cTMapf * dem, double level, const std::vector<std::pair<int,int>> & seeds, double & area, double & volume)
+inline GeoMapf * Lake(const GeoMapf * dem, double level, const std::vector<std::pair<int,int>> & seeds, double & area, double & volume)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     double dx, dy;
     fhgis::CellMeters(dem,dx,dy);
-    cTMapf * d = fhgis::NewMV(dem);
+    GeoMapf * d = fhgis::NewMV(dem);
     std::vector<char> seen((size_t)(R) * C,0);
     std::vector<std::pair<int,int>> st;
     for(auto & s : seeds)

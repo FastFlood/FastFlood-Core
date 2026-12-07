@@ -135,7 +135,7 @@ inline double FFSourceNormalLevel(const std::vector<double> &z, const std::vecto
  * DEM is the dem used by the flow model (cross-section), DEMMONO the monotonic dem (flow direction),
  * MAN the manning map. dx is the cell size in meters. Returns the number of detected boundary conditions.
  */
-inline int SpreadDischargeSources(cTMapf * DEM, cTMapf * DEMMONO, cTMapf * MAN, cTMapf * RAIN, cTMapf * SRC, double dx)
+inline int SpreadDischargeSources(GeoMapf * DEM, GeoMapf * DEMMONO, GeoMapf * MAN, GeoMapf * RAIN, GeoMapf * SRC, double dx)
 {
     if(DEM == nullptr || DEMMONO == nullptr || RAIN == nullptr || SRC == nullptr)
     {
@@ -493,7 +493,7 @@ inline int SpreadDischargeSources(cTMapf * DEM, cTMapf * DEMMONO, cTMapf * MAN, 
  * Volume conserving 3x coarsening of a source map (mm/h): every coarse cell gets the sum over its valid
  * subcells divided by 9, so the total volume per second stays the same at each level.
  */
-inline void CreateMap3CascadeSum(cTMapf * FINE, cTMapf * COARSE)
+inline void CreateMap3CascadeSum(GeoMapf * FINE, GeoMapf * COARSE)
 {
     for(int r = 0; r < COARSE->nrRows(); r++)
     {
@@ -518,7 +518,7 @@ inline void CreateMap3CascadeSum(cTMapf * FINE, cTMapf * COARSE)
 }
 
 //total source rate (m/s water height) of rainfall and discharge sources for a cell in the flowstates structure
-inline double GetCellSourceRate(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, float rain_fac, float src_fac)
+inline double GetCellSourceRate(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, float rain_fac, float src_fac)
 {
     double rate = rain_fac * flowstates[l][10]->data[r][c]/(3600000.0);
     if(flowstates[l].size() > 50 && flowstates[l][50] != nullptr)

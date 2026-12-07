@@ -13,7 +13,7 @@ template<typename T>
 class ElementWiseOperateAble
 {
 
-    inline virtual T& ElementAtFlattened(size_t index) = 0;
+    virtual T& ElementAtFlattened(size_t index) = 0;
     virtual size_t ElementCountFlattened(){ return 0;}
 };
 

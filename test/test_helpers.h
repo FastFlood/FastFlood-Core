@@ -70,9 +70,9 @@ inline std::string FHTestWKT()
 
 // a valley sloping east (1 m/km) with side slopes, rows x cols cells of dx meters; with channel: a channel of 1 m deep
 // and 3 cells wide along the bottom
-inline cTMapf * FHTestValley(int rows = 120, int cols = 160, double dx = 10.0, bool channel = false, double x0 = 150000.0, double y0 = 450000.0)
+inline GeoMapf * FHTestValley(int rows = 120, int cols = 160, double dx = 10.0, bool channel = false, double x0 = 150000.0, double y0 = 450000.0)
 {
-    cTMapf * m = new cTMapf(MaskedRaster<float>(rows,cols,y0,x0,dx,-dx),FHTestWKT(),"");
+    GeoMapf * m = new GeoMapf(MaskedRaster<float>(rows,cols,y0,x0,dx,-dx),FHTestWKT(),"");
     double yc = 0.5 * rows * dx;
     for(int r = 0; r < rows; r++)
     {
@@ -88,9 +88,9 @@ inline cTMapf * FHTestValley(int rows = 120, int cols = 160, double dx = 10.0, b
 }
 
 // a bowl (lowest in the middle): water collects, nothing leaves
-inline cTMapf * FHTestBowl(int rows = 60, int cols = 60, double dx = 10.0)
+inline GeoMapf * FHTestBowl(int rows = 60, int cols = 60, double dx = 10.0)
 {
-    cTMapf * m = new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),"");
+    GeoMapf * m = new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),"");
     for(int r = 0; r < rows; r++)
         for(int c = 0; c < cols; c++)
         {
@@ -101,9 +101,9 @@ inline cTMapf * FHTestBowl(int rows = 60, int cols = 60, double dx = 10.0)
 }
 
 // a map of one value on the grid of ref
-inline cTMapf * FHTestConstant(cTMapf * ref, float v)
+inline GeoMapf * FHTestConstant(GeoMapf * ref, float v)
 {
-    cTMapf * m = ref->GetCopy0();
+    GeoMapf * m = ref->GetCopy0();
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = v;
     return m;
 }
@@ -148,7 +148,7 @@ inline std::vector<std::pair<double,double>> FHTestBand(double x0, double x1, do
 
 // statistics of the cells that have a value
 struct FHTestStats { size_t n = 0; double mn = 1e300, mx = -1e300, sum = 0.0; double mean() const { return n? sum/(double)(n) : 0.0; } };
-inline FHTestStats FHTestStatsOf(const cTMapf * m)
+inline FHTestStats FHTestStatsOf(const GeoMapf * m)
 {
     FHTestStats s;
     if(m == nullptr) return s;
@@ -163,9 +163,9 @@ inline FHTestStats FHTestStatsOf(const cTMapf * m)
 }
 
 // a coast: the sea (below 0 m) on the left, the land rising to the right (2 cm per m), a low dip behind the dunes
-inline cTMapf * FHTestCoast(int rows = 40, int cols = 80, double dx = 10.0)
+inline GeoMapf * FHTestCoast(int rows = 40, int cols = 80, double dx = 10.0)
 {
-    cTMapf * m = new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),"");
+    GeoMapf * m = new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),"");
     for(int r = 0; r < rows; r++)
         for(int c = 0; c < cols; c++)
         {
@@ -178,7 +178,7 @@ inline cTMapf * FHTestCoast(int rows = 40, int cols = 80, double dx = 10.0)
 }
 
 // writes a map as a GeoTIFF in the folder of a test, returns the path
-inline std::string FHTestWrite(cTMapf * m, const std::string & dir, const std::string & name)
+inline std::string FHTestWrite(GeoMapf * m, const std::string & dir, const std::string & name)
 {
     std::string path = dir + "/" + name;
     writeRaster(*m,path);
@@ -189,7 +189,7 @@ inline std::string FHTestWrite(cTMapf * m, const std::string & dir, const std::s
 inline FHTestStats FHTestStatsOfFile(const std::string & path)
 {
     if(!std::filesystem::exists(path)) return FHTestStats();
-    std::unique_ptr<cTMapf> m(readRaster(path));
+    std::unique_ptr<GeoMapf> m(readRaster(path));
     return FHTestStatsOf(m.get());
 }
 

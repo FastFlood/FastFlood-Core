@@ -27,9 +27,9 @@ namespace fhpieces
 // the elevation, used where it has values)
 struct Field
 {
-    const cTMapf * map = nullptr;
+    const GeoMapf * map = nullptr;
     float value = 0.0f;
-    std::shared_ptr<cTMapf> owned;     // (a copy of the map in the units of the kernel)
+    std::shared_ptr<GeoMapf> owned;     // (a copy of the map in the units of the kernel)
     float At(int r, int c) const
     {
         if(map != nullptr)
@@ -58,10 +58,10 @@ inline std::vector<ToolParam> Params(std::initializer_list<std::vector<ToolParam
 }
 
 // the value <name> of the arguments (false: the map is not on the grid of like)
-inline bool GetField(ToolContext & ctx, const std::string & name, const cTMapf * like, Field & f, double def, double scale = 1.0)
+inline bool GetField(ToolContext & ctx, const std::string & name, const GeoMapf * like, Field & f, double def, double scale = 1.0)
 {
     f.value = (float)(ctx.args.GetNumber(name,def) * scale);
-    f.map = ctx.args.GetData<cTMapf>(name + "_map");
+    f.map = ctx.args.GetData<GeoMapf>(name + "_map");
     if(f.map != nullptr && !fhgis::SameGrid(f.map,like))
     {
         ctx.error = "The map " + name + "_map needs the rows and columns of the elevation (resample it first)";
@@ -70,7 +70,7 @@ inline bool GetField(ToolContext & ctx, const std::string & name, const cTMapf *
     if(f.map != nullptr && scale != 1.0)
     {
         //(a scaled copy: the units of the kernel)
-        cTMapf * s = f.map->GetCopy();
+        GeoMapf * s = f.map->GetCopy();
         for(int r = 0; r < s->nrRows(); r++) for(int c = 0; c < s->nrCols(); c++) if(!fhgis::IsMV(s->data[r][c])) s->data[r][c] = (float)(s->data[r][c] * scale);
         f.owned.reset(s);
         f.map = s;
@@ -79,9 +79,9 @@ inline bool GetField(ToolContext & ctx, const std::string & name, const cTMapf *
 }
 
 // a value as a whole map on the grid of like (the kernels that take maps)
-inline std::unique_ptr<cTMapf> FieldMap(const Field & f, const cTMapf * like)
+inline std::unique_ptr<GeoMapf> FieldMap(const Field & f, const GeoMapf * like)
 {
-    std::unique_ptr<cTMapf> m(like->GetCopy0());
+    std::unique_ptr<GeoMapf> m(like->GetCopy0());
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = pcr::isMV(like->data[r][c])? m->data[r][c] : f.At(r,c);
     return m;
 }
@@ -89,9 +89,9 @@ inline std::unique_ptr<cTMapf> FieldMap(const Field & f, const cTMapf * like)
 // an elevation in meters for the kernels that take the size of a cell as a distance (a copy for maps in degrees)
 struct Metric
 {
-    std::unique_ptr<cTMapf> copy;
-    cTMapf * map = nullptr;
-    explicit Metric(cTMapf * m)
+    std::unique_ptr<GeoMapf> copy;
+    GeoMapf * map = nullptr;
+    explicit Metric(GeoMapf * m)
     {
         if(fhgis::Geographic(m))
         {
@@ -105,9 +105,9 @@ struct Metric
 };
 
 // a result of a kernel on the grid of like (with its place and projection), missing where like is missing
-inline cTMapf * OnGrid(cTMapf * result, const cTMapf * like)
+inline GeoMapf * OnGrid(GeoMapf * result, const GeoMapf * like)
 {
-    cTMapf * o = like->GetCopy0();
+    GeoMapf * o = like->GetCopy0();
     for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
     {
         float v = result->data[r][c];

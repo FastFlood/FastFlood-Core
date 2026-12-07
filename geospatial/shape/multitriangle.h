@@ -11,7 +11,7 @@ class LSMMultiTriangle: public LSMShape
 
     BoundingBox m_BoundingBox;
 public:
-    inline LSMMultiTriangle() : LSMShape(LISEM_SHAPE_MULTITRIANGLE)
+    inline LSMMultiTriangle() : LSMShape(FH_SHAPE_MULTITRIANGLE)
     {
     }
 

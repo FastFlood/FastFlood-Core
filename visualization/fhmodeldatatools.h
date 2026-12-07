@@ -34,15 +34,15 @@ inline std::string Num(double v)
 }
 
 // the elevation model of a tool, as the shared pointer the fetch functions take (not owned: the data stays where it is)
-inline std::shared_ptr<cTMapf> DemRef(ToolContext & ctx, const std::string & name)
+inline std::shared_ptr<GeoMapf> DemRef(ToolContext & ctx, const std::string & name)
 {
-    cTMapf * m = ctx.args.GetData<cTMapf>(name);
+    GeoMapf * m = ctx.args.GetData<GeoMapf>(name);
     if(m == nullptr)
     {
         ctx.error = "No elevation model (" + name + ")";
         return nullptr;
     }
-    return std::shared_ptr<cTMapf>(m,[](cTMapf *){});
+    return std::shared_ptr<GeoMapf>(m,[](GeoMapf *){});
 }
 
 // runs a download: false with the error in ctx when it fails or throws (the data server, the network)
@@ -60,7 +60,7 @@ inline bool Fetch(ToolContext & ctx, const std::string & what, const std::functi
 }
 
 // a map of a fetch to the outputs (a copy: the fetch functions share theirs)
-inline bool Out(ToolContext & ctx, const std::shared_ptr<cTMapf> & m, const std::string & name, const std::string & what, const std::string & tool)
+inline bool Out(ToolContext & ctx, const std::shared_ptr<GeoMapf> & m, const std::string & name, const std::string & what, const std::string & tool)
 {
     if(!m) return false;
     ctx.Output(m->GetCopy(),name,what,tool);

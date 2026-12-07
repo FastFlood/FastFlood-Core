@@ -228,13 +228,13 @@ inline asIScriptEngine * Engine()
     return c == nullptr? nullptr : c->GetEngine();
 }
 
-inline CScriptArray * MapArray(const std::vector<cTMapf *> & maps)
+inline CScriptArray * MapArray(const std::vector<GeoMapf *> & maps)
 {
     asITypeInfo * ti = Engine()->GetTypeInfoByDecl("array<Map@>");
     CScriptArray * a = CScriptArray::Create(ti,(asUINT)(maps.size()));
     for(size_t i = 0; i < maps.size(); i++)
     {
-        *(cTMapf **)(a->At((asUINT)(i))) = maps[i];
+        *(GeoMapf **)(a->At((asUINT)(i))) = maps[i];
     }
     return a;
 }
@@ -286,20 +286,20 @@ inline CScriptArray * ParallelMap(asIScriptFunction * fn, const CScriptArray * i
 inline CScriptArray * ParallelMaps(asIScriptFunction * fn, const CScriptArray * items, int threads)
 {
     std::vector<std::string> in = Strings(items);
-    std::vector<cTMapf *> out(in.size(),nullptr);
+    std::vector<GeoMapf *> out(in.size(),nullptr);
     std::string err;
     bool ok = Run(fn,(int)(in.size()),threads <= 0? (int)(std::thread::hardware_concurrency()) : threads,
                   [&in](asIScriptContext * c, int i){ c->SetArgAddress(0,&in[(size_t)(i)]); },
                   [&out](asIScriptContext * c, int i)
                   {
-                      cTMapf * m = (cTMapf *)(c->GetReturnObject());
+                      GeoMapf * m = (GeoMapf *)(c->GetReturnObject());
                       if(m != nullptr) ObjectAddRef(m);
                       out[(size_t)(i)] = m;
                   },err,"ParallelMaps");
     if(fn) fn->Release();
     if(!ok)
     {
-        for(cTMapf * m : out) if(m) ObjectRelease(m);
+        for(GeoMapf * m : out) if(m) ObjectRelease(m);
         ScriptSetException("ParallelMaps: " + err);
         return MapArray({});
     }
@@ -320,7 +320,7 @@ inline CScriptArray * ParallelValues(asIScriptFunction * fn, int n, int threads)
 
 // evaluates a function of an array of numbers for many points in parallel (for Ensemble and Calibrate)
 inline bool EvalPoints(asIScriptFunction * fn, const std::vector<std::vector<double>> & pts, int threads, std::vector<double> * values,
-                       std::vector<std::vector<cTMapf *>> * maps, std::string & err)
+                       std::vector<std::vector<GeoMapf *>> * maps, std::string & err)
 {
     asIScriptEngine * eng = fn->GetEngine();
     asITypeInfo * ti = eng->GetTypeInfoByDecl("array<double>");
@@ -344,7 +344,7 @@ inline bool EvalPoints(asIScriptFunction * fn, const std::vector<std::vector<dou
                           if(a == nullptr) return;
                           for(asUINT k = 0; k < a->GetSize(); k++)
                           {
-                              cTMapf * m = *(cTMapf **)(a->At(k));
+                              GeoMapf * m = *(GeoMapf **)(a->At(k));
                               if(m) ObjectAddRef(m);
                               (*maps)[(size_t)(i)].push_back(m);
                           }
@@ -356,7 +356,7 @@ inline bool EvalPoints(asIScriptFunction * fn, const std::vector<std::vector<dou
 
 // --- comparisons and selection of maps -----------------------------------------------------------------------------
 
-inline cTMapf * Compare2(const cTMapf * a, const cTMapf * b, float bv, int k)
+inline GeoMapf * Compare2(const GeoMapf * a, const GeoMapf * b, float bv, int k)
 {
     if(a == nullptr)
     {
@@ -368,7 +368,7 @@ inline cTMapf * Compare2(const cTMapf * a, const cTMapf * b, float bv, int k)
         ScriptSetException("The maps differ in size");
         return nullptr;
     }
-    cTMapf * m = a->GetCopy();
+    GeoMapf * m = a->GetCopy();
     for(int r = 0; r < a->nrRows(); r++)
     {
         for(int c = 0; c < a->nrCols(); c++)
@@ -395,22 +395,22 @@ inline cTMapf * Compare2(const cTMapf * a, const cTMapf * b, float bv, int k)
     }
     return m;
 }
-inline cTMapf * Lt(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,0); }
-inline cTMapf * Le(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,1); }
-inline cTMapf * Gt(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,2); }
-inline cTMapf * Ge(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,3); }
-inline cTMapf * Eq(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,4); }
-inline cTMapf * Ne(const cTMapf & a, const cTMapf & b) { return Compare2(&a,&b,0,5); }
-inline cTMapf * LtV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),0); }
-inline cTMapf * LeV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),1); }
-inline cTMapf * GtV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),2); }
-inline cTMapf * GeV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),3); }
-inline cTMapf * EqV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),4); }
-inline cTMapf * NeV(const cTMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),5); }
+inline GeoMapf * Lt(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,0); }
+inline GeoMapf * Le(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,1); }
+inline GeoMapf * Gt(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,2); }
+inline GeoMapf * Ge(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,3); }
+inline GeoMapf * Eq(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,4); }
+inline GeoMapf * Ne(const GeoMapf & a, const GeoMapf & b) { return Compare2(&a,&b,0,5); }
+inline GeoMapf * LtV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),0); }
+inline GeoMapf * LeV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),1); }
+inline GeoMapf * GtV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),2); }
+inline GeoMapf * GeV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),3); }
+inline GeoMapf * EqV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),4); }
+inline GeoMapf * NeV(const GeoMapf & a, double b) { return Compare2(&a,nullptr,(float)(b),5); }
 
-inline cTMapf * Not(const cTMapf & a)
+inline GeoMapf * Not(const GeoMapf & a)
 {
-    cTMapf * m = a.GetCopy();
+    GeoMapf * m = a.GetCopy();
     for(int r = 0; r < a.nrRows(); r++)
     {
         for(int c = 0; c < a.nrCols(); c++)
@@ -422,9 +422,9 @@ inline cTMapf * Not(const cTMapf & a)
 }
 
 // where the condition is not 0 the first, else the second (maps or numbers)
-inline cTMapf * WhereImpl(const cTMapf & cond, const cTMapf * a, float av, const cTMapf * b, float bv)
+inline GeoMapf * WhereImpl(const GeoMapf & cond, const GeoMapf * a, float av, const GeoMapf * b, float bv)
 {
-    for(const cTMapf * x : {a,b})
+    for(const GeoMapf * x : {a,b})
     {
         if(x != nullptr && (x->nrRows() != cond.nrRows() || x->nrCols() != cond.nrCols()))
         {
@@ -432,7 +432,7 @@ inline cTMapf * WhereImpl(const cTMapf & cond, const cTMapf * a, float av, const
             return cond.GetCopy();
         }
     }
-    cTMapf * m = cond.GetCopy();
+    GeoMapf * m = cond.GetCopy();
     for(int r = 0; r < cond.nrRows(); r++)
     {
         for(int c = 0; c < cond.nrCols(); c++)
@@ -444,19 +444,19 @@ inline cTMapf * WhereImpl(const cTMapf & cond, const cTMapf * a, float av, const
     }
     return m;
 }
-inline cTMapf * WhereMM(const cTMapf & c, const cTMapf & a, const cTMapf & b) { return WhereImpl(c,&a,0,&b,0); }
-inline cTMapf * WhereMV(const cTMapf & c, const cTMapf & a, double b) { return WhereImpl(c,&a,0,nullptr,(float)(b)); }
-inline cTMapf * WhereVM(const cTMapf & c, double a, const cTMapf & b) { return WhereImpl(c,nullptr,(float)(a),&b,0); }
-inline cTMapf * WhereVV(const cTMapf & c, double a, double b) { return WhereImpl(c,nullptr,(float)(a),nullptr,(float)(b)); }
+inline GeoMapf * WhereMM(const GeoMapf & c, const GeoMapf & a, const GeoMapf & b) { return WhereImpl(c,&a,0,&b,0); }
+inline GeoMapf * WhereMV(const GeoMapf & c, const GeoMapf & a, double b) { return WhereImpl(c,&a,0,nullptr,(float)(b)); }
+inline GeoMapf * WhereVM(const GeoMapf & c, double a, const GeoMapf & b) { return WhereImpl(c,nullptr,(float)(a),&b,0); }
+inline GeoMapf * WhereVV(const GeoMapf & c, double a, double b) { return WhereImpl(c,nullptr,(float)(a),nullptr,(float)(b)); }
 
 // --- Kernel -------------------------------------------------------------------------------------------------------------
 
 inline FHKernelResult KernelRun(const std::string & code, const CScriptArray * maps, const std::string & names, const std::string & options)
 {
-    std::vector<const cTMapf *> m;
+    std::vector<const GeoMapf *> m;
     if(maps)
     {
-        for(asUINT i = 0; i < maps->GetSize(); i++) m.push_back(*(const cTMapf * const *)(maps->At(i)));
+        for(asUINT i = 0; i < maps->GetSize(); i++) m.push_back(*(const GeoMapf * const *)(maps->At(i)));
     }
     FHKernelResult r = FHRunKernel(code,m,SplitList(names),Options(options),[](){ return StopRequested(); });
     if(!r.warning.empty())
@@ -467,20 +467,20 @@ inline FHKernelResult KernelRun(const std::string & code, const CScriptArray * m
     return r;
 }
 
-inline cTMapf * Kernel(const std::string & code, const CScriptArray * maps, const std::string & names, const std::string & options)
+inline GeoMapf * Kernel(const std::string & code, const CScriptArray * maps, const std::string & names, const std::string & options)
 {
     FHKernelResult r = KernelRun(code,maps,names,options);
     if(!r.error.empty() || r.maps.empty())
     {
         ScriptSetException(r.error.empty()? std::string("The kernel made no map") : r.error);
-        for(cTMapf * x : r.maps) delete x;
+        for(GeoMapf * x : r.maps) delete x;
         return nullptr;
     }
     //(out, else the map of the last statement)
     size_t pick = r.maps.size() - 1;
     for(size_t i = 0; i < r.names.size(); i++) if(r.names[i] == r.last) pick = i;
     for(size_t i = 0; i < r.names.size(); i++) if(r.names[i] == "out") pick = i;
-    cTMapf * out = r.maps[pick];
+    GeoMapf * out = r.maps[pick];
     for(size_t i = 0; i < r.maps.size(); i++) if(i != pick) delete r.maps[i];
     return out;
 }
@@ -494,7 +494,7 @@ inline CScriptArray * KernelMaps(const std::string & code, const CScriptArray * 
         return MapArray({});
     }
     //(the array holds a reference of every map)
-    for(cTMapf * m : r.maps) ObjectAddRef(m);
+    for(GeoMapf * m : r.maps) ObjectAddRef(m);
     return MapArray(r.maps);
 }
 
@@ -515,14 +515,14 @@ inline bool StreamOptions(const std::map<std::string,std::string> & o, fhstream:
 // n%), blend=none|linear|smooth, threads, cog, compress, resampling); f gets the blocks of the inputs (with the
 // overlap) and returns a map of the same size
 inline bool BlockProcess(const std::vector<std::string> & files, const std::string & output, const std::map<std::string,std::string> & o,
-                         const std::function<cTMapf *(const std::vector<cTMapf *> &)> & f, std::string & err, const std::function<bool(double)> & progress = nullptr)
+                         const std::function<GeoMapf *(const std::vector<GeoMapf *> &)> & f, std::string & err, const std::function<bool(double)> & progress = nullptr)
 {
     fhstream::Options so;
     if(!StreamOptions(o,so,err)) return false;
     fhstream::Result res;
     auto row = fhstream::ParallelBlocks([&f](fhstream::Block & b, std::string & e) -> bool
     {
-        cTMapf * m = f(b.in);
+        GeoMapf * m = f(b.in);
         if(m == nullptr) { e = "A block could not be computed"; return false; }
         b.out.push_back(m);
         return true;
@@ -540,13 +540,13 @@ inline fhstream::RowFunction ScriptBlocks(asIScriptFunction * fn, int mode, int 
         asITypeInfo * mapsti = eng->GetTypeInfoByDecl("array<Map@>");
         size_t n = blocks.size();
         //(the script holds references to the inputs: they are released after the calls, not deleted by the stream)
-        std::vector<std::vector<cTMapf *>> held(n);
+        std::vector<std::vector<GeoMapf *>> held(n);
         std::vector<CScriptArray *> arrays(n,nullptr);
         for(size_t i = 0; i < n; i++)
         {
             held[i] = blocks[i].in;
             blocks[i].in.clear();
-            for(cTMapf * m : held[i]) ObjectAddRef(m);
+            for(GeoMapf * m : held[i]) ObjectAddRef(m);
         }
         std::atomic<bool> bad{false};
         std::mutex em;
@@ -556,7 +556,7 @@ inline fhstream::RowFunction ScriptBlocks(asIScriptFunction * fn, int mode, int 
                       {
                           if(mode == 0) { c->SetArgObject(0,held[(size_t)(i)][0]); return; }
                           CScriptArray * a = CScriptArray::Create(mapsti,(asUINT)(held[(size_t)(i)].size()));
-                          for(size_t k = 0; k < held[(size_t)(i)].size(); k++) { ObjectAddRef(held[(size_t)(i)][k]); *(cTMapf **)(a->At((asUINT)(k))) = held[(size_t)(i)][k]; }
+                          for(size_t k = 0; k < held[(size_t)(i)].size(); k++) { ObjectAddRef(held[(size_t)(i)][k]); *(GeoMapf **)(a->At((asUINT)(k))) = held[(size_t)(i)][k]; }
                           arrays[(size_t)(i)] = a;
                           c->SetArgObject(0,a);
                       },
@@ -569,19 +569,19 @@ inline fhstream::RowFunction ScriptBlocks(asIScriptFunction * fn, int mode, int 
                               if(a == nullptr) { std::lock_guard<std::mutex> lock(em); bad = true; if(e2.empty()) e2 = "The function returned no maps"; return; }
                               for(asUINT k = 0; k < a->GetSize(); k++)
                               {
-                                  cTMapf * m = *(cTMapf **)(a->At(k));
+                                  GeoMapf * m = *(GeoMapf **)(a->At(k));
                                   b.out.push_back(m == nullptr? nullptr : m->GetCopy());
                               }
                           }else
                           {
-                              cTMapf * m = (cTMapf *)(c->GetReturnObject());
+                              GeoMapf * m = (GeoMapf *)(c->GetReturnObject());
                               b.out.push_back(m == nullptr? nullptr : m->GetCopy());
                           }
                       },err,"MapStream (blocks)");
         for(size_t i = 0; i < n; i++)
         {
             if(arrays[i]) arrays[i]->Release();
-            for(cTMapf * m : held[i]) ObjectRelease(m);
+            for(GeoMapf * m : held[i]) ObjectRelease(m);
         }
         if(bad) { err = e2; return false; }
         return ok;
@@ -697,7 +697,7 @@ inline std::string ToolStream(const std::string & id, const std::string & args, 
         bool ok = false;
         try { ok = t->Run(ctx); } catch(...) { ok = false; }
         if(!ok) { e = t->id + ": " + (ctx.error.empty()? std::string("failed") : ctx.error); return false; }
-        for(auto & item : ctx.Outputs()) if(cTMapf * m = item->As<cTMapf>()) b.out.push_back(m->GetCopy());
+        for(auto & item : ctx.Outputs()) if(GeoMapf * m = item->As<GeoMapf>()) b.out.push_back(m->GetCopy());
         return true;
     },so.threads);
     fhstream::Result res;
@@ -747,9 +747,9 @@ inline std::string KernelStream(const std::string & code, const std::string & in
     std::mutex nm;
     auto row = fhstream::ParallelBlocks([&](fhstream::Block & b, std::string & e) -> bool
     {
-        std::vector<const cTMapf *> m(b.in.begin(),b.in.end());
+        std::vector<const GeoMapf *> m(b.in.begin(),b.in.end());
         FHKernelResult r = FHRunKernel(code,m,vnames,ko,[](){ return StopRequested(); });
-        if(!r.error.empty()) { for(cTMapf * x : r.maps) delete x; e = r.error; return false; }
+        if(!r.error.empty()) { for(GeoMapf * x : r.maps) delete x; e = r.error; return false; }
         std::vector<std::string> want = results;
         if(want.empty())
         {
@@ -759,12 +759,12 @@ inline std::string KernelStream(const std::string & code, const std::string & in
         }
         for(const std::string & w : want)
         {
-            cTMapf * found = nullptr;
+            GeoMapf * found = nullptr;
             for(size_t i = 0; i < r.names.size(); i++) if(r.names[i] == w) found = r.maps[i];
-            if(found == nullptr) { e = "the kernel has no result " + w; for(cTMapf * x : r.maps) delete x; for(cTMapf * x : b.out) delete x; b.out.clear(); return false; }
+            if(found == nullptr) { e = "the kernel has no result " + w; for(GeoMapf * x : r.maps) delete x; for(GeoMapf * x : b.out) delete x; b.out.clear(); return false; }
             b.out.push_back(found->GetCopy());
         }
-        for(cTMapf * x : r.maps) delete x;
+        for(GeoMapf * x : r.maps) delete x;
         { std::lock_guard<std::mutex> lock(nm); if(outnames.empty()) outnames = want; }
         return true;
     },so.threads);
@@ -888,7 +888,7 @@ struct Pairs
     std::vector<double> o, s;
 };
 
-inline Pairs PairsOf(const cTMapf & obs, const cTMapf & sim)
+inline Pairs PairsOf(const GeoMapf & obs, const GeoMapf & sim)
 {
     Pairs p;
     if(obs.nrRows() != sim.nrRows() || obs.nrCols() != sim.nrCols())
@@ -976,7 +976,7 @@ inline bool HigherIsBetter(const std::string & m)
     return m == "nse" || m == "kge" || m == "csi" || m == "f1" || m == "hitrate" || m == "accuracy";
 }
 
-inline double ErrorMaps(const cTMapf & obs, const cTMapf & sim, const std::string & m, double thr) { return Metric(PairsOf(obs,sim),m,thr); }
+inline double ErrorMaps(const GeoMapf & obs, const GeoMapf & sim, const std::string & m, double thr) { return Metric(PairsOf(obs,sim),m,thr); }
 inline double ErrorSeries(const CScriptArray * obs, const CScriptArray * sim, const std::string & m) { return Metric(PairsOf(obs,sim),m,0.0); }
 
 // --- the optimizer ---------------------------------------------------------------------------------------------------
@@ -1257,9 +1257,9 @@ struct CellStats
     std::vector<std::vector<int>> exceed;
     bool keep = false;
     std::vector<std::vector<float>> values;     // per member (for percentiles)
-    const cTMapf * like = nullptr;
+    const GeoMapf * like = nullptr;
 
-    void Add(const cTMapf * m)
+    void Add(const GeoMapf * m)
     {
         if(rows == 0)
         {
@@ -1285,9 +1285,9 @@ struct CellStats
             if(keep) values.back()[i] = v;
         }
     }
-    cTMapf * Make(const std::function<double(size_t)> & f) const
+    GeoMapf * Make(const std::function<double(size_t)> & f) const
     {
-        cTMapf * m = like->GetCopy();
+        GeoMapf * m = like->GetCopy();
         for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++)
         {
             size_t i = (size_t)(r) * (size_t)(cols) + (size_t)(c);
@@ -1343,10 +1343,10 @@ inline std::vector<std::string> EnsembleFinish(const EnsembleSetup & S, std::vec
         CellStats & c = cs[k];
         if(c.rows == 0) continue;
         std::string base = S.prefix + " " + (k < outnames.size()? outnames[k] : "output " + std::to_string(k + 1));
-        auto add = [&](const std::string & what, cTMapf * m)
+        auto add = [&](const std::string & what, GeoMapf * m)
         {
             std::string nm = GetDataCatalog().UniqueName(base + " " + what);
-            GetDataCatalog().Add<cTMapf>(m,nm,"Results/Ensemble","Ensemble of " + std::to_string(S.members) + " members: " + what);
+            GetDataCatalog().Add<GeoMapf>(m,nm,"Results/Ensemble","Ensemble of " + std::to_string(S.members) + " members: " + what);
             names.push_back(nm);
         };
         for(const std::string & st : S.stats)
@@ -1379,7 +1379,7 @@ inline std::vector<std::string> EnsembleFinish(const EnsembleSetup & S, std::vec
     return names;
 }
 
-inline void StatsInit(std::vector<CellStats> & cs, size_t k, const cTMapf * like, const EnsembleSetup & S)
+inline void StatsInit(std::vector<CellStats> & cs, size_t k, const GeoMapf * like, const EnsembleSetup & S)
 {
     while(cs.size() <= k) cs.emplace_back();
     CellStats & c = cs[k];
@@ -1440,7 +1440,7 @@ inline CScriptArray * EnsembleTool(const std::string & tool, const std::string &
             size_t k = 0;
             for(const auto & d : outs)
             {
-                cTMapf * m = d->As<cTMapf>();
+                GeoMapf * m = d->As<GeoMapf>();
                 if(m == nullptr) continue;
                 if(outnames.size() <= k) outnames.push_back(d->Name());
                 StatsInit(cs,k,m,S);
@@ -1488,17 +1488,17 @@ inline CScriptArray * EnsembleRun(asIScriptFunction * fn, const std::string & pa
     std::map<std::string,std::string> o = Options(options);
     int threads = Threads(o,0);
     std::vector<CellStats> cs;
-    std::vector<cTMapf *> likes;
+    std::vector<GeoMapf *> likes;
     //(in batches, so the maps of all members are not in memory at once)
     int bs = std::max(threads,8);
     for(int b0 = 0; b0 < S.members; b0 += bs)
     {
         std::vector<std::vector<double>> pts(S.samples.begin() + b0,S.samples.begin() + std::min(S.members,b0 + bs));
-        std::vector<std::vector<cTMapf *>> maps;
+        std::vector<std::vector<GeoMapf *>> maps;
         if(!EvalPoints(fn,pts,threads,nullptr,&maps,err))
         {
-            for(auto & v : maps) for(cTMapf * m : v) if(m) ObjectRelease(m);
-            for(cTMapf * m : likes) ObjectRelease(m);
+            for(auto & v : maps) for(GeoMapf * m : v) if(m) ObjectRelease(m);
+            for(GeoMapf * m : likes) ObjectRelease(m);
             if(fn) fn->Release();
             ScriptSetException("Ensemble: " + err);
             return ScriptStringArray({});
@@ -1516,7 +1516,7 @@ inline CScriptArray * EnsembleRun(asIScriptFunction * fn, const std::string & pa
                 }
                 cs[k].Add(v[k]);
             }
-            for(cTMapf * m : v) if(m) ObjectRelease(m);
+            for(GeoMapf * m : v) if(m) ObjectRelease(m);
         }
         AS_PRINT_STRING("Ensemble: " + std::to_string(std::min(S.members,b0 + bs)) + " of " + std::to_string(S.members) + " members done");
     }
@@ -1529,7 +1529,7 @@ inline CScriptArray * EnsembleRun(asIScriptFunction * fn, const std::string & pa
         for(size_t k = 0; k < on.size() && k < outnames.size(); k++) outnames[k] = on[k];
     }
     std::vector<std::string> names = EnsembleFinish(S,cs,outnames);
-    for(cTMapf * m : likes) ObjectRelease(m);
+    for(GeoMapf * m : likes) ObjectRelease(m);
     return ScriptStringArray(names);
 }
 
@@ -1545,12 +1545,12 @@ inline bool CalibrateToolRun(const std::string & tool, const std::string & args,
     std::vector<Param> ps;
     if(!ParseParams(params,ps,err)) return false;
     std::shared_ptr<DataItem> obs_item = GetDataCatalog().Find(observed);
-    std::unique_ptr<cTMapf> obs_file;
-    const cTMapf * obs = obs_item? obs_item->As<cTMapf>() : nullptr;
+    std::unique_ptr<GeoMapf> obs_file;
+    const GeoMapf * obs = obs_item? obs_item->As<GeoMapf>() : nullptr;
     if(obs == nullptr)
     {
         std::shared_ptr<DataItem> it = GetDataCatalog().Read(observed,"","");
-        if(it) { obs_item = it; obs = it->As<cTMapf>(); }
+        if(it) { obs_item = it; obs = it->As<GeoMapf>(); }
     }
     if(obs == nullptr) { err = "No observed map " + observed + " (a name of data or a file)"; return false; }
     std::map<std::string,std::string> o = Options(options);
@@ -1579,10 +1579,10 @@ inline bool CalibrateToolRun(const std::string & tool, const std::string & args,
                     if(e.empty()) e = ctx.error;
                     continue;
                 }
-                const cTMapf * sim = nullptr;
+                const GeoMapf * sim = nullptr;
                 for(const auto & d : ctx.Outputs())
                 {
-                    cTMapf * m = d->As<cTMapf>();
+                    GeoMapf * m = d->As<GeoMapf>();
                     if(m == nullptr) continue;
                     if(sim == nullptr || (!output.empty() && d->Name().find(output) != std::string::npos)) sim = m;
                 }

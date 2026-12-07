@@ -28,7 +28,7 @@ This describes how the code is organised and the ideas behind it. Read it before
 | `common/` | definitions, errors, the registries: tools, data catalog, documentation | util |
 | `util/` | small helpers: platform (paths, clipboard, console, crash reports, settings), authentication | |
 | `math/` | numerics: optimisation, splines, quantiles | |
-| `geospatial/` | maps (`cTMapf`), shapes, projections and coordinate transforms | GDAL, PROJ |
+| `geospatial/` | maps (`GeoMapf`), shapes, projections and coordinate transforms | GDAL, PROJ |
 | `io/` | reading and writing rasters, vectors, tables, PMTiles | GDAL |
 | `algorithms/` | raster algorithms (hydrology, filters, resampling, statistics), soil physics | geospatial |
 | `model/` | the hazard models (`fastflood`, `fullflood`, `fastwind`, ...) and the preparation of their inputs | algorithms |

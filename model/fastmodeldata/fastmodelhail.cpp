@@ -1,7 +1,7 @@
 // FastHail: the hail sizes (ERA5-Land GEV), their change with the climate and the storm winds (declared in fastmodelhail.h)
 #include "fastmodelhail.h"
 
-std::shared_ptr<cTMapf> FHA_FetchCogBandRegion(
+std::shared_ptr<GeoMapf> FHA_FetchCogBandRegion(
     const std::string& rel_path,
     const std::string& token,
     const std::string& customurl,
@@ -54,7 +54,7 @@ std::shared_ptr<cTMapf> FHA_FetchCogBandRegion(
     return region;
 }
 
-void LogDomainHailStats(const std::shared_ptr<cTMapf>& hail_map, double return_period)
+void LogDomainHailStats(const std::shared_ptr<GeoMapf>& hail_map, double return_period)
 {
     if (!hail_map) return;
 
@@ -91,8 +91,8 @@ void LogDomainHailStats(const std::shared_ptr<cTMapf>& hail_map, double return_p
     }
 }
 
-std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVHailSize(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     bool use_direct_rp,
     const std::string& token,
@@ -133,7 +133,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
             if (valid_cnt > 0)
             {
                 MapDataFill(region_dir.get(), std::max(region_dir->nrRows(), region_dir->nrCols()), 10, false);
-                std::shared_ptr<cTMapf> warped = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_dir.get(), "bilinear"));
+                std::shared_ptr<GeoMapf> warped = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_dir.get(), "bilinear"));
                 if (warped)
                 {
                     MapDataFill(warped.get(), std::max(warped->nrRows(), warped->nrCols()), 10, false);
@@ -170,7 +170,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
     {
         int out_h = region_mu->nrRows();
         int out_w = region_mu->nrCols();
-        std::unique_ptr<cTMapf> region_hail_cm(region_mu->GetCopy());
+        std::unique_ptr<GeoMapf> region_hail_cm(region_mu->GetCopy());
         int valid_cells = 0;
 
         for (int r = 0; r < out_h; ++r)
@@ -206,7 +206,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
             FF::coutI << "[FastHail] Evaluated GEV hail diameter directly from parameters for " << valid_cells
                       << " regional cells (" << out_h << "x" << out_w << ")." << std::endl;
             MapDataFill(region_hail_cm.get(), std::max(out_h, out_w), 10, false);
-            std::shared_ptr<cTMapf> warped_hail = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_hail_cm.get(), "bilinear"));
+            std::shared_ptr<GeoMapf> warped_hail = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_hail_cm.get(), "bilinear"));
             if (warped_hail)
             {
                 MapDataFill(warped_hail.get(), std::max(warped_hail->nrRows(), warped_hail->nrCols()), 10, false);
@@ -252,7 +252,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
         if (valid_count > 0)
         {
             MapDataFill(region_rp.get(), std::max(region_rp->nrRows(), region_rp->nrCols()), 10, false);
-            std::shared_ptr<cTMapf> warped_hail = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
+            std::shared_ptr<GeoMapf> warped_hail = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
             if (warped_hail)
             {
                 MapDataFill(warped_hail.get(), std::max(warped_hail->nrRows(), warped_hail->nrCols()), 10, false);
@@ -265,8 +265,8 @@ std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
     return nullptr;
 }
 
-std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchHailClimateRelChangeMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& rel_cog_path,
     const std::string& scenario_str,
     const std::string& period_str,
@@ -327,7 +327,7 @@ std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
 
     int out_h = r2040->nrRows();
     int out_w = r2040->nrCols();
-    std::unique_ptr<cTMapf> region_rel(r2040->GetCopy());
+    std::unique_ptr<GeoMapf> region_rel(r2040->GetCopy());
     int valid_cnt = 0;
 
     for (int r = 0; r < out_h; ++r)
@@ -367,7 +367,7 @@ std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
     }
 
     MapDataFill(region_rel.get(), std::max(out_h, out_w), 10, false);
-    std::shared_ptr<cTMapf> warped_rel = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_rel.get(), "bilinear"));
+    std::shared_ptr<GeoMapf> warped_rel = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_rel.get(), "bilinear"));
     if (warped_rel)
     {
         MapDataFill(warped_rel.get(), std::max(warped_rel->nrRows(), warped_rel->nrCols()), 10, false);
@@ -397,8 +397,8 @@ std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
     return nullptr;
 }
 
-std::shared_ptr<cTMapf> FetchHailOccurrenceProduct(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchHailOccurrenceProduct(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& cog_rel_path,
     double threshold_cm,
     const std::string& token,
@@ -437,7 +437,7 @@ std::shared_ptr<cTMapf> FetchHailOccurrenceProduct(
     if (valid_cnt == 0) return nullptr;
 
     MapDataFill(reg.get(), std::max(reg->nrRows(), reg->nrCols()), 10, false);
-    std::shared_ptr<cTMapf> warped = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), reg.get(), "bilinear"));
+    std::shared_ptr<GeoMapf> warped = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), reg.get(), "bilinear"));
     if (warped)
     {
         MapDataFill(warped.get(), std::max(warped->nrRows(), warped->nrCols()), 10, false);
@@ -445,8 +445,8 @@ std::shared_ptr<cTMapf> FetchHailOccurrenceProduct(
     return warped;
 }
 
-std::shared_ptr<cTMapf> FetchERA5LStormWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LStormWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double wind_return_period,
     const std::string& token,
     const std::string& customurl)
@@ -479,7 +479,7 @@ std::shared_ptr<cTMapf> FetchERA5LStormWindSpeed(
     {
         int out_h = reg_xi->nrRows();
         int out_w = reg_xi->nrCols();
-        std::unique_ptr<cTMapf> wind_grid(reg_xi->GetCopy());
+        std::unique_ptr<GeoMapf> wind_grid(reg_xi->GetCopy());
 
         double Tr = std::max(1.001, wind_return_period);
         double y = -std::log(1.0 - 1.0 / Tr);
@@ -528,7 +528,7 @@ std::shared_ptr<cTMapf> FetchERA5LStormWindSpeed(
         if (valid_cells > 0)
         {
             MapDataFill(wind_grid.get(), std::max(out_h, out_w), 10, false);
-            std::shared_ptr<cTMapf> warped_wind = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), wind_grid.get(), "bilinear"));
+            std::shared_ptr<GeoMapf> warped_wind = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), wind_grid.get(), "bilinear"));
             if (warped_wind)
             {
                 MapDataFill(warped_wind.get(), std::max(warped_wind->nrRows(), warped_wind->nrCols()), 10, false);

@@ -156,7 +156,7 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
     // -------------------------------------------------------------------------
     // 2. Setup DEM & Computational Grid (fairly low resolution for drought)
     // -------------------------------------------------------------------------
-    std::shared_ptr<cTMapf> DEM;
+    std::shared_ptr<GeoMapf> DEM;
 
     if (parser.IsArgSet("autodem"))
     {
@@ -218,7 +218,7 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
 
     if (parser.IsArgSet("d_dem"))
     {
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(
             parser.GetValue("d_dem", 0),
             parser.GetValue("d_dem", 1),
             parser.GetValueD("d_dem", 2),
@@ -238,10 +238,10 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
     {
         std::string dem_path = parser.GetValue("dem", 0);
         FF::coutI << "[-] Loading reference DEM from: " << dem_path << std::endl;
-        cTMapf* raw_dem = readRaster(dem_path);
+        GeoMapf* raw_dem = readRaster(dem_path);
         if (raw_dem)
         {
-            DEM = std::shared_ptr<cTMapf>(raw_dem);
+            DEM = std::shared_ptr<GeoMapf>(raw_dem);
         }
         else
         {
@@ -287,7 +287,7 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
                 rdata[r][c] = 50.0f;
             }
         }
-        DEM = std::make_shared<cTMapf>(std::move(rdata));
+        DEM = std::make_shared<GeoMapf>(std::move(rdata));
         DEM->SetProjection(GeoProjection::GetFromEPSG(4326));
         FF::coutI << "[-] Constructed robust reference domain raster (" << cols << "x" << rows << ") from bounding box." << std::endl;
     }
@@ -518,15 +518,15 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
     {
         try
         {
-            auto load_p = [&](const std::string& opt) -> std::shared_ptr<cTMapf> {
+            auto load_p = [&](const std::string& opt) -> std::shared_ptr<GeoMapf> {
                 std::string v = parser.GetValue(opt, 0);
                 try {
                     float f = std::stof(v);
                     return input.DEM->GetCopySP(f);
                 } catch (...) {
-                    cTMapf* r = readRaster(v);
+                    GeoMapf* r = readRaster(v);
                     if (r) {
-                        auto sp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), r, "bilinear"));
+                        auto sp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), r, "bilinear"));
                         delete r;
                         return sp;
                     }
@@ -555,12 +555,12 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
         std::string dist_path = parser.GetValue("dist_cog", 0);
         try
         {
-            std::vector<cTMapf*> bands = readRasterList(dist_path);
+            std::vector<GeoMapf*> bands = readRasterList(dist_path);
             if (bands.size() >= 3)
             {
-                input.DIST_ALPHA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[0], "bilinear"));
-                input.DIST_BETA  = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[1], "bilinear"));
-                input.DIST_GAMMA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[2], "bilinear"));
+                input.DIST_ALPHA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[0], "bilinear"));
+                input.DIST_BETA  = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[1], "bilinear"));
+                input.DIST_GAMMA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[2], "bilinear"));
                 distribution_loaded = true;
                 FF::coutI << "    [+] Log-Logistic distribution loaded from -dist_cog: " << dist_path << std::endl;
             }
@@ -577,12 +577,12 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
         FF::coutI << "[-] Loading Log-Logistic parameters from local file: " << local_params << std::endl;
         try
         {
-            std::vector<cTMapf*> bands = readRasterList(local_params);
+            std::vector<GeoMapf*> bands = readRasterList(local_params);
             if (bands.size() >= 3)
             {
-                input.DIST_ALPHA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[0], "bilinear"));
-                input.DIST_BETA  = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[1], "bilinear"));
-                input.DIST_GAMMA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[2], "bilinear"));
+                input.DIST_ALPHA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[0], "bilinear"));
+                input.DIST_BETA  = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[1], "bilinear"));
+                input.DIST_GAMMA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[2], "bilinear"));
                 distribution_loaded = true;
                 FF::coutI << "    [+] Log-Logistic distribution loaded from local file." << std::endl;
             }
@@ -629,9 +629,9 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
                 if (reg_b->projectionstring().empty()) reg_b->SetProjection(GeoProjection::GetFromEPSG(4326));
                 if (reg_g->projectionstring().empty()) reg_g->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-                input.DIST_ALPHA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_a.get(), "bilinear"));
-                input.DIST_BETA  = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_b.get(), "bilinear"));
-                input.DIST_GAMMA = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_g.get(), "bilinear"));
+                input.DIST_ALPHA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_a.get(), "bilinear"));
+                input.DIST_BETA  = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_b.get(), "bilinear"));
+                input.DIST_GAMMA = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_g.get(), "bilinear"));
                 distribution_loaded = true;
                 FF::coutI << "    [+] Log-Logistic distribution fetched and warped successfully." << std::endl;
             }
@@ -670,10 +670,10 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
         }
         catch (...)
         {
-            cTMapf* r = readRaster(sm_str);
+            GeoMapf* r = readRaster(sm_str);
             if (r)
             {
-                input.SOIL_MOISTURE = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), r, "bilinear"));
+                input.SOIL_MOISTURE = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), r, "bilinear"));
                 input.SM_MIN = input.SOIL_MOISTURE->GetCopySP();
                 input.SM_MAX = input.SOIL_MOISTURE->GetCopySP();
                 input.SM_VAR = input.DEM->GetCopySP(0.14f);
@@ -771,16 +771,16 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
         {
             try
             {
-                std::vector<cTMapf*> bands = readRasterList(local_ev);
+                std::vector<GeoMapf*> bands = readRasterList(local_ev);
                 if (bands.size() >= g_drought_total_bands_per_event)
                 {
                     for (int m = 0; m < g_drought_max_event_months; ++m)
                     {
                         int base_b = m * g_drought_vars_per_month;
-                        ev.P[m]    = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 0], "bilinear"));
-                        ev.PET[m]  = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 1], "bilinear"));
-                        ev.D[m]    = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 2], "bilinear"));
-                        ev.SPEI[m] = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 3], "bilinear"));
+                        ev.P[m]    = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 0], "bilinear"));
+                        ev.PET[m]  = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 1], "bilinear"));
+                        ev.D[m]    = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 2], "bilinear"));
+                        ev.SPEI[m] = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), bands[base_b + 3], "bilinear"));
                     }
                     event_loaded = true;
                 }
@@ -836,10 +836,10 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
                     if (reg_d->projectionstring().empty())   reg_d->SetProjection(GeoProjection::GetFromEPSG(4326));
                     if (reg_s->projectionstring().empty())   reg_s->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-                    ev.P[m]    = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_p.get(), "bilinear"));
-                    ev.PET[m]  = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_pet.get(), "bilinear"));
-                    ev.D[m]    = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_d.get(), "bilinear"));
-                    ev.SPEI[m] = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), reg_s.get(), "bilinear"));
+                    ev.P[m]    = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_p.get(), "bilinear"));
+                    ev.PET[m]  = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_pet.get(), "bilinear"));
+                    ev.D[m]    = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_d.get(), "bilinear"));
+                    ev.SPEI[m] = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), reg_s.get(), "bilinear"));
                 }
                 if (all_bands_ok) event_loaded = true;
             }

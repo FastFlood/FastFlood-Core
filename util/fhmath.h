@@ -1,5 +1,5 @@
-#ifndef LISEMMATH_H
-#define LISEMMATH_H
+#ifndef FHMATH_H
+#define FHMATH_H
 
 #include <math.h>
 
@@ -25,10 +25,10 @@ static float minmod(float a, float b)
 
 
 
-class LISEMMath
+class FHMath
 {
 public:
-    inline LISEMMath()
+    inline FHMath()
 	{
 		
 	}
@@ -117,4 +117,4 @@ public:
     }
 };
 
-#endif // LISEMMATH_H
+#endif // FHMATH_H

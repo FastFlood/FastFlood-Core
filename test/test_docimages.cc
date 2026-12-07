@@ -734,11 +734,11 @@ std::set<std::string> AttributesOf(ShapeFile * s)
 
 // what makes a result readable: shapes coloured by the attribute the function adds, the input shapes faintly below the
 // result, and for a map that changes a little of its input (a filled or burned elevation) the change itself
-void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::unique_ptr<cTMapf>> & maps)
+void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::unique_ptr<GeoMapf>> & maps)
 {
     ShapeFile * first_in = nullptr;
     std::set<std::string> in_attr;
-    const cTMapf * first_map = nullptr;
+    const GeoMapf * first_map = nullptr;
     for(const fhdocimg::Panel & p : fig.inputs)
     {
         if(p.shapes != nullptr) { if(first_in == nullptr) first_in = p.shapes; for(const std::string & a : AttributesOf(p.shapes)) in_attr.insert(a); }
@@ -757,7 +757,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
     for(fhdocimg::Panel & p : fig.outputs) if(p.map != nullptr && (named == nullptr || p.title == "classes")) { if(named != nullptr && named->title == "classes") break; named = &p; }
     if(named != nullptr && named->title != "classes" && !e.classes.empty())
     {
-        auto all_classes = [&](const cTMapf * m)
+        auto all_classes = [&](const GeoMapf * m)
         {
             for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
             {
@@ -806,7 +806,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
     //the change of a map that is nearly its input
     if(first_map != nullptr && fig.outputs.size() == 1 && fig.outputs[0].map != nullptr && fhdocimg::SameGridAs(first_map,fig.outputs[0].map))
     {
-        const cTMapf * o = fig.outputs[0].map;
+        const GeoMapf * o = fig.outputs[0].map;
         size_t changed = 0, all = 0;
         float mx = 0;
         for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
@@ -820,7 +820,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         bool continuous = si.kind == fhdocimg::Style::Continuous && so.kind == fhdocimg::Style::Continuous;
         if(continuous && changed > 0 && mx < 0.25 * (si.hi - si.lo))
         {
-            cTMapf * d = fhgis::NewMV(o);
+            GeoMapf * d = fhgis::NewMV(o);
             for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
             {
                 float a = first_map->data[r][c], b = o->data[r][c];
@@ -834,7 +834,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         }else if(!continuous && changed > 0 && changed < all / 5)
         {
             //(classes: the cells that changed, with their new class)
-            cTMapf * d = fhgis::NewMV(o);
+            GeoMapf * d = fhgis::NewMV(o);
             for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
             {
                 float a = first_map->data[r][c], b = o->data[r][c];
@@ -860,7 +860,7 @@ TEST(DocImages, ExamplesRunAndArePictured)
     fhdocimg::Font font;
     font.Load((std::filesystem::path(FH_TEST_DATA_DIR) / "fonts" / "Inter-Regular.ttf").string());
     EXPECT_TRUE(font.Ok());
-    std::unique_ptr<cTMapf> relief(readRaster(ExampleData() + "/valley_dem.tif",0));
+    std::unique_ptr<GeoMapf> relief(readRaster(ExampleData() + "/valley_dem.tif",0));
     ASSERT_TRUE(relief != nullptr);
     std::vector<std::string> only = Only();
 
@@ -904,7 +904,7 @@ TEST(DocImages, ExamplesRunAndArePictured)
         fhdocimg::Figure fig;
         fig.font = &font;
         fig.dem = relief.get();
-        std::vector<std::unique_ptr<cTMapf>> maps;
+        std::vector<std::unique_ptr<GeoMapf>> maps;
         std::vector<std::unique_ptr<ShapeFile>> shapes;
         auto load = [&](const std::pair<std::string,std::string> & f, std::vector<fhdocimg::Panel> & list, int color) {
             if(!std::filesystem::exists(f.second)) return;

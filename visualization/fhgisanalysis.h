@@ -8,6 +8,7 @@
  */
 
 #include "fhsolartools.h"
+#include "../geospatial/genericcrs.h"
 #include "fhlandformtools.h"
 #include "fhstreamtools.h"
 #include "fhsurfacetools.h"
@@ -40,14 +41,14 @@ namespace fhgisapi
 {
 
 // the maps of an array: of handles (array<Map@>) or of maps (array<Map>, as LoadMapBandList gives)
-inline std::vector<const cTMapf *> Maps(const CScriptArray * a)
+inline std::vector<const GeoMapf *> Maps(const CScriptArray * a)
 {
-    std::vector<const cTMapf *> v;
+    std::vector<const GeoMapf *> v;
     if(a == nullptr) return v;
     bool handles = (a->GetElementTypeId() & asTYPEID_OBJHANDLE) != 0;
     for(asUINT i = 0; i < a->GetSize(); i++)
     {
-        const cTMapf * m = handles? *(cTMapf * const *)(a->At(i)) : (const cTMapf *)(a->At(i));
+        const GeoMapf * m = handles? *(GeoMapf * const *)(a->At(i)) : (const GeoMapf *)(a->At(i));
         v.push_back(m);
     }
     return v;
@@ -55,7 +56,7 @@ inline std::vector<const cTMapf *> Maps(const CScriptArray * a)
 
 // --- bands of files and the multi-band image functions ---
 
-inline CScriptArray * Array(const std::vector<cTMapf *> & maps);
+inline CScriptArray * Array(const std::vector<GeoMapf *> & maps);
 
 inline std::string ScriptPath(const std::string & f) { return PathUtils::isRelativePath(f)? GetWorkingDir() + f : f; }
 inline int MapBandCountS(const std::string & file)
@@ -83,17 +84,17 @@ inline bool FitsInMemory(const std::string & file, int bands)
     return true;
 }
 // a band of a file (1 is the first, as in GDAL)
-inline cTMapf * LoadMapBandS(const std::string & file, int band)
+inline GeoMapf * LoadMapBandS(const std::string & file, int band)
 {
     if(!FitsInMemory(file,1)) return nullptr;
     int n = MapBandCountS(file);
     if(band < 1 || band > n) { ScriptSetException("The file " + file + " has bands 1 to " + std::to_string(n) + ", not " + std::to_string(band)); return nullptr; }
-    cTMapf * m = readRaster(ScriptPath(file),band - 1);
+    GeoMapf * m = readRaster(ScriptPath(file),band - 1);
     if(m == nullptr) ScriptSetException("Can not read band " + std::to_string(band) + " of " + file);
     return m;
 }
 // a map written into a band of an existing file (with its rows and columns)
-inline bool SaveMapBandS(const cTMapf * m, const std::string & file, int band)
+inline bool SaveMapBandS(const GeoMapf * m, const std::string & file, int band)
 {
     GDALDataset * d = (GDALDataset *)(GDALOpen(ScriptPath(file).c_str(),GA_Update));
     if(d == nullptr) { ScriptSetException("Can not open " + file + " to write (it must exist; SaveMap makes a new file)"); return false; }
@@ -129,7 +130,7 @@ inline CScriptArray * LoadMapBandListS(const std::string & file)
     CScriptArray * a = CScriptArray::Create(ti,(asUINT)(n));
     for(int b = 0; b < n; b++)
     {
-        cTMapf * m = readRaster(ScriptPath(file),b);
+        GeoMapf * m = readRaster(ScriptPath(file),b);
         if(m == nullptr) { ScriptSetException("Can not read band " + std::to_string(b + 1) + " of " + file); a->Release(); return nullptr; }
         a->SetValue((asUINT)(b),m);
         delete m;
@@ -139,9 +140,9 @@ inline CScriptArray * LoadMapBandListS(const std::string & file)
 // maps (of the same rows and columns) as the bands of a new file
 inline bool SaveMapBandsS(const CScriptArray * maps, const std::string & file)
 {
-    std::vector<const cTMapf *> m = Maps(maps);
+    std::vector<const GeoMapf *> m = Maps(maps);
     if(m.empty()) { ScriptSetException("No maps to save"); return false; }
-    for(const cTMapf * x : m) if(x == nullptr || !fhgis::SameGrid(x,m[0])) { ScriptSetException("The bands need the same rows and columns"); return false; }
+    for(const GeoMapf * x : m) if(x == nullptr || !fhgis::SameGrid(x,m[0])) { ScriptSetException("The bands need the same rows and columns"); return false; }
     std::string path = ScriptPath(file);
     GDALDriver * drv = GetGDALDriverManager()->GetDriverByName("GTiff");
     GDALDataset * d = drv == nullptr? nullptr : drv->Create(path.c_str(),m[0]->nrCols(),m[0]->nrRows(),(int)(m.size()),GDT_Float32,nullptr);
@@ -149,7 +150,7 @@ inline bool SaveMapBandsS(const CScriptArray * maps, const std::string & file)
     double gt[6] = {m[0]->data.west(),m[0]->data.cell_size(),0.0,m[0]->data.north(),0.0,m[0]->data.cell_sizeY()};
     d->SetGeoTransform(gt);
     std::string prj = m[0]->projectionstring();
-    if(!(prj.empty() || prj == "LISEM_GENERIC")) d->SetProjection(prj.c_str());
+    if(!IsGenericCRSName(prj)) d->SetProjection(prj.c_str());
     bool ok = true;
     std::vector<float> row(m[0]->nrCols());
     for(size_t b = 0; b < m.size() && ok; b++)
@@ -168,7 +169,7 @@ inline bool SaveMapBandsS(const CScriptArray * maps, const std::string & file)
 }
 // map[band]: a band of the file the map was read from (file names as values: s2.tif[8] is band 8 of s2.tif, 1 is the
 // first band); assigned to (s2.tif[8] = ...), it writes that band of the file
-inline cTMapf * MapBandOfFileS(cTMapf * self, int band)
+inline GeoMapf * MapBandOfFileS(GeoMapf * self, int band)
 {
     AS_Map * am = dynamic_cast<AS_Map *>(self);
     std::string path = am == nullptr? std::string() : (!am->AS_BandFilePath.empty()? am->AS_BandFilePath : am->AS_FileName);
@@ -178,14 +179,14 @@ inline cTMapf * MapBandOfFileS(cTMapf * self, int band)
         ScriptSetException("map[band] needs a map read from a file: a file name (s2.tif[8]) or a map of LoadMap (s2 = LoadMap(file); s2[8]); for other maps LoadMapBand(file, band)");
         return nullptr;
     }
-    cTMapf * b = LoadMapBandS(path,band);
+    GeoMapf * b = LoadMapBandS(path,band);
     if(b == nullptr) return nullptr;
     AS_Map * out = new AS_Map();
     out->Assign(*b);
     delete b;
     out->AS_FileName = path;
     out->AS_writeonassign = true;
-    out->AS_writefunc = [band](cTMapf * m, std::string p)
+    out->AS_writefunc = [band](GeoMapf * m, std::string p)
     {
         if(m == nullptr || !SaveMapBandS(m,p,band)) throw std::runtime_error("Can not write band " + std::to_string(band) + " of " + p);
     };
@@ -195,16 +196,16 @@ inline cTMapf * MapBandOfFileS(cTMapf * self, int band)
 inline std::vector<fhfilt::Grid> BandGrids(const CScriptArray * a)
 {
     std::vector<fhfilt::Grid> g;
-    std::vector<const cTMapf *> m = Maps(a);
+    std::vector<const GeoMapf *> m = Maps(a);
     if(m.empty()) { ScriptSetException("No bands"); return g; }
-    for(const cTMapf * x : m)
+    for(const GeoMapf * x : m)
     {
         if(x == nullptr || !fhgis::SameGrid(x,m[0])) { ScriptSetException("The bands need the same rows and columns"); g.clear(); return g; }
         g.push_back(fhfilt::FromMap(x));
     }
     return g;
 }
-inline const cTMapf * FirstMap(const CScriptArray * a) { std::vector<const cTMapf *> m = Maps(a); return m.empty()? nullptr : m[0]; }
+inline const GeoMapf * FirstMap(const CScriptArray * a) { std::vector<const GeoMapf *> m = Maps(a); return m.empty()? nullptr : m[0]; }
 
 // spectral indices of bands (array, in the order of the sensor)
 inline CScriptArray * SpectralIndicesS(const CScriptArray * bands, const std::string & indices, const std::string & sensor, const std::string & positions)
@@ -216,7 +217,7 @@ inline CScriptArray * SpectralIndicesS(const CScriptArray * bands, const std::st
     if(!fhrs::SensorOf(sensor,s,err) || !fhrs::ApplyBandText(positions,s,err)) { ScriptSetException(err); return nullptr; }
     std::vector<fhfilt::Grid> out;
     if(!fhrs::ComputeIndices(fhfilt::Ptrs(g),s,fhrs::ListOf(indices),out,err)) { ScriptSetException(err); return nullptr; }
-    std::vector<cTMapf *> m;
+    std::vector<GeoMapf *> m;
     for(auto & x : out) m.push_back(fhfilt::ToMap(x,FirstMap(bands)));
     return Array(m);
 }
@@ -241,7 +242,7 @@ inline CScriptArray * TimeSeriesMS(const CScriptArray * maps, const CScriptArray
     sp.at = fhrs::OptDate(a.GetText("at","")); sp.from = fhrs::OptDate(a.GetText("from","")); sp.to = fhrs::OptDate(a.GetText("to",""));
     std::vector<fhfilt::Grid> out;
     if(!fhrs::SeriesOfCells(fhfilt::Ptrs(g),fhfilt::Ptrs(gm),t,sp,out,err)) { ScriptSetException(err); return nullptr; }
-    std::vector<cTMapf *> m;
+    std::vector<GeoMapf *> m;
     for(auto & x : out) m.push_back(fhfilt::ToMap(x,FirstMap(maps)));
     return Array(m);
 }
@@ -283,28 +284,28 @@ inline CScriptArray * DenoiseNLMeansS(const CScriptArray * bands, double h, int 
     std::vector<fhfilt::Grid> g = BandGrids(bands);
     if(g.empty()) return nullptr;
     std::vector<fhfilt::Grid> o = fhfilt::NonLocalMeans(fhfilt::Ptrs(g),h,patch,search);
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     for(auto & x : o) out.push_back(fhfilt::ToMap(x,FirstMap(bands)));
     CScriptArray * a = Array(out);
     return a;
 }
-inline cTMapf * SuperpixelsSLICS(const CScriptArray * bands, int segments, double compactness)
+inline GeoMapf * SuperpixelsSLICS(const CScriptArray * bands, int segments, double compactness)
 {
     std::vector<fhfilt::Grid> g = BandGrids(bands);
     if(g.empty()) return nullptr;
     return fhfilt::LabelMap(fhfilt::SLIC(fhfilt::Ptrs(g),segments,compactness,10),FirstMap(bands));
 }
-inline cTMapf * GraphSegmentationS(const CScriptArray * bands, double scale, int min_size)
+inline GeoMapf * GraphSegmentationS(const CScriptArray * bands, double scale, int min_size)
 {
     std::vector<fhfilt::Grid> g = BandGrids(bands);
     if(g.empty()) return nullptr;
     return fhfilt::LabelMap(fhfilt::GraphSegments(fhfilt::Ptrs(g),scale,min_size),FirstMap(bands));
 }
-inline cTMapf * FloodFillS(const CScriptArray * bands, ShapeFile * seeds, double tolerance, bool floating)
+inline GeoMapf * FloodFillS(const CScriptArray * bands, ShapeFile * seeds, double tolerance, bool floating)
 {
     std::vector<fhfilt::Grid> g = BandGrids(bands);
     if(g.empty() || seeds == nullptr) return nullptr;
-    const cTMapf * m0 = FirstMap(bands);
+    const GeoMapf * m0 = FirstMap(bands);
     bool w = false;
     ShapeFile * s2 = fhgis::LikeMap(seeds,m0,w);
     std::vector<std::pair<int,int>> sd;
@@ -320,11 +321,11 @@ inline CScriptArray * SAMResult(const CScriptArray * bands, const std::vector<st
     fhfilt::Grid ang;
     fhfilt::SpectralAngle(fhfilt::Ptrs(g),refs,max_angle,cls,ang);
     for(int & c : cls) if(c > 0) c = codes[(size_t)(c - 1)];
-    std::vector<cTMapf *> out = {fhfilt::LabelMap(cls,FirstMap(bands)),fhfilt::ToMap(ang,FirstMap(bands))};
+    std::vector<GeoMapf *> out = {fhfilt::LabelMap(cls,FirstMap(bands)),fhfilt::ToMap(ang,FirstMap(bands))};
     CScriptArray * a = Array(out);
     return a;
 }
-inline CScriptArray * SpectralAngleMapperTS(const CScriptArray * bands, const cTMapf * training, double max_angle)
+inline CScriptArray * SpectralAngleMapperTS(const CScriptArray * bands, const GeoMapf * training, double max_angle)
 {
     std::vector<fhfilt::Grid> g = BandGrids(bands);
     if(g.empty()) return nullptr;
@@ -361,7 +362,7 @@ inline CScriptArray * SpectralAngleMapperSS(const CScriptArray * bands, const st
 }
 
 // an array of maps for the script (every map with one reference, held by the array)
-inline CScriptArray * Array(const std::vector<cTMapf *> & maps)
+inline CScriptArray * Array(const std::vector<GeoMapf *> & maps)
 {
     asIScriptContext * ctx = asGetActiveContext();
     if(ctx == nullptr) return nullptr;
@@ -370,25 +371,25 @@ inline CScriptArray * Array(const std::vector<cTMapf *> & maps)
     for(size_t i = 0; i < maps.size(); i++)
     {
         maps[i]->incRef();
-        *(cTMapf **)(a->At((asUINT)(i))) = maps[i];
+        *(GeoMapf **)(a->At((asUINT)(i))) = maps[i];
     }
     return a;
 }
 
 // runs a tool with the maps of an array as the names of temporary data in a text parameter, and other arguments;
 // returns copies of the output maps (the caller owns them)
-inline std::vector<cTMapf *> RunWithMaps(const std::string & id, const std::string & param, const std::vector<const cTMapf *> & maps, const std::string & args, std::map<std::string,const cTMapf *> extra = {})
+inline std::vector<GeoMapf *> RunWithMaps(const std::string & id, const std::string & param, const std::vector<const GeoMapf *> & maps, const std::string & args, std::map<std::string,const GeoMapf *> extra = {})
 {
     const ToolInfo * t = GetToolRegistry().Find(id);
     if(t == nullptr) { ScriptSetException("No tool " + id); return {}; }
     static std::atomic<int> counter{0};
     std::vector<std::string> names;
     std::string list;
-    for(const cTMapf * m : maps)
+    for(const GeoMapf * m : maps)
     {
         if(m == nullptr) { ScriptSetException(id + ": a map in the array is null"); return {}; }
         std::string n = "__fhgis_" + std::to_string(counter++);
-        GetDataCatalog().Set<cTMapf>(m->GetCopy(),n,"");
+        GetDataCatalog().Set<GeoMapf>(m->GetCopy(),n,"");
         names.push_back(n);
         list += (list.empty()? "" : ",") + n;
     }
@@ -396,73 +397,73 @@ inline std::vector<cTMapf *> RunWithMaps(const std::string & id, const std::stri
     ctx.add_to_catalog = false;
     ScriptParseToolArgs(args,ctx.args);
     ctx.args.Set(param,std::any(list));
-    for(auto & kv : extra) ctx.args.Set(kv.first,std::any(const_cast<cTMapf *>(kv.second)));
+    for(auto & kv : extra) ctx.args.Set(kv.first,std::any(const_cast<GeoMapf *>(kv.second)));
     t->ApplyDefaults(ctx.args);
     bool ok = t->Run(ctx);
     for(const std::string & n : names) GetDataCatalog().Remove(n);
     if(!ok) { ScriptSetException(id + ": " + ctx.error); return {}; }
-    std::vector<cTMapf *> out;
-    for(auto & o : ctx.Outputs()) if(cTMapf * m = o->As<cTMapf>()) out.push_back(m->GetCopy());
+    std::vector<GeoMapf *> out;
+    for(auto & o : ctx.Outputs()) if(GeoMapf * m = o->As<GeoMapf>()) out.push_back(m->GetCopy());
     return out;
 }
 
-inline cTMapf * First(std::vector<cTMapf *> v)
+inline GeoMapf * First(std::vector<GeoMapf *> v)
 {
     if(v.empty()) return nullptr;
     for(size_t i = 1; i < v.size(); i++) delete v[i];
     return v[0];
 }
 
-inline cTMapf * SeriesStatisticsS(const CScriptArray * maps, const std::string & method, const std::string & options)
+inline GeoMapf * SeriesStatisticsS(const CScriptArray * maps, const std::string & method, const std::string & options)
 {
     return First(RunWithMaps("SeriesStatistics","maps",Maps(maps),"method=" + method + (options.empty()? "" : ";" + options)));
 }
-inline cTMapf * KMeansClustersS(const CScriptArray * bands, int classes, const std::string & options)
+inline GeoMapf * KMeansClustersS(const CScriptArray * bands, int classes, const std::string & options)
 {
     return First(RunWithMaps("KMeansClusters","bands",Maps(bands),"classes=" + std::to_string(classes) + (options.empty()? "" : ";" + options)));
 }
 inline CScriptArray * PrincipalComponentsS(const CScriptArray * bands, int n, const std::string & options)
 {
-    std::vector<cTMapf *> v = RunWithMaps("PrincipalComponents","bands",Maps(bands),"components=" + std::to_string(n) + (options.empty()? "" : ";" + options));
+    std::vector<GeoMapf *> v = RunWithMaps("PrincipalComponents","bands",Maps(bands),"components=" + std::to_string(n) + (options.empty()? "" : ";" + options));
     return Array(v);
 }
-inline cTMapf * MaximumLikelihoodS(const CScriptArray * bands, const cTMapf * training)
+inline GeoMapf * MaximumLikelihoodS(const CScriptArray * bands, const GeoMapf * training)
 {
     return First(RunWithMaps("MaximumLikelihood","bands",Maps(bands),"",{{"training",training}}));
 }
-inline cTMapf * SegmentationS(const CScriptArray * bands, double threshold, int min_size)
+inline GeoMapf * SegmentationS(const CScriptArray * bands, double threshold, int min_size)
 {
     return First(RunWithMaps("Segmentation","bands",Maps(bands),"threshold=" + std::to_string(threshold) + ";min_size=" + std::to_string(min_size)));
 }
-inline cTMapf * MultiCriteriaS(const CScriptArray * maps, const std::string & weights, const std::string & options)
+inline GeoMapf * MultiCriteriaS(const CScriptArray * maps, const std::string & weights, const std::string & options)
 {
     //(the weights are given or, with / or ; in them, pairwise comparisons)
     std::string w = weights.find(';') != std::string::npos? "comparisons=" + weights : "weights=" + weights;
-    std::vector<const cTMapf *> m = Maps(maps);
+    std::vector<const GeoMapf *> m = Maps(maps);
     return First(RunWithMaps("MultiCriteria","maps",m,(weights.empty()? std::string() : w) + (options.empty()? "" : ";" + options)));
 }
 
 // the 4 fraction network of LddInfNetwork
 inline bool NetOf(const CScriptArray * net, fhflow::Network & n)
 {
-    std::vector<const cTMapf *> f = Maps(net);
+    std::vector<const GeoMapf *> f = Maps(net);
     if(f.size() != 4) { ScriptSetException("The network needs the 4 maps of LddInfNetwork"); return false; }
     for(auto * m : f) if(m == nullptr || !fhgis::SameGrid(m,f[0])) { ScriptSetException("The maps of the network need the same rows and columns"); return false; }
     n = fhflow::FromFractions(f[0],f[1],f[2],f[3]);
     return true;
 }
-inline cTMapf * FlowStatisticS(const CScriptArray * net, const cTMapf * material, const std::string & statistic)
+inline GeoMapf * FlowStatisticS(const CScriptArray * net, const GeoMapf * material, const std::string & statistic)
 {
     fhflow::Network n;
     if(!NetOf(net,n)) return nullptr;
-    if(!fhgis::SameGrid(material,*(cTMapf * const *)(net->At(0)))) { ScriptSetException("The material needs the rows and columns of the network"); return nullptr; }
+    if(!fhgis::SameGrid(material,*(GeoMapf * const *)(net->At(0)))) { ScriptSetException("The material needs the rows and columns of the network"); return nullptr; }
     return fhflow::ToMap(n,material,fhflow::Accumulate(n,fhflow::Values(material),statistic));
 }
-inline CScriptArray * CatchmentsNetworkS(const CScriptArray * net, const cTMapf * outlets)
+inline CScriptArray * CatchmentsNetworkS(const CScriptArray * net, const GeoMapf * outlets)
 {
     fhflow::Network n;
     if(!NetOf(net,n)) return nullptr;
-    if(!fhgis::SameGrid(outlets,*(cTMapf * const *)(net->At(0)))) { ScriptSetException("The outlets need the rows and columns of the network"); return nullptr; }
+    if(!fhgis::SameGrid(outlets,*(GeoMapf * const *)(net->At(0)))) { ScriptSetException("The outlets need the rows and columns of the network"); return nullptr; }
     std::vector<int> target(n.N(),0);
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++) { float v = outlets->data[r][c]; if(!fhgis::IsMV(v) && v > 0) target[(size_t)(n.Index(r,c))] = (int)(v); }
     std::vector<double> share;
@@ -471,7 +472,7 @@ inline CScriptArray * CatchmentsNetworkS(const CScriptArray * net, const cTMapf 
     for(size_t i = 0; i < n.N(); i++) if(share[i] < 0.5) label[i] = 0;
     return Array({fhflow::ToMapI(n,outlets,label),fhflow::ToMap(n,outlets,share)});
 }
-inline cTMapf * DownstreamDistanceS(const CScriptArray * net, const cTMapf * targets)
+inline GeoMapf * DownstreamDistanceS(const CScriptArray * net, const GeoMapf * targets)
 {
     fhflow::Network n;
     if(!NetOf(net,n)) return nullptr;

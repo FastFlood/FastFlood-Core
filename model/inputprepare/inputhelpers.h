@@ -15,7 +15,7 @@
  */
 
 //cell size in meters, for geographic rasters estimated from the cell size in degrees at the mean latitude
-inline double FFApproxCellSizeMeters(cTMapf * m)
+inline double FFApproxCellSizeMeters(GeoMapf * m)
 {
     double est_dx = m->CellSizeXApproximateMeters();
     if(est_dx < 0.5)
@@ -28,7 +28,7 @@ inline double FFApproxCellSizeMeters(cTMapf * m)
 }
 
 //typical size (square root of the area) of the domain in km, from the elevation model if there is one, otherwise from the bounding box (100 km if that fails)
-inline double FFDomainSizeKm(cTMapf * dem, double ulx, double uly, double brx, double bry)
+inline double FFDomainSizeKm(GeoMapf * dem, double ulx, double uly, double brx, double bry)
 {
     double kmeters_size;
     if(dem)
@@ -232,14 +232,14 @@ inline bool FFHasFeatures(const std::shared_ptr<ShapeFile> &items)
 }
 
 //burn the attribute name (or alias, when the first layer does not have name) of the features into a raster, add or replace values
-inline void FFRasterizeAttributeAlias(cTMapf * m, ShapeFile * items, const std::string &name, const std::string &alias, bool add)
+inline void FFRasterizeAttributeAlias(GeoMapf * m, ShapeFile * items, const std::string &name, const std::string &alias, bool add)
 {
     std::string att = items->GetLayer(0)->GetAttributeIndex(name) >= 0 ? name : alias;
     Rasterize(m, items, att, false, 0.0, false, false, add);
 }
 
 //set all values that are not normal numbers (also zero) to missing value
-inline void FFSetNonNormalToMV(cTMapf * m)
+inline void FFSetNonNormalToMV(GeoMapf * m)
 {
     for(int r = 0; r < m->nrRows();r++)
     {
@@ -259,9 +259,9 @@ inline void FFSetNonNormalToMV(cTMapf * m)
  * accumulations in m to rainfall in mm). Without a previous map (the first time step) the rainfall is 0. Missing values
  * count as no rainfall.
  */
-inline std::shared_ptr<cTMapf> FFRainIncrementMap(std::shared_ptr<cTMapf> acc, std::shared_ptr<cTMapf> acc_prev, double unit)
+inline std::shared_ptr<GeoMapf> FFRainIncrementMap(std::shared_ptr<GeoMapf> acc, std::shared_ptr<GeoMapf> acc_prev, double unit)
 {
-    std::shared_ptr<cTMapf> incr = acc->GetCopySP0();
+    std::shared_ptr<GeoMapf> incr = acc->GetCopySP0();
     for(int r = 0; r < incr->nrRows(); r++)
     {
         for(int c = 0; c < incr->nrCols(); c++)

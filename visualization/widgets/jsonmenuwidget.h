@@ -205,7 +205,7 @@ private:
             cb->setChecked(val.get<bool>());
             m_fields.push_back({[=]{ cb->setChecked(getJson()); },
                                 [=]{ setJson(cb->checked()); }});
-            cb->setCallback([=](bool){ m_fields.back().push(); });
+            cb->setCallback([=, this](bool){ m_fields.back().push(); });
         }
         /* -------- numeric (int, float, double) -------- */
         else if (type == "int" || type == "float" || type == "double") {
@@ -214,7 +214,7 @@ private:
             tb->setFixedWidth(80); tb->setEditable(true); tb->setValue(val.dump());
             m_fields.push_back({[=]{ tb->setValue(getJson().dump()); },
                                 [=]{ double v = 0.0; if(TryParseNumber(tb->value(),v)) setJson(v); }});
-            tb->setCallback([=](auto&){ m_fields.back().push(); return true; });
+            tb->setCallback([=, this](auto&){ m_fields.back().push(); return true; });
         }
         /* -------- string -------- */
         else if (type == "string") {
@@ -223,7 +223,7 @@ private:
             tb->setFixedWidth(150); tb->setEditable(true); tb->setValue(val.get<std::string>());
             m_fields.push_back({[=]{ tb->setValue(getJson()); },
                                 [=]{ setJson(tb->value()); }});
-            tb->setCallback([=](auto&){ m_fields.back().push(); return true; });
+            tb->setCallback([=, this](auto&){ m_fields.back().push(); return true; });
         }
         /* -------- path (file) -------- */
         else if (type == "path") {
@@ -276,7 +276,7 @@ private:
             }
             auto* lst = new nanogui::ListWidget(m_body, items);
             lst->setSize({260, 120});
-            lst->setCallbackSingleClicked([=](int idx){
+            lst->setCallbackSingleClicked([=, this](int idx){
                 nanogui::SimpleInputDialog* dlg=new nanogui::SimpleInputDialog(screen(),"Edit item", items[idx],
                                                          [&](int ok,const std::string& txt){
                     if(!ok) return;

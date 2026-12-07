@@ -13,11 +13,11 @@
 namespace
 {
 
-using MapPtr = std::unique_ptr<cTMapf>;
+using MapPtr = std::unique_ptr<GeoMapf>;
 
 MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
-    MapPtr m(new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
+    MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
 }
@@ -25,7 +25,7 @@ MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double 
 // a map in the catalog (for the tools that take maps by name)
 std::string Named(const std::string & name, int rows, int cols, const std::function<float(int,int)> & f)
 {
-    GetDataCatalog().Add<cTMapf>(Make(rows,cols,f).release(),name);
+    GetDataCatalog().Add<GeoMapf>(Make(rows,cols,f).release(),name);
     return name;
 }
 
@@ -33,7 +33,7 @@ struct TRes
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<cTMapf>() : nullptr; }
+    GeoMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<GeoMapf>() : nullptr; }
     ShapeFile * Shapes(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<ShapeFile>() : nullptr; }
 };
 
@@ -201,7 +201,7 @@ TEST(GisMoreSuite, EvolutionGroundwaterAndUrban)
     MapPtr dev = Make(60,60,[](int r, int c) { return std::hypot(r - 30,c - 30) < 6? 1.0f : 0.0f; });
     MapPtr early = Make(60,60,[](int r, int c) { return std::hypot(r - 30,c - 30) < 4? 1.0f : 0.0f; });
     std::string dname = "ug_dist";
-    GetDataCatalog().Add<cTMapf>(Make(60,60,[](int r, int c) { return (float)(std::hypot(r - 30,c - 30)); }).release(),dname);
+    GetDataCatalog().Add<GeoMapf>(Make(60,60,[](int r, int c) { return (float)(std::hypot(r - 30,c - 30)); }).release(),dname);
     TRes u = Tool("UrbanGrowth",{{"developed",dev.get()},{"earlier",early.get()},{"predictors",dname},{"steps",3},{"demand",40}});
     ASSERT_TRUE(u.ok);
     int grown = 0;

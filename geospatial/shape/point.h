@@ -16,11 +16,11 @@ class LSMPoint: public LSMShape
 
 
 public:
-    inline LSMPoint() : LSMShape(LISEM_SHAPE_POINT)
+    inline LSMPoint() : LSMShape(FH_SHAPE_POINT)
     {
     }
 
-    inline LSMPoint(double x, double y) : LSMShape(LISEM_SHAPE_POINT)
+    inline LSMPoint(double x, double y) : LSMShape(FH_SHAPE_POINT)
     {
         m_x = x;
         m_y = y;

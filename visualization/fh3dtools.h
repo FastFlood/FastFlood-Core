@@ -38,7 +38,7 @@ using fhgis::IsMV;
 struct Frame
 {
     FHGeoRef3D g;
-    void Init(const cTMapf * dem, double exaggeration)
+    void Init(const GeoMapf * dem, double exaggeration)
     {
         double x0 = dem->west(), x1 = dem->west() + dem->cellSizeX() * dem->nrCols();
         double y0 = dem->north(), y1 = dem->north() + dem->cellSizeY() * dem->nrRows();
@@ -67,7 +67,7 @@ struct Frame
 };
 
 // the value of a map at a place (nearest cell; nan outside or missing)
-inline double At(const cTMapf * m, double x, double y)
+inline double At(const GeoMapf * m, double x, double y)
 {
     int r, c;
     if(!fhgis::CellOf(m,x,y,r,c)) return NAN;
@@ -110,7 +110,7 @@ inline void Ramp(double t, bool terrain, float * c)
 }
 
 // a grid surface: the cells every step, at a height (nan: none); quads with 4 corners become 2 triangles
-inline FHMesh3D GridMesh(const std::string & name, const cTMapf * like, int step, const Frame & fr, const std::function<double(int,int)> & z)
+inline FHMesh3D GridMesh(const std::string & name, const GeoMapf * like, int step, const Frame & fr, const std::function<double(int,int)> & z)
 {
     FHMesh3D m;
     m.name = name;
@@ -145,7 +145,7 @@ inline FHMesh3D GridMesh(const std::string & name, const cTMapf * like, int step
 }
 
 // an image file (an aerial photo, a map) on the grid of a map, as a PNG of at most max pixels wide (GDAL warps it)
-inline bool Texture(const std::string & file, const cTMapf * dem, int max, std::vector<unsigned char> & png, std::string & err)
+inline bool Texture(const std::string & file, const GeoMapf * dem, int max, std::vector<unsigned char> & png, std::string & err)
 {
     GDALDataset * src = (GDALDataset *)(GDALOpen(file.c_str(),GA_ReadOnly));
     if(src == nullptr) { err = "The image " + file + " can not be read"; return false; }
@@ -182,7 +182,7 @@ inline bool Texture(const std::string & file, const cTMapf * dem, int max, std::
 }
 
 // buildings: polygons raised from the lowest terrain under them to their height; walls and flat roofs
-inline FHMesh3D Buildings(ShapeFile * s, const cTMapf * dem, const Frame & fr, const std::string & hattr, double hdef, size_t & count)
+inline FHMesh3D Buildings(ShapeFile * s, const GeoMapf * dem, const Frame & fr, const std::string & hattr, double hdef, size_t & count)
 {
     FHMesh3D m;
     m.name = "buildings";
@@ -296,7 +296,7 @@ inline void AddTree(FHMesh3D & m, const float * base, float h, float ex, std::mt
 // --- builders of the parts of models (for the tools and the type Model3D of scripts) ------------------------------------
 
 // the step of the cells of a grid for at most max_cells cells
-inline int StepFor(const cTMapf * dem, double max_cells)
+inline int StepFor(const GeoMapf * dem, double max_cells)
 {
     size_t valid = 0;
     for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++) { float v = dem->data[r][c]; if(!IsMV(v) && std::isfinite(v)) valid++; }
@@ -304,14 +304,14 @@ inline int StepFor(const cTMapf * dem, double max_cells)
 }
 
 // the terrain: colored by height, by a map draped over it, or with an image (a file) on it
-inline bool TerrainMesh(const cTMapf * dem, const Frame & fr, int step, const cTMapf * drape, const std::string & image, FHMesh3D & m, std::string & err)
+inline bool TerrainMesh(const GeoMapf * dem, const Frame & fr, int step, const GeoMapf * drape, const std::string & image, FHMesh3D & m, std::string & err)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     if(drape && (drape->nrRows() != R || drape->nrCols() != C)) { err = "The map to drape needs the grid of the elevation"; return false; }
     m = GridMesh("terrain",dem,step,fr,[&](int r, int c){ float v = dem->data[r][c]; return IsMV(v) || !std::isfinite(v)? NAN : (double)(v); });
     if(m.index.empty()) { err = "The elevation has no values"; return false; }
     if(!image.empty()) return Texture(image,dem,4096,m.png,err);
-    const cTMapf * src = drape? drape : dem;
+    const GeoMapf * src = drape? drape : dem;
     double dmin = 1e300, dmax = -1e300;
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { float v = src->data[r][c]; if(IsMV(v) || !std::isfinite(v)) continue; dmin = std::min(dmin,(double)(v)); dmax = std::max(dmax,(double)(v)); }
     for(size_t i = 0; i < m.pos.size() / 3; i++)
@@ -328,7 +328,7 @@ inline bool TerrainMesh(const cTMapf * dem, const Frame & fr, int step, const cT
 }
 
 // water: a transparent surface where the depth (or the level above the terrain) is more than wmin
-inline bool WaterMesh(const cTMapf * dem, const cTMapf * w, bool level, double wmin, const Frame & fr, int step, FHMesh3D & m, std::string & err)
+inline bool WaterMesh(const GeoMapf * dem, const GeoMapf * w, bool level, double wmin, const Frame & fr, int step, FHMesh3D & m, std::string & err)
 {
     if(w->nrRows() != dem->nrRows() || w->nrCols() != dem->nrCols()) { err = "The water map needs the grid of the elevation"; return false; }
     m = GridMesh("water",dem,step,fr,[&](int r, int c)
@@ -350,7 +350,7 @@ inline bool WaterMesh(const cTMapf * dem, const cTMapf * w, bool level, double w
 struct Tree { double x, y, h; };
 
 // trees of points (in the coordinates of the elevation): the height of an attribute, or h
-inline std::vector<Tree> TreesOfPoints(ShapeFile * t, const cTMapf * dem, const std::string & hattr, double h)
+inline std::vector<Tree> TreesOfPoints(ShapeFile * t, const GeoMapf * dem, const std::string & hattr, double h)
 {
     std::vector<Tree> trees;
     bool warped = false;
@@ -369,7 +369,7 @@ inline std::vector<Tree> TreesOfPoints(ShapeFile * t, const cTMapf * dem, const 
 }
 
 // trees in the cells of a map of tree cover (> 0), every spacing m, a little out of line
-inline std::vector<Tree> TreesOfCover(const cTMapf * tc, const cTMapf * dem, const Frame & fr, double spacing, double h)
+inline std::vector<Tree> TreesOfCover(const GeoMapf * tc, const GeoMapf * dem, const Frame & fr, double spacing, double h)
 {
     std::vector<Tree> trees;
     double sx = spacing / fr.g.mx, sy = spacing / fr.g.my;
@@ -390,7 +390,7 @@ inline std::vector<Tree> TreesOfCover(const cTMapf * tc, const cTMapf * dem, con
 }
 
 // the trees as one mesh (at most max, evenly spread over the list); n: the trees on the terrain
-inline FHMesh3D TreesMesh(std::vector<Tree> trees, const cTMapf * dem, const Frame & fr, size_t max, size_t & n)
+inline FHMesh3D TreesMesh(std::vector<Tree> trees, const GeoMapf * dem, const Frame & fr, size_t max, size_t & n)
 {
     if(trees.size() > max)
     {
@@ -416,7 +416,7 @@ inline FHMesh3D TreesMesh(std::vector<Tree> trees, const cTMapf * dem, const Fra
 
 // the highest and lowest surface of triangles (coordinates of a model at its place g) on the grid of ref, or on a grid
 // over the triangles with cells of cs; the caller owns the maps
-inline bool Surfaces(const std::vector<FHTriangle3D> & tris, const FHGeoRef3D & g, const cTMapf * ref, double cs, cTMapf *& top, cTMapf *& bot, size_t & hit, std::string & err)
+inline bool Surfaces(const std::vector<FHTriangle3D> & tris, const FHGeoRef3D & g, const GeoMapf * ref, double cs, GeoMapf *& top, GeoMapf *& bot, size_t & hit, std::string & err)
 {
     top = bot = nullptr;
     std::vector<double> v(tris.size() * 9);
@@ -447,7 +447,7 @@ inline bool Surfaces(const std::vector<FHTriangle3D> & tris, const FHGeoRef3D & 
         if(g.geographic) cs /= 111320.0;
         int cols = std::max(1,(int)(std::ceil((x1 - x0) / cs))), rows = std::max(1,(int)(std::ceil((y1 - y0) / cs)));
         if((double)(rows) * cols > 50e6) { err = "The grid would have more than 50 million cells: give a larger cell size or a reference map"; return false; }
-        top = new cTMapf(MaskedRaster<float>(rows,cols,y1,x0,cs,-cs),g.crs,"");
+        top = new GeoMapf(MaskedRaster<float>(rows,cols,y1,x0,cs,-cs),g.crs,"");
         for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) pcr::setMV(top->data[r][c]);
         bot = top->GetCopy();
     }

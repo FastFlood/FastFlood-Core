@@ -20,7 +20,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("landuse","Map","The land use classes"),ToolOutput("manning","Map","The Manning roughness (s/m^(1/3))")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             return ref && Fetch(ctx,"Land use",[&]()
             {
                 std::shared_ptr<FastModelLandUseData> d = FetchFastModelLandUseData(ref,FHDataToken(),"");
@@ -37,7 +37,7 @@ void FHRegisterModelDataTools()
          ToolOutput("silt","Map","Silt fraction"),ToolOutput("sand","Map","Sand fraction"),ToolOutput("organic","Map","Organic matter"),ToolOutput("gravel","Map","Gravel fraction")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             return ref && Fetch(ctx,"Soil",[&]()
             {
                 std::shared_ptr<FastModelSoilData> d = FetchFastModelSoilData(ref,FHDataToken(),"");
@@ -58,7 +58,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("moisture","Map","Soil moisture (m3/m3)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             double q = ctx.args.GetNumber("quantile",0.5);
             return ref && Fetch(ctx,"Soil moisture",[&]()
             {
@@ -71,7 +71,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("depth","Map","Soil depth (m)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             return ref && Fetch(ctx,"Soil depth",[&]()
             {
                 return Out(ctx,FetchFastModelSoilDepthData(ref,FHDataToken(),""),"depth","Soil depth","ModelSoilDepth");
@@ -83,7 +83,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("temperature","Map","Temperature of the return period (degrees C)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             double rp = ctx.args.GetNumber("return_period",50.0);
             return ref && Fetch(ctx,"Extreme temperature",[&]()
             {
@@ -97,7 +97,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("change","Map","Change of the temperature (degrees C)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             std::string s = ctx.args.GetText("scenario","ssp245"), p = ctx.args.GetText("period","2041-2060"), q = ctx.args.GetText("quantile","q50");
             return ref && Fetch(ctx,"Temperature change",[&]()
             {
@@ -112,12 +112,12 @@ void FHRegisterModelDataTools()
         {ToolOutput("speed","Map","Wind speed of the return period (m/s)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             double rp = ctx.args.GetNumber("return_period",50.0);
             std::string dir = ctx.args.GetText("direction","all");
             return ref && Fetch(ctx,"Extreme wind",[&]()
             {
-                std::shared_ptr<cTMapf> m;
+                std::shared_ptr<GeoMapf> m;
                 std::string what = "Wind speed of " + Num(rp) + " years";
                 if(dir == "strongest")
                 {
@@ -143,7 +143,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("factor","Map","Factor of the extreme wind speed (1: no change)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             std::string s = ctx.args.GetText("scenario","ssp245"), p = ctx.args.GetText("period","2041-2060"), q = ctx.args.GetText("quantile","q50");
             return ref && Fetch(ctx,"Wind change",[&]()
             {
@@ -156,7 +156,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("size","Map","Hail size of the return period (cm)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             double rp = ctx.args.GetNumber("return_period",50.0);
             return ref && Fetch(ctx,"Extreme hail",[&]()
             {
@@ -169,7 +169,7 @@ void FHRegisterModelDataTools()
         {ToolOutput("speed","Map","Storm wind speed (m/s)")},
         [](ToolContext & ctx)
         {
-            std::shared_ptr<cTMapf> ref = DemRef(ctx,"dem");
+            std::shared_ptr<GeoMapf> ref = DemRef(ctx,"dem");
             double rp = ctx.args.GetNumber("return_period",50.0);
             return ref && Fetch(ctx,"Storm wind",[&]()
             {

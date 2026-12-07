@@ -21,13 +21,13 @@ extern "C"
 
     
 //monotonic reconstruction by alternating sweeps until nothing changes (the original method, see SpreadMonotonicReconstruct)
-inline cTMapf * SpreadMonotonicReconstructSweep(cTMapf * DEM, float delta,int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstructSweep(GeoMapf * DEM, float delta,int iter_max = 0)
 {
 
 
 
     //MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-    cTMapf *map = DEM->GetCopy0();
+    GeoMapf *map = DEM->GetCopy0();
 
     //initialize the map with friction values
     for(int r = 0; r < map->data.nr_rows();r++)
@@ -350,9 +350,9 @@ inline float MonotonicFillLevel(float m, float z)
  * to, in one pass instead of many (the sweeps need several visits per cell, and a sweep pair for every change of
  * direction along a path). delta and iter_max are not used (as in the sweeps).
  */
-inline cTMapf * SpreadMonotonicReconstruct(cTMapf * DEM, float delta,int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstruct(GeoMapf * DEM, float delta,int iter_max = 0)
 {
-    cTMapf *map = DEM->GetCopy0();
+    GeoMapf *map = DEM->GetCopy0();
     int rows = map->data.nr_rows();
     int cols = map->data.nr_cols();
 
@@ -445,7 +445,7 @@ inline cTMapf * SpreadMonotonicReconstruct(cTMapf * DEM, float delta,int iter_ma
  *    lower than the raised flat).
  * Linear in the number of cells apart from the two priority floods. g_ff_flatres 0: SpreadMonotonicReconstruct alone.
  */
-inline cTMapf * SpreadMonotonicReconstructFlatRes(cTMapf * DEM, float delta,int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstructFlatRes(GeoMapf * DEM, float delta,int iter_max = 0)
 {
     if(g_ff_flatres <= 0)
     {
@@ -587,7 +587,7 @@ inline cTMapf * SpreadMonotonicReconstructFlatRes(cTMapf * DEM, float delta,int 
         }
     }
     //3. the raised flats, then the guaranteed drainage
-    cTMapf * Z = DEM->GetCopy();
+    GeoMapf * Z = DEM->GetCopy();
     for(int r = 0; r < rows; r++)
     {
         for(int c = 0; c < cols; c++)
@@ -610,15 +610,15 @@ inline cTMapf * SpreadMonotonicReconstructFlatRes(cTMapf * DEM, float delta,int 
             }
         }
     }
-    cTMapf * res = SpreadMonotonicReconstruct(Z,delta,iter_max);
+    GeoMapf * res = SpreadMonotonicReconstruct(Z,delta,iter_max);
     delete Z;
     return res;
 }
 
 
-inline cTMapf * SpreadMonotonicReconstructIncr(cTMapf * DEM, float delta, int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstructIncr(GeoMapf * DEM, float delta, int iter_max = 0)
 {
-    cTMapf *map = DEM->GetCopy0();
+    GeoMapf *map = DEM->GetCopy0();
 
     // initialize the map with friction values
     for(int r = 0; r < map->data.nr_rows(); r++)
@@ -850,11 +850,11 @@ inline cTMapf * SpreadMonotonicReconstructIncr(cTMapf * DEM, float delta, int it
 
 
 
-inline cTMapf * SpreadDepressionFind(cTMapf * DEM, int iter_max = 0)
+inline GeoMapf * SpreadDepressionFind(GeoMapf * DEM, int iter_max = 0)
 {
 
     //MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-     cTMapf *map = new cTMapf(nullptr,DEM->data.nr_cols(),DEM->data.nr_rows(),  DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data),DEM->projection(),"");
+     GeoMapf *map = new GeoMapf(nullptr,DEM->data.nr_cols(),DEM->data.nr_rows(),  DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data),DEM->projection(),"");
 
 
     //initialize the map with friction values

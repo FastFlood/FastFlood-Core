@@ -18,7 +18,7 @@ inline int FFPrepObservations(FFPrepContext &ctx)
         g_input.ff_cal_FE = g_input.ff_ret_WH->GetCopySP0();
         g_input.ff_cal_FE->setAllMV();
 
-        std::shared_ptr<cTMapf> temp = LoadFFInputMap(g_parser.GetValue("obs_flood",0));
+        std::shared_ptr<GeoMapf> temp = LoadFFInputMap(g_parser.GetValue("obs_flood",0));
         if(!temp)
         {
             FF::coutE << "Error while reading geotiff file for observed flood extent: " << g_parser.GetValue("obs_flood",0) << std::endl;
@@ -120,7 +120,7 @@ inline int FFPrepWorkerCalibration(FFPrepContext &ctx)
     {
         //fetch all the pre-calibration data, and set the right multiplier
 
-        std::vector<cTMapf *> data_calib = FFFetchGlobalTiled("PRECALIB",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+        std::vector<GeoMapf *> data_calib = FFFetchGlobalTiled("PRECALIB",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
         //bands are: calib_hr_man, calib_hr_ksat,calib_mr_man, calib_mr_ksat,calib_lr_man, calib_lr_ksat,
 
         if(data_calib.size() < 6) //check if we have enough bands, should always  be 6, but detects if download succeeds
@@ -176,8 +176,8 @@ inline int FFPrepWorkerPrecalibration(FFPrepContext &ctx)
     std::string &customurl = ctx.customurl;
 
     FF::coutI << "Download flood observations" << std::endl;
-    std::vector<cTMapf *> bands1 = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_pre_1_20_inf",{6,7},g_input.ff_input_token,"bilinear",true,1e-30,customurl);
-    std::vector<cTMapf *> bands2 = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_pre_1_20_man",{6,7},g_input.ff_input_token,"bilinear",true,1e-30,customurl);
+    std::vector<GeoMapf *> bands1 = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_pre_1_20_inf",{6,7},g_input.ff_input_token,"bilinear",true,1e-30,customurl);
+    std::vector<GeoMapf *> bands2 = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_pre_1_20_man",{6,7},g_input.ff_input_token,"bilinear",true,1e-30,customurl);
 
     //take those values and store them
     if(bands1.size() == 0)
@@ -208,8 +208,8 @@ inline int FFPrepWorkerPrecalibration(FFPrepContext &ctx)
     }
     //later we will apply to model parameters: calib_pre_1_20_inf is the multiplier on the infiltrated amount (applyhydrology.h),
     //calib_pre_1_20_man the Manning multiplier of the rivers and channels (ffprepfinalize.h, fastflood.h)
-    g_input.ff_precalib_INF = std::shared_ptr<cTMapf>(bands1[0]);
-    g_input.ff_precalib_MAN = std::shared_ptr<cTMapf>(bands2[0]);
+    g_input.ff_precalib_INF = std::shared_ptr<GeoMapf>(bands1[0]);
+    g_input.ff_precalib_MAN = std::shared_ptr<GeoMapf>(bands2[0]);
 
     //writeRaster(*g_input.ff_precalib_MAN,"precalib_man.tif");
     //writeRaster(*g_input.ff_precalib_INF,"precalib_inf.tif");
@@ -233,7 +233,7 @@ inline int FFPrepWorkerFloodObservations(FFPrepContext &ctx)
     double &dx = ctx.dx;
 
     FF::coutI << "Download flood observations" << std::endl;
-    std::vector<cTMapf *> bands = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_gswe",{10,11},g_input.ff_input_token,"nearest",true,1e-30,customurl);
+    std::vector<GeoMapf *> bands = FFFetchRTMap(g_input.ff_ret_WH.get(),"calib_gswe",{10,11},g_input.ff_input_token,"nearest",true,1e-30,customurl);
     if(bands.size() == 0)
     {
         for(int i = 0; i < bands.size(); i++)
@@ -245,15 +245,15 @@ inline int FFPrepWorkerFloodObservations(FFPrepContext &ctx)
     }
     FF::coutI << "Download done" << bands.size() << std::endl;
 
-    g_input.ff_cal_FE = std::shared_ptr<cTMapf>(bands[0]);
+    g_input.ff_cal_FE = std::shared_ptr<GeoMapf>(bands[0]);
 
     //now we need a map with the validity of this data
     //we need our drainage map
     //above 12500 km starts to count
     //and then, around 500000 km we want a 50 km of range left and right
 
-    std::shared_ptr<cTMapf> points = g_input.ff_cal_FE->GetCopySP0();
-    std::shared_ptr<cTMapf> fricin = g_input.ff_cal_FE->GetCopySP0();
+    std::shared_ptr<GeoMapf> points = g_input.ff_cal_FE->GetCopySP0();
+    std::shared_ptr<GeoMapf> fricin = g_input.ff_cal_FE->GetCopySP0();
     int n_points = 0;
     for(int r = 0; r < fricin->nrRows();r++)
     {
@@ -287,7 +287,7 @@ inline int FFPrepWorkerFloodObservations(FFPrepContext &ctx)
         }
     }else
     {
-        std::shared_ptr<cTMapf> df = MapSpread(points,fricin,dx/1000.0);
+        std::shared_ptr<GeoMapf> df = MapSpread(points,fricin,dx/1000.0);
         for(int r = 0; r < fricin->nrRows();r++)
         {
             for(int c = 0; c < fricin->nrCols();c++)
@@ -316,7 +316,7 @@ inline int FFPrepWorkerDischargeObservations(FFPrepContext &ctx)
     std::string &customurl = ctx.customurl;
 
     //get the bias-corrected glofas return periods
-    std::vector<cTMapf *> qda = FFFetchGlobalTiledAlt("calib_q",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+    std::vector<GeoMapf *> qda = FFFetchGlobalTiledAlt("calib_q",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
 
     //For each pixel in the global bias corrected data, add one point, for the location that matches most closely (and is closest)
     //in terms of drainage area.

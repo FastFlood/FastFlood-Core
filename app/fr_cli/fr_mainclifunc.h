@@ -374,7 +374,7 @@ inline int frmainclifunc(int argc, const char ** argv)
     I1_reader.PrepareForExposure(total_elements, has_bbox ? &total_bbox : nullptr);
 
     // 2. Inverse Rasterization / Sample Intensity on Elements
-    std::shared_ptr<cTMapf> full_raster = I1_reader.GetRaster();
+    std::shared_ptr<GeoMapf> full_raster = I1_reader.GetRaster();
     if (full_raster) {
         if (roads) FastRisk::SampleIntensityOnVectors(roads, "i1", full_raster.get());
         if (build) FastRisk::SampleIntensityOnVectors(build, "i1", full_raster.get());

@@ -16,9 +16,9 @@ void FHRegisterLandformTools()
         {ToolOutput("geomorphons","Map","Landforms (1 to 10)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
-            cTMapf * g = fhland::Geomorphons(dem,ctx.args.GetNumber("radius",500.0),ctx.args.GetNumber("flat",1.0),(int)(ctx.args.GetNumber("skip",0)));
+            GeoMapf * g = fhland::Geomorphons(dem,ctx.args.GetNumber("radius",500.0),ctx.args.GetNumber("flat",1.0),(int)(ctx.args.GetNumber("skip",0)));
             SetClassNames(ctx.Output(g,"geomorphons","Landforms (geomorphons)","Geomorphons"),fhland::GeomorphonNames());
             return true;
         });
@@ -29,7 +29,7 @@ void FHRegisterLandformTools()
         {ToolOutput("parameters","Map","The first parameter (all as outputs)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             std::vector<std::string> ps;
             std::string cur;
@@ -52,7 +52,7 @@ void FHRegisterLandformTools()
         {ToolOutput("statistic","Map","The statistic")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             ctx.Output(fhland::WindowStatistics(m,ctx.args.GetText("method","average"),(int)(ctx.args.GetNumber("size",3)) | 1,ctx.args.GetText("shape","square"),ctx.args.GetText("weights","none"),ctx.args.GetNumber("sigma",1.0),ctx.args.GetNumber("percentile",50.0)),"statistic","Window " + ctx.args.GetText("method","average"),"WindowStatistics");
             return true;
@@ -64,7 +64,7 @@ void FHRegisterLandformTools()
         {ToolOutput("texture","Map","The texture")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             ctx.Output(fhland::Texture(m,ctx.args.GetText("measure","contrast"),(int)(ctx.args.GetNumber("size",7)) | 1,(int)(ctx.args.GetNumber("distance",1)),(int)(ctx.args.GetNumber("levels",32)),ctx.args.GetText("direction","all")),"texture","Texture " + ctx.args.GetText("measure","contrast"),"Texture");
             return true;

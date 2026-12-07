@@ -1,13 +1,13 @@
 #ifndef DINFINITE_H
 #define DINFINITE_H
 
-inline std::vector<cTMapf*> GetDInfiniteNetwork(cTMapf * DEM, float delta, int iters)
+inline std::vector<GeoMapf*> GetDInfiniteNetwork(GeoMapf * DEM, float delta, int iters)
 {
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
-    cTMapf * GradX1 = DEM->GetCopy0();
-    cTMapf * GradX2 = DEM->GetCopy0();
-    cTMapf * GradY1 = DEM->GetCopy0();
-    cTMapf * GradY2 = DEM->GetCopy0();
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
+    GeoMapf * GradX1 = DEM->GetCopy0();
+    GeoMapf * GradX2 = DEM->GetCopy0();
+    GeoMapf * GradY1 = DEM->GetCopy0();
+    GeoMapf * GradY2 = DEM->GetCopy0();
 
     //get new normalized flux network
     #pragma omp parallel for collapse(2)
@@ -40,44 +40,44 @@ inline std::vector<cTMapf*> GetDInfiniteNetwork(cTMapf * DEM, float delta, int i
     return {GradX1,GradX2,GradY1,GradY2};
 }
 
-inline cTMapf * AccufluxDInfinite(std::vector<cTMapf*> dinf,cTMapf* material, int iters)
+inline GeoMapf * AccufluxDInfinite(std::vector<GeoMapf*> dinf,GeoMapf* material, int iters)
 {
 
-    cTMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
 
     return q;
 }
-inline cTMapf * AccufluxDInfinitef(std::vector<cTMapf*> dinf,float material, int iters)
+inline GeoMapf * AccufluxDInfinitef(std::vector<GeoMapf*> dinf,float material, int iters)
 {
 
-    cTMapf * matmap = dinf[0]->GetCopy0();
+    GeoMapf * matmap = dinf[0]->GetCopy0();
     for (int r = 0; r < matmap->Rows(); r++) {
         for (int c = 0; c < matmap->Cols(); c++) {
             matmap->data[r][c] = material;
         }
     }
 
-    cTMapf * q = SpreadFlowMD2(matmap,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * q = SpreadFlowMD2(matmap,dinf[0],dinf[1],dinf[2],dinf[3],iters);
 
     delete matmap;
     return q;
 }
 
-inline cTMapf * DInfiniteVariance(std::vector<cTMapf*> dinf,cTMapf * prop_avg,cTMapf * m, cTMapf * macc, int iters)
+inline GeoMapf * DInfiniteVariance(std::vector<GeoMapf*> dinf,GeoMapf * prop_avg,GeoMapf * m, GeoMapf * macc, int iters)
 {
 
 
     //
-    cTMapf * q =  SpreadFlowMD2Variance(m,macc,prop_avg,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * q =  SpreadFlowMD2Variance(m,macc,prop_avg,dinf[0],dinf[1],dinf[2],dinf[3],iters);
 
 
     return q;
 }
 
-inline cTMapf * AccufluxAverageMaterialDistance(std::vector<cTMapf*> dinf,cTMapf * material, int iters)
+inline GeoMapf * AccufluxAverageMaterialDistance(std::vector<GeoMapf*> dinf,GeoMapf * material, int iters)
 {
-    cTMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
-    cTMapf * qq = SpreadFlowMD2(q,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * qq = SpreadFlowMD2(q,dinf[0],dinf[1],dinf[2],dinf[3],iters);
 
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < q->Rows(); r++) {
@@ -94,15 +94,15 @@ inline cTMapf * AccufluxAverageMaterialDistance(std::vector<cTMapf*> dinf,cTMapf
     return q;
 }
 
-inline cTMapf * AccufluxVarianceMaterialDistance(std::vector<cTMapf*> dinf,cTMapf* material, int iters)
+inline GeoMapf * AccufluxVarianceMaterialDistance(std::vector<GeoMapf*> dinf,GeoMapf* material, int iters)
 {
    
 
-    cTMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
-    cTMapf * qq = SpreadFlowMD2(q,dinf[0],dinf[1],dinf[2],dinf[3],iters);
-    cTMapf * q3 = q->GetCopy0();
-    cTMapf * q4 = q->GetCopy0();
-    cTMapf * q5 = q->GetCopy0();
+    GeoMapf * q = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * qq = SpreadFlowMD2(q,dinf[0],dinf[1],dinf[2],dinf[3],iters);
+    GeoMapf * q3 = q->GetCopy0();
+    GeoMapf * q4 = q->GetCopy0();
+    GeoMapf * q5 = q->GetCopy0();
 
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < q->Rows(); r++) {

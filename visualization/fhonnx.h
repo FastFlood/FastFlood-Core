@@ -972,7 +972,7 @@ inline std::string Explain(const Spec & s)
 // --- checks of maps --------------------------------------------------------------------------------------------------------------
 
 // problems (that stop the run) and warnings of a set of maps for a model
-inline void Check(const Spec & s, const std::vector<const cTMapf *> & maps, std::vector<std::string> & problems, std::vector<std::string> & warnings)
+inline void Check(const Spec & s, const std::vector<const GeoMapf *> & maps, std::vector<std::string> & problems, std::vector<std::string> & warnings)
 {
     if(maps.empty() || maps[0] == nullptr) { problems.push_back("No maps were given"); return; }
     std::string names;
@@ -999,7 +999,7 @@ inline void Check(const Spec & s, const std::vector<const cTMapf *> & maps, std:
     //(the range of the values given to the model, from a sample of cells)
     for(size_t k = 0; k < maps.size() && maps[k] != nullptr; k++)
     {
-        const cTMapf * m = maps[k];
+        const GeoMapf * m = maps[k];
         double lo = INFINITY, hi = -INFINITY;
         long n = 0, miss = 0;
         int step = std::max(1,(int)(std::sqrt((double)(m->nrRows()) * m->nrCols() / 40000.0)));
@@ -1053,12 +1053,12 @@ inline void Check(const Spec & s, const std::vector<const cTMapf *> & maps, std:
 
 struct Output
 {
-    cTMapf * map = nullptr;
+    GeoMapf * map = nullptr;
     ShapeFile * shapes = nullptr;
     std::string name, title;
 };
 
-inline bool Apply(const std::string & model, const std::vector<const cTMapf *> & maps, const std::map<std::string,std::string> & options, std::vector<Output> & outs,
+inline bool Apply(const std::string & model, const std::vector<const GeoMapf *> & maps, const std::map<std::string,std::string> & options, std::vector<Output> & outs,
                   std::string & report, std::string & err, const std::function<bool(double)> & progress = nullptr)
 {
     Spec s;
@@ -1073,7 +1073,7 @@ inline bool Apply(const std::string & model, const std::vector<const cTMapf *> &
         return false;
     }
     for(const std::string & w : warnings) report += "Warning: " + w + "\n";
-    const cTMapf * m0 = maps[0];
+    const GeoMapf * m0 = maps[0];
     int H = m0->nrRows(), W = m0->nrCols();
     std::vector<float> X(maps.size() * (size_t)(H) * (size_t)(W));
     for(size_t k = 0; k < maps.size(); k++) for(int r = 0; r < H; r++) for(int c = 0; c < W; c++)
@@ -1150,20 +1150,20 @@ inline bool Apply(const std::string & model, const std::vector<const cTMapf *> &
     size_t K = shape[0];
     int HO = H * S, WO = W * S;
     auto at = [&](size_t k, int rr, int cc){ return out[(k * (size_t)(HO) + (size_t)(rr)) * (size_t)(WO) + (size_t)(cc)]; };
-    auto grid = [&]() -> cTMapf *
+    auto grid = [&]() -> GeoMapf *
     {
         if(S == 1) return m0->GetCopy();
-        return new cTMapf(MaskedRaster<float>(HO,WO,m0->north(),m0->west(),m0->cellSizeX() / S,m0->cellSizeY() / S),m0->projectionstring(),"");
+        return new GeoMapf(MaskedRaster<float>(HO,WO,m0->north(),m0->west(),m0->cellSizeX() / S,m0->cellSizeY() / S),m0->projectionstring(),"");
     };
-    auto channel = [&](size_t k) -> cTMapf *
+    auto channel = [&](size_t k) -> GeoMapf *
     {
-        cTMapf * m = grid();
+        GeoMapf * m = grid();
         for(int rr = 0; rr < HO; rr++) for(int cc = 0; cc < WO; cc++) { float v = at(k,rr,cc); if(std::isfinite(v)) m->data[rr][cc] = v; else pcr::setMV(m->data[rr][cc]); }
         return m;
     };
     if((s.task == "classes" || s.task == "scene") && K > 1)
     {
-        cTMapf * m = grid();
+        GeoMapf * m = grid();
         std::vector<double> count(K,0.0);
         for(int rr = 0; rr < HO; rr++) for(int cc = 0; cc < WO; cc++)
         {
@@ -1186,7 +1186,7 @@ inline bool Apply(const std::string & model, const std::vector<const cTMapf *> &
     }
     else if(s.task == "binary" && K == 1)
     {
-        cTMapf * c = grid();
+        GeoMapf * c = grid();
         for(int rr = 0; rr < HO; rr++) for(int cc = 0; cc < WO; cc++) { float v = at(0,rr,cc); if(std::isfinite(v)) c->data[rr][cc] = v > s.threshold? 1.0f : 0.0f; else pcr::setMV(c->data[rr][cc]); }
         outs.push_back({channel(0),nullptr,"probability",mname + ": probability"});
         outs.push_back({c,nullptr,"class",mname + ": class (above " + std::to_string(s.threshold) + ")"});
@@ -1446,7 +1446,7 @@ inline CScriptArray * OnnxApply(const std::string & model, const CScriptArray * 
     std::string file = ModelFile(model,err);
     std::vector<Output> outs;
     if(file.empty() || !Apply(file,fhgisapi::Maps(bands),Opts(options),outs,report,err)) { ScriptSetException("OnnxApply: " + err); return nullptr; }
-    std::vector<cTMapf *> m;
+    std::vector<GeoMapf *> m;
     for(Output & o : outs)
     {
         if(o.shapes) { o.shapes->Destroy(); delete o.shapes; ScriptSetException("OnnxApply: this is a model of object detection: OnnxDetect gives its boxes"); return nullptr; }

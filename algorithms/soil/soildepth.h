@@ -1,30 +1,30 @@
 #pragma once
 
 
-inline cTMapf * AS_SoilDepthSolve(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf * prod, cTMapf * thickness, cTMapf * mov, cTMapf * flowwidth, int iter_max = 0, bool do_accu = true)
+inline GeoMapf * AS_SoilDepthSolve(std::vector<GeoMapf*> dinf,GeoMapf * DEM, GeoMapf * prod, GeoMapf * thickness, GeoMapf * mov, GeoMapf * flowwidth, int iter_max = 0, bool do_accu = true)
 {
     //source is the source material,
     //prop are the properties of which we want to get the variance
     //
     /*MaskedRaster<float> raster_data(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *mx1 = new cTMapf(std::move(raster_data),source->projection(),"");
+    GeoMapf *mx1 = new GeoMapf(std::move(raster_data),source->projection(),"");
     MaskedRaster<float> raster_data2(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(std::move(raster_data2),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(std::move(raster_data2),source->projection(),"");
     MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *mx2 = new cTMapf(std::move(raster_data3),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(std::move(raster_data3),source->projection(),"");
     MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(std::move(raster_data4),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(std::move(raster_data4),source->projection(),"");
     */
 
-    cTMapf * map = prod->GetCopy0();
-    cTMapf * material = prod->GetCopy1();
-    cTMapf * fracx1 = dinf[0];
-    cTMapf * fracx2 = dinf[1];
-    cTMapf * fracy1 = dinf[2];
-    cTMapf * fracy2 = dinf[3];
+    GeoMapf * map = prod->GetCopy0();
+    GeoMapf * material = prod->GetCopy1();
+    GeoMapf * fracx1 = dinf[0];
+    GeoMapf * fracx2 = dinf[1];
+    GeoMapf * fracy1 = dinf[2];
+    GeoMapf * fracy2 = dinf[3];
 
     float dx = map->cellSize();
-    cTMapf * slope = prod->GetCopy0();
+    GeoMapf * slope = prod->GetCopy0();
     //get average distance, N and velocity
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
@@ -38,7 +38,7 @@ inline cTMapf * AS_SoilDepthSolve(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf
         }
     }
 
-    cTMapf * accq;
+    GeoMapf * accq;
     if(do_accu)
     {
         accq = SpreadFlowMD2(material,dinf[0],dinf[1],dinf[2],dinf[3],iter_max);
@@ -61,7 +61,7 @@ inline cTMapf * AS_SoilDepthSolve(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf
         }
 
     }
-    cTMapf * sd = prod->GetCopy1();
+    GeoMapf * sd = prod->GetCopy1();
 
 
 #define NUM_ITERS_SOIL_RHAPSON 25

@@ -93,7 +93,7 @@ inline bool UIScriptNoMap()
 }
 
 // a map as a layer, its data replaced in place when the layer is there (live results of a script that loops)
-inline bool UIScriptMapLive(const std::string & name, const cTMapf * m)
+inline bool UIScriptMapLive(const std::string & name, const GeoMapf * m)
 {
     if(m == nullptr || UIScriptNoMap())
     {
@@ -1302,7 +1302,7 @@ inline void UIScriptTileCollect(CScriptArray * a, const std::vector<std::string>
     std::shared_ptr<void> hold(a,[](void * p){ static_cast<CScriptArray *>(p)->Release(); });
     for(asUINT i = 0; i < a->GetSize(); i++)
     {
-        cTMapf * m = *static_cast<cTMapf **>(a->At(i));
+        GeoMapf * m = *static_cast<GeoMapf **>(a->At(i));
         std::string n = i < names.size()? names[i] : "output_" + std::to_string(i + 1);
         out.Add(n,m,hold);
     }
@@ -1397,10 +1397,10 @@ inline CScriptArray * UIScriptTileMaps(asIScriptFunction * fn, CScriptArray * ma
     FHTiling tl;
     std::string err;
     ToolContext ctx;
-    std::vector<cTMapf *> inputs;
+    std::vector<GeoMapf *> inputs;
     for(asUINT i = 0; maps != nullptr && i < maps->GetSize(); i++)
     {
-        cTMapf * m = *static_cast<cTMapf **>(maps->At(i));
+        GeoMapf * m = *static_cast<GeoMapf **>(maps->At(i));
         if(m != nullptr)
         {
             inputs.push_back(m);
@@ -1422,7 +1422,7 @@ inline CScriptArray * UIScriptTileMaps(asIScriptFunction * fn, CScriptArray * ma
         CScriptArray * in = CScriptArray::Create(at,(asUINT)(job.inputs.size()));
         for(asUINT i = 0; i < job.inputs.size(); i++)
         {
-            cTMapf * m = job.inputs[i];
+            GeoMapf * m = job.inputs[i];
             in->SetValue(i,&m);
         }
         CScriptArray * a = UIScriptCallTile(fn,in,e);
@@ -1513,7 +1513,7 @@ inline std::string UIScriptDataFetch(const std::string & id, const BoundingBox &
         return "";
     }
     std::string err;
-    std::vector<cTMapf *> bands = FHFetchDataSource(*d,UILonLatTo3857(area),pixels > 0? pixels : 1024,err);
+    std::vector<GeoMapf *> bands = FHFetchDataSource(*d,UILonLatTo3857(area),pixels > 0? pixels : 1024,err);
     if(bands.empty())
     {
         UIScriptError(err);
@@ -1523,7 +1523,7 @@ inline std::string UIScriptDataFetch(const std::string & id, const BoundingBox &
     for(size_t b = 0; b < bands.size(); b++)
     {
         std::string n = GetDataCatalog().UniqueName(d->title + (bands.size() > 1? " band " + std::to_string(b + 1) : std::string()));
-        GetDataCatalog().Add<cTMapf>(bands[b],n,d->category,d->description + " (" + d->unit + ")",d->source);
+        GetDataCatalog().Add<GeoMapf>(bands[b],n,d->category,d->description + " (" + d->unit + ")",d->source);
         if(b == 0)
         {
             first = n;
@@ -1598,7 +1598,7 @@ inline std::string UIScriptCogFetch(const std::string & url, const BoundingBox &
     d.kind = "cog";
     d.source = url;
     std::string err;
-    std::vector<cTMapf *> bands = FHFetchDataSource(d,UILonLatTo3857(area),pixels > 0? pixels : 1024,err);
+    std::vector<GeoMapf *> bands = FHFetchDataSource(d,UILonLatTo3857(area),pixels > 0? pixels : 1024,err);
     if(bands.empty())
     {
         UIScriptError(err);
@@ -1608,7 +1608,7 @@ inline std::string UIScriptCogFetch(const std::string & url, const BoundingBox &
     for(size_t b = 0; b < bands.size(); b++)
     {
         std::string n = GetDataCatalog().UniqueName(d.title + (bands.size() > 1? " band " + std::to_string(b + 1) : std::string()));
-        GetDataCatalog().Add<cTMapf>(bands[b],n,d.category,"",url);
+        GetDataCatalog().Add<GeoMapf>(bands[b],n,d.category,"",url);
         if(b == 0) first = n;
     }
     UIScriptHost & h = GetUIScriptHost();
@@ -1692,7 +1692,7 @@ inline std::vector<double> UIScriptNumbers(const CScriptArray * a)
     return v;
 }
 
-inline std::vector<double> UIScriptNumbers(const cTMapf * m)
+inline std::vector<double> UIScriptNumbers(const GeoMapf * m)
 {
     std::vector<double> v;
     if(m == nullptr)
@@ -1757,7 +1757,7 @@ inline bool UIScriptShowHistogramA(const CScriptArray * a, const std::string & t
     return UIScriptShowHistogramV(UIScriptNumbers(a),title,bins,xlabel);
 }
 
-inline bool UIScriptShowHistogramM(const cTMapf * m, const std::string & title, int bins, const std::string & xlabel)
+inline bool UIScriptShowHistogramM(const GeoMapf * m, const std::string & title, int bins, const std::string & xlabel)
 {
     return UIScriptShowHistogramV(UIScriptNumbers(m),title,bins,xlabel);
 }
@@ -1824,7 +1824,7 @@ inline bool UIScriptShowScatterA(const CScriptArray * x, const CScriptArray * y,
     return UIScriptShowScatterV(vx,vy,title,xlabel,ylabel);
 }
 
-inline bool UIScriptShowScatterM(const cTMapf * x, const cTMapf * y, const std::string & title, const std::string & xlabel, const std::string & ylabel)
+inline bool UIScriptShowScatterM(const GeoMapf * x, const GeoMapf * y, const std::string & title, const std::string & xlabel, const std::string & ylabel)
 {
     std::vector<double> vx, vy;
     if(x == nullptr || y == nullptr || x->nrRows() != y->nrRows() || x->nrCols() != y->nrCols())
@@ -1942,36 +1942,36 @@ inline void UIScriptHelp(const std::string & key)
 }
 
 // the flow network of FastFlood (the 4 gradient fractions) as an array of maps, and the accumulation over it
-inline CScriptArray * UIScriptLddInfNetwork(const cTMapf * dem)
+inline CScriptArray * UIScriptLddInfNetwork(const GeoMapf * dem)
 {
     asITypeInfo * ti = asGetActiveContext()->GetEngine()->GetTypeInfoByDecl("array<Map@>");
-    std::vector<cTMapf *> n = GetDInfiniteNetwork(const_cast<cTMapf *>(dem),0.0f,0);
+    std::vector<GeoMapf *> n = GetDInfiniteNetwork(const_cast<GeoMapf *>(dem),0.0f,0);
     CScriptArray * a = CScriptArray::Create(ti,(asUINT)(n.size()));
     for(size_t i = 0; i < n.size(); i++)
     {
-        *(cTMapf **)(a->At((asUINT)(i))) = n[i];
+        *(GeoMapf **)(a->At((asUINT)(i))) = n[i];
     }
     return a;
 }
 
-inline cTMapf * UIScriptAccufluxNetwork(const CScriptArray * net, const cTMapf * material)
+inline GeoMapf * UIScriptAccufluxNetwork(const CScriptArray * net, const GeoMapf * material)
 {
     if(net == nullptr || net->GetSize() != 4)
     {
         UIScriptError("AccufluxNetwork needs the 4 maps of LddInfNetwork");
         return material->GetCopy();
     }
-    cTMapf * f[4];
+    GeoMapf * f[4];
     for(asUINT i = 0; i < 4; i++)
     {
-        f[i] = *(cTMapf **)(const_cast<CScriptArray *>(net)->At(i));
+        f[i] = *(GeoMapf **)(const_cast<CScriptArray *>(net)->At(i));
         if(f[i] == nullptr || f[i]->nrRows() != material->nrRows() || f[i]->nrCols() != material->nrCols())
         {
             UIScriptError("AccufluxNetwork: the network and the material need the same number of rows and columns");
             return material->GetCopy();
         }
     }
-    return SpreadFlowMD2(const_cast<cTMapf *>(material),f[0],f[1],f[2],f[3],0);
+    return SpreadFlowMD2(const_cast<GeoMapf *>(material),f[0],f[1],f[2],f[3],0);
 }
 
 inline void UIScriptChartClear()
@@ -2137,9 +2137,9 @@ void RegisterUIScriptAPI(asIScriptEngine * engine)
     reg("bool AdaptationAdd(const string &in id, const array<double> &in lonlat, const string &in values = \"\")",asFUNCTION(UIScriptAdaptationAdd),"Adaptation","Adds a measure (points as longitude, latitude, ...; a line, area or point as the option is drawn), values as \"height=2; width=4\". It is used by the next runs.");
     reg("string AdaptationMeasures(const string &in hazard = \"flood\")",asFUNCTION(UIScriptAdaptationMeasures),"Adaptation","The measure files the next run of a hazard gets (option=file, a line each).");
     reg("bool ShowHistogram(const array<double> &in values, const string &in title = \"\", int bins = 30, const string &in xlabel = \"\")",asFUNCTIONPR(UIScriptShowHistogramA,(const CScriptArray *,const std::string &,int,const std::string &),bool),"Interface/Charts","A histogram of numbers in the Charts panel, with the count, mean and median.");
-    reg("bool ShowHistogram(const Map &in map, const string &in title = \"\", int bins = 30, const string &in xlabel = \"\")",asFUNCTIONPR(UIScriptShowHistogramM,(const cTMapf *,const std::string &,int,const std::string &),bool),"Interface/Charts","A histogram of the cells of a map in the Charts panel.");
+    reg("bool ShowHistogram(const Map &in map, const string &in title = \"\", int bins = 30, const string &in xlabel = \"\")",asFUNCTIONPR(UIScriptShowHistogramM,(const GeoMapf *,const std::string &,int,const std::string &),bool),"Interface/Charts","A histogram of the cells of a map in the Charts panel.");
     reg("bool ShowScatter(const array<double> &in x, const array<double> &in y, const string &in title = \"\", const string &in xlabel = \"\", const string &in ylabel = \"\")",asFUNCTIONPR(UIScriptShowScatterA,(const CScriptArray *,const CScriptArray *,const std::string &,const std::string &,const std::string &),bool),"Interface/Charts","Points of y against x with the straight line through them and its equation.");
-    reg("bool ShowScatter(const Map &in x, const Map &in y, const string &in title = \"\", const string &in xlabel = \"\", const string &in ylabel = \"\")",asFUNCTIONPR(UIScriptShowScatterM,(const cTMapf *,const cTMapf *,const std::string &,const std::string &,const std::string &),bool),"Interface/Charts","The cells of one map against another (for example rain against runoff) with the fitted line.");
+    reg("bool ShowScatter(const Map &in x, const Map &in y, const string &in title = \"\", const string &in xlabel = \"\", const string &in ylabel = \"\")",asFUNCTIONPR(UIScriptShowScatterM,(const GeoMapf *,const GeoMapf *,const std::string &,const std::string &,const std::string &),bool),"Interface/Charts","The cells of one map against another (for example rain against runoff) with the fitted line.");
     reg("array<string>@ DataSources(const string &in search = \"\")",asFUNCTION(UIScriptDataSources),"Data/Sources","The datasets of FastHazard (elevation, land use, soils, population, discharge, rainfall, climate), optionally searched.");
     reg("string DataSourceInfo(const string &in id)",asFUNCTION(UIScriptDataSourceInfo),"Data/Sources","Title, category, unit, source and meaning of a dataset.");
     reg("string DataShow(const string &in id_or_url, int band = 0)",asFUNCTION(UIScriptShowStreamed),"Data/Sources","Shows a dataset (or the url of a cloud geotiff, or cogdata:path) on the map at once, streamed: only what the view needs is read as the map moves. Returns the name of the layer. For the values in a script use DataFetch.");

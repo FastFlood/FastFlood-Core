@@ -7,7 +7,7 @@
 #include <functional>
 #include <iostream>
 #include <cmath>
-#include "../util/lisemmath.h"
+#include "../util/fhmath.h"
 #ifndef FASTFLOOD_WASM
 #include "../util/serialization.h"
 #endif
@@ -26,10 +26,10 @@
 
 #define Drc data[r][c]
 
-#define LISEM_ASMAP_BOOLFROMFLOAT(x) (x>0.5f?true:false)
+#define FH_ASMAP_BOOLFROMFLOAT(x) (x>0.5f?true:false)
 
 #ifndef SWAPMAP
-#define SWAPMAP(x, y) do { cTMap * SWAP = x; x = y; y = SWAP; } while (0)
+#define SWAPMAP(x, y) do { GeoMap * SWAP = x; x = y; y = SWAP; } while (0)
 #endif
 
 static inline bool FuzzyCompare(double p1, double p2)
@@ -44,24 +44,24 @@ static inline bool FuzzyCompare(float p1, float p2)
 
 //forward declaration of class
 template<typename T>
-class cTMap;
+class GeoMap;
 
 //forward declaration of map arithmatic base function
 template<typename T, typename G, typename Callable>
-cTMap<T> MapArithmatic(const cTMap<T>&,const cTMap<T>&,const Callable &F);
+GeoMap<T> MapArithmatic(const GeoMap<T>&,const GeoMap<T>&,const Callable &F);
 //forward declaration of map arithmatic base function
 template<typename T, typename G, typename Callable>
-cTMap<T> MapRealArithmatic(const cTMap<T>&,const G&,const Callable &F);
+GeoMap<T> MapRealArithmatic(const GeoMap<T>&,const G&,const Callable &F);
 
 //forward declaration of map arithmatic base function
 template<typename T, typename Callable>
-void MapArithmaticInPlace(cTMap<T>&,const cTMap<T>&,const Callable &F);
+void MapArithmaticInPlace(GeoMap<T>&,const GeoMap<T>&,const Callable &F);
 //forward declaration of map arithmatic base function
 template<typename T, typename Callable>
-void MapRealArithmaticInPlace(cTMap<T>&,const T&,const Callable &F);
+void MapRealArithmaticInPlace(GeoMap<T>&,const T&,const Callable &F);
 
 template<typename T,  typename Callable>
-cTMap<T> CallMapSingleFunc(cTMap<T> * m,const Callable &f);
+GeoMap<T> CallMapSingleFunc(GeoMap<T> * m,const Callable &f);
 
 typedef struct RasterBandStats
 {
@@ -77,7 +77,7 @@ typedef struct RasterBandStats
     double dy = 1.0;
 } RasterBandStats;
 
-typedef struct cTMapProps
+typedef struct GeoMapProps
 {
     bool can_be_read = false;
     std::string file_path = "";
@@ -94,21 +94,22 @@ typedef struct cTMapProps
     double uly = 0.0;
     double ulx = 0.0;
 
-    bool equals(cTMapProps p);
+    bool equals(GeoMapProps p);
 
-} cTMapProps;
+} GeoMapProps;
 
 
 /*!
-    @brief      A cTMap contains all relevant information about a raster.
+    @brief      GeoMap: a raster map, a grid of cells of type T with its place on the earth.
     @todo       The data member must be made private.
 
-    cTMap instances contain raster data, projection information and a map name.
-    I/O of cTMap instances is handles by functions defined in the io module.
+    A GeoMap holds the cell values, the georeference (origin, cell size, coordinate system) and the name of the map.
+    GeoMapf (float) is the map type of the models, the tools and the scripts (Map in scripts); GeoMapd, GeoMapi, ...
+    are defined at the end of this file. Reading and writing are in io/ (iogdal.h).
 */
 
 template<typename T = float>
-class cTMap : public GeoObject, public Object
+class GeoMap : public GeoObject, public Object
 {
 
 public:
@@ -121,29 +122,29 @@ std::string m_projection = "";
 
     std::string m_FileName =  "";
     bool m_IsLDD = false;
-                   cTMap               ()=default;
+                   GeoMap               ()=default;
 				   
-                   cTMap 			   (float * datain,
+                   GeoMap 			   (float * datain,
                                         int width, int height,
                                         float north, float west,
                                         float dx, float dy,
                                         std::string projection ="");
 					
-                   cTMap               (MaskedRaster<float>&& data,
+                   GeoMap               (MaskedRaster<float>&& data,
                                         bool is_ldd = false);
 										
-                   cTMap               (MaskedRaster<float>&& data,
+                   GeoMap               (MaskedRaster<float>&& data,
 										std::string projection,
                                         std::string mapName,
                                         bool is_ldd = false);
 
-                   cTMap               (cTMap<T> const& other)=default;
+                   GeoMap               (GeoMap<T> const& other)=default;
 
-                   cTMap               (cTMap<T> && other)=default;
+                   GeoMap               (GeoMap<T> && other)=default;
 
-                   ~cTMap              (){}//=default;
+                   ~GeoMap              (){}//=default;
 
-    inline cTMap&  operator=           (cTMap const& other)
+    inline GeoMap&  operator=           (GeoMap const& other)
     {
         //assignment operator,
         //what if this object is reference counted,
@@ -158,7 +159,7 @@ std::string m_projection = "";
         return *this;
     }
 
-    cTMap&         operator=           (cTMap&& other)=default;
+    GeoMap&         operator=           (GeoMap&& other)=default;
 
     int            nrRows              () const;
 
@@ -185,7 +186,7 @@ std::string m_projection = "";
     void           setAllMV            ();
     void           setAllValue         (T value);
 
-    void           MakeMap             (cTMap *dup,
+    void           MakeMap             (GeoMap *dup,
                                         REAL4 value);
 
     LSMVector2     GetPixelLngLat       (int r, int c);
@@ -195,16 +196,16 @@ std::string m_projection = "";
     T              SampleLinear              (double x, double y) const;
     T              SampleLinearPS              (double x, double y) const;
     T              SampleCubic              (double x, double y);
-    cTMap*         GetCopy             () const;
-    cTMap*         GetCopy0             () const;
-    std::shared_ptr<cTMap>    GetCopySP1             () const;
-    std::shared_ptr<cTMap>    GetCopySP0             () const;
-    std::shared_ptr<cTMap>    GetCopySP             () const;
-    std::shared_ptr<cTMap>    GetCopySP             (double val) const;
-    cTMap*         GetCopy0Cascade             (int pixel_scale_mult) const;
-    cTMap*         GetCopy1             () const;
-    cTMap*         GetCopy1Masked             () const;
-    cTMap*         GetCopyMask          () const;
+    GeoMap*         GetCopy             () const;
+    GeoMap*         GetCopy0             () const;
+    std::shared_ptr<GeoMap>    GetCopySP1             () const;
+    std::shared_ptr<GeoMap>    GetCopySP0             () const;
+    std::shared_ptr<GeoMap>    GetCopySP             () const;
+    std::shared_ptr<GeoMap>    GetCopySP             (double val) const;
+    GeoMap*         GetCopy0Cascade             (int pixel_scale_mult) const;
+    GeoMap*         GetCopy1             () const;
+    GeoMap*         GetCopy1Masked             () const;
+    GeoMap*         GetCopyMask          () const;
 
     bool                CheckIsEdgeOfMaskedDomain   (size_t r, size_t c);
     std::string         projectionstring                  ()                      const;
@@ -223,7 +224,7 @@ public:
     template<typename Callable>
     inline void ForEach(Callable &&f)
     {
-        cTMap<T> * map1=  this;
+        GeoMap<T> * map1=  this;
         #if(FF_OMP)
             #pragma omp parallel for collapse(2)
             for(int r = 0; r < map1->data.nr_rows();r++)
@@ -256,7 +257,7 @@ public:
     //Operators for arithmatic
 public:
 
-    inline cTMap<T> &Assign(const cTMap &in)
+    inline GeoMap<T> &Assign(const GeoMap &in)
     {
         *this= in;
         //a map of a script that is a file (a.tif = ...): saved now
@@ -265,169 +266,169 @@ public:
     }
 
     //template<typename G>
-    inline cTMap<T> operator+(const cTMap<T> & in) const
+    inline GeoMap<T> operator+(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
         });
     }
-    inline cTMap<T>* OpAdd(const cTMap<T> * in) const
+    inline GeoMap<T>* OpAdd(const GeoMap<T> * in) const
     {
-        cTMap<T> ret =MapArithmatic(*this,*in,[](const T & l, const T & r)->T{
+        GeoMap<T> ret =MapArithmatic(*this,*in,[](const T & l, const T & r)->T{
             return (T)(l+r);
         });
-        return new cTMap<T>(std::move(ret));
+        return new GeoMap<T>(std::move(ret));
     }
 
-    inline cTMap<T> operator-(const cTMap<T> & in) const
+    inline GeoMap<T> operator-(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
         });
     }
-    inline cTMap<T>* OpSub(const cTMap<T> * in) const
+    inline GeoMap<T>* OpSub(const GeoMap<T> * in) const
     {
-        return new cTMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
             return (T)(l-r);
         })));
     }
 
-    inline cTMap<T> operator*(const cTMap<T> & in) const
+    inline GeoMap<T> operator*(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         });
     }
-    inline cTMap<T>* OpMul(const cTMap<T> * in) const
+    inline GeoMap<T>* OpMul(const GeoMap<T> * in) const
     {
-        return new cTMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
             return (T)(l*r);
         })));
     }
-    inline cTMap<T> operator/(const cTMap<T> & in) const
+    inline GeoMap<T> operator/(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         });
     }
-    inline cTMap<T>* OpDiv(const cTMap<T> * in) const
+    inline GeoMap<T>* OpDiv(const GeoMap<T> * in) const
     {
-        return new cTMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
             return (T)(l/r);
         })));
     }
 
-    inline cTMap<T> operator^(const cTMap<T> & in) const
+    inline GeoMap<T> operator^(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         });
     }
-    inline cTMap<T>* OpPow(const cTMap<T> * in) const
+    inline GeoMap<T>* OpPow(const GeoMap<T> * in) const
     {
-        return new cTMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         })));
     }
 
-    inline cTMap<T> operator%(const cTMap<T> & in) const
+    inline GeoMap<T> operator%(const GeoMap<T> & in) const
     {
         return MapArithmatic(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         });
     }
-    inline cTMap<T>* OpMod(const cTMap<T> * in) const
+    inline GeoMap<T>* OpMod(const GeoMap<T> * in) const
     {
-        return new cTMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         })));
     }
 
-    inline cTMap<T> operator+(const T & in) const
+    inline GeoMap<T> operator+(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
         });
     }
-    inline cTMap<T>* OpAdd(const T & in) const
+    inline GeoMap<T>* OpAdd(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
         })));
     }
 
-    inline cTMap<T> operator-(const T & in) const
+    inline GeoMap<T> operator-(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
         });
     }
-    inline cTMap<T>* OpSub(const T & in) const
+    inline GeoMap<T>* OpSub(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
         })));
     }
 
-    inline cTMap<T> operator*(const T & in) const
+    inline GeoMap<T> operator*(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         });
     }
-    inline cTMap<T>* OpMul(const T & in) const
+    inline GeoMap<T>* OpMul(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         })));
     }
-    inline cTMap<T> operator/(const T & in) const
+    inline GeoMap<T> operator/(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         });
     }
-    inline cTMap<T>* OpDiv(const T & in) const
+    inline GeoMap<T>* OpDiv(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         })));
     }
-    inline cTMap<T> operator^(const T & in) const
+    inline GeoMap<T> operator^(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         });
     }
-    inline cTMap<T>* OpPow(const T & in) const
+    inline GeoMap<T>* OpPow(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         })));
     }
-    inline cTMap<T> operator%(const T & in) const
+    inline GeoMap<T> operator%(const T & in) const
     {
         return MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         });
     }
-    inline cTMap<T>* OpMod(const T & in) const
+    inline GeoMap<T>* OpMod(const T & in) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
+        return new GeoMap<T>(std::move(MapRealArithmatic<T,T>(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         })));
     }
 
 
     //template<typename G>
-    inline cTMap<T> &operator+=(const cTMap<T> & in)
+    inline GeoMap<T> &operator+=(const GeoMap<T> & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
         });
         return this;
     }
-    inline cTMap<T>* OpAddAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpAddAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(l+r);
@@ -435,13 +436,13 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator-=(const cTMap<T> & in)
+    inline GeoMap<T> &operator-=(const GeoMap<T> & in)
     {
         return MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
         });
     }
-    inline cTMap<T>* OpSubAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpSubAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(l-r);
@@ -449,28 +450,28 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator*=(const cTMap<T> & in)
+    inline GeoMap<T> &operator*=(const GeoMap<T> & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         });
         return this;
     }
-    inline cTMap<T>* OpMulAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpMulAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(l*r);
         });
         return this;
     }
-    inline cTMap<T> &operator/=(const cTMap<T> & in)
+    inline GeoMap<T> &operator/=(const GeoMap<T> & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         });
         return this;
     }
-    inline cTMap<T>* OpDivAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpDivAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(l/r);
@@ -478,14 +479,14 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator^=(const cTMap<T> & in)
+    inline GeoMap<T> &operator^=(const GeoMap<T> & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         });
         return this;
     }
-    inline cTMap<T>* OpPowAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpPowAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
@@ -493,14 +494,14 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator%=(const cTMap<T> & in)
+    inline GeoMap<T> &operator%=(const GeoMap<T> & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         });
         return this;
     }
-    inline cTMap<T>* OpModAssign(const cTMap<T> * in)
+    inline GeoMap<T>* OpModAssign(const GeoMap<T> * in)
     {
         MapArithmaticInPlace(*this,*in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
@@ -508,14 +509,14 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator+=(const T & in)
+    inline GeoMap<T> &operator+=(const T & in)
     {
         MapArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
         });
         return this;
     }
-    inline cTMap<T>* OpAddAssign(const T & in)
+    inline GeoMap<T>* OpAddAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l+r);
@@ -523,14 +524,14 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator-=(const T & in)
+    inline GeoMap<T> &operator-=(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
         });
         return this;
     }
-    inline cTMap<T>* OpSubAssign(const T & in)
+    inline GeoMap<T>* OpSubAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l-r);
@@ -538,56 +539,56 @@ public:
         return this;
     }
 
-    inline cTMap<T> &operator*=(const T & in)
+    inline GeoMap<T> &operator*=(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         });
         return this;
     }
-    inline cTMap<T>* OpMulAssign(const T & in)
+    inline GeoMap<T>* OpMulAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l*r);
         });
         return this;
     }
-    inline cTMap<T> &operator/=(const T & in)
+    inline GeoMap<T> &operator/=(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         });
         return this;
     }
-    inline cTMap<T>* OpDivAssign(const T & in)
+    inline GeoMap<T>* OpDivAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(l/r);
         });
         return this;
     }
-    inline cTMap<T> &operator^=(const T & in)
+    inline GeoMap<T> &operator^=(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         });
         return this;
     }
-    inline cTMap<T>* OpPowAssign(const T & in)
+    inline GeoMap<T>* OpPowAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::pow(l,r));
         });
         return this;
     }
-    inline cTMap<T> &operator%=(const T & in)
+    inline GeoMap<T> &operator%=(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
         });
         return this;
     }
-    inline cTMap<T>* OpModAssign(const T & in)
+    inline GeoMap<T>* OpModAssign(const T & in)
     {
         MapRealArithmaticInPlace(*this,in,[](const T & l, const T & r){
             return (T)(std::fmod(l,r));
@@ -595,216 +596,216 @@ public:
         return this;
     }
 
-    inline cTMap<T> * EqualTo(const cTMap<T> *other) const
+    inline GeoMap<T> * EqualTo(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> eqfunc = [](T a, T b){return (FuzzyCompare(a,b)? 1.0f: 0.0f);};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,eqfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,eqfunc)));
     }
-    inline cTMap<T> * LargerThen(const cTMap<T> *other) const
+    inline GeoMap<T> * LargerThen(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a > b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
     }
-    inline cTMap<T> * SmallerThen(const cTMap<T> *other) const
+    inline GeoMap<T> * SmallerThen(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a < b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
     }
-    inline cTMap<T> * NotEqualTo(const cTMap<T> *other) const
+    inline GeoMap<T> * NotEqualTo(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a != b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
     }
-    inline cTMap<T> * LargerEqualThen(const cTMap<T> *other) const
+    inline GeoMap<T> * LargerEqualThen(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a >= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
     }
-    inline cTMap<T> * SmallerEqualThen(const cTMap<T> *other) const
+    inline GeoMap<T> * SmallerEqualThen(const GeoMap<T> *other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a <= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,compfunc)));
     }
-    inline cTMap<T> * EqualTo(const T &other) const
+    inline GeoMap<T> * EqualTo(const T &other) const
     {
 
         std::function<T(T,T)> compfunc = [](T a, T b){return (FuzzyCompare(a,b)? 1.0f: 0.0f);};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * LargerThen(const T &other) const
+    inline GeoMap<T> * LargerThen(const T &other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a > b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
 
     }
-    inline cTMap<T> * SmallerThen(const T &other) const
+    inline GeoMap<T> * SmallerThen(const T &other) const
     {
 
         std::function<T(T,T)> compfunc = [](T a, T b){return (a < b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * NotEqualTo(const T &other) const
+    inline GeoMap<T> * NotEqualTo(const T &other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a != b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * LargerEqualThen(const T &other) const
+    inline GeoMap<T> * LargerEqualThen(const T &other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a >= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * SmallerEqualThen  (const T &other) const
+    inline GeoMap<T> * SmallerEqualThen  (const T &other) const
     {
         std::function<T(T,T)> compfunc = [](T a, T b){return (a <= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
 
-    inline cTMap<T> * And               (const T &other) const
+    inline GeoMap<T> * And               (const T &other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) && LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) && FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * Or                (const T &other) const
+    inline GeoMap<T> * Or                (const T &other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) || LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) || FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * Xor               (const T &other) const
+    inline GeoMap<T> * Xor               (const T &other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) ^ LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) ^ FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
 
-    inline cTMap<T> * And               (const cTMap * other) const
+    inline GeoMap<T> * And               (const GeoMap * other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) && LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) && FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,func)));
     }
-    inline cTMap<T> * Or                (const cTMap * other) const
+    inline GeoMap<T> * Or                (const GeoMap * other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) || LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) || FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,func)));
 
     }
-    inline cTMap<T> * Xor               (const cTMap * other) const
+    inline GeoMap<T> * Xor               (const GeoMap * other) const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) ^ LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapArithmatic(*this,*other,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) ^ FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapArithmatic(*this,*other,func)));
     }
-    inline cTMap<T> * AndAssign              (const T &other)
+    inline GeoMap<T> * AndAssign              (const T &other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) && LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) && FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapRealArithmaticInPlace(*this,other,func);
         return this;
     }
-    inline cTMap<T> * OrAssign                (const T &other)
+    inline GeoMap<T> * OrAssign                (const T &other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) || LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) || FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapRealArithmaticInPlace(*this,other,func);
         return this;
     }
-    inline cTMap<T> * XorAssign               (const T &other)
+    inline GeoMap<T> * XorAssign               (const T &other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) ^ LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) ^ FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapRealArithmaticInPlace(*this,other,func);
         return this;
     }
-    inline cTMap<T> * AndAssign               (const cTMap * other)
+    inline GeoMap<T> * AndAssign               (const GeoMap * other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) && LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) && FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapArithmaticInPlace(*this,*other,func);
         return this;
     }
-    inline cTMap<T> * OrAssign                (const cTMap * other)
+    inline GeoMap<T> * OrAssign                (const GeoMap * other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) || LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) || FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapArithmaticInPlace(*this,*other,func);
         return this;
 
     }
-    inline cTMap<T> * XorAssign               (const cTMap * other)
+    inline GeoMap<T> * XorAssign               (const GeoMap * other)
     {
-        std::function<T(T,T)> func = [](T a, T b){return (LISEM_ASMAP_BOOLFROMFLOAT(a) ^ LISEM_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
+        std::function<T(T,T)> func = [](T a, T b){return (FH_ASMAP_BOOLFROMFLOAT(a) ^ FH_ASMAP_BOOLFROMFLOAT(b))? 1.0f:0.0f;};
         MapArithmaticInPlace(*this,*other,func);
         return this;
     }
-    inline cTMap<T> * Negate () const
+    inline GeoMap<T> * Negate () const
     {
-        std::function<T(T,T)> func = [](T a, T b){return (!(LISEM_ASMAP_BOOLFROMFLOAT(a)) )? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,1,func)));
+        std::function<T(T,T)> func = [](T a, T b){return (!(FH_ASMAP_BOOLFROMFLOAT(a)) )? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,1,func)));
     }
-    inline cTMap<T> * OpMod_r(const T& other) const
+    inline GeoMap<T> * OpMod_r(const T& other) const
     {
         std::function<T(T,T)> func = [](T a, T b){return std::fmod(b,a);};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
 
-    inline cTMap<T> * OpAdd_r(const T& other) const
+    inline GeoMap<T> * OpAdd_r(const T& other) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,std::plus<T>())));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,std::plus<T>())));
     }
-    inline cTMap<T> * OpMul_r(const T& other) const
+    inline GeoMap<T> * OpMul_r(const T& other) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,std::multiplies<T>())));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,std::multiplies<T>())));
     }
-    inline cTMap<T> * OpSub_r(const T& other) const
+    inline GeoMap<T> * OpSub_r(const T& other) const
     {
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,[](T a, T b){return b-a;})));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,[](T a, T b){return b-a;})));
     }
-    inline cTMap<T> * OpDiv_r(const T& other) const
+    inline GeoMap<T> * OpDiv_r(const T& other) const
     {
         std::function<T(T,T)> func = [](const T& a, const T& b){return b/a;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * OpPow_r(const T& other) const
+    inline GeoMap<T> * OpPow_r(const T& other) const
     {
         std::function<T(T,T)> func = [](const T& a, const T& b){return std::pow(b,a);};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * LargerThen_r      (const T &other) const
+    inline GeoMap<T> * LargerThen_r      (const T &other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (b > a)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * SmallerThen_r     (const T &other) const
+    inline GeoMap<T> * SmallerThen_r     (const T &other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (b < a)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * NotEqualTo_r      (const T& other) const
+    inline GeoMap<T> * NotEqualTo_r      (const T& other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (a != b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * LargerEqualThen_r (const T& other) const
+    inline GeoMap<T> * LargerEqualThen_r (const T& other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (a >= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * SmallerEqualThen_r(const T& other) const
+    inline GeoMap<T> * SmallerEqualThen_r(const T& other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (a <= b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * EqualTo_r         (const T& other) const
+    inline GeoMap<T> * EqualTo_r         (const T& other) const
     {
         std::function<T(T,T)> compfunc = [](const T& a, const T& b){return (a == b)? 1.0f: 0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,compfunc)));
     }
-    inline cTMap<T> * And_r (const T& other) const
+    inline GeoMap<T> * And_r (const T& other) const
     {
-        std::function<T(T,T)> func = [](const T& a, const T& b){return (LISEM_ASMAP_BOOLFROMFLOAT(b) && LISEM_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](const T& a, const T& b){return (FH_ASMAP_BOOLFROMFLOAT(b) && FH_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * Or_r  (const T& other) const
+    inline GeoMap<T> * Or_r  (const T& other) const
     {
-        std::function<T(T,T)> func = [](const T& a, const T& b){return (LISEM_ASMAP_BOOLFROMFLOAT(b) || LISEM_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](const T& a, const T& b){return (FH_ASMAP_BOOLFROMFLOAT(b) || FH_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
-    inline cTMap<T> * Xor_r (const T& other) const
+    inline GeoMap<T> * Xor_r (const T& other) const
     {
-        std::function<T(T,T)> func = [](const T& a, const T& b){return (LISEM_ASMAP_BOOLFROMFLOAT(b) ^ LISEM_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
-        return new cTMap<T>(std::move(MapRealArithmatic(*this,other,func)));
+        std::function<T(T,T)> func = [](const T& a, const T& b){return (FH_ASMAP_BOOLFROMFLOAT(b) ^ FH_ASMAP_BOOLFROMFLOAT(a))? 1.0f:0.0f;};
+        return new GeoMap<T>(std::move(MapRealArithmatic(*this,other,func)));
     }
 
     inline virtual void OnAssign()
@@ -819,7 +820,7 @@ public:
     float          North             ();
     float          West              ();
     float          CellSize          ();
-    cTMapProps     GetRasterProps      ();
+    GeoMapProps     GetRasterProps      ();
 
 
 
@@ -827,31 +828,31 @@ public:
 
 //typedefs for commonly used template types
 
-typedef cTMap<float> cTMapf;
-typedef cTMap<double> cTMapd;
-typedef cTMap<int> cTMapi;
-typedef cTMap<long int> cTMapl;
-typedef cTMap<unsigned long int> cTMapul;
-typedef cTMap<unsigned int> cTMapui;
+typedef GeoMap<float> GeoMapf;
+typedef GeoMap<double> GeoMapd;
+typedef GeoMap<int> GeoMapi;
+typedef GeoMap<long int> GeoMapl;
+typedef GeoMap<unsigned long int> GeoMapul;
+typedef GeoMap<unsigned int> GeoMapui;
 
 
 //serialization
 
 template<typename T>
-std::string to_string(std::shared_ptr<cTMap<T>> data, bool do_compress = true);
-std::shared_ptr<cTMapf> from_string(std::string x);
+std::string to_string(std::shared_ptr<GeoMap<T>> data, bool do_compress = true);
+std::shared_ptr<GeoMapf> from_string(std::string x);
 
-//some base global functions to deal with cTMap manipulation, non-algebraic or algorithmic related
+//some base global functions to deal with GeoMap manipulation, non-algebraic or algorithmic related
 template<typename T>
-static void DeNormalizeMapInPlace(cTMap<T> *m, double min, double max);
+static void DeNormalizeMapInPlace(GeoMap<T> *m, double min, double max);
 template<typename T>
-static void NormalizeMapInPlace(cTMap<T> *m, double &min, double &max);
-
-template<typename T>
-static cTMap<T> * NormalizeMap(cTMap<T> *m, double &min, double &max);
+static void NormalizeMapInPlace(GeoMap<T> *m, double &min, double &max);
 
 template<typename T>
-inline bool OUTORMV(cTMap<T> * map, int r, int c);
+static GeoMap<T> * NormalizeMap(GeoMap<T> *m, double &min, double &max);
+
+template<typename T>
+inline bool OUTORMV(GeoMap<T> * map, int r, int c);
 
 
 
@@ -869,7 +870,7 @@ inline bool OUTORMV(cTMap<T> * map, int r, int c);
 
 
 template<typename T>
-inline std::string to_string(std::shared_ptr<cTMap<T>> data, bool do_compress)
+inline std::string to_string(std::shared_ptr<GeoMap<T>> data, bool do_compress)
 {
     if(!data)
     {
@@ -895,7 +896,7 @@ inline std::string to_string(std::shared_ptr<cTMap<T>> data, bool do_compress)
           +" compress:"+ (do_compress? "true":"false") + "}";
 }
 
-inline std::shared_ptr<cTMapf> from_string(std::string x)
+inline std::shared_ptr<GeoMapf> from_string(std::string x)
 {
     // Check if compressed. Can check both gzip and zlib.
     nlohmann::json obj = nlohmann::json::parse(x);
@@ -929,9 +930,9 @@ inline std::shared_ptr<cTMapf> from_string(std::string x)
         double west = obj["west"].template get<double>();
         std::string projection = obj["projection"].template get<std::string>();
 
-        cTMapf * map = new cTMapf((float*)(bytes.data()),cols,rows,north,west,dx,dy,projection);
+        GeoMapf * map = new GeoMapf((float*)(bytes.data()),cols,rows,north,west,dx,dy,projection);
 
-        return std::shared_ptr<cTMapf>(map);
+        return std::shared_ptr<GeoMapf>(map);
 
     }
 
@@ -941,7 +942,7 @@ inline std::shared_ptr<cTMapf> from_string(std::string x)
 
 
 
-inline bool cTMapProps::equals(cTMapProps p)
+inline bool GeoMapProps::equals(GeoMapProps p)
 {
     if(p.can_be_read != can_be_read)
     {
@@ -988,9 +989,9 @@ inline bool cTMapProps::equals(cTMapProps p)
 
 
 template<typename T>
-inline cTMapProps     cTMap<T>::GetRasterProps      ()
+inline GeoMapProps     GeoMap<T>::GetRasterProps      ()
 {
-    cTMapProps p;
+    GeoMapProps p;
 
     p.ulx = west();
     p.uly = north();
@@ -1009,7 +1010,7 @@ inline cTMapProps     cTMap<T>::GetRasterProps      ()
 }
 
 template<typename T>
-inline RasterBandStats cTMap<T>::GetRasterBandStats(bool do_stdev)
+inline RasterBandStats GeoMap<T>::GetRasterBandStats(bool do_stdev)
 {
     RasterBandStats r;
 
@@ -1069,7 +1070,7 @@ inline RasterBandStats cTMap<T>::GetRasterBandStats(bool do_stdev)
 
 }
 template<typename T>
-inline cTMap<T>::cTMap(float * datain, int width, int height, float innorth, float inwest, float dx,float dy, std::string projection)
+inline GeoMap<T>::GeoMap(float * datain, int width, int height, float innorth, float inwest, float dx,float dy, std::string projection)
 {
     data = MaskedRaster<float>(height,width, innorth,inwest,dx,dy);
     if(datain != nullptr)
@@ -1108,7 +1109,7 @@ inline cTMap<T>::cTMap(float * datain, int width, int height, float innorth, flo
 }
 
 template<typename T>
-inline cTMap<T>::cTMap(
+inline GeoMap<T>::GeoMap(
     MaskedRaster<float>&& data,
         bool is_ldd)
 
@@ -1119,7 +1120,7 @@ inline cTMap<T>::cTMap(
     m_BoundingBox = BoundingBox(west(),west() + cellSizeX()*((double)(nrCols())),north(),north() + cellSizeY()*((double)(nrRows())));
 }
 template<typename T>
-inline cTMap<T>::cTMap(
+inline GeoMap<T>::GeoMap(
     MaskedRaster<float>&& data,
     std::string project,
     std::string name,
@@ -1135,40 +1136,40 @@ inline cTMap<T>::cTMap(
 
 }
 template<typename T>
-inline int cTMap<T>::nrRows() const
+inline int GeoMap<T>::nrRows() const
 {
     return static_cast<int>(data.nr_rows());
 }
 
 template<typename T>
-inline int cTMap<T>::nrCols() const
+inline int GeoMap<T>::nrCols() const
 {
     return static_cast<int>(data.nr_cols());
 }
 template<typename T>
-inline double cTMap<T>::north() const
+inline double GeoMap<T>::north() const
 {
     return data.north();
 }
 template<typename T>
-inline double cTMap<T>::west() const
+inline double GeoMap<T>::west() const
 {
     return data.west();
 }
 
 template<typename T>
-inline double cTMap<T>::cellSize() const
+inline double GeoMap<T>::cellSize() const
 {
     return data.cell_size();
 }
 template<typename T>
-inline double cTMap<T>::cellSizeX() const
+inline double GeoMap<T>::cellSizeX() const
 {
     return data.cell_sizeX();
 }
 
 template<typename T>
-inline double cTMap<T>::CellSizeXApproximateMeters()
+inline double GeoMap<T>::CellSizeXApproximateMeters()
 {
     double dx = std::fabs(data.cell_sizeX());
     GeoProjection p = GeoProjection::GetFromWKT(projectionstring());
@@ -1208,7 +1209,7 @@ inline double cTMap<T>::CellSizeXApproximateMeters()
 }
 
 template<typename T>
-inline double cTMap<T>::CellSizeYApproximateMeters()
+inline double GeoMap<T>::CellSizeYApproximateMeters()
 {
     double dy = std::fabs(data.cell_sizeY());
     GeoProjection p = GeoProjection::GetFromWKT(projectionstring());
@@ -1231,24 +1232,24 @@ inline double cTMap<T>::CellSizeYApproximateMeters()
 }
 
 template<typename T>
-inline double cTMap<T>::cellSizeY() const
+inline double GeoMap<T>::cellSizeY() const
 {
     return data.cell_sizeY();
 }
 template<typename T>
-inline void cTMap<T>::setnorth(double x)
+inline void GeoMap<T>::setnorth(double x)
 {
     data._north = x;
 
 }
 template<typename T>
-inline void cTMap<T>::setwest(double x)
+inline void GeoMap<T>::setwest(double x)
 {
 
     data._west = x;
 }
 template<typename T>
-inline void cTMap<T>::setcellSizeX(double x)
+inline void GeoMap<T>::setcellSizeX(double x)
 {
 
     data._cell_size= x;
@@ -1256,18 +1257,18 @@ inline void cTMap<T>::setcellSizeX(double x)
     m_BoundingBox = BoundingBox(west(),west() + cellSizeX()*((double)(nrCols())),north(),north() + cellSizeY()*((double)(nrRows())));
 }
 template<typename T>
-inline void cTMap<T>::setcellSizeY(double x)
+inline void GeoMap<T>::setcellSizeY(double x)
 {
     data._cell_sizeY= x;
     m_BoundingBox = BoundingBox(west(),west() + cellSizeX()*((double)(nrCols())),north(),north() + cellSizeY()*((double)(nrRows())));
 }
 template<typename T>
-inline void cTMap<T>::setAllMV()
+inline void GeoMap<T>::setAllMV()
 {
     data.set_all_mv();
 }
 template<typename T>
-inline void cTMap<T>::setAllValue(T val)
+inline void GeoMap<T>::setAllValue(T val)
 {
     this->ForEach([this,val](size_t r, size_t c)
     {
@@ -1277,8 +1278,8 @@ inline void cTMap<T>::setAllValue(T val)
 
 // make a new map according to dup as a mask and filled with value
 template<typename T>
-inline void cTMap<T>::MakeMap(
-    cTMap *dup,
+inline void GeoMap<T>::MakeMap(
+    GeoMap *dup,
     REAL4 value)
 {
   if (dup == nullptr)
@@ -1299,13 +1300,13 @@ inline void cTMap<T>::MakeMap(
 
 }
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopy() const
+inline GeoMap<T> * GeoMap<T>::GetCopy() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //   dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    cTMap<T> * m = new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    GeoMap<T> * m = new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),this->projectionstring());
 
     m->setAllMV();
@@ -1324,13 +1325,13 @@ inline cTMap<T> * cTMap<T>::GetCopy() const
     return m;
 }
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopyMask() const
+inline GeoMap<T> * GeoMap<T>::GetCopyMask() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    cTMap<T> * m = new cTMap<T>(std::move(datac),false);
+    GeoMap<T> * m = new GeoMap<T>(std::move(datac),false);
     m->setAllMV();
 
     for(int r=0; r < m->nrRows(); r++)
@@ -1350,13 +1351,13 @@ inline cTMap<T> * cTMap<T>::GetCopyMask() const
 }
 
 template<typename T>
-inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP(double val) const
+inline std::shared_ptr<GeoMap<T>> GeoMap<T>::GetCopySP(double val) const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    std::shared_ptr<cTMap<T>> sp = std::shared_ptr<cTMap<T>>(new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    std::shared_ptr<GeoMap<T>> sp = std::shared_ptr<GeoMap<T>>(new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),dup->projectionstring()));
     for(int r=0; r < sp->nrRows(); r++)
     {
@@ -1373,13 +1374,13 @@ inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP(double val) const
 
 
 template<typename T>
-inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP() const
+inline std::shared_ptr<GeoMap<T>> GeoMap<T>::GetCopySP() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    std::shared_ptr<cTMap<T>> sp = std::shared_ptr<cTMap<T>>(new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    std::shared_ptr<GeoMap<T>> sp = std::shared_ptr<GeoMap<T>>(new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),dup->projectionstring()));
     for(int r=0; r < sp->nrRows(); r++)
         {
@@ -1394,13 +1395,13 @@ inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP() const
     return sp;
 }
 template<typename T>
-inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP1() const
+inline std::shared_ptr<GeoMap<T>> GeoMap<T>::GetCopySP1() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    std::shared_ptr<cTMap<T>> sp = std::shared_ptr<cTMap<T>>(new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    std::shared_ptr<GeoMap<T>> sp = std::shared_ptr<GeoMap<T>>(new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),dup->projectionstring()));
 
     for(int r=0; r < sp->nrRows(); r++)
@@ -1416,13 +1417,13 @@ inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP1() const
     return sp;
 }
 template<typename T>
-inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP0() const
+inline std::shared_ptr<GeoMap<T>> GeoMap<T>::GetCopySP0() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    std::shared_ptr<cTMap<T>> sp = std::shared_ptr<cTMap<T>>(new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    std::shared_ptr<GeoMap<T>> sp = std::shared_ptr<GeoMap<T>>(new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),dup->projectionstring()));
 
     /*for(int r=0; r < sp->nrRows(); r++)
@@ -1438,21 +1439,21 @@ inline std::shared_ptr<cTMap<T>> cTMap<T>::GetCopySP0() const
     return sp;
 }
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopy0() const
+inline GeoMap<T> * GeoMap<T>::GetCopy0() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    cTMap<T> * m = new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    GeoMap<T> * m = new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),dup->projectionstring());
 
     return m;
 }
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopy0Cascade(int pixel_scale_mult) const
+inline GeoMap<T> * GeoMap<T>::GetCopy0Cascade(int pixel_scale_mult) const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
     int n_cols = dup->nrCols()/pixel_scale_mult;
@@ -1465,19 +1466,19 @@ inline cTMap<T> * cTMap<T>::GetCopy0Cascade(int pixel_scale_mult) const
     {
         n_rows +=1;
     }
-    cTMap<T> * m = new cTMap<T>(nullptr, n_cols,n_rows, dup->north(),
+    GeoMap<T> * m = new GeoMap<T>(nullptr, n_cols,n_rows, dup->north(),
         dup->west(), dup->cellSizeX()*((float)pixel_scale_mult),dup->cellSizeY()*((float)pixel_scale_mult),this->projectionstring());
 
     return m;
 }
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopy1Masked() const
+inline GeoMap<T> * GeoMap<T>::GetCopy1Masked() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    cTMap<T> * m = new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    GeoMap<T> * m = new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),this->projectionstring());
 
 
@@ -1498,13 +1499,13 @@ inline cTMap<T> * cTMap<T>::GetCopy1Masked() const
 }
 
 template<typename T>
-inline cTMap<T> * cTMap<T>::GetCopy1() const
+inline GeoMap<T> * GeoMap<T>::GetCopy1() const
 {
-    const cTMap<T> * dup = this;
+    const GeoMap<T> * dup = this;
     //MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(dup->nrRows(), dup->nrCols(), dup->north(),
     //    dup->west(), dup->cellSizeX(),dup->cellSizeY());
 
-    cTMap<T> * m = new cTMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
+    GeoMap<T> * m = new GeoMap<T>(nullptr, dup->nrCols(),dup->nrRows(), dup->north(),
         dup->west(), dup->cellSizeX(),dup->cellSizeY(),this->projectionstring());
 
 
@@ -1525,42 +1526,42 @@ inline cTMap<T> * cTMap<T>::GetCopy1() const
 }
 
 template<typename T>
-inline float& cTMap<T>::Value(int r, int c)
+inline float& GeoMap<T>::Value(int r, int c)
 {
     return this->data[r][c];
 }
 
 template<typename T>
-inline int cTMap<T>::Rows()
+inline int GeoMap<T>::Rows()
 {
     return this->nrRows();
 }
 template<typename T>
-inline int cTMap<T>::Cols()
+inline int GeoMap<T>::Cols()
 {
     return this->nrCols();
 }
 template<typename T>
-inline float cTMap<T>::North()
+inline float GeoMap<T>::North()
 {
     return this->north();
 
 }
 template<typename T>
-inline float cTMap<T>::West()
+inline float GeoMap<T>::West()
 {
     return this->west();
 
 }
 template<typename T>
-inline float cTMap<T>::CellSize()
+inline float GeoMap<T>::CellSize()
 {
     return this->cellSize();
 
 }
 
 template<typename T>
-inline T cTMap<T>::SampleLinearPS(double x, double y) const
+inline T GeoMap<T>::SampleLinearPS(double x, double y) const
 {
     float ans = 0.0;
 
@@ -1679,7 +1680,7 @@ inline T cTMap<T>::SampleLinearPS(double x, double y) const
     return data[ypix][xpix];
 }
 template<typename T>
-inline T cTMap<T>::SampleLinear(double x, double y) const
+inline T GeoMap<T>::SampleLinear(double x, double y) const
 {
     float ans = 0.0;
 
@@ -1798,7 +1799,7 @@ inline T cTMap<T>::SampleLinear(double x, double y) const
     return data[ypix][xpix];
 }
 template<typename T>
-inline T cTMap<T>::GetPixelCovered(int r, int c, float cover)
+inline T GeoMap<T>::GetPixelCovered(int r, int c, float cover)
 {
     T ret = cover;
 
@@ -1813,7 +1814,7 @@ inline T cTMap<T>::GetPixelCovered(int r, int c, float cover)
     return ret;
 }
 template<typename T>
-inline T cTMap<T>::SampleCubic(double x, double y)
+inline T GeoMap<T>::SampleCubic(double x, double y)
 {
     // calculate coordinates -> also need to offset by half a pixel to keep image from shifting down and left half a pixel
 
@@ -1867,11 +1868,11 @@ inline T cTMap<T>::SampleCubic(double x, double y)
 
     // interpolate bi-cubically!
 
-    float col0 = LISEMMath::CubicHermite(p00, p10, p20, p30, xfract);
-    float col1 = LISEMMath::CubicHermite(p01, p11, p21, p31, xfract);
-    float col2 = LISEMMath::CubicHermite(p02, p12, p22, p32, xfract);
-    float col3 = LISEMMath::CubicHermite(p03, p13, p23, p33, xfract);
-    float valuen = LISEMMath::CubicHermite(col0, col1, col2, col3, yfract);
+    float col0 = FHMath::CubicHermite(p00, p10, p20, p30, xfract);
+    float col1 = FHMath::CubicHermite(p01, p11, p21, p31, xfract);
+    float col2 = FHMath::CubicHermite(p02, p12, p22, p32, xfract);
+    float col3 = FHMath::CubicHermite(p03, p13, p23, p33, xfract);
+    float valuen = FHMath::CubicHermite(col0, col1, col2, col3, yfract);
 
     return valuen;
 
@@ -1879,7 +1880,7 @@ inline T cTMap<T>::SampleCubic(double x, double y)
 
 
 template<typename T>
-inline T cTMap<T>::Sample(double x, double y) const
+inline T GeoMap<T>::Sample(double x, double y) const
 {
     float ans = 0.0;
 
@@ -1907,9 +1908,9 @@ inline T cTMap<T>::Sample(double x, double y) const
 
 
 template<typename T>
-inline T cTMap<T>::DerX( int r, int c)
+inline T GeoMap<T>::DerX( int r, int c)
 {
-    cTMap<T> *m =this;
+    GeoMap<T> *m =this;
     if(m != nullptr)
     {
 
@@ -1945,9 +1946,9 @@ inline T cTMap<T>::DerX( int r, int c)
     return 0.0;
 }
 template<typename T>
-inline T cTMap<T>::DerY( int r, int c)
+inline T GeoMap<T>::DerY( int r, int c)
 {
-    cTMap<T> *m =this;
+    GeoMap<T> *m =this;
     if(m != nullptr)
     {
 
@@ -1984,7 +1985,7 @@ inline T cTMap<T>::DerY( int r, int c)
 }
 
 template<typename T>
-inline bool cTMap<T>::CheckIsEdgeOfMaskedDomain(size_t r, size_t c){
+inline bool GeoMap<T>::CheckIsEdgeOfMaskedDomain(size_t r, size_t c){
     if(r == 0 || c == 0 || r  == nrRows()- 1 || c == nrCols() -1)
     {
         if(!pcr::isMV(data[r][c]))
@@ -2019,17 +2020,17 @@ inline bool cTMap<T>::CheckIsEdgeOfMaskedDomain(size_t r, size_t c){
     return false;
 }
 template<typename T>
-inline std::string cTMap<T>::projectionstring() const
+inline std::string GeoMap<T>::projectionstring() const
 {
     return m_projection;
 }
 template<typename T>
-inline void cTMap<T>::setprojectionstring(std::string proj)
+inline void GeoMap<T>::setprojectionstring(std::string proj)
 {
     m_projection = proj;
 }
 template<typename T>
-inline BoundingBox cTMap<T>::GetExtent()
+inline BoundingBox GeoMap<T>::GetExtent()
 {
     return BoundingBox(west(),west() +cellSizeX()*((double)(nrCols())),north(), north() +cellSizeY()*((double)(nrRows())));
 }
@@ -2038,7 +2039,7 @@ inline BoundingBox cTMap<T>::GetExtent()
 
 
 template<typename T>
-inline void DeNormalizeMapInPlace(cTMap<T> *m, double min, double max)
+inline void DeNormalizeMapInPlace(GeoMap<T> *m, double min, double max)
 {
 
     bool found = false;
@@ -2055,7 +2056,7 @@ inline void DeNormalizeMapInPlace(cTMap<T> *m, double min, double max)
     }
 }
 template<typename T>
-inline void NormalizeMapInPlace(cTMap<T> *m, double &min, double &max)
+inline void NormalizeMapInPlace(GeoMap<T> *m, double &min, double &max)
 {
 
     bool found = false;
@@ -2098,9 +2099,9 @@ inline void NormalizeMapInPlace(cTMap<T> *m, double &min, double &max)
 }
 
 template<typename T>
-inline cTMap<T> * NormalizeMap(cTMap<T> *m, double &min, double &max)
+inline GeoMap<T> * NormalizeMap(GeoMap<T> *m, double &min, double &max)
 {
-    cTMap<T> * res = m->GetCopy();
+    GeoMap<T> * res = m->GetCopy();
 
     bool found = false;
     //get minimum and maximum
@@ -2142,7 +2143,7 @@ inline cTMap<T> * NormalizeMap(cTMap<T> *m, double &min, double &max)
 }
 
 template<typename T>
-inline bool OUTORSMALLER(cTMap<T> * map, int r, int c, double crit)
+inline bool OUTORSMALLER(GeoMap<T> * map, int r, int c, double crit)
 {
     if(r<0 || c< 0|| r>map->nrRows()-1 || c > map->nrCols()-1)
     {
@@ -2157,7 +2158,7 @@ inline bool OUTORSMALLER(cTMap<T> * map, int r, int c, double crit)
 
 
 template<typename T>
-inline bool OUTORMV(cTMap<T> * map, int r, int c)
+inline bool OUTORMV(GeoMap<T> * map, int r, int c)
 {
     if(r<0 || c< 0|| r>map->nrRows()-1 || c > map->nrCols()-1)
     {
@@ -2171,7 +2172,7 @@ inline bool OUTORMV(cTMap<T> * map, int r, int c)
 }
 
 template<typename T>
-inline bool OUTORMV(std::shared_ptr<cTMap<T>> map, int r, int c)
+inline bool OUTORMV(std::shared_ptr<GeoMap<T>> map, int r, int c)
 {
     if(r<0 || c< 0|| r>map->nrRows()-1 || c > map->nrCols()-1)
     {
@@ -2187,7 +2188,7 @@ inline bool OUTORMV(std::shared_ptr<cTMap<T>> map, int r, int c)
 #include "geocoordtransform.h"
 
 template<typename T>
-LSMVector2  cTMap<T>::GetPixelLngLat       (int r, int c)
+LSMVector2  GeoMap<T>::GetPixelLngLat       (int r, int c)
 {
     GeoProjection pfrom = GeoProjection::FromString(this->projectionstring());
     GeoProjection pto = GeoProjection::GetFromEPSG(4326);
@@ -2210,13 +2211,13 @@ LSMVector2  cTMap<T>::GetPixelLngLat       (int r, int c)
 
 //forward declaration of map arithmatic base function
 template<typename T, typename Callable>
-cTMap<T> MapArithmatic(const cTMap<T> &map1,const cTMap<T> &map2,const Callable &f)
+GeoMap<T> MapArithmatic(const GeoMap<T> &map1,const GeoMap<T> &map2,const Callable &f)
 {
     if(!(map1.nrRows() == map2.nrRows() && map1.nrCols() == map2.nrCols()))
     {
         throw std::runtime_error("Error for raster arithmatic, mismatch rows and columns; m1: " + to_string<int>(map1.nrCols()) +  "x" + to_string<int>(map1.nrRows()) +" m2: "+ to_string<int>(map2.nrCols()) +  "x" + to_string<int>(map2.nrRows()));
     }
-    cTMap<T> ret = map1;
+    GeoMap<T> ret = map1;
 
 #if(FF_OMP)
     #pragma omp parallel for collapse(2)
@@ -2260,9 +2261,9 @@ cTMap<T> MapArithmatic(const cTMap<T> &map1,const cTMap<T> &map2,const Callable 
 
 //forward declaration of map arithmatic base function
 template<typename T, typename G, typename Callable>
-cTMap<T> MapRealArithmatic(const cTMap<T> &map1,const G &map2,const Callable &f)
+GeoMap<T> MapRealArithmatic(const GeoMap<T> &map1,const G &map2,const Callable &f)
 {
-    cTMap<T> ret = map1;
+    GeoMap<T> ret = map1;
 
 #if(FF_OMP)
     #pragma omp parallel for collapse(2)
@@ -2304,13 +2305,13 @@ cTMap<T> MapRealArithmatic(const cTMap<T> &map1,const G &map2,const Callable &f)
 
 //forward declaration of map arithmatic base function
 template<typename T, typename Callable>
-void MapArithmaticInPlace(cTMap<T> &map1,const cTMap<T> &map2,const Callable &f)
+void MapArithmaticInPlace(GeoMap<T> &map1,const GeoMap<T> &map2,const Callable &f)
 {
     if(!(map1.nrRows() == map2.nrRows() && map1.nrCols() == map2.nrCols()))
     {
         throw std::runtime_error("Error for raster arithmatic, mismatch rows and columns; m1: " + to_string<int>(map1.nrCols()) +  "x" + to_string<int>(map1.nrRows()) +" m2: "+ to_string<int>(map2.nrCols()) +  "x" + to_string<int>(map2.nrRows()));
     }
-    cTMap<T> &ret = map1;
+    GeoMap<T> &ret = map1;
 
 #if(FF_OMP)
     #pragma omp parallel for collapse(2)
@@ -2352,9 +2353,9 @@ void MapArithmaticInPlace(cTMap<T> &map1,const cTMap<T> &map2,const Callable &f)
 
 //forward declaration of map arithmatic base function
 template<typename T, typename Callable>
-void MapRealArithmaticInPlace(cTMap<T> &map1,const T &map2,const Callable &f)
+void MapRealArithmaticInPlace(GeoMap<T> &map1,const T &map2,const Callable &f)
 {
-    cTMap<T> &ret = map1;
+    GeoMap<T> &ret = map1;
 
 #if(FF_OMP)
     #pragma omp parallel for collapse(2)
@@ -2394,9 +2395,9 @@ void MapRealArithmaticInPlace(cTMap<T> &map1,const T &map2,const Callable &f)
 }
 
 template<typename T,  typename Callable>
-cTMap<T> CallMapSingleFunc(const cTMap<T> & m,const Callable &f)
+GeoMap<T> CallMapSingleFunc(const GeoMap<T> & m,const Callable &f)
 {
-    cTMap<T> ret = m;
+    GeoMap<T> ret = m;
 
 #if(FF_OMP)
     #pragma omp parallel for collapse(2)
@@ -2437,16 +2438,16 @@ cTMap<T> CallMapSingleFunc(const cTMap<T> & m,const Callable &f)
 }
 
 template <typename T>
-inline cTMap<T>* MakeMapCopy(const cTMap<T> * m, T val)
+inline GeoMap<T>* MakeMapCopy(const GeoMap<T> * m, T val)
 {
-    cTMap<T> * m2= m->GetCopy();
+    GeoMap<T> * m2= m->GetCopy();
     m2->setAllValue(val);
     return m2;
 }
 
 
 
-inline void Safe_Delete_MapVector(std::vector<cTMapf*>v)
+inline void Safe_Delete_MapVector(std::vector<GeoMapf*>v)
 {
     for(int i = 0; i < v.size(); i++)
     {

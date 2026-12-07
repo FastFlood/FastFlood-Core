@@ -54,10 +54,10 @@ struct FFLeafRef
 };
 
 //leaf cell that holds finest cell (rp,cp), false outside the grid or for missing values
-inline bool GetLeafOfPixel(std::vector<std::vector<cTMapf *>> &flowstates, int rp, int cp, FFLeafRef &lf)
+inline bool GetLeafOfPixel(std::vector<std::vector<GeoMapf *>> &flowstates, int rp, int cp, FFLeafRef &lf)
 {
     int nl = (int)(flowstates.size());
-    cTMapf * DEM = flowstates[nl-1][0];
+    GeoMapf * DEM = flowstates[nl-1][0];
     if(rp < 0 || cp < 0 || rp > DEM->Rows()-1 || cp > DEM->Cols()-1 || pcr::isMV(DEM->data[rp][cp]))
     {
         return false;
@@ -94,7 +94,7 @@ inline bool GetLeafOfPixel(std::vector<std::vector<cTMapf *>> &flowstates, int r
 }
 
 //area of a leaf cell (m2), dx the size of the finest cells
-inline double GetLeafArea(std::vector<std::vector<cTMapf *>> &flowstates, const FFLeafRef &lf, double dx)
+inline double GetLeafArea(std::vector<std::vector<GeoMapf *>> &flowstates, const FFLeafRef &lf, double dx)
 {
     int nl = (int)(flowstates.size());
     double size = 1.0;
@@ -106,7 +106,7 @@ inline double GetLeafArea(std::vector<std::vector<cTMapf *>> &flowstates, const 
 }
 
 //the distinct leaf cells that hold the finest cells within radius rad of (r0,c0)
-inline void GetZoneLeaves(std::vector<std::vector<cTMapf *>> &flowstates, int r0, int c0, int rad, std::vector<FFLeafRef> &leaves)
+inline void GetZoneLeaves(std::vector<std::vector<GeoMapf *>> &flowstates, int r0, int c0, int rad, std::vector<FFLeafRef> &leaves)
 {
     leaves.clear();
     for(int dr = -rad; dr <= rad; dr++)
@@ -129,7 +129,7 @@ inline void GetZoneLeaves(std::vector<std::vector<cTMapf *>> &flowstates, int r0
 }
 
 //the distinct leaf cells that hold a list of finest cells (row * cols + col)
-inline void GetPixelListLeaves(std::vector<std::vector<cTMapf *>> &flowstates, const std::vector<int> &pixels, std::vector<FFLeafRef> &leaves)
+inline void GetPixelListLeaves(std::vector<std::vector<GeoMapf *>> &flowstates, const std::vector<int> &pixels, std::vector<FFLeafRef> &leaves)
 {
     leaves.clear();
     int nl = (int)(flowstates.size());
@@ -151,7 +151,7 @@ inline void GetPixelListLeaves(std::vector<std::vector<cTMapf *>> &flowstates, c
  * Exchange of the culverts and reservoirs over outer timestep _dt (s), see above.
  * dx is the size of the finest cells (m). The leaf cells must hold the current state (cached supercells rebuilt).
  */
-inline void FlowStructures(double _dt, double dx, std::vector<std::vector<cTMapf *>> &flowstates, FF_FULLFLOODT &FULLFLOOD)
+inline void FlowStructures(double _dt, double dx, std::vector<std::vector<GeoMapf *>> &flowstates, FF_FULLFLOODT &FULLFLOOD)
 {
     if(!(_dt > 0.0))
     {
@@ -253,7 +253,7 @@ inline void FlowStructures(double _dt, double dx, std::vector<std::vector<cTMapf
         //each finest cell takes at most the water on its own area from its leaf cell, so the leaf can not run dry below 0
         double drained = 0.0;
         double a_px = dx * dx;
-        cTMapf * SDC = FULLFLOOD.SDC;
+        GeoMapf * SDC = FULLFLOOD.SDC;
         for(int r = 0; r < SDC->nrRows(); r++)
         {
             for(int c = 0; c < SDC->nrCols(); c++)

@@ -37,7 +37,7 @@ public:
         double miny = 0.0;
         double maxy = 0.0;
         int band = 1;
-        std::shared_ptr<cTMapf> raster;
+        std::shared_ptr<GeoMapf> raster;
 
         bool Contains(double x, double y) const {
             return (x >= minx && x <= maxx && y >= miny && y <= maxy);
@@ -84,9 +84,9 @@ public:
         } else {
             m_is_cog = false;
             FF::coutI << "Loading local raster dataset: " << input_path << std::endl;
-            cTMapf* loaded = load_map(input_path);
+            GeoMapf* loaded = load_map(input_path);
             if (loaded) {
-                m_raster = std::shared_ptr<cTMapf>(loaded);
+                m_raster = std::shared_ptr<GeoMapf>(loaded);
             } else {
                 m_raster = nullptr;
             }
@@ -156,7 +156,7 @@ public:
         return true;
     }
 
-    std::shared_ptr<cTMapf> GetRaster(int band = 1) {
+    std::shared_ptr<GeoMapf> GetRaster(int band = 1) {
         if (!m_raster && m_is_cog && m_cog) {
             double ulx = m_geoTransform[0];
             double uly = m_geoTransform[3];
@@ -202,7 +202,7 @@ public:
         }
 
         // Check spatial patch cache first
-        std::shared_ptr<cTMapf> patch = FindOrCreatePatch(x, y, x, y, 100.0, band);
+        std::shared_ptr<GeoMapf> patch = FindOrCreatePatch(x, y, x, y, 100.0, band);
         if (patch) {
             float val = patch->Sample(x, y);
             return (pcr::isMV(val) || std::isnan(val) || val <= -9999.0f) ? 0.0 : static_cast<double>(val);
@@ -222,8 +222,8 @@ public:
     RasterStats SampleWindow(double x, double y, double radius_m, int band = 1) {
         RasterStats stats;
 
-        cTMapf* target_map = m_raster.get();
-        std::shared_ptr<cTMapf> patch = nullptr;
+        GeoMapf* target_map = m_raster.get();
+        std::shared_ptr<GeoMapf> patch = nullptr;
 
         if (!target_map) {
             patch = FindOrCreatePatch(x - radius_m, y - radius_m, x + radius_m, y + radius_m, radius_m * 2.0, band);
@@ -295,8 +295,8 @@ public:
             }
         }
 
-        cTMapf* target_map = m_raster.get();
-        std::shared_ptr<cTMapf> patch = nullptr;
+        GeoMapf* target_map = m_raster.get();
+        std::shared_ptr<GeoMapf> patch = nullptr;
 
         if (!target_map) {
             patch = FindOrCreatePatch(bbox.GetMinX(), bbox.GetMinY(), bbox.GetMaxX(), bbox.GetMaxY(), 100.0, band);
@@ -348,7 +348,7 @@ public:
     }
 
     // Extract an arbitrary region
-    std::shared_ptr<cTMapf> GetRegion(double ulx, double uly, double brx, double bry, int out_w, int out_h, int band = 1) {
+    std::shared_ptr<GeoMapf> GetRegion(double ulx, double uly, double brx, double bry, int out_w, int out_h, int band = 1) {
         if (m_raster) {
             MaskedRaster<float> raster_data(out_h, out_w, uly, ulx, (brx - ulx) / out_w, (bry - uly) / out_h);
             for (int r = 0; r < out_h; ++r) {
@@ -358,7 +358,7 @@ public:
                     raster_data[r][c] = m_raster->Sample(wx, wy);
                 }
             }
-            return std::make_shared<cTMapf>(std::move(raster_data), m_projection, "RasterRegion");
+            return std::make_shared<GeoMapf>(std::move(raster_data), m_projection, "RasterRegion");
         }
         if (m_cog) {
             return m_cog->GetRegion(ulx, uly, brx, bry, out_w, out_h, -1, band);
@@ -367,7 +367,7 @@ public:
     }
 
 private:
-    std::shared_ptr<cTMapf> FindOrCreatePatch(double minx, double miny, double maxx, double maxy, double margin_m, int band) {
+    std::shared_ptr<GeoMapf> FindOrCreatePatch(double minx, double miny, double maxx, double maxy, double margin_m, int band) {
         std::lock_guard<std::mutex> lock(m_cache_mutex);
 
         // Check existing cached patches
@@ -418,7 +418,7 @@ private:
     std::string m_cog_url;
 
     std::unique_ptr<COG::COGTiff> m_cog;
-    std::shared_ptr<cTMapf> m_raster;
+    std::shared_ptr<GeoMapf> m_raster;
     std::vector<CachedPatch> m_cached_patches;
     std::mutex m_cache_mutex;
 

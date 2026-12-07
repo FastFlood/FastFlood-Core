@@ -246,7 +246,7 @@ inline bool Has(const std::string & s, std::initializer_list<const char *> words
     return false;
 }
 
-inline bool IsInteger(const cTMapf * m)
+inline bool IsInteger(const GeoMapf * m)
 {
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
     {
@@ -258,7 +258,7 @@ inline bool IsInteger(const cTMapf * m)
 
 // how a map is coloured; elevation: the range of the elevation of the example (results in that range, such as a filled
 // or smoothed elevation, get the colours of the elevation)
-inline Style StyleOf(const cTMapf * m, const std::string & name, double elev_lo = 0, double elev_hi = -1)
+inline Style StyleOf(const GeoMapf * m, const std::string & name, double elev_lo = 0, double elev_hi = -1)
 {
     Style s;
     std::vector<float> v;
@@ -366,9 +366,9 @@ inline Style StyleOf(const cTMapf * m, const std::string & name, double elev_lo 
 // the relief of an elevation map (0 dark to 1 light) per cell
 struct Relief
 {
-    const cTMapf * dem = nullptr;
+    const GeoMapf * dem = nullptr;
     std::vector<float> hs;
-    void Make(const cTMapf * m)
+    void Make(const GeoMapf * m)
     {
         dem = m;
         hs.assign((size_t)(m->nrRows()) * m->nrCols(),0.7f);
@@ -414,7 +414,7 @@ struct View
     double Y(double py) const { return y1 - (py + 0.5) / h * (y1 - y0); }
 };
 
-inline bool ExtentOf(const cTMapf * m, View & v)
+inline bool ExtentOf(const GeoMapf * m, View & v)
 {
     v.x0 = std::min(m->west(),m->west() + m->nrCols() * m->cellSizeX());
     v.x1 = std::max(m->west(),m->west() + m->nrCols() * m->cellSizeX());
@@ -451,7 +451,7 @@ inline bool ExtentOf(ShapeFile * s, View & v)
 struct Panel
 {
     std::string title;
-    const cTMapf * map = nullptr;
+    const GeoMapf * map = nullptr;
     ShapeFile * shapes = nullptr;
     ShapeFile * under = nullptr;      // shapes drawn faintly below (the input of a result)
     std::string attribute;            // shapes coloured by this attribute
@@ -604,8 +604,8 @@ inline void DrawShapes(Image & img, int ox, int oy, const View & v, ShapeFile * 
             LSMShape * sh = f->GetShape(si);
             if(sh == nullptr) continue;
             std::vector<std::pair<double,double>> pts;
-            if(sh->GetType() == LISEM_SHAPE_POINT) pts.push_back({((LSMPoint *)(sh))->GetX(),((LSMPoint *)(sh))->GetY()});
-            else if(sh->GetType() == LISEM_SHAPE_MULTIPOINT)
+            if(sh->GetType() == FH_SHAPE_POINT) pts.push_back({((LSMPoint *)(sh))->GetX(),((LSMPoint *)(sh))->GetY()});
+            else if(sh->GetType() == FH_SHAPE_MULTIPOINT)
             {
                 LSMMultiPoint * mp = (LSMMultiPoint *)(sh);
                 for(int i = 0; i < mp->GetPointCount(); i++) pts.push_back({mp->GetPoint(i)->GetX(),mp->GetPoint(i)->GetY()});
@@ -622,7 +622,7 @@ inline void DrawShapes(Image & img, int ox, int oy, const View & v, ShapeFile * 
     }
 }
 
-inline bool SameGridAs(const cTMapf * a, const cTMapf * b)
+inline bool SameGridAs(const GeoMapf * a, const GeoMapf * b)
 {
     return a != nullptr && b != nullptr && a->nrRows() == b->nrRows() && a->nrCols() == b->nrCols() && std::fabs(a->west() - b->west()) < 1e-6 * std::max(1.0,std::fabs(a->west()))
         && std::fabs(a->north() - b->north()) < 1e-6 * std::max(1.0,std::fabs(a->north())) && std::fabs(a->cellSizeX() - b->cellSizeX()) < 1e-9 * std::max(1.0,std::fabs(a->cellSizeX()));
@@ -633,7 +633,7 @@ class Figure
 {
 public:
     std::vector<Panel> inputs, outputs;
-    const cTMapf * dem = nullptr;            // the elevation for the relief under everything
+    const GeoMapf * dem = nullptr;            // the elevation for the relief under everything
     const Font * font = nullptr;
     double zoom[4] = {0,0,0,0};              // west, south, east, north of the view (empty: everything)
 

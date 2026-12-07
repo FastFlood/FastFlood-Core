@@ -9,7 +9,7 @@
  * National elevation models: the countries a domain can overlap with, and the finest national elevation model for them.
  */
 
-inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<cTMapf> m)
+inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<GeoMapf> m)
 {
     float ulx = m->west();
     float uly = m->north();
@@ -73,8 +73,8 @@ inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<cTMapf> m)
     r = std::max(1,std::min(r,1798));
     c = std::max(1,std::min(c,3598));
 
-    std::shared_ptr<cTMapf> pixels;
-    pixels = std::shared_ptr<cTMapf>(new cTMapf(0,3,3,0,0,1.0,1.0));
+    std::shared_ptr<GeoMapf> pixels;
+    pixels = std::shared_ptr<GeoMapf>(new GeoMapf(0,3,3,0,0,1.0,1.0));
     try {
         readRasterPixels("country_compress_byte_v3.tif",pixels,c,r,3,3,0);
     }catch (...) {

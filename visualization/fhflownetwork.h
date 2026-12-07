@@ -119,7 +119,7 @@ inline void Finish(Network & n, const std::vector<std::vector<std::pair<int,floa
     }
 }
 
-inline void Init(Network & n, const cTMapf * like)
+inline void Init(Network & n, const GeoMapf * like)
 {
     n.R = like->nrRows();
     n.C = like->nrCols();
@@ -128,7 +128,7 @@ inline void Init(Network & n, const cTMapf * like)
 }
 
 // from a drain direction map (1..9, 5 a pit)
-inline Network FromLdd(const cTMapf * ldd)
+inline Network FromLdd(const GeoMapf * ldd)
 {
     Network n;
     Init(n,ldd);
@@ -157,12 +157,12 @@ inline Network FromLdd(const cTMapf * ldd)
 
 // from the 4 flow fractions of FastFlood (left: to the column before, right, up: to the row before, down); the signs
 // of the maps do not matter (left and up are negative in FastFlood)
-inline Network FromFractions(const cTMapf * left, const cTMapf * right, const cTMapf * up, const cTMapf * down)
+inline Network FromFractions(const GeoMapf * left, const GeoMapf * right, const GeoMapf * up, const GeoMapf * down)
 {
     Network n;
     Init(n,left);
     std::vector<std::vector<std::pair<int,float>>> out(n.N());
-    auto val = [](const cTMapf * m, int r, int c) { float v = m->data[r][c]; return fhgis::IsMV(v)? 0.0f : std::fabs(v); };
+    auto val = [](const GeoMapf * m, int r, int c) { float v = m->data[r][c]; return fhgis::IsMV(v)? 0.0f : std::fabs(v); };
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++)
         n.valid[(size_t)(n.Index(r,c))] = !(fhgis::IsMV(left->data[r][c]) && fhgis::IsMV(right->data[r][c]) && fhgis::IsMV(up->data[r][c]) && fhgis::IsMV(down->data[r][c]));
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++)
@@ -184,7 +184,7 @@ inline Network FromFractions(const cTMapf * left, const cTMapf * right, const cT
 
 // the elevation filled by a priority flood from the edges and missing values (Barnes et al. 2014); order: the cells
 // in the order they were reached (from the outlets up), from: the cell they were reached from (-1: an outlet)
-inline void PriorityFlood(const cTMapf * dem, std::vector<float> & filled, std::vector<int> & from, std::vector<int> & order)
+inline void PriorityFlood(const GeoMapf * dem, std::vector<float> & filled, std::vector<int> & from, std::vector<int> & order)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     filled.resize((size_t)(R) * C);
@@ -199,13 +199,13 @@ inline void PriorityFlood(const cTMapf * dem, std::vector<float> & filled, std::
 }
 
 // from an elevation model: d8, mfd (convergence: the exponent of the slope of Freeman 1991; 1.1) or inf
-inline Network FromDem(const cTMapf * dem, const std::string & method, double convergence = 1.1, std::vector<float> * filled_out = nullptr)
+inline Network FromDem(const GeoMapf * dem, const std::string & method, double convergence = 1.1, std::vector<float> * filled_out = nullptr)
 {
     if(method == "inf")
     {
-        std::vector<cTMapf *> f = GetDInfiniteNetwork(const_cast<cTMapf *>(dem),0.0f,0);
+        std::vector<GeoMapf *> f = GetDInfiniteNetwork(const_cast<GeoMapf *>(dem),0.0f,0);
         Network n = FromFractions(f[0],f[1],f[2],f[3]);
-        for(cTMapf * m : f) delete m;
+        for(GeoMapf * m : f) delete m;
         return n;
     }
     Network n;
@@ -380,15 +380,15 @@ inline std::vector<double> LongestUpstream(const Network & n, double min_frac = 
 
 // --- maps --------------------------------------------------------------------------------------------------------------
 
-inline std::vector<double> Values(const cTMapf * m)
+inline std::vector<double> Values(const GeoMapf * m)
 {
     std::vector<double> v((size_t)(m->nrRows()) * m->nrCols());
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) { float x = m->data[r][c]; v[(size_t)(r) * m->nrCols() + c] = fhgis::IsMV(x)? std::nan("") : x; }
     return v;
 }
-inline cTMapf * ToMap(const Network & n, const cTMapf * like, const std::vector<double> & v)
+inline GeoMapf * ToMap(const Network & n, const GeoMapf * like, const std::vector<double> & v)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++)
     {
         size_t i = (size_t)(n.Index(r,c));
@@ -396,9 +396,9 @@ inline cTMapf * ToMap(const Network & n, const cTMapf * like, const std::vector<
     }
     return m;
 }
-inline cTMapf * ToMapI(const Network & n, const cTMapf * like, const std::vector<int> & v, int none = 0)
+inline GeoMapf * ToMapI(const Network & n, const GeoMapf * like, const std::vector<int> & v, int none = 0)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++)
     {
         size_t i = (size_t)(n.Index(r,c));
@@ -408,9 +408,9 @@ inline cTMapf * ToMapI(const Network & n, const cTMapf * like, const std::vector
 }
 
 // the dominant direction as a drain direction map (1..9, 5 at outlets and pits)
-inline cTMapf * LddOf(const Network & n, const cTMapf * like)
+inline GeoMapf * LddOf(const Network & n, const GeoMapf * like)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(int r = 0; r < n.R; r++) for(int c = 0; c < n.C; c++)
     {
         size_t i = (size_t)(n.Index(r,c));
@@ -440,14 +440,14 @@ inline std::vector<ToolParam> NetworkParams(bool dem_required = false)
             ParamData("frac_up","Flow fractions up","Map",true),
             ParamData("frac_down","Flow fractions down","Map",true)};
 }
-inline bool NetworkOf(ToolContext & ctx, Network & n, const cTMapf *& like)
+inline bool NetworkOf(ToolContext & ctx, Network & n, const GeoMapf *& like)
 {
-    cTMapf * ldd = ctx.args.GetData<cTMapf>("ldd");
-    cTMapf * fl = ctx.args.GetData<cTMapf>("frac_left");
-    cTMapf * fr = ctx.args.GetData<cTMapf>("frac_right");
-    cTMapf * fu = ctx.args.GetData<cTMapf>("frac_up");
-    cTMapf * fd = ctx.args.GetData<cTMapf>("frac_down");
-    cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+    GeoMapf * ldd = ctx.args.GetData<GeoMapf>("ldd");
+    GeoMapf * fl = ctx.args.GetData<GeoMapf>("frac_left");
+    GeoMapf * fr = ctx.args.GetData<GeoMapf>("frac_right");
+    GeoMapf * fu = ctx.args.GetData<GeoMapf>("frac_up");
+    GeoMapf * fd = ctx.args.GetData<GeoMapf>("frac_down");
+    GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
     if(fl || fr || fu || fd)
     {
         if(!(fl && fr && fu && fd)) { ctx.error = "Give all 4 flow fractions (frac_left, frac_right, frac_up, frac_down)"; return false; }

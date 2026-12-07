@@ -21,7 +21,7 @@ inline int FSCallModel(FSInputs &input)
      float dx = input.DEM->cellSize();
 
      // 1. Calculate D-infinity routing fractions (GradX1, X2, Y1, Y2)
-     std::vector<cTMapf*> dinf = FSDinfGradients(input.DEM.get());
+     std::vector<GeoMapf*> dinf = FSDinfGradients(input.DEM.get());
 
      // 2. Soil Depth Model
 
@@ -38,7 +38,7 @@ inline int FSCallModel(FSInputs &input)
              if (input.do_arcsoildepth) {
                  so.reference = input.ARCSD.get();
              }
-             input.SD = std::shared_ptr<cTMapf>(FSSoilDepth(input.DEM.get(), dinf, so));
+             input.SD = std::shared_ptr<GeoMapf>(FSSoilDepth(input.DEM.get(), dinf, so));
      }
 
     if(input.FORCED_SD) {
@@ -67,7 +67,7 @@ inline int FSCallModel(FSInputs &input)
          FF_INFO("Run Slope Stability Model");
 
 
-         cTMapf* WH = input.SD->GetCopy();
+         GeoMapf* WH = input.SD->GetCopy();
          #pragma omp parallel for collapse(2)
          for(int r = 0; r < WH->Rows(); r++) {
              for(int c = 0; c < WH->Cols(); c++) {
@@ -89,14 +89,14 @@ inline int FSCallModel(FSInputs &input)
         };
 
         // First run
-        std::vector<cTMapf*> stab_res = run_stability();
+        std::vector<GeoMapf*> stab_res = run_stability();
 
-        input.fs_ret_FOS = std::shared_ptr<cTMapf>(stab_res[0]);
-        input.fs_ret_FAILURE = std::shared_ptr<cTMapf>(stab_res[1]);
+        input.fs_ret_FOS = std::shared_ptr<GeoMapf>(stab_res[0]);
+        input.fs_ret_FAILURE = std::shared_ptr<GeoMapf>(stab_res[1]);
 
 
 
-         cTMapf * LSSUS_REGIONAL = WindowAverageCasc(input.LSSUS.get(),800,dx);
+         GeoMapf * LSSUS_REGIONAL = WindowAverageCasc(input.LSSUS.get(),800,dx);
 
          writeRaster(*input.fs_ret_FOS,"fos_initial.tif");
          writeRaster(*LSSUS_REGIONAL,"lssus.tif");
@@ -113,7 +113,7 @@ inline int FSCallModel(FSInputs &input)
 
              if(fos_values.size() > 10) {
                 if (input.do_arcstability) {
-                    cTMapf* qmap = input.DEM->GetCopy0();
+                    GeoMapf* qmap = input.DEM->GetCopy0();
                     if (LSSUS_REGIONAL) {
 
                         FF::coutI << "Stability quantile map, map value" << std::endl;
@@ -185,7 +185,7 @@ inline int FSCallModel(FSInputs &input)
                         }
                     }
 
-                    cTMapf * qmap2 = WindowAverage(qmap,20.0,1.0);
+                    GeoMapf * qmap2 = WindowAverage(qmap,20.0,1.0);
                     writeRaster(*qmap2,"QMAP.tif");
                     delete qmap;
                     qmap = qmap2;
@@ -235,10 +235,10 @@ inline int FSCallModel(FSInputs &input)
 
                 // Run stability again leveraging calibrated maps/scalars without code duplication
                  FF::coutI << "Run stability for second time "<< std::endl;
-                std::vector<cTMapf*> stab_res2 = run_stability();
+                std::vector<GeoMapf*> stab_res2 = run_stability();
 
-                input.fs_ret_FOS = std::shared_ptr<cTMapf>(stab_res2[0]);
-                input.fs_ret_FAILURE = std::shared_ptr<cTMapf>(stab_res2[1]);
+                input.fs_ret_FOS = std::shared_ptr<GeoMapf>(stab_res2[0]);
+                input.fs_ret_FAILURE = std::shared_ptr<GeoMapf>(stab_res2[1]);
             }
         }
 
@@ -249,8 +249,8 @@ inline int FSCallModel(FSInputs &input)
      if(input.do_runout) {
          FF_INFO("Run Runout Model");
 
-         cTMapf* source_solid = input.DEM->GetCopy0();
-         cTMapf* source_fluid = input.DEM->GetCopy0();
+         GeoMapf* source_solid = input.DEM->GetCopy0();
+         GeoMapf* source_fluid = input.DEM->GetCopy0();
 
          if(input.fs_ret_FAILURE) {
              #pragma omp parallel for collapse(2)
@@ -299,15 +299,15 @@ inline int FSCallModel(FSInputs &input)
          ri.packing = input.runout_packing;
          ri.erosion = input.do_erosion;
          FSRunoutResult rr = FSRunout(input.DEM.get(), ri);
-         cTMapf * HMAXACC = rr.hmax;
-         cTMapf * VMAXACC = rr.vmax;
-         cTMapf * DEPACC = rr.dep;
-         cTMapf * EROSIONACC = rr.erosion;
+         GeoMapf * HMAXACC = rr.hmax;
+         GeoMapf * VMAXACC = rr.vmax;
+         GeoMapf * DEPACC = rr.dep;
+         GeoMapf * EROSIONACC = rr.erosion;
 
-         input.fs_ret_HMAX = std::shared_ptr<cTMapf>(HMAXACC);
-         input.fs_ret_VMAX = std::shared_ptr<cTMapf>(VMAXACC);
+         input.fs_ret_HMAX = std::shared_ptr<GeoMapf>(HMAXACC);
+         input.fs_ret_VMAX = std::shared_ptr<GeoMapf>(VMAXACC);
          //deposit thickness (m)
-         input.fs_ret_DEP  = std::shared_ptr<cTMapf>(DEPACC);
+         input.fs_ret_DEP  = std::shared_ptr<GeoMapf>(DEPACC);
          if(input.do_erosion && input.fs_ret_EROSION)
          {
              for(int r=0; r<input.DEM->Rows(); r++) {
@@ -321,7 +321,7 @@ inline int FSCallModel(FSInputs &input)
          delete source_solid; delete source_fluid;
      }
 
-     for(cTMapf * g : dinf) delete g;
+     for(GeoMapf * g : dinf) delete g;
 
      return 0;
  }

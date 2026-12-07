@@ -37,7 +37,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
             {
                 LSMShape * m_Shape = f->GetShape(j2);
                 int type = m_Shape->GetType();
-                if(type == LISEM_SHAPE_POINT)
+                if(type == FH_SHAPE_POINT)
                 {
                     _jcv_point p;
                     p.x= ((LSMPoint*)(m_Shape))->GetX();
@@ -45,7 +45,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
                     f->RemoveShape(m_Shape);
                     shapes.push_back(new LSMPoint(p.x,p.y));
 
-                }else if(type == LISEM_SHAPE_LINE)
+                }else if(type == FH_SHAPE_LINE)
                 {
                     LSMLine * l = (LSMLine *)(m_Shape);
                     int count = l->GetVertexCount();
@@ -60,7 +60,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
                         shapes.push_back(new LSMPoint(p.x,p.y));
                     }
 
-                }else if(type == LISEM_SHAPE_POLYGON)
+                }else if(type == FH_SHAPE_POLYGON)
                 {
                     LSMPolygon * p = (LSMPolygon*)(m_Shape);
                     Ring * r = p->GetExtRing();
@@ -96,7 +96,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
                         }
                     }
 
-                }else if(type == LISEM_SHAPE_MULTIPOINT)
+                }else if(type == FH_SHAPE_MULTIPOINT)
                 {
                     LSMMultiPoint * l = (LSMMultiPoint*)(m_Shape);
                     int pc = l->GetPointCount();
@@ -112,7 +112,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
                         shapes.push_back(new LSMPoint(p.x,p.y));
 
                     }
-                }else if(type == LISEM_SHAPE_MULTILINE)
+                }else if(type == FH_SHAPE_MULTILINE)
                 {
 
                     LSMMultiLine * ml = (LSMMultiLine*)(m_Shape);
@@ -142,7 +142,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
                         }
                     }
 
-                }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+                }else if(type == FH_SHAPE_MULTIPOLYGON)
                 {
 
                     LSMMultiPolygon * ml = (LSMMultiPolygon*)(m_Shape);
@@ -229,7 +229,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
         }
     }
 
-    l->SetType(LISEM_SHAPE_POINT);
+    l->SetType(FH_SHAPE_POINT);
     return ret;
 }
 
@@ -259,14 +259,14 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
             {
                 LSMShape * m_Shape = f->GetShape(j2);
                 int type = m_Shape->GetType();
-                if(type == LISEM_SHAPE_POINT)
+                if(type == FH_SHAPE_POINT)
                 {
                     _jcv_point p;
                     p.x= ((LSMPoint*)(m_Shape))->GetX();
                     p.y = ((LSMPoint*)(m_Shape))->GetY();
                     pointdata.push_back(p);
 
-                }else if(type == LISEM_SHAPE_LINE)
+                }else if(type == FH_SHAPE_LINE)
                 {
                     LSMLine * l = (LSMLine *)(m_Shape);
                     int count = l->GetVertexCount();
@@ -279,7 +279,7 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
                         pointdata.push_back(p);
                     }
 
-                }else if(type == LISEM_SHAPE_POLYGON)
+                }else if(type == FH_SHAPE_POLYGON)
                 {
                     LSMPolygon * p = (LSMPolygon*)(m_Shape);
                     Ring * r = p->GetExtRing();
@@ -313,7 +313,7 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
                         }
                     }
 
-                }else if(type == LISEM_SHAPE_MULTIPOINT)
+                }else if(type == FH_SHAPE_MULTIPOINT)
                 {
                     LSMMultiPoint * l = (LSMMultiPoint*)(m_Shape);
                     int pc = l->GetPointCount();
@@ -326,7 +326,7 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
                         pointdata.push_back(p);
 
                     }
-                }else if(type == LISEM_SHAPE_MULTILINE)
+                }else if(type == FH_SHAPE_MULTILINE)
                 {
 
                     LSMMultiLine * ml = (LSMMultiLine*)(m_Shape);
@@ -353,7 +353,7 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
                         }
                     }
 
-                }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+                }else if(type == FH_SHAPE_MULTIPOLYGON)
                 {
 
                     LSMMultiPolygon * ml = (LSMMultiPolygon*)(m_Shape);

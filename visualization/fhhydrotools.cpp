@@ -20,9 +20,9 @@ void FHRegisterHydroTools()
         {ToolOutput("slope","Map","The slope")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             bool deg = ctx.args.GetBool("degrees",false);
             if(!Guard(ctx,[&](size_t &){ res = fhhydro::SlopeMap(dem,deg); })) return false;
             ctx.Output(res,"slope",deg? "Slope (degrees)" : "Slope (fraction)","Slope");
@@ -35,11 +35,11 @@ void FHRegisterHydroTools()
         {ToolOutput("filled","Map","The filled elevation model"),ToolOutput("fill_depth","Map","How much each cell was raised (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             ctx.Progress(0.1,"Filling");
-            cTMapf * f = SpreadMonotonicReconstruct(dem,0.0f,0);
-            cTMapf * d = dem->GetCopy();
+            GeoMapf * f = SpreadMonotonicReconstruct(dem,0.0f,0);
+            GeoMapf * d = dem->GetCopy();
             for(int r = 0; r < d->nrRows(); r++)
             {
                 for(int c = 0; c < d->nrCols(); c++)
@@ -58,7 +58,7 @@ void FHRegisterHydroTools()
         {ToolOutput("monotonic","Map","The monotonic elevation model")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             ctx.Output(SpreadMonotonicReconstruct(dem,0.0f,0),"monotonic","Monotonic elevation","MonotonicDEM");
             return true;
@@ -68,11 +68,11 @@ void FHRegisterHydroTools()
     {
         return [d4](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             bool fill = ctx.args.GetBool("fill",true);
-            cTMapf * z = fill? SpreadMonotonicReconstruct(dem,0.0f,0) : dem;
-            cTMapf * res = nullptr;
+            GeoMapf * z = fill? SpreadMonotonicReconstruct(dem,0.0f,0) : dem;
+            GeoMapf * res = nullptr;
             bool ok = Guard(ctx,[&](size_t &){ res = fhhydro::Ldd(z,d4); });
             if(fill) delete z;
             if(!ok) return false;
@@ -95,9 +95,9 @@ void FHRegisterHydroTools()
         {ToolOutput("frac_left","Map","Fraction to the left (x-)"),ToolOutput("frac_right","Map","Fraction to the right (x+)"),ToolOutput("frac_up","Map","Fraction up (y-)"),ToolOutput("frac_down","Map","Fraction down (y+)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
-            std::vector<cTMapf *> n = GetDInfiniteNetwork(dem,0.0f,0);
+            std::vector<GeoMapf *> n = GetDInfiniteNetwork(dem,0.0f,0);
             const char * names[4] = {"frac_left","frac_right","frac_up","frac_down"};
             for(int i = 0; i < 4; i++) ctx.Output(n[(size_t)(i)],names[i],std::string("Flow fraction ") + names[i],"LddInf");
             return true;
@@ -109,8 +109,8 @@ void FHRegisterHydroTools()
         {ToolOutput("accuflux","Map","The accumulated material")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = Need(ctx,"dem","elevation model");
-            cTMapf * mat = dem != nullptr? Need(ctx,"material","material") : nullptr;
+            GeoMapf * dem = Need(ctx,"dem","elevation model");
+            GeoMapf * mat = dem != nullptr? Need(ctx,"material","material") : nullptr;
             if(dem == nullptr || mat == nullptr) return false;
             if(mat->nrRows() != dem->nrRows() || mat->nrCols() != dem->nrCols())
             {
@@ -118,10 +118,10 @@ void FHRegisterHydroTools()
                 return false;
             }
             ctx.Progress(0.1,"Network");
-            std::vector<cTMapf *> n = GetDInfiniteNetwork(dem,0.0f,0);
+            std::vector<GeoMapf *> n = GetDInfiniteNetwork(dem,0.0f,0);
             ctx.Progress(0.4,"Accumulating");
-            cTMapf * q = SpreadFlowMD2(mat,n[0],n[1],n[2],n[3],0);
-            for(cTMapf * m : n) delete m;
+            GeoMapf * q = SpreadFlowMD2(mat,n[0],n[1],n[2],n[3],0);
+            for(GeoMapf * m : n) delete m;
             ctx.Output(q,"accuflux","Accumulated material","AccufluxInf");
             return true;
         });
@@ -132,10 +132,10 @@ void FHRegisterHydroTools()
         {ToolOutput("accuflux","Map","The accumulated material")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
-            cTMapf * mat = ldd != nullptr? Need(ctx,"material","material") : nullptr;
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * mat = ldd != nullptr? Need(ctx,"material","material") : nullptr;
             if(ldd == nullptr || mat == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::Accuflux(ldd,mat,&l); })) return false;
             ctx.Output(res,"accuflux","Accumulated material","Accuflux");
             return true;
@@ -147,9 +147,9 @@ void FHRegisterHydroTools()
         {ToolOutput("area","Map","Upstream area (m²)")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
             if(ldd == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::UpstreamArea(ldd,&l); })) return false;
             ctx.Output(res,"area","Upstream area (m²)","UpstreamArea");
             return true;
@@ -161,9 +161,9 @@ void FHRegisterHydroTools()
         {ToolOutput("pits","Map","The pits, numbered")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
             if(ldd == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t &){ res = fhhydro::Pit(ldd); })) return false;
             ctx.Output(res,"pits","Pits and outlets","LddPit");
             return true;
@@ -175,10 +175,10 @@ void FHRegisterHydroTools()
         {ToolOutput("catchment","Map","The catchments, by the id of their outlet")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
-            cTMapf * pts = ldd != nullptr? Need(ctx,"points","outlets") : nullptr;
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * pts = ldd != nullptr? Need(ctx,"points","outlets") : nullptr;
             if(ldd == nullptr || pts == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::Catchment(ldd,pts,&l); })) return false;
             ctx.Output(res,"catchment","Catchments","Catchment");
             return true;
@@ -190,9 +190,9 @@ void FHRegisterHydroTools()
         {ToolOutput("catchments","Map","The catchments")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
             if(ldd == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::Subcatchments(ldd,&l); })) return false;
             ctx.Output(res,"catchments","Catchments","Subcatchments");
             return true;
@@ -204,9 +204,9 @@ void FHRegisterHydroTools()
         {ToolOutput("order","Map","The Strahler order")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
             if(ldd == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::StreamOrder(ldd,&l); })) return false;
             ctx.Output(res,"order","Strahler stream order","LddStreamOrder");
             return true;
@@ -218,9 +218,9 @@ void FHRegisterHydroTools()
         {ToolOutput("length","Map","The flow length to the outlet (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = Need(ctx,"ldd","drain direction map");
+            GeoMapf * ldd = Need(ctx,"ldd","drain direction map");
             if(ldd == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             if(!Guard(ctx,[&](size_t & l){ res = fhhydro::FlowLength(ldd,&l); })) return false;
             ctx.Output(res,"length","Flow length (m)","LddDistance");
             return true;
@@ -232,10 +232,10 @@ void FHRegisterHydroTools()
         {ToolOutput("cost","Map","The accumulated cost")},
         [](ToolContext & ctx)
         {
-            cTMapf * pts = Need(ctx,"points","sources");
-            cTMapf * fr = pts != nullptr? Need(ctx,"friction","friction") : nullptr;
+            GeoMapf * pts = Need(ctx,"points","sources");
+            GeoMapf * fr = pts != nullptr? Need(ctx,"friction","friction") : nullptr;
             if(pts == nullptr || fr == nullptr) return false;
-            cTMapf * res = nullptr;
+            GeoMapf * res = nullptr;
             double start = ctx.args.GetNumber("start",0.0);
             if(!Guard(ctx,[&](size_t &){ res = fhhydro::Spread(pts,fr,start); })) return false;
             ctx.Output(res,"cost","Cost distance","Spread");

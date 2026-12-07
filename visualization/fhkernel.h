@@ -40,7 +40,7 @@
 struct FHKernelResult
 {
     std::vector<std::string> names;      // the assigned maps, in the order of their first assignment
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::string last;                    // the map of the last statement
     std::string device;                  // GPU or CPU
     std::string error;
@@ -48,7 +48,7 @@ struct FHKernelResult
 };
 
 // runs a kernel; maps and names: the input maps; options: iterations=, gpu=auto|on|off, other name=value constants
-FHKernelResult FHRunKernel(const std::string & code, const std::vector<const cTMapf *> & maps, const std::vector<std::string> & names,
+FHKernelResult FHRunKernel(const std::string & code, const std::vector<const GeoMapf *> & maps, const std::vector<std::string> & names,
                            const std::map<std::string,std::string> & options, const std::function<bool()> & cancelled = nullptr);
 
 // where kernels run: "GPU", or "CPU (the reason)"

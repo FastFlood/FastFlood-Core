@@ -89,7 +89,7 @@ public:
     virtual float MaximumLegendHeight(){     return 0.0;  }
     virtual bool RequiresRedraw(){   return false;   }
 
-    inline virtual bool DirectReplace(std::vector<ShapeFile*>);
+    virtual bool DirectReplace(std::vector<ShapeFile*>);
 
     inline virtual bool HasDirectReplace(){ return true; }
     inline virtual std::string GetTypeName(){ return "vectorlayer";}

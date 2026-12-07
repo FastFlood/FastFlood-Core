@@ -10,7 +10,7 @@ class LSMMultiLine: public LSMShape
     std::vector<LSMLine*> m_List;
    BoundingBox m_BoundingBox;
 public:
-    inline LSMMultiLine() : LSMShape(LISEM_SHAPE_MULTILINE)
+    inline LSMMultiLine() : LSMShape(FH_SHAPE_MULTILINE)
     {
     }
 

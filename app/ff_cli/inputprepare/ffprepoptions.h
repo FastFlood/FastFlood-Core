@@ -264,7 +264,7 @@ inline int FFPrepDomainRelief(FFPrepContext &ctx)
     {
         return FF_PREP_CONTINUE;
     }
-    cTMapf * dem = g_input.DEM.get();
+    GeoMapf * dem = g_input.DEM.get();
     long long n = (long long)dem->nrRows() * (long long)dem->nrCols();
     int step = (int)std::max(1LL,(long long)std::sqrt((double)n / 250000.0));
     std::vector<float> z;
@@ -322,9 +322,9 @@ inline int FFPrepNumerics(FFPrepContext &ctx)
     if(g_parser.IsArgSet("dfhydro"))
     {
 
-        cTMapf * mapn = g_input.DEM->GetCopy();
+        GeoMapf * mapn = g_input.DEM->GetCopy();
         do_algo_demhydro(mapn->data[0],g_input.DEM->nrCols(), g_input.DEM->nrRows(),g_input.DEM->data[0],0.01,100);
-        FFPrepSetDEM(ctx,std::shared_ptr<cTMapf>(mapn));
+        FFPrepSetDEM(ctx,std::shared_ptr<GeoMapf>(mapn));
     }
 
     if(g_parser.IsArgSet("quality"))

@@ -25,46 +25,46 @@ typedef struct FFInputs
 {
 
 
-    std::shared_ptr<cTMapf> DEM = nullptr;
-    std::shared_ptr<cTMapf> RAIN = nullptr;
-    std::shared_ptr<cTMapf> MANNING = nullptr;
-    std::shared_ptr<cTMapf> INFILTRATION = nullptr;
-    std::shared_ptr<cTMapf> SWDCAP = nullptr;
-    std::shared_ptr<cTMapf> THETAS = nullptr;
-    std::shared_ptr<cTMapf> SOILCLAY = nullptr;
-    std::shared_ptr<cTMapf> SOILSILT = nullptr;
-    std::shared_ptr<cTMapf> SOILSAND = nullptr;
-    std::shared_ptr<cTMapf> SOILORGANIC = nullptr;
-    std::shared_ptr<cTMapf> SOILGRAVEL = nullptr;
-    std::shared_ptr<cTMapf> LU = nullptr;
-    std::shared_ptr<cTMapf> CHDEM = nullptr;
+    std::shared_ptr<GeoMapf> DEM = nullptr;
+    std::shared_ptr<GeoMapf> RAIN = nullptr;
+    std::shared_ptr<GeoMapf> MANNING = nullptr;
+    std::shared_ptr<GeoMapf> INFILTRATION = nullptr;
+    std::shared_ptr<GeoMapf> SWDCAP = nullptr;
+    std::shared_ptr<GeoMapf> THETAS = nullptr;
+    std::shared_ptr<GeoMapf> SOILCLAY = nullptr;
+    std::shared_ptr<GeoMapf> SOILSILT = nullptr;
+    std::shared_ptr<GeoMapf> SOILSAND = nullptr;
+    std::shared_ptr<GeoMapf> SOILORGANIC = nullptr;
+    std::shared_ptr<GeoMapf> SOILGRAVEL = nullptr;
+    std::shared_ptr<GeoMapf> LU = nullptr;
+    std::shared_ptr<GeoMapf> CHDEM = nullptr;
     //change of the dem by the river profile filter (dfriver: bridges and other obstacles removed from the river beds),
     //applied to the dem of the dynamic model (the burned waterways of CHDEM only steer the flow directions)
-    std::shared_ptr<cTMapf> DEMRIVERDELTA = nullptr;
+    std::shared_ptr<GeoMapf> DEMRIVERDELTA = nullptr;
     //the depth of the estimated bathymetry (m, 0 outside the permanent water), see FFPrepBathymetry
-    std::shared_ptr<cTMapf> BATHDEPTH = nullptr;
+    std::shared_ptr<GeoMapf> BATHDEPTH = nullptr;
     //the cross section area of the estimated river bed (m2) at its water cells: the 1D channels carry only the rest
-    std::shared_ptr<cTMapf> BATHAREA = nullptr;
+    std::shared_ptr<GeoMapf> BATHAREA = nullptr;
     //mapped waterways (1: an OpenStreetMap river or canal, or the permanent water of the bathymetry estimate; 0 elsewhere):
     //these get a water level in the pre-distribution also below its drainage area threshold, see FFPrepWaterwayMask
-    std::shared_ptr<cTMapf> WATERWAY = nullptr;
-    std::shared_ptr<cTMapf> USERDEPR = nullptr;   //cells the user lowered (elevation shapes): 1, else 0
-    std::shared_ptr<cTMapf> SM = nullptr;
-    std::shared_ptr<cTMapf> CHDMULT = nullptr;
-    std::shared_ptr<cTMapf> WHREFINE = nullptr;
-    std::shared_ptr<cTMapf> DEMREFINE = nullptr;
-    std::shared_ptr<cTMapf> MANNINGREFINE = nullptr;
-    std::shared_ptr<cTMapf> FPL = nullptr;
-    std::shared_ptr<cTMapf> BCONDWHMAP = nullptr;
-    std::shared_ptr<cTMapf> GradX1 = nullptr;
-    std::shared_ptr<cTMapf> GradX2 = nullptr;
-    std::shared_ptr<cTMapf> GradY1 = nullptr;
-    std::shared_ptr<cTMapf> GradY2 = nullptr;
-    std::shared_ptr<cTMapf> Q1 = nullptr;
+    std::shared_ptr<GeoMapf> WATERWAY = nullptr;
+    std::shared_ptr<GeoMapf> USERDEPR = nullptr;   //cells the user lowered (elevation shapes): 1, else 0
+    std::shared_ptr<GeoMapf> SM = nullptr;
+    std::shared_ptr<GeoMapf> CHDMULT = nullptr;
+    std::shared_ptr<GeoMapf> WHREFINE = nullptr;
+    std::shared_ptr<GeoMapf> DEMREFINE = nullptr;
+    std::shared_ptr<GeoMapf> MANNINGREFINE = nullptr;
+    std::shared_ptr<GeoMapf> FPL = nullptr;
+    std::shared_ptr<GeoMapf> BCONDWHMAP = nullptr;
+    std::shared_ptr<GeoMapf> GradX1 = nullptr;
+    std::shared_ptr<GeoMapf> GradX2 = nullptr;
+    std::shared_ptr<GeoMapf> GradY1 = nullptr;
+    std::shared_ptr<GeoMapf> GradY2 = nullptr;
+    std::shared_ptr<GeoMapf> Q1 = nullptr;
 
-    std::shared_ptr<cTMapf> DEMNOSHAPES = nullptr;
-    std::shared_ptr<cTMapf> DA_SOURCE_PIX = nullptr;
-    std::shared_ptr<cTMapf> DEMMON = nullptr;
+    std::shared_ptr<GeoMapf> DEMNOSHAPES = nullptr;
+    std::shared_ptr<GeoMapf> DA_SOURCE_PIX = nullptr;
+    std::shared_ptr<GeoMapf> DEMMON = nullptr;
 
     std::string ff_input_token = "";
 
@@ -120,7 +120,7 @@ typedef struct FFInputs
     //storm water drainage as an explicit sink of the dynamic model instead of extra infiltration (set by the dynamic
     //model before the hydrology is applied), with the drainage capacity per cell (mm/h)
     bool swd_explicit = false;
-    std::shared_ptr<cTMapf> SWDRATE = nullptr;
+    std::shared_ptr<GeoMapf> SWDRATE = nullptr;
 
     float timeslice = -1;
     float ds_5 = 10.0;
@@ -149,11 +149,11 @@ typedef struct FFInputs
     double cal_conc_min = 0.5;
     double cal_conc_max = 1.5;
 
-    std::shared_ptr<cTMapf> KSATORG = nullptr;
+    std::shared_ptr<GeoMapf> KSATORG = nullptr;
 
-    std::shared_ptr<cTMapf>ff_cal_WH = nullptr;
-    std::shared_ptr<cTMapf>ff_cal_FE = nullptr;
-    std::shared_ptr<cTMapf>ff_cal_Q = nullptr;
+    std::shared_ptr<GeoMapf>ff_cal_WH = nullptr;
+    std::shared_ptr<GeoMapf>ff_cal_FE = nullptr;
+    std::shared_ptr<GeoMapf>ff_cal_Q = nullptr;
 
     bool do_inf = false;
     bool do_dinf = false;
@@ -239,31 +239,31 @@ typedef struct FFInputs
     bool do_flow =true;
     bool isLUDef =false;
 
-    std::shared_ptr<cTMapf>ff_ret_WH = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VXD = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VYD = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_QD = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_Q = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_QB = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_Q2 = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VX = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VY = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VAVG = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_L = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_B = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_SS = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_CHW = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_CHH = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_CHDA = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_WHMAX = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_WHREF = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_VMAX = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_AT = nullptr;
-    std::shared_ptr<cTMapf>ff_ret_RUNOFF = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_WH = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VXD = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VYD = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_QD = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_Q = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_QB = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_Q2 = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VX = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VY = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VAVG = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_L = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_B = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_SS = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_CHW = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_CHH = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_CHDA = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_WHMAX = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_WHREF = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_VMAX = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_AT = nullptr;
+    std::shared_ptr<GeoMapf>ff_ret_RUNOFF = nullptr;
 
 
-    std::shared_ptr<cTMapf>ff_precalib_MAN = nullptr;
-    std::shared_ptr<cTMapf>ff_precalib_INF = nullptr;
+    std::shared_ptr<GeoMapf>ff_precalib_MAN = nullptr;
+    std::shared_ptr<GeoMapf>ff_precalib_INF = nullptr;
 
     std::vector<std::vector<float>> TimeSeries;
     std::vector<float> TimeSeries_t;
@@ -283,37 +283,37 @@ typedef struct FFInputs
         if (this == &other) return *this;
 
         // Deep copy all shared_ptr members
-        DEM = other.DEM ? std::make_shared<cTMapf>(*other.DEM) : nullptr;
-        RAIN = other.RAIN ? std::make_shared<cTMapf>(*other.RAIN) : nullptr;
-        MANNING = other.MANNING ? std::make_shared<cTMapf>(*other.MANNING) : nullptr;
-        INFILTRATION = other.INFILTRATION ? std::make_shared<cTMapf>(*other.INFILTRATION) : nullptr;
-        THETAS = other.THETAS ? std::make_shared<cTMapf>(*other.THETAS) : nullptr;
-        SOILCLAY = other.SOILCLAY ? std::make_shared<cTMapf>(*other.SOILCLAY) : nullptr;
-        SOILSILT = other.SOILSILT ? std::make_shared<cTMapf>(*other.SOILSILT) : nullptr;
-        SOILSAND = other.SOILSAND ? std::make_shared<cTMapf>(*other.SOILSAND) : nullptr;
-        SOILORGANIC = other.SOILORGANIC ? std::make_shared<cTMapf>(*other.SOILORGANIC) : nullptr;
-        SOILGRAVEL = other.SOILGRAVEL ? std::make_shared<cTMapf>(*other.SOILGRAVEL) : nullptr;
-        LU = other.LU ? std::make_shared<cTMapf>(*other.LU) : nullptr;
-        CHDEM = other.CHDEM ? std::make_shared<cTMapf>(*other.CHDEM) : nullptr;
-        DEMRIVERDELTA = other.DEMRIVERDELTA ? std::make_shared<cTMapf>(*other.DEMRIVERDELTA) : nullptr;
-        BATHDEPTH = other.BATHDEPTH ? std::make_shared<cTMapf>(*other.BATHDEPTH) : nullptr;
-        BATHAREA = other.BATHAREA ? std::make_shared<cTMapf>(*other.BATHAREA) : nullptr;
-        WATERWAY = other.WATERWAY ? std::make_shared<cTMapf>(*other.WATERWAY) : nullptr;
-        USERDEPR = other.USERDEPR ? std::make_shared<cTMapf>(*other.USERDEPR) : nullptr;
-        SM = other.SM ? std::make_shared<cTMapf>(*other.SM) : nullptr;
-        DEMMON = other.DEMMON ? std::make_shared<cTMapf>(*other.DEMMON) : nullptr;
-        CHDMULT = other.CHDMULT ? std::make_shared<cTMapf>(*other.CHDMULT) : nullptr;
-        WHREFINE = other.WHREFINE ? std::make_shared<cTMapf>(*other.WHREFINE) : nullptr;
-        DEMREFINE = other.DEMREFINE ? std::make_shared<cTMapf>(*other.DEMREFINE) : nullptr;
-        MANNINGREFINE = other.MANNINGREFINE ? std::make_shared<cTMapf>(*other.MANNINGREFINE) : nullptr;
-        FPL = other.FPL ? std::make_shared<cTMapf>(*other.FPL) : nullptr;
-        BCONDWHMAP = other.BCONDWHMAP ? std::make_shared<cTMapf>(*other.BCONDWHMAP) : nullptr;
+        DEM = other.DEM ? std::make_shared<GeoMapf>(*other.DEM) : nullptr;
+        RAIN = other.RAIN ? std::make_shared<GeoMapf>(*other.RAIN) : nullptr;
+        MANNING = other.MANNING ? std::make_shared<GeoMapf>(*other.MANNING) : nullptr;
+        INFILTRATION = other.INFILTRATION ? std::make_shared<GeoMapf>(*other.INFILTRATION) : nullptr;
+        THETAS = other.THETAS ? std::make_shared<GeoMapf>(*other.THETAS) : nullptr;
+        SOILCLAY = other.SOILCLAY ? std::make_shared<GeoMapf>(*other.SOILCLAY) : nullptr;
+        SOILSILT = other.SOILSILT ? std::make_shared<GeoMapf>(*other.SOILSILT) : nullptr;
+        SOILSAND = other.SOILSAND ? std::make_shared<GeoMapf>(*other.SOILSAND) : nullptr;
+        SOILORGANIC = other.SOILORGANIC ? std::make_shared<GeoMapf>(*other.SOILORGANIC) : nullptr;
+        SOILGRAVEL = other.SOILGRAVEL ? std::make_shared<GeoMapf>(*other.SOILGRAVEL) : nullptr;
+        LU = other.LU ? std::make_shared<GeoMapf>(*other.LU) : nullptr;
+        CHDEM = other.CHDEM ? std::make_shared<GeoMapf>(*other.CHDEM) : nullptr;
+        DEMRIVERDELTA = other.DEMRIVERDELTA ? std::make_shared<GeoMapf>(*other.DEMRIVERDELTA) : nullptr;
+        BATHDEPTH = other.BATHDEPTH ? std::make_shared<GeoMapf>(*other.BATHDEPTH) : nullptr;
+        BATHAREA = other.BATHAREA ? std::make_shared<GeoMapf>(*other.BATHAREA) : nullptr;
+        WATERWAY = other.WATERWAY ? std::make_shared<GeoMapf>(*other.WATERWAY) : nullptr;
+        USERDEPR = other.USERDEPR ? std::make_shared<GeoMapf>(*other.USERDEPR) : nullptr;
+        SM = other.SM ? std::make_shared<GeoMapf>(*other.SM) : nullptr;
+        DEMMON = other.DEMMON ? std::make_shared<GeoMapf>(*other.DEMMON) : nullptr;
+        CHDMULT = other.CHDMULT ? std::make_shared<GeoMapf>(*other.CHDMULT) : nullptr;
+        WHREFINE = other.WHREFINE ? std::make_shared<GeoMapf>(*other.WHREFINE) : nullptr;
+        DEMREFINE = other.DEMREFINE ? std::make_shared<GeoMapf>(*other.DEMREFINE) : nullptr;
+        MANNINGREFINE = other.MANNINGREFINE ? std::make_shared<GeoMapf>(*other.MANNINGREFINE) : nullptr;
+        FPL = other.FPL ? std::make_shared<GeoMapf>(*other.FPL) : nullptr;
+        BCONDWHMAP = other.BCONDWHMAP ? std::make_shared<GeoMapf>(*other.BCONDWHMAP) : nullptr;
         list_bcond = other.list_bcond;
 
-        SWDCAP = other.SWDCAP ? std::make_shared<cTMapf>(*other.SWDCAP) : nullptr;
+        SWDCAP = other.SWDCAP ? std::make_shared<GeoMapf>(*other.SWDCAP) : nullptr;
 
-        DEMNOSHAPES = other.DEMNOSHAPES? std::make_shared<cTMapf>(*other.DEMNOSHAPES) : nullptr;
-        DA_SOURCE_PIX = other.DA_SOURCE_PIX ? std::make_shared<cTMapf>(*other.DA_SOURCE_PIX) : nullptr;
+        DEMNOSHAPES = other.DEMNOSHAPES? std::make_shared<GeoMapf>(*other.DEMNOSHAPES) : nullptr;
+        DA_SOURCE_PIX = other.DA_SOURCE_PIX ? std::make_shared<GeoMapf>(*other.DA_SOURCE_PIX) : nullptr;
         do_calrepout = other.do_calrepout;
         filename_calrepout = other.filename_calrepout;
 
@@ -346,13 +346,13 @@ typedef struct FFInputs
         cache_sens = other.cache_sens;
         kinematic_frac = other.kinematic_frac;
         do_depth_refine = other.do_depth_refine;
-        KSATORG = other.KSATORG ? std::make_shared<cTMapf>(*other.KSATORG) : nullptr;
+        KSATORG = other.KSATORG ? std::make_shared<GeoMapf>(*other.KSATORG) : nullptr;
 
-        GradX1 = other.GradX1 ? std::make_shared<cTMapf>(*other.GradX1) : nullptr;
-        GradX2 = other.GradX2 ? std::make_shared<cTMapf>(*other.GradX2) : nullptr;
-        GradY1 = other.GradY1 ? std::make_shared<cTMapf>(*other.GradY1) : nullptr;
-        GradY2 = other.GradY2 ? std::make_shared<cTMapf>(*other.GradY2) : nullptr;
-        Q1 = other.Q1 ? std::make_shared<cTMapf>(*other.Q1) : nullptr;
+        GradX1 = other.GradX1 ? std::make_shared<GeoMapf>(*other.GradX1) : nullptr;
+        GradX2 = other.GradX2 ? std::make_shared<GeoMapf>(*other.GradX2) : nullptr;
+        GradY1 = other.GradY1 ? std::make_shared<GeoMapf>(*other.GradY1) : nullptr;
+        GradY2 = other.GradY2 ? std::make_shared<GeoMapf>(*other.GradY2) : nullptr;
+        Q1 = other.Q1 ? std::make_shared<GeoMapf>(*other.Q1) : nullptr;
 
         dt_set = other.dt_set;
         dt = other.dt;
@@ -365,7 +365,7 @@ typedef struct FFInputs
         swd_set = other.swd_set;
         swd_setval = other.swd_setval;
         swd_explicit = other.swd_explicit;
-        SWDRATE = other.SWDRATE ? std::make_shared<cTMapf>(*other.SWDRATE) : nullptr;
+        SWDRATE = other.SWDRATE ? std::make_shared<GeoMapf>(*other.SWDRATE) : nullptr;
 
         do_calibrate = other.do_calibrate;
         calibrate_method = other.calibrate_method;
@@ -386,9 +386,9 @@ typedef struct FFInputs
         cal_conc_min = other.cal_conc_min;
         cal_conc_max = other.cal_conc_max;
 
-        ff_cal_WH = other.ff_cal_WH ? std::make_shared<cTMapf>(*other.ff_cal_WH) : nullptr;
-        ff_cal_FE = other.ff_cal_FE ? std::make_shared<cTMapf>(*other.ff_cal_FE) : nullptr;
-        ff_cal_Q = other.ff_cal_Q ? std::make_shared<cTMapf>(*other.ff_cal_Q) : nullptr;
+        ff_cal_WH = other.ff_cal_WH ? std::make_shared<GeoMapf>(*other.ff_cal_WH) : nullptr;
+        ff_cal_FE = other.ff_cal_FE ? std::make_shared<GeoMapf>(*other.ff_cal_FE) : nullptr;
+        ff_cal_Q = other.ff_cal_Q ? std::make_shared<GeoMapf>(*other.ff_cal_Q) : nullptr;
 
         dx = other.dx;
 
@@ -473,27 +473,27 @@ typedef struct FFInputs
 
         dxorg = other.dxorg;
         csc = other.csc;
-        ff_ret_WH = other.ff_ret_WH ? std::make_shared<cTMapf>(*other.ff_ret_WH) : nullptr;
-        ff_ret_VXD = other.ff_ret_VXD ? std::make_shared<cTMapf>(*other.ff_ret_VXD) : nullptr;
-        ff_ret_VYD = other.ff_ret_VYD ? std::make_shared<cTMapf>(*other.ff_ret_VYD) : nullptr;
-        ff_ret_QD = other.ff_ret_QD ? std::make_shared<cTMapf>(*other.ff_ret_QD) : nullptr;
-        ff_ret_Q = other.ff_ret_Q ? std::make_shared<cTMapf>(*other.ff_ret_Q) : nullptr;
-        ff_ret_QB = other.ff_ret_QB ? std::make_shared<cTMapf>(*other.ff_ret_QB) : nullptr;
-        ff_ret_Q2 = other.ff_ret_Q2 ? std::make_shared<cTMapf>(*other.ff_ret_Q2) : nullptr;
-        ff_ret_VX = other.ff_ret_VX ? std::make_shared<cTMapf>(*other.ff_ret_VX) : nullptr;
-        ff_ret_VY = other.ff_ret_VY ? std::make_shared<cTMapf>(*other.ff_ret_VY) : nullptr;
-        ff_ret_VAVG = other.ff_ret_VAVG ? std::make_shared<cTMapf>(*other.ff_ret_VAVG) : nullptr;
-        ff_ret_L = other.ff_ret_L ? std::make_shared<cTMapf>(*other.ff_ret_L) : nullptr;
-        ff_ret_B = other.ff_ret_B ? std::make_shared<cTMapf>(*other.ff_ret_B) : nullptr;
-        ff_ret_SS = other.ff_ret_SS ? std::make_shared<cTMapf>(*other.ff_ret_SS) : nullptr;
-        ff_ret_CHW = other.ff_ret_CHW ? std::make_shared<cTMapf>(*other.ff_ret_CHW) : nullptr;
-        ff_ret_CHH = other.ff_ret_CHH ? std::make_shared<cTMapf>(*other.ff_ret_CHH) : nullptr;
-        ff_ret_CHDA = other.ff_ret_CHDA ? std::make_shared<cTMapf>(*other.ff_ret_CHDA) : nullptr;
-        ff_ret_WHMAX = other.ff_ret_WHMAX ? std::make_shared<cTMapf>(*other.ff_ret_WHMAX) : nullptr;
-        ff_ret_WHREF = other.ff_ret_WHREF ? std::make_shared<cTMapf>(*other.ff_ret_WHREF) : nullptr;
-        ff_ret_VMAX = other.ff_ret_VMAX ? std::make_shared<cTMapf>(*other.ff_ret_VMAX) : nullptr;
-        ff_ret_AT = other.ff_ret_AT ? std::make_shared<cTMapf>(*other.ff_ret_AT) : nullptr;
-        ff_ret_RUNOFF = other.ff_ret_RUNOFF  ? std::make_shared<cTMapf>(*other.ff_ret_RUNOFF) : nullptr;
+        ff_ret_WH = other.ff_ret_WH ? std::make_shared<GeoMapf>(*other.ff_ret_WH) : nullptr;
+        ff_ret_VXD = other.ff_ret_VXD ? std::make_shared<GeoMapf>(*other.ff_ret_VXD) : nullptr;
+        ff_ret_VYD = other.ff_ret_VYD ? std::make_shared<GeoMapf>(*other.ff_ret_VYD) : nullptr;
+        ff_ret_QD = other.ff_ret_QD ? std::make_shared<GeoMapf>(*other.ff_ret_QD) : nullptr;
+        ff_ret_Q = other.ff_ret_Q ? std::make_shared<GeoMapf>(*other.ff_ret_Q) : nullptr;
+        ff_ret_QB = other.ff_ret_QB ? std::make_shared<GeoMapf>(*other.ff_ret_QB) : nullptr;
+        ff_ret_Q2 = other.ff_ret_Q2 ? std::make_shared<GeoMapf>(*other.ff_ret_Q2) : nullptr;
+        ff_ret_VX = other.ff_ret_VX ? std::make_shared<GeoMapf>(*other.ff_ret_VX) : nullptr;
+        ff_ret_VY = other.ff_ret_VY ? std::make_shared<GeoMapf>(*other.ff_ret_VY) : nullptr;
+        ff_ret_VAVG = other.ff_ret_VAVG ? std::make_shared<GeoMapf>(*other.ff_ret_VAVG) : nullptr;
+        ff_ret_L = other.ff_ret_L ? std::make_shared<GeoMapf>(*other.ff_ret_L) : nullptr;
+        ff_ret_B = other.ff_ret_B ? std::make_shared<GeoMapf>(*other.ff_ret_B) : nullptr;
+        ff_ret_SS = other.ff_ret_SS ? std::make_shared<GeoMapf>(*other.ff_ret_SS) : nullptr;
+        ff_ret_CHW = other.ff_ret_CHW ? std::make_shared<GeoMapf>(*other.ff_ret_CHW) : nullptr;
+        ff_ret_CHH = other.ff_ret_CHH ? std::make_shared<GeoMapf>(*other.ff_ret_CHH) : nullptr;
+        ff_ret_CHDA = other.ff_ret_CHDA ? std::make_shared<GeoMapf>(*other.ff_ret_CHDA) : nullptr;
+        ff_ret_WHMAX = other.ff_ret_WHMAX ? std::make_shared<GeoMapf>(*other.ff_ret_WHMAX) : nullptr;
+        ff_ret_WHREF = other.ff_ret_WHREF ? std::make_shared<GeoMapf>(*other.ff_ret_WHREF) : nullptr;
+        ff_ret_VMAX = other.ff_ret_VMAX ? std::make_shared<GeoMapf>(*other.ff_ret_VMAX) : nullptr;
+        ff_ret_AT = other.ff_ret_AT ? std::make_shared<GeoMapf>(*other.ff_ret_AT) : nullptr;
+        ff_ret_RUNOFF = other.ff_ret_RUNOFF  ? std::make_shared<GeoMapf>(*other.ff_ret_RUNOFF) : nullptr;
 
         do_wave = other.do_wave;
         wave_h = other.wave_h;
@@ -525,12 +525,12 @@ inline int parse_args(ArgParser &parser,int argc, const char ** argv)
     return parse_success;
 }
 
-inline std::shared_ptr<cTMapf> LoadFFInputMap(std::string file)
+inline std::shared_ptr<GeoMapf> LoadFFInputMap(std::string file)
 {
 
     FF::coutI << "Load file " << file << std::endl;
 
-    return std::shared_ptr<cTMapf>(load_map(file));
+    return std::shared_ptr<GeoMapf>(load_map(file));
 
 }
 
@@ -630,9 +630,9 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
 }
 
 
-inline std::shared_ptr<cTMapf> GetMainReturnMap(FFInputs &input)
+inline std::shared_ptr<GeoMapf> GetMainReturnMap(FFInputs &input)
 {
-    std::shared_ptr<cTMapf> ref = nullptr;
+    std::shared_ptr<GeoMapf> ref = nullptr;
     if(input.DEM != nullptr)
     {
         ref = input.DEM;

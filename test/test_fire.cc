@@ -121,12 +121,12 @@ TEST(FireSuite, EllipseAndArrival)
 TEST(FireSuite, RunWithFastWind)
 {
     //(a ridge across the wind on a small grid: the wind of FastWind steers the fire; constant weather)
-    std::unique_ptr<cTMapf> dem(new cTMapf(MaskedRaster<float>(40,40,450000.0,150000.0,25.0,-25.0),FHTestWKT(),""));
-    std::unique_ptr<cTMapf> lu(new cTMapf(MaskedRaster<float>(40,40,450000.0,150000.0,25.0,-25.0),FHTestWKT(),""));
+    std::unique_ptr<GeoMapf> dem(new GeoMapf(MaskedRaster<float>(40,40,450000.0,150000.0,25.0,-25.0),FHTestWKT(),""));
+    std::unique_ptr<GeoMapf> lu(new GeoMapf(MaskedRaster<float>(40,40,450000.0,150000.0,25.0,-25.0),FHTestWKT(),""));
     for(int r = 0; r < 40; r++) for(int c = 0; c < 40; c++) { dem->data[r][c] = (float)(60.0 * std::exp(-std::pow((c - 25) / 4.0,2.0))); lu->data[r][c] = 30.0f; }
     FireSpreadRun::Inputs in;
-    in.DEM = std::shared_ptr<cTMapf>(dem->GetCopy());
-    in.LU = std::shared_ptr<cTMapf>(lu->GetCopy());
+    in.DEM = std::shared_ptr<GeoMapf>(dem->GetCopy());
+    in.LU = std::shared_ptr<GeoMapf>(lu->GetCopy());
     in.ignitions = {{20,5}};
     in.duration_min = 60;
     in.frame_step_min = 30;

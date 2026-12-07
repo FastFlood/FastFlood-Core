@@ -17,18 +17,18 @@
 struct FNInputs
 {
     // Input rasters
-    std::shared_ptr<cTMapf> DEM = nullptr;          // Digital Elevation Model (bare ground)
-    std::shared_ptr<cTMapf> BH = nullptr;           // Building Height [m]
-    std::shared_ptr<cTMapf> CH = nullptr;           // Canopy / Forest Height [m]
-    std::shared_ptr<cTMapf> LU = nullptr;           // Land Use (ESA WorldCover)
-    std::shared_ptr<cTMapf> ROADS = nullptr;        // Road emission or intensity map
-    std::shared_ptr<cTMapf> ROAD_SPEED = nullptr;   // Road traffic speed map [km/h]
-    std::shared_ptr<cTMapf> TRANSIT = nullptr;      // Rail / transit emission map
-    std::shared_ptr<cTMapf> COMMERCIAL = nullptr;   // Commercial / retail noise map
-    std::shared_ptr<cTMapf> INDUSTRY = nullptr;     // Industrial / port noise map
-    std::shared_ptr<cTMapf> AIRPORTS = nullptr;     // Airport / aeroway noise map
-    std::shared_ptr<cTMapf> BARRIERS = nullptr;     // Noise barriers / screens height [m]
-    std::shared_ptr<cTMapf> GROUND_ABS = nullptr;   // Ground acoustic absorption [0.0 - 1.0]
+    std::shared_ptr<GeoMapf> DEM = nullptr;          // Digital Elevation Model (bare ground)
+    std::shared_ptr<GeoMapf> BH = nullptr;           // Building Height [m]
+    std::shared_ptr<GeoMapf> CH = nullptr;           // Canopy / Forest Height [m]
+    std::shared_ptr<GeoMapf> LU = nullptr;           // Land Use (ESA WorldCover)
+    std::shared_ptr<GeoMapf> ROADS = nullptr;        // Road emission or intensity map
+    std::shared_ptr<GeoMapf> ROAD_SPEED = nullptr;   // Road traffic speed map [km/h]
+    std::shared_ptr<GeoMapf> TRANSIT = nullptr;      // Rail / transit emission map
+    std::shared_ptr<GeoMapf> COMMERCIAL = nullptr;   // Commercial / retail noise map
+    std::shared_ptr<GeoMapf> INDUSTRY = nullptr;     // Industrial / port noise map
+    std::shared_ptr<GeoMapf> AIRPORTS = nullptr;     // Airport / aeroway noise map
+    std::shared_ptr<GeoMapf> BARRIERS = nullptr;     // Noise barriers / screens height [m]
+    std::shared_ptr<GeoMapf> GROUND_ABS = nullptr;   // Ground acoustic absorption [0.0 - 1.0]
 
     // Model parameters
     double traffic_flow = 10000.0;                  // Default 24h traffic volume (veh/day)
@@ -46,16 +46,16 @@ struct FNInputs
     int bounces = 2;                                // Number of facade reflection bounces (default 2)
 
     // Output rasters
-    std::shared_ptr<cTMapf> fn_ret_LDEN = nullptr;        // Day-Evening-Night noise level [dBA]
-    std::shared_ptr<cTMapf> fn_ret_LDAY = nullptr;        // Day period (07:00-19:00) noise level [dBA]
-    std::shared_ptr<cTMapf> fn_ret_LEVENING = nullptr;    // Evening period (19:00-23:00) noise level [dBA]
-    std::shared_ptr<cTMapf> fn_ret_LNIGHT = nullptr;      // Night period (23:00-07:00) noise level [dBA]
-    std::shared_ptr<cTMapf> fn_ret_SOURCES = nullptr;     // Noise source emission map [dBA]
-    std::shared_ptr<cTMapf> fn_ret_KRUISPUNTEN = nullptr; // Kruispunt acceleration correction [dBA]
-    std::shared_ptr<cTMapf> fn_ret_AIRPORTS = nullptr;    // Airport noise emission map [dBA]
-    std::shared_ptr<cTMapf> fn_ret_INDUSTRY = nullptr;    // Industrial noise emission map [dBA]
-    std::shared_ptr<cTMapf> fn_ret_BARRIERS = nullptr;    // Barriers map [m]
-    std::shared_ptr<cTMapf> fn_ret_REFLECTIONS = nullptr; // Facade reflection boost [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_LDEN = nullptr;        // Day-Evening-Night noise level [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_LDAY = nullptr;        // Day period (07:00-19:00) noise level [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_LEVENING = nullptr;    // Evening period (19:00-23:00) noise level [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_LNIGHT = nullptr;      // Night period (23:00-07:00) noise level [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_SOURCES = nullptr;     // Noise source emission map [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_KRUISPUNTEN = nullptr; // Kruispunt acceleration correction [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_AIRPORTS = nullptr;    // Airport noise emission map [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_INDUSTRY = nullptr;    // Industrial noise emission map [dBA]
+    std::shared_ptr<GeoMapf> fn_ret_BARRIERS = nullptr;    // Barriers map [m]
+    std::shared_ptr<GeoMapf> fn_ret_REFLECTIONS = nullptr; // Facade reflection boost [dBA]
     std::shared_ptr<ShapeFile> fn_ret_STREETS = nullptr;  // Classified road network vector (for -streetout)
 
     std::string ff_input_token = "";

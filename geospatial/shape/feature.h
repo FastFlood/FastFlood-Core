@@ -85,7 +85,7 @@ public:
         size_t count = 0;
         for(int i = 0; i < m_ShapeList.size(); i++)
         {
-            if(m_ShapeList[i]->GetType() != LISEM_SHAPE_POINT)
+            if(m_ShapeList[i]->GetType() != FH_SHAPE_POINT)
             {
                 count += m_ShapeList[i]->GetVertexCount();
 
@@ -368,7 +368,7 @@ public:
 
         }
 
-        return LISEM_SHAPE_UNKNOWN;
+        return FH_SHAPE_UNKNOWN;
     }
 
     inline void AddToGlGeometryList(GLGeometryList * gl_list,int index)
@@ -388,10 +388,10 @@ public:
         }
 
         int type = s->GetType();
-        if(type == LISEM_SHAPE_UNKNOWN)
+        if(type == FH_SHAPE_UNKNOWN)
         {
 
-        }else if(type == LISEM_SHAPE_POINT)
+        }else if(type == FH_SHAPE_POINT)
         {
             LSMPoint * sp = (LSMPoint*) s;
 
@@ -418,7 +418,7 @@ public:
                 gl_list->AddPoint_Triangle(index,x_i,y_i,x_ip,y_ip,x,y,x,y);
             }
 
-        }else if(type == LISEM_SHAPE_LINE)
+        }else if(type == FH_SHAPE_LINE)
         {
             LSMLine * sp = (LSMLine*) s;
 
@@ -437,7 +437,7 @@ public:
                 gl_list->AddLine_Line(index,vertices[2*i+0],vertices[2*i+1],vertices[2*(i+1)],vertices[2*(i+1)+1],connect);
             }
 
-        }else if(type == LISEM_SHAPE_POLYGON)
+        }else if(type == FH_SHAPE_POLYGON)
         {
             LSMPolygon * sp = (LSMPolygon*) s;
 
@@ -519,7 +519,7 @@ public:
             }
 
 
-        }else if(type == LISEM_SHAPE_MULTIPOINT)
+        }else if(type == FH_SHAPE_MULTIPOINT)
         {
 
             LSMMultiPoint *msp = (LSMMultiPoint*)s;
@@ -554,7 +554,7 @@ public:
 
             }
 
-        }else if(type == LISEM_SHAPE_MULTILINE)
+        }else if(type == FH_SHAPE_MULTILINE)
         {
             LSMMultiLine *msp = (LSMMultiLine*)s;
 
@@ -579,7 +579,7 @@ public:
 
             }
 
-        }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+        }else if(type == FH_SHAPE_MULTIPOLYGON)
         {
             LSMMultiPolygon *msp = (LSMMultiPolygon*)s;
 
@@ -1012,19 +1012,19 @@ inline OGRPolygon * ToGDALPolygon(LSMPolygon * sp)
 inline OGRGeometry * ToGDALShape(LSMShape *s)
 {
 
-    //#define LISEM_SHAPE_UNKNOWN 0
-    //#define LISEM_SHAPE_POINT 1
-    //#define LISEM_SHAPE_LINE 2
-    //#define LISEM_SHAPE_POLYGON 3
-    //#define LISEM_SHAPE_MULTIPOINT 4
-    //#define LISEM_SHAPE_MULTILINE 5
-    //#define LISEM_SHAPE_MULTIPOLYGON 6
+    //#define FH_SHAPE_UNKNOWN 0
+    //#define FH_SHAPE_POINT 1
+    //#define FH_SHAPE_LINE 2
+    //#define FH_SHAPE_POLYGON 3
+    //#define FH_SHAPE_MULTIPOINT 4
+    //#define FH_SHAPE_MULTILINE 5
+    //#define FH_SHAPE_MULTIPOLYGON 6
 
     int type = s->GetType();
-    if(type == LISEM_SHAPE_UNKNOWN)
+    if(type == FH_SHAPE_UNKNOWN)
     {
 
-    }else if(type == LISEM_SHAPE_POINT)
+    }else if(type == FH_SHAPE_POINT)
     {
         LSMPoint * sp = (LSMPoint*) s;
 
@@ -1034,7 +1034,7 @@ inline OGRGeometry * ToGDALShape(LSMShape *s)
         pt->setY( sp->GetY() );
         return pt;
 
-    }else if(type == LISEM_SHAPE_LINE)
+    }else if(type == FH_SHAPE_LINE)
     {
         LSMLine * sp = (LSMLine*) s;
 
@@ -1049,10 +1049,10 @@ inline OGRGeometry * ToGDALShape(LSMShape *s)
         }
         return pt;
 
-    }else if(type == LISEM_SHAPE_POLYGON)
+    }else if(type == FH_SHAPE_POLYGON)
     {
         return ToGDALPolygon((LSMPolygon*) s);
-    }else if(type == LISEM_SHAPE_MULTIPOINT)
+    }else if(type == FH_SHAPE_MULTIPOINT)
     {
 
         OGRMultiPoint *mp = new OGRMultiPoint();
@@ -1069,7 +1069,7 @@ inline OGRGeometry * ToGDALShape(LSMShape *s)
         }
         return mp;
 
-    }else if(type == LISEM_SHAPE_MULTILINE)
+    }else if(type == FH_SHAPE_MULTILINE)
     {
 
         OGRMultiLineString *mp = new OGRMultiLineString();
@@ -1092,7 +1092,7 @@ inline OGRGeometry * ToGDALShape(LSMShape *s)
         }
         return mp;
 
-    }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+    }else if(type == FH_SHAPE_MULTIPOLYGON)
     {
         OGRMultiPolygon *mp = new OGRMultiPolygon();
         LSMMultiPolygon *msp = (LSMMultiPolygon*)s;

@@ -24,13 +24,13 @@
 #include "../algorithms/soil/soilstats.h"
 #include "listhelpers.h"
 #include "spline.h"
-inline std::vector<std::shared_ptr<cTMapf>> GetLUManningMaps(std::shared_ptr<cTMapf> DEM, std::string token, std::string customurl = "")
+inline std::vector<std::shared_ptr<GeoMapf>> GetLUManningMaps(std::shared_ptr<GeoMapf> DEM, std::string token, std::string customurl = "")
 {
-    std::shared_ptr<cTMapf> lu_res;
-    std::shared_ptr<cTMapf> man_res;
+    std::shared_ptr<GeoMapf> lu_res;
+    std::shared_ptr<GeoMapf> man_res;
 
     FF::coutI << "Download land use" << std::endl;
-    std::vector<cTMapf *> bands = GetAndWarpRTMap(DEM.get(),"lu",{12,11,10,9,8,7,6},token,"nearest",false, 1e-30, customurl,true);
+    std::vector<GeoMapf *> bands = GetAndWarpRTMap(DEM.get(),"lu",{12,11,10,9,8,7,6},token,"nearest",false, 1e-30, customurl,true);
 
     if(bands.size() == 0)
     {
@@ -50,26 +50,26 @@ inline std::vector<std::shared_ptr<cTMapf>> GetLUManningMaps(std::shared_ptr<cTM
                                     0.09,0.11,0.07};
 
     //get first band
-    cTMapf * lu = bands[0];
-    lu_res = std::shared_ptr<cTMapf>(lu);
+    GeoMapf * lu = bands[0];
+    lu_res = std::shared_ptr<GeoMapf>(lu);
 
-    man_res = std::shared_ptr<cTMapf>(FillRasterClassValues(lu,classes, mannings,0.04));
+    man_res = std::shared_ptr<GeoMapf>(FillRasterClassValues(lu,classes, mannings,0.04));
     FF::coutI<< "Land use information set" << std::endl;
 
     return {lu_res, man_res};
 }
 
-inline std::vector<std::shared_ptr<cTMapf>> GetSoilMaps(std::shared_ptr<cTMapf> DEM, std::string token, std::string customurl = "")
+inline std::vector<std::shared_ptr<GeoMapf>> GetSoilMaps(std::shared_ptr<GeoMapf> DEM, std::string token, std::string customurl = "")
 {
 
     std::cout << "do infil "<< std::endl;
-    std::vector<cTMapf *> d_silt = GetAndWarpRTMap(DEM.get(),"soilprop_l2_silt",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
-    std::vector<cTMapf *> d_sand = GetAndWarpRTMap(DEM.get(),"soilprop_l2_sand",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
-    //std::vector<cTMapf *> d_clay = GetAndWarpRTMap(DEM.get(),"soilprop_clay",{10,9,8,7,6,5},g_input.ff_input_token,"bicubic",true,1e-30,customurl);
-    std::vector<cTMapf *> d_gravel = GetAndWarpRTMap(DEM.get(),"soilprop_l2_gravel",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
-    std::vector<cTMapf *> d_organic = GetAndWarpRTMap(DEM.get(),"soilprop_l2_organic",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
+    std::vector<GeoMapf *> d_silt = GetAndWarpRTMap(DEM.get(),"soilprop_l2_silt",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
+    std::vector<GeoMapf *> d_sand = GetAndWarpRTMap(DEM.get(),"soilprop_l2_sand",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
+    //std::vector<GeoMapf *> d_clay = GetAndWarpRTMap(DEM.get(),"soilprop_clay",{10,9,8,7,6,5},g_input.ff_input_token,"bicubic",true,1e-30,customurl);
+    std::vector<GeoMapf *> d_gravel = GetAndWarpRTMap(DEM.get(),"soilprop_l2_gravel",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
+    std::vector<GeoMapf *> d_organic = GetAndWarpRTMap(DEM.get(),"soilprop_l2_organic",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
 
-    std::vector<cTMapf *> d_ksat = GetAndWarpRTMap(DEM.get(),"ksat",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
+    std::vector<GeoMapf *> d_ksat = GetAndWarpRTMap(DEM.get(),"ksat",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
 
     if(d_silt.size() == 0 || d_sand.size() == 0 || d_gravel.size() == 0  || d_organic.size() == 0 || d_ksat.size() == 0)
     {
@@ -81,7 +81,7 @@ inline std::vector<std::shared_ptr<cTMapf>> GetSoilMaps(std::shared_ptr<cTMapf> 
         return {};
     }
 
-    std::shared_ptr<cTMapf> in_clay = DEM->GetCopySP0();
+    std::shared_ptr<GeoMapf> in_clay = DEM->GetCopySP0();
     for(int r = 0; r < DEM->nrRows();r++)
     {
         for(int c = 0; c < DEM->nrCols();c++)
@@ -100,21 +100,21 @@ inline std::vector<std::shared_ptr<cTMapf>> GetSoilMaps(std::shared_ptr<cTMapf> 
         }
     }
 
-    std::shared_ptr<cTMapf> ret_ksat = DEM->GetCopySP0();
-    std::shared_ptr<cTMapf> ret_theta = DEM->GetCopySP0();
+    std::shared_ptr<GeoMapf> ret_ksat = DEM->GetCopySP0();
+    std::shared_ptr<GeoMapf> ret_theta = DEM->GetCopySP0();
 
     SaxtonKSat_corrected( ret_ksat->data[0],ret_theta->data[0], d_silt[0]->data[0], in_clay->data[0], d_organic[0]->data[0],DEM->nrCols(), DEM->nrRows(), DEM->cellSizeX(), 1.0 );
 
 
-    return {std::shared_ptr<cTMapf>(d_ksat[0])/*ret_ksat*/,ret_theta,in_clay,std::shared_ptr<cTMapf>(d_silt[0]),std::shared_ptr<cTMapf>(d_sand[0]),std::shared_ptr<cTMapf>(d_organic[0]),std::shared_ptr<cTMapf>(d_gravel[0])};
+    return {std::shared_ptr<GeoMapf>(d_ksat[0])/*ret_ksat*/,ret_theta,in_clay,std::shared_ptr<GeoMapf>(d_silt[0]),std::shared_ptr<GeoMapf>(d_sand[0]),std::shared_ptr<GeoMapf>(d_organic[0]),std::shared_ptr<GeoMapf>(d_gravel[0])};
 }
 
 
-inline std::vector<std::vector<float>> GetClimateData(std::shared_ptr<cTMapf> DEM,std::string token, std::vector<std::string> &prefixes, std::string customurl = "")
+inline std::vector<std::vector<float>> GetClimateData(std::shared_ptr<GeoMapf> DEM,std::string token, std::vector<std::string> &prefixes, std::string customurl = "")
 {
-    std::vector<cTMapf *> clim_q50 = DownloadAndParseGlobalTiled("CMIP_median",20,DEM.get(),token,1.0,customurl);
-    std::vector<cTMapf *> clim_q85 = DownloadAndParseGlobalTiled("CMIP_q85",20,DEM.get(),token,1.0,customurl);
-    std::vector<cTMapf *> clim_q15 = DownloadAndParseGlobalTiled("CMIP_q15",20,DEM.get(),token,1.0,customurl);
+    std::vector<GeoMapf *> clim_q50 = DownloadAndParseGlobalTiled("CMIP_median",20,DEM.get(),token,1.0,customurl);
+    std::vector<GeoMapf *> clim_q85 = DownloadAndParseGlobalTiled("CMIP_q85",20,DEM.get(),token,1.0,customurl);
+    std::vector<GeoMapf *> clim_q15 = DownloadAndParseGlobalTiled("CMIP_q15",20,DEM.get(),token,1.0,customurl);
 
     if(!(clim_q50.size() == 144 && clim_q85.size() == 144 && clim_q15.size() == 144))
     {
@@ -187,9 +187,9 @@ inline std::vector<std::vector<float>> GetClimateData(std::shared_ptr<cTMapf> DE
 }
 
 
-inline std::vector<std::vector<float>> GetIDFData(std::shared_ptr<cTMapf> DEM,std::string token, std::vector<std::string> &prefixes, std::vector<std::string> & columns,std::string customurl = "")
+inline std::vector<std::vector<float>> GetIDFData(std::shared_ptr<GeoMapf> DEM,std::string token, std::vector<std::string> &prefixes, std::vector<std::string> & columns,std::string customurl = "")
 {
-    std::vector<cTMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,DEM.get(),token, 1.0,customurl);
+    std::vector<GeoMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,DEM.get(),token, 1.0,customurl);
     std::vector<std::vector<float>> data_idf_all;
     for(int i = 0; i < g_options_designstorm_rp.size(); i++)
     {
@@ -205,7 +205,7 @@ inline std::vector<std::vector<float>> GetIDFData(std::shared_ptr<cTMapf> DEM,st
         for(int j = 0; j < g_options_designstorm_dur.size(); j++)
         {
             unsigned int index = i * g_options_designstorm_dur.size() + j;
-            cTMapf * target = idf[index];
+            GeoMapf * target = idf[index];
             double avg = GetGlobalWGSTiledMapAverage(target,DEM) / std::stod(g_options_designstorm_dur[j]);
             data_idf_all[i].push_back(avg);
         }

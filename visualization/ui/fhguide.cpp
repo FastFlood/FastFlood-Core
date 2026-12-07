@@ -626,7 +626,7 @@ void FHShell::ResultFloodArrows(bool on)
     if(!on) return;
     const ResultItem * ix = FHResultFind(m_ResultItems,"vx"), * iy = FHResultFind(m_ResultItems,"vy");
     std::shared_ptr<DataItem> dx = ix? GetDataCatalog().Find(ix->name) : nullptr, dy = iy? GetDataCatalog().Find(iy->name) : nullptr;
-    cTMapf * mx = dx? dx->As<cTMapf>() : nullptr, * my = dy? dy->As<cTMapf>() : nullptr;
+    GeoMapf * mx = dx? dx->As<GeoMapf>() : nullptr, * my = dy? dy->As<GeoMapf>() : nullptr;
     if(mx == nullptr || my == nullptr) return;
     std::string name = "Flow velocity (arrows)";
     for(int k = 2; m_Window->GetLayerByName(name) && k < 100; k++) name = "Flow velocity (arrows) " + std::to_string(k);
@@ -665,7 +665,7 @@ void FHShell::ResultWindArrows(bool on)
     if(!on) return;
     const ResultItem * iu = FHResultFind(m_ResultItems,"u",m_ResultWindHeight), * iv = FHResultFind(m_ResultItems,"v",m_ResultWindHeight);
     std::shared_ptr<DataItem> du = iu? GetDataCatalog().Find(iu->name) : nullptr, dv = iv? GetDataCatalog().Find(iv->name) : nullptr;
-    cTMapf * mu = du? du->As<cTMapf>() : nullptr, * mv = dv? dv->As<cTMapf>() : nullptr;
+    GeoMapf * mu = du? du->As<GeoMapf>() : nullptr, * mv = dv? dv->As<GeoMapf>() : nullptr;
     if(mu == nullptr || mv == nullptr)
     {
         Message("No wind directions","The run has no velocity components (vxyzout) of this height",2);
@@ -687,7 +687,7 @@ void FHShell::ResultWindStreamlines(bool on)
     if(!on) return;
     const ResultItem * iu = FHResultFind(m_ResultItems,"u",m_ResultWindHeight), * iv = FHResultFind(m_ResultItems,"v",m_ResultWindHeight);
     std::shared_ptr<DataItem> du = iu? GetDataCatalog().Find(iu->name) : nullptr, dv = iv? GetDataCatalog().Find(iv->name) : nullptr;
-    cTMapf * mu = du? du->As<cTMapf>() : nullptr, * mv = dv? dv->As<cTMapf>() : nullptr;
+    GeoMapf * mu = du? du->As<GeoMapf>() : nullptr, * mv = dv? dv->As<GeoMapf>() : nullptr;
     if(mu == nullptr || mv == nullptr)
     {
         Message("No wind directions","The run has no velocity components (vxyzout) of this height",2);
@@ -741,22 +741,22 @@ void FHShell::ResultWind3D(const std::string & title, const std::string & mode)
         else if(it.role == "w") ww[it.height] = &it;
     }
     std::vector<std::shared_ptr<DataItem>> keep;
-    auto map_of = [&](const ResultItem * it) -> const cTMapf *
+    auto map_of = [&](const ResultItem * it) -> const GeoMapf *
     {
         std::shared_ptr<DataItem> d = it? GetDataCatalog().Find(it->name) : nullptr;
         if(d) keep.push_back(d);
-        return d? d->As<cTMapf>() : nullptr;
+        return d? d->As<GeoMapf>() : nullptr;
     };
-    std::vector<const cTMapf *> ms, um, vm, wm;
+    std::vector<const GeoMapf *> ms, um, vm, wm;
     std::vector<double> hs;
     bool vectors = true, has_w = true;
     for(const auto & kv : sp)
     {
-        const cTMapf * m = map_of(kv.second);
+        const GeoMapf * m = map_of(kv.second);
         if(m == nullptr) continue;
         hs.push_back(kv.first);
         ms.push_back(m);
-        const cTMapf * a = map_of(uu.count(kv.first)? uu[kv.first] : nullptr), * b = map_of(vv.count(kv.first)? vv[kv.first] : nullptr), * c = map_of(ww.count(kv.first)? ww[kv.first] : nullptr);
+        const GeoMapf * a = map_of(uu.count(kv.first)? uu[kv.first] : nullptr), * b = map_of(vv.count(kv.first)? vv[kv.first] : nullptr), * c = map_of(ww.count(kv.first)? ww[kv.first] : nullptr);
         if(a == nullptr || b == nullptr) vectors = false;
         if(c == nullptr) has_w = false;
         um.push_back(a); vm.push_back(b); wm.push_back(c);
@@ -769,8 +769,8 @@ void FHShell::ResultWind3D(const std::string & title, const std::string & mode)
     auto f = std::make_shared<FHField3D>();
     f->name = title.empty()? std::string("Wind") : title;
     std::string err;
-    const cTMapf * g = map_of(elev);
-    bool ok = vectors? FHField3DFromVectorMaps(um,vm,has_w? wm : std::vector<const cTMapf *>(),ms,hs,g,true,*f,err) : FHField3DFromMaps(ms,hs,g,true,*f,err);
+    const GeoMapf * g = map_of(elev);
+    bool ok = vectors? FHField3DFromVectorMaps(um,vm,has_w? wm : std::vector<const GeoMapf *>(),ms,hs,g,true,*f,err) : FHField3DFromMaps(ms,hs,g,true,*f,err);
     if(!ok)
     {
         Message("3D view",err,2);
@@ -948,7 +948,7 @@ void FHShell::DrawResultCard()
             ResultLine line;
             line.name = o->Name();
             line.kind = FHKindIcon(o->Kind());
-            if(cTMapf * m = o->As<cTMapf>())
+            if(GeoMapf * m = o->As<GeoMapf>())
             {
                 double mn = 1e300, mx = -1e300, sum = 0.0;
                 size_t n = 0;

@@ -88,7 +88,7 @@ inline std::vector<std::array<unsigned char,4>> Lut(const std::string & spec, do
 // --- publishing -----------------------------------------------------------------------------------------------------------
 
 // a map in web mercator with colors (style: colors=viridis or #rrggbb,...; min=; max=; opacity=)
-inline std::shared_ptr<fhserve::Raster> RasterOf(const cTMapf * m, const std::string & style, std::string & err)
+inline std::shared_ptr<fhserve::Raster> RasterOf(const GeoMapf * m, const std::string & style, std::string & err)
 {
     GeoProjection p = GeoProjection::FromString(m->projectionstring());
     if(!p.IsValid() || p.IsGeneric()) { err = "The map needs a coordinate system to be served as tiles"; return nullptr; }
@@ -143,7 +143,7 @@ inline std::shared_ptr<fhserve::Raster> RasterOf(const cTMapf * m, const std::st
     return r;
 }
 
-inline bool ServeMap(const std::string & name, const cTMapf * m, const std::string & style)
+inline bool ServeMap(const std::string & name, const GeoMapf * m, const std::string & style)
 {
     if(m == nullptr) { ScriptSetException("No map"); return false; }
     std::string err;

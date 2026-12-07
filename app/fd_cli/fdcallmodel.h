@@ -970,7 +970,7 @@ inline int FDCallModel(FDInputs &input)
     }
 
     // 3. Domain Summary Statistics Logging
-    auto compute_stats = [](const std::shared_ptr<cTMapf>& m, float& min_v, float& max_v, float& mean_v) {
+    auto compute_stats = [](const std::shared_ptr<GeoMapf>& m, float& min_v, float& max_v, float& mean_v) {
         min_v = 1e30f; max_v = -1e30f;
         double sum = 0.0; int count = 0;
         if (!m) return;

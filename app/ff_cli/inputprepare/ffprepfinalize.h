@@ -157,7 +157,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
     //User roughness polygons below still override.
     if(g_input.ff_precalib_MAN && g_input.MANNING)
     {
-        cTMapf * PM = g_input.ff_precalib_MAN.get();
+        GeoMapf * PM = g_input.ff_precalib_MAN.get();
         long long n_river = 0;
         for(int r = 0; r < g_input.MANNING->nrRows() && r < PM->nrRows(); r++)
         {
@@ -197,7 +197,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
         if(items_ch && items_ch->GetFeatureCount() > 0)
         {
             std::string att = items_ch->GetLayer(0)->GetAttributeIndex("ch") >= 0 ? "ch" : "canopyheight";
-            cTMapf* ch_tmp = g_input.MANNING->GetCopy0();
+            GeoMapf* ch_tmp = g_input.MANNING->GetCopy0();
             Rasterize(ch_tmp, items_ch.get(), att, false, 0.0f, false, false, false);
 
             for(int r = 0; r < g_input.MANNING->nrRows(); ++r)
@@ -217,7 +217,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
         if(items_ch_add && items_ch_add->GetFeatureCount() > 0)
         {
             std::string att = items_ch_add->GetLayer(0)->GetAttributeIndex("ch_add") >= 0 ? "ch_add" : "canopyheight_add";
-            cTMapf* ch_tmp = g_input.MANNING->GetCopy0();
+            GeoMapf* ch_tmp = g_input.MANNING->GetCopy0();
             Rasterize(ch_tmp, items_ch_add.get(), att, false, 0.0f, false, false, false);
             for(int r = 0; r < g_input.MANNING->nrRows(); ++r)
             {

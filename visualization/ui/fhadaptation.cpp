@@ -107,13 +107,13 @@ static void FHFeatureSize(Feature * f, double & length, double & area)
         for(int i = 0; i < n; i++)
         {
             LSMVector2 p = sh->GetVertex(i), q = sh->GetVertex((i + 1) % n);
-            if(i + 1 < n || sh->GetType() == LISEM_SHAPE_POLYGON)
+            if(i + 1 < n || sh->GetType() == FH_SHAPE_POLYGON)
             {
                 length += std::sqrt(std::pow((q.x - p.x) * kx,2.0) + std::pow((q.y - p.y) * ky,2.0));
             }
             a += (p.x * kx) * (q.y * ky) - (q.x * kx) * (p.y * ky);
         }
-        if(sh->GetType() == LISEM_SHAPE_POLYGON)
+        if(sh->GetType() == FH_SHAPE_POLYGON)
         {
             area += std::fabs(a) * 0.5;
         }

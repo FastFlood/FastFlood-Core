@@ -152,11 +152,11 @@ std::string FHShell::SimulationMaxMap(const std::string & name_in)
     std::vector<double> times = m_Sim->HistoryTimes();
     std::vector<std::string> names = m_Sim->HistoryNames();
     std::string name = name_in.empty() && !names.empty()? names[0] : name_in;
-    cTMapf * mx = nullptr;
-    cTMapf * tm = nullptr;
+    GeoMapf * mx = nullptr;
+    GeoMapf * tm = nullptr;
     for(double t : times)
     {
-        std::shared_ptr<cTMapf> f = m_Sim->HistoryFrame(name,t);
+        std::shared_ptr<GeoMapf> f = m_Sim->HistoryFrame(name,t);
         if(!f) continue;
         if(mx == nullptr)
         {
@@ -189,8 +189,8 @@ std::string FHShell::SimulationMaxMap(const std::string & name_in)
     std::string base = name.empty()? std::string("simulation") : name;
     std::string n1 = GetDataCatalog().UniqueName("Maximum " + base);
     std::string n2 = GetDataCatalog().UniqueName("Time of maximum " + base + " (h)");
-    std::shared_ptr<DataItem> a = GetDataCatalog().Add<cTMapf>(mx,n1,"Simulation","The maximum of " + base + " over " + std::to_string(times.size()) + " frames");
-    GetDataCatalog().Add<cTMapf>(tm,n2,"Simulation","The time (hours) when " + base + " was the highest");
+    std::shared_ptr<DataItem> a = GetDataCatalog().Add<GeoMapf>(mx,n1,"Simulation","The maximum of " + base + " over " + std::to_string(times.size()) + " frames");
+    GetDataCatalog().Add<GeoMapf>(tm,n2,"Simulation","The time (hours) when " + base + " was the highest");
     if(a) m_Window->ShowData(a);
     return n1;
 }
@@ -226,7 +226,7 @@ bool FHShell::SaveSimHistory(const std::string & dir, std::string & report)
         nlohmann::json ff = nlohmann::json::array();
         for(size_t m = 0; m < names.size(); m++)
         {
-            std::shared_ptr<cTMapf> f = m_Sim->HistoryFrame(names[m],times[i]);
+            std::shared_ptr<GeoMapf> f = m_Sim->HistoryFrame(names[m],times[i]);
             std::string safe;
             for(char ch : names[m]) safe.push_back(std::isalnum((unsigned char)(ch))? ch : '_');
             char fn[64];
@@ -309,7 +309,7 @@ void FHShell::DrawArchivePlayer()
         if(mi < a.files[fi].size())
         {
             std::string file = (fs::path(a.dir) / a.files[fi][mi]).string();
-            cTMapf * m = readRaster(file);
+            GeoMapf * m = readRaster(file);
             if(m != nullptr)
             {
                 bool first = !m_ArchiveFrameMap;

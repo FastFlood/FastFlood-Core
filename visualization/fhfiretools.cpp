@@ -29,19 +29,19 @@ void FHRegisterFireTools()
         {ToolOutput("arrival","Map","Arrival time (hours)"),ToolOutput("rate","Map","Head rate of spread (m/min)"),ToolOutput("intensity","Map","Fire line intensity (kW/m)"),ToolOutput("flame","Map","Flame length (m)"),ToolOutput("direction","Map","Direction of the head (degrees)"),ToolOutput("fuel_models","Map","The fuel models")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
-            cTMapf * lc = dem? NeedMap(ctx,"landcover","land cover") : nullptr;
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * lc = dem? NeedMap(ctx,"landcover","land cover") : nullptr;
             if(dem == nullptr || lc == nullptr) return false;
             FireSpreadRun::Inputs in;
-            in.DEM = std::shared_ptr<cTMapf>(dem->GetCopy());
+            in.DEM = std::shared_ptr<GeoMapf>(dem->GetCopy());
             if(!SameGrid(lc,dem)) { ctx.error = "The land cover needs the rows and columns of the elevation model"; return false; }
-            in.LU = std::shared_ptr<cTMapf>(lc->GetCopy());
-            auto opt = [&](const char * n) -> std::shared_ptr<cTMapf>
+            in.LU = std::shared_ptr<GeoMapf>(lc->GetCopy());
+            auto opt = [&](const char * n) -> std::shared_ptr<GeoMapf>
             {
-                cTMapf * m = ctx.args.GetData<cTMapf>(n);
+                GeoMapf * m = ctx.args.GetData<GeoMapf>(n);
                 if(m == nullptr) return nullptr;
                 if(!SameGrid(m,dem)) { ctx.error = std::string("The map ") + n + " needs the rows and columns of the elevation model"; return nullptr; }
-                return std::shared_ptr<cTMapf>(m->GetCopy());
+                return std::shared_ptr<GeoMapf>(m->GetCopy());
             };
             in.FUEL = opt("flammability"); in.BH = opt("buildings"); in.MAN = opt("roughness"); in.FUELCODES = opt("fuel_models");
             if(!ctx.error.empty()) return false;
@@ -53,7 +53,7 @@ void FHRegisterFireTools()
                 for(const XY & p : FeaturePoints(s2)) { int r, c; if(CellOf(dem,p.first,p.second,r,c)) in.ignitions.push_back({r,c}); }
                 Free(s2,w);
             }
-            if(cTMapf * im = ctx.args.GetData<cTMapf>("ignition_map"))
+            if(GeoMapf * im = ctx.args.GetData<GeoMapf>("ignition_map"))
             {
                 if(!SameGrid(im,dem)) { ctx.error = "The ignition map needs the rows and columns of the elevation model"; return false; }
                 for(int r = 0; r < im->nrRows(); r++) for(int c = 0; c < im->nrCols(); c++) if(!IsMV(im->data[r][c]) && im->data[r][c] > 0) in.ignitions.push_back({r,c});
@@ -96,7 +96,7 @@ void FHRegisterFireTools()
             ctx.Output(FireSpreadRun::MapOf(out.result.flame,dem)->GetCopy(),"flame","Flame length (m)","FireSpread");
             ctx.Output(FireSpreadRun::MapOf(out.result.direction,dem)->GetCopy(),"direction","Direction of the head fire (degrees)","FireSpread");
             {
-                std::shared_ptr<cTMapf> fm = FireSpreadRun::MapOf(out.result.fuel,dem);
+                std::shared_ptr<GeoMapf> fm = FireSpreadRun::MapOf(out.result.fuel,dem);
                 std::vector<std::pair<int,std::string>> names = {{0,"No fuel"}};
                 for(const std::string & id : fhalg::ScottBurganIds()) names.push_back({fhalg::ScottBurgan(id).code,id});
                 SetClassNames(ctx.Output(fm->GetCopy(),"fuel_models","Scott and Burgan fuel models","FireSpread"),names);
@@ -119,7 +119,7 @@ void FHRegisterFireTools()
                     if(!anim.Add(t / 60.0,"burned (arrival hours)",FireSpreadRun::MapOf(burned,dem).get())) { ctx.error = anim.error; return false; }
                     size_t k = 0;
                     while(k + 1 < out.frame_minutes.size() && out.frame_minutes[k + 1] <= t) k++;
-                    std::shared_ptr<cTMapf> sp(out.wind_u[k]->GetCopy());
+                    std::shared_ptr<GeoMapf> sp(out.wind_u[k]->GetCopy());
                     for(int r = 0; r < sp->nrRows(); r++) for(int c = 0; c < sp->nrCols(); c++)
                     {
                         float a = out.wind_u[k]->data[r][c], b = out.wind_v[k]->data[r][c];

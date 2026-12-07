@@ -981,7 +981,7 @@ inline void RunCpu(const Program & pr, const Grid & g, std::vector<std::vector<f
 } // namespace fhk
 
 // runs a kernel; maps and names: the input maps; options: iterations=, gpu=auto|on|off, other name=value constants
-FHKernelResult FHRunKernel(const std::string & code, const std::vector<const cTMapf *> & maps, const std::vector<std::string> & names,
+FHKernelResult FHRunKernel(const std::string & code, const std::vector<const GeoMapf *> & maps, const std::vector<std::string> & names,
                                   const std::map<std::string,std::string> & options, const std::function<bool()> & cancelled)
 {
     using namespace fhk;
@@ -1038,7 +1038,7 @@ FHKernelResult FHRunKernel(const std::string & code, const std::vector<const cTM
         values[f].assign(cells,0.0f);
         if(pr.fields[f].input >= 0)
         {
-            const cTMapf * m = maps[(size_t)(pr.fields[f].input)];
+            const GeoMapf * m = maps[(size_t)(pr.fields[f].input)];
             for(int r = 0; r < g.rows; r++)
             {
                 for(int c = 0; c < g.cols; c++)
@@ -1075,7 +1075,7 @@ FHKernelResult FHRunKernel(const std::string & code, const std::vector<const cTM
     for(size_t f = 0; f < pr.fields.size(); f++)
     {
         if(!pr.fields[f].assigned) continue;
-        cTMapf * m = maps[0]->GetCopy();
+        GeoMapf * m = maps[0]->GetCopy();
         for(int r = 0; r < g.rows; r++)
         {
             for(int c = 0; c < g.cols; c++)
@@ -1099,9 +1099,9 @@ std::string FHKernelDevice()
     {
         //(a tiny kernel to find out)
         float d[1] = {0};
-        cTMapf one(d,1,1,0.0f,0.0f,1.0f,-1.0f,"");
+        GeoMapf one(d,1,1,0.0f,0.0f,1.0f,-1.0f,"");
         FHKernelResult r = FHRunKernel("out = a + 1",{&one},{"a"},{});
-        for(cTMapf * x : r.maps) delete x;
+        for(GeoMapf * x : r.maps) delete x;
     }
     return gc.ok? std::string("GPU") : "CPU (" + gc.error + ")";
 }

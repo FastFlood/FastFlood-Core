@@ -1,7 +1,7 @@
 // FastHeat: the extreme temperatures (ERA5-Land GEV) and their change with the climate (CMIP6) (declared in fastmodelheat.h)
 #include "fastmodelheat.h"
 
-void LogDomainTemperatureStats(const std::shared_ptr<cTMapf>& temp_map, double return_period)
+void LogDomainTemperatureStats(const std::shared_ptr<GeoMapf>& temp_map, double return_period)
 {
     if (!temp_map) return;
 
@@ -38,8 +38,8 @@ void LogDomainTemperatureStats(const std::shared_ptr<cTMapf>& temp_map, double r
     }
 }
 
-std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVTemperature(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     const std::string& token,
     const std::string& customurl)
@@ -70,7 +70,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
     FF::coutI << "           Scale (sigma):  " << url_sigma << std::endl;
     FF::coutI << "           Shape (xi):     " << url_xi << std::endl;
 
-    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -96,7 +96,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
         int out_h = region_mu->nrRows();
             if (region_mu->projectionstring().empty()) region_mu->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-            std::unique_ptr<cTMapf> region_temp_c(region_mu->GetCopy());
+            std::unique_ptr<GeoMapf> region_temp_c(region_mu->GetCopy());
             int valid_cells = 0;
 
             double Tr = std::max(1.0001, return_period);
@@ -149,7 +149,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
                 FF::coutI << "[FastHeat] Evaluated GEV temperature directly from parameters for " << valid_cells
                           << " regional cells (" << out_h << "x" << out_w << ")." << std::endl;
                 MapDataFill(region_temp_c.get(), std::max(out_h, out_w), 10, false);
-                std::shared_ptr<cTMapf> warped_temp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_temp_c.get(), "bilinear"));
+                std::shared_ptr<GeoMapf> warped_temp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_temp_c.get(), "bilinear"));
                 if (warped_temp)
                 {
                     MapDataFill(warped_temp.get(), std::max(warped_temp->nrRows(), warped_temp->nrCols()), 10, false);
@@ -228,7 +228,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
             if (valid_count > 0)
             {
                 MapDataFill(region_rp.get(), std::max(out_h, out_w), 10, false);
-                std::shared_ptr<cTMapf> warped_temp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
+                std::shared_ptr<GeoMapf> warped_temp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
                 if (warped_temp)
                 {
                     MapDataFill(warped_temp.get(), std::max(warped_temp->nrRows(), warped_temp->nrCols()), 10, false);
@@ -242,8 +242,8 @@ std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
     return nullptr;
 }
 
-std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchTemperatureClimateDeltaMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& scenario_str,
     const std::string& period_str,
     const std::string& quantile_str,
@@ -311,7 +311,7 @@ std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
     FF::coutI << "             - 2090 (End-Cent):  +" << ref_v90 << " C" << std::endl;
     FF::coutI << "             - Target (" << static_cast<int>(std::round(target_year)) << "):      +" << ref_dt_target << " C" << std::endl;
 
-    auto fetch_cog_band = [&](int band_1based) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_band = [&](int band_1based) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url_cog, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -357,7 +357,7 @@ std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
         return ref_dem->GetCopySP(static_cast<float>(ref_dt_target));
     }
 
-    auto get_mean_val = [](const std::shared_ptr<cTMapf>& m, double fallback_val) -> double {
+    auto get_mean_val = [](const std::shared_ptr<GeoMapf>& m, double fallback_val) -> double {
         if (!m) return fallback_val;
         double sum = 0.0;
         int count = 0;
@@ -408,7 +408,7 @@ std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
     int out_h = r50->nrRows();
     if (r50->projectionstring().empty()) r50->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-    std::unique_ptr<cTMapf> region_delta(r50->GetCopy());
+    std::unique_ptr<GeoMapf> region_delta(r50->GetCopy());
 
     for (int r = 0; r < out_h; ++r)
     {
@@ -433,7 +433,7 @@ std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
     }
 
     MapDataFill(region_delta.get(), std::max(out_h, out_w), 10, false);
-    std::shared_ptr<cTMapf> warped_dt = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_delta.get(), "bilinear"));
+    std::shared_ptr<GeoMapf> warped_dt = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_delta.get(), "bilinear"));
     if (warped_dt)
     {
         MapDataFill(warped_dt.get(), std::max(warped_dt->nrRows(), warped_dt->nrCols()), 10, false);

@@ -113,7 +113,7 @@ inline std::string FFFormatCogTileUrl(const std::string & tmpl, double lon, doub
 }
 
 // fetch and mosaic 1x1 degree COG tiles (e.g. GEM15) onto dem's exact grid; returns nullptr if no tiles exist for this area
-inline std::shared_ptr<cTMapf> FFFetchCOGNationalDEM(cTMapf * dem, const NDEM & d, const std::string & token)
+inline std::shared_ptr<GeoMapf> FFFetchCOGNationalDEM(GeoMapf * dem, const NDEM & d, const std::string & token)
 {
     if(dem == nullptr || d.cog_url_template.empty()) return nullptr;
 
@@ -159,8 +159,8 @@ inline std::shared_ptr<cTMapf> FFFetchCOGNationalDEM(cTMapf * dem, const NDEM & 
     }
 
     FF::coutI << "Checking COG national elevation: " << d.name << " (" << urls.size() << " candidate tile(s))" << std::endl;
-    std::vector<std::shared_ptr<cTMapf>> tile_holders;
-    std::vector<cTMapf *> tile_ptrs;
+    std::vector<std::shared_ptr<GeoMapf>> tile_holders;
+    std::vector<GeoMapf *> tile_ptrs;
 
     for(const std::string & url : urls)
     {
@@ -210,7 +210,7 @@ inline std::shared_ptr<cTMapf> FFFetchCOGNationalDEM(cTMapf * dem, const NDEM & 
         int out_w = std::max(4, (int)std::ceil((double)dem->nrCols() * frac_x * 1.25));
         int out_h = std::max(4, (int)std::ceil((double)dem->nrRows() * frac_y * 1.25));
 
-        std::shared_ptr<cTMapf> reg = cog->GetRegion(ix_min, iy_max, ix_max, iy_min, out_w, out_h, -1, 1);
+        std::shared_ptr<GeoMapf> reg = cog->GetRegion(ix_min, iy_max, ix_max, iy_min, out_w, out_h, -1, 1);
         if(reg)
         {
             tile_holders.push_back(reg);
@@ -224,14 +224,14 @@ inline std::shared_ptr<cTMapf> FFFetchCOGNationalDEM(cTMapf * dem, const NDEM & 
         return nullptr;
     }
 
-    std::shared_ptr<cTMapf> nat(dem->GetCopy());
+    std::shared_ptr<GeoMapf> nat(dem->GetCopy());
     nat->setAllMV();
     RasterWarp(nat.get(), tile_ptrs, "bilinear");
     return nat;
 }
 
 // national elevation models of the countries in the area, blended into the global one (every country can have two)
-inline void FFElevationBlendNational(std::shared_ptr<cTMapf> dem, const std::string & token, const std::string & customurl, std::vector<std::string> * warnings = nullptr, bool use_gem15 = true)
+inline void FFElevationBlendNational(std::shared_ptr<GeoMapf> dem, const std::string & token, const std::string & customurl, std::vector<std::string> * warnings = nullptr, bool use_gem15 = true)
 {
     // 1. Generic COG-style national layers (e.g. GEM15) blended first, before country-specific LiDAR DEMs
     for(const NDEM & d : g_dem_list)
@@ -242,7 +242,7 @@ inline void FFElevationBlendNational(std::shared_ptr<cTMapf> dem, const std::str
             FF::coutI << "Skipping COG national elevation " << d.name << " (-nogem15)" << std::endl;
             continue;
         }
-        std::shared_ptr<cTMapf> nat = FFFetchCOGNationalDEM(dem.get(), d, token);
+        std::shared_ptr<GeoMapf> nat = FFFetchCOGNationalDEM(dem.get(), d, token);
         if(!nat) continue;
         size_t valid = 0;
         for(int r = 0; r < nat->nrRows(); r++)
@@ -273,7 +273,7 @@ inline void FFElevationBlendNational(std::shared_ptr<cTMapf> dem, const std::str
         for(const NDEM & d : found)
         {
             FF::coutI << "Fetch elevation data for: " << d.name << " , resolution: " << d.highest_res << " meter " << std::endl;
-            std::vector<cTMapf *> nat = FFFetchRTMap(dem.get(),d.name,d.available_levels,token,"bicubic",false,1e-30,customurl,false);
+            std::vector<GeoMapf *> nat = FFFetchRTMap(dem.get(),d.name,d.available_levels,token,"bicubic",false,1e-30,customurl,false);
             //(a download without any value is a failed one: usually the token)
             size_t valid = 0;
             if(!nat.empty() && nat[0] != nullptr)
@@ -311,16 +311,16 @@ inline void FFElevationBlendNational(std::shared_ptr<cTMapf> dem, const std::str
 }
 
 // the terrain filter (vegetation and buildings removed); false when the canopy or building heights could not be had
-inline bool FFElevationDTMFilter(std::shared_ptr<cTMapf> & dem, double sensitivity, int iterations, const std::string & token, const std::string & customurl)
+inline bool FFElevationDTMFilter(std::shared_ptr<GeoMapf> & dem, double sensitivity, int iterations, const std::string & token, const std::string & customurl)
 {
-    std::vector<cTMapf *> bh = FFFetchRTMap(dem.get(),"lu_bh",{10,9},token,"bicubic",false,1e-30,customurl,false);
-    std::vector<cTMapf *> ch = FFFetchRTMap(dem.get(),"lu_ch",{10},token,"bicubic",false,1e-30,customurl,false);
+    std::vector<GeoMapf *> bh = FFFetchRTMap(dem.get(),"lu_bh",{10,9},token,"bicubic",false,1e-30,customurl,false);
+    std::vector<GeoMapf *> ch = FFFetchRTMap(dem.get(),"lu_ch",{10},token,"bicubic",false,1e-30,customurl,false);
     bool ok = bh.size() == 1 && ch.size() == 1 && bh[0] != nullptr && ch[0] != nullptr;
     if(ok)
     {
-        cTMapf * res = dem->GetCopy();
+        GeoMapf * res = dem->GetCopy();
         do_algo_dtmfilter(dem->data[0],res->data[0],ch[0]->data[0],bh[0]->data[0],res->nrCols(),res->nrRows(),res->cellSizeX(),(float)(sensitivity),iterations);
-        dem = std::shared_ptr<cTMapf>(res);
+        dem = std::shared_ptr<GeoMapf>(res);
     }
     Safe_Delete_MapVector(bh);
     Safe_Delete_MapVector(ch);
@@ -329,14 +329,14 @@ inline bool FFElevationDTMFilter(std::shared_ptr<cTMapf> & dem, double sensitivi
 
 // the river beds of the global river network made to fall monotonically (obstacles in the beds removed); false when the
 // rivers could not be had
-inline bool FFElevationEnforceRivers(std::shared_ptr<cTMapf> dem, int iterations, const std::string & token, float zl_ratio = 2.0f)
+inline bool FFElevationEnforceRivers(std::shared_ptr<GeoMapf> dem, int iterations, const std::string & token, float zl_ratio = 2.0f)
 {
     ShapeFile * rivers = FFFetchPMTiles(dem.get(),"https://pmtiles.fastflood.workers.dev/rivers_v3.pmtiles/{z}/{x}/{y}.mvt",FFVectorLevelsForGrid(dem.get(),{6,7,8,9,10,11,12}),token,1.25,zl_ratio);
     if(rivers == nullptr)
     {
         return false;
     }
-    std::shared_ptr<cTMapf> ref = dem->GetCopySP();
+    std::shared_ptr<GeoMapf> ref = dem->GetCopySP();
     FFEnforceMonotonicRiverProfiles(dem.get(),ref.get(),rivers,iterations);
     rivers->Destroy();
     delete rivers;
@@ -345,8 +345,8 @@ inline bool FFElevationEnforceRivers(std::shared_ptr<cTMapf> dem, int iterations
 
 // all steps in order; nullptr and an error when the elevation could not be had
 // (bathymetry: the depth the river bathymetry estimate cut out, when it did, and messages: what was done)
-inline std::shared_ptr<cTMapf> FFBuildElevation(const FFElevationOptions & o, std::string & err, std::vector<std::string> * warnings = nullptr,
-                                                std::shared_ptr<cTMapf> * bathymetry = nullptr, std::vector<std::string> * messages = nullptr)
+inline std::shared_ptr<GeoMapf> FFBuildElevation(const FFElevationOptions & o, std::string & err, std::vector<std::string> * warnings = nullptr,
+                                                std::shared_ptr<GeoMapf> * bathymetry = nullptr, std::vector<std::string> * messages = nullptr)
 {
     auto progress = [&o](double f, const std::string & what)
     {
@@ -362,7 +362,7 @@ inline std::shared_ptr<cTMapf> FFBuildElevation(const FFElevationOptions & o, st
     float resolution_size = 30.0f;
     FFElevationResolution(o,resolution,resolution_size);
     progress(0.05,"Downloading " + o.source + " elevation at " + resolution);
-    std::shared_ptr<cTMapf> dem = FFFetchDEM(o.source,resolution,o.ulx,o.uly,o.brx,o.bry,o.token,o.customurl);
+    std::shared_ptr<GeoMapf> dem = FFFetchDEM(o.source,resolution,o.ulx,o.uly,o.brx,o.bry,o.token,o.customurl);
     if(dem == nullptr)
     {
         err = "The " + o.source + " elevation could not be downloaded for this area (sign in, check the connection, or try another source)";
@@ -402,8 +402,8 @@ inline std::shared_ptr<cTMapf> FFBuildElevation(const FFElevationOptions & o, st
     if(o.hydrocut)
     {
         progress(0.75,"Hydrological cut");
-        cTMapf * cut = DEMFilterHydroCut(dem.get(),o.hydrocut_iterations);
-        if(cut != nullptr) dem = std::shared_ptr<cTMapf>(cut);
+        GeoMapf * cut = DEMFilterHydroCut(dem.get(),o.hydrocut_iterations);
+        if(cut != nullptr) dem = std::shared_ptr<GeoMapf>(cut);
     }
     if(o.fill_gaps)
     {
@@ -420,7 +420,7 @@ inline std::shared_ptr<cTMapf> FFBuildElevation(const FFElevationOptions & o, st
         bo.log = [&](const std::string & s){ FF_INFO(s); last = s; if(messages) messages->push_back(s); };
         try
         {
-            cTMapf * depth = FFEstimateBathymetry(dem.get(),bo);
+            GeoMapf * depth = FFEstimateBathymetry(dem.get(),bo);
             if(depth != nullptr)
             {
                 progress(0.9,last);
@@ -439,7 +439,7 @@ inline std::shared_ptr<cTMapf> FFBuildElevation(const FFElevationOptions & o, st
     if(o.hydrofill)
     {
         progress(0.92,"Hydrological fill");
-        dem = std::shared_ptr<cTMapf>(SpreadMonotonicReconstruct(dem.get(),0.0f,0));
+        dem = std::shared_ptr<GeoMapf>(SpreadMonotonicReconstruct(dem.get(),0.0f,0));
     }
     progress(1.0,"Done");
     return dem;

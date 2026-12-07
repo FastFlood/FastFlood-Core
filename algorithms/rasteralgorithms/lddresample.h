@@ -3,7 +3,7 @@
 
 #include "../geospatial/map/map.h"
 
-inline void LDD4FromGradients(cTMapf * GradX1, cTMapf * GradX2, cTMapf * GradY1, cTMapf * GradY2, cTMapf * CHANNELLDD)
+inline void LDD4FromGradients(GeoMapf * GradX1, GeoMapf * GradX2, GeoMapf * GradY1, GeoMapf * GradY2, GeoMapf * CHANNELLDD)
 {
     for (int r = 0; r < GradX1->Rows(); r++) {
        for (int c = 0; c < GradX1->Cols(); c++) {
@@ -169,12 +169,12 @@ inline void LDD4FromGradients(cTMapf * GradX1, cTMapf * GradX2, cTMapf * GradY1,
     }}}
 }
 
-inline void ResampleLDD3Scale(cTMapf * R3DEM,cTMapf * CHANNELLDD,cTMapf * CHANNELW,cTMapf * CHANNELD,cTMapf * QDRAIN,cTMapf * R3CHANNELLDD,cTMapf * R3CHANNELW,cTMapf * R3CHANNELD)
+inline void ResampleLDD3Scale(GeoMapf * R3DEM,GeoMapf * CHANNELLDD,GeoMapf * CHANNELW,GeoMapf * CHANNELD,GeoMapf * QDRAIN,GeoMapf * R3CHANNELLDD,GeoMapf * R3CHANNELW,GeoMapf * R3CHANNELD)
 {
     int dx[10] = {0, -1, 0, 1, -1, 0, 1, -1, 0, 1};
     int dy[10] = {0, 1, 1, 1, 0, 0, 0, -1, -1, -1};
 
-    auto get_cell_max_flow_route = [](cTMapf * q,int r, int c)
+    auto get_cell_max_flow_route = [](GeoMapf * q,int r, int c)
     {
         float qmax = 0.0;
         for (int r2 = 0; r2 < 3; r2++) {
@@ -189,7 +189,7 @@ inline void ResampleLDD3Scale(cTMapf * R3DEM,cTMapf * CHANNELLDD,cTMapf * CHANNE
         }
         return qmax;
     };
-    auto get_cell_has_pit = [](cTMapf * LDD,int r, int c)
+    auto get_cell_has_pit = [](GeoMapf * LDD,int r, int c)
     {
 
         for (int r2 = 0; r2 < 3; r2++) {
@@ -209,7 +209,7 @@ inline void ResampleLDD3Scale(cTMapf * R3DEM,cTMapf * CHANNELLDD,cTMapf * CHANNE
         return false;
     };
 
-    auto get_ldd_dir_out_maxprop = [](cTMapf * LDD,cTMapf * prop, int r, int c)
+    auto get_ldd_dir_out_maxprop = [](GeoMapf * LDD,GeoMapf * prop, int r, int c)
     {
         float maxprop = 0.0;
         int dx[10] = {0, -1, 0, 1, -1, 0, 1, -1, 0, 1};
@@ -283,7 +283,7 @@ inline void ResampleLDD3Scale(cTMapf * R3DEM,cTMapf * CHANNELLDD,cTMapf * CHANNE
         }
         return ldd_ret;
     };
-    auto get_cell_max_min_flow_routeprop = [](cTMapf * LDD,cTMapf * prop, int r, int c)
+    auto get_cell_max_min_flow_routeprop = [](GeoMapf * LDD,GeoMapf * prop, int r, int c)
     {
         float maxprop = 0.0;
 

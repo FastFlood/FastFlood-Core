@@ -5583,7 +5583,7 @@
     },
     {
      "header": "How it works",
-     "text": "The water height in a rectangular channel of the width becomes a discharge with Manning (A = alpha Q^0.6); the discharge is solved downstream along the ldd with the implicit kinematic wave (Newton-Raphson, as LISEM) for the time step, and turned back into a water height. Make the network with Ldd, and step it in a script; the flood models use it for their channels. Source: model/fullflood/fullflood_kinematic.h."
+     "text": "The water height in a rectangular channel of the width becomes a discharge with Manning (A = alpha Q^0.6); the discharge is solved downstream along the ldd with the implicit kinematic wave (Newton-Raphson) for the time step, and turned back into a water height. Make the network with Ldd, and step it in a script; the flood models use it for their channels. Source: model/fullflood/fullflood_kinematic.h."
     }
    ],
    "examples": [

@@ -27,17 +27,17 @@
 namespace
 {
 
-using MapPtr = std::unique_ptr<cTMapf>;
+using MapPtr = std::unique_ptr<GeoMapf>;
 
 // a map of rows x cols with a function of the row and column
 MapPtr MakeMap(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
-    MapPtr m(new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
+    MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
 }
 
-double Sum(const cTMapf * m)
+double Sum(const GeoMapf * m)
 {
     double s = 0;
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) s += m->data[r][c];
@@ -63,7 +63,7 @@ struct TRes
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<cTMapf>() : nullptr; }
+    GeoMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<GeoMapf>() : nullptr; }
     ShapeFile * Shapes(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<ShapeFile>() : nullptr; }
 };
 
@@ -98,13 +98,13 @@ TRes Tool(const std::string & id, std::map<std::string,std::any> args, bool expe
     return r;
 }
 
-FHKernelResult K(const std::string & code, const std::vector<const cTMapf *> & maps, const std::vector<std::string> & names, std::map<std::string,std::string> o = {})
+FHKernelResult K(const std::string & code, const std::vector<const GeoMapf *> & maps, const std::vector<std::string> & names, std::map<std::string,std::string> o = {})
 {
     o["gpu"] = "off";
     return FHRunKernel(code,maps,names,o);
 }
 
-void Free(FHKernelResult & r) { for(cTMapf * m : r.maps) delete m; r.maps.clear(); }
+void Free(FHKernelResult & r) { for(GeoMapf * m : r.maps) delete m; r.maps.clear(); }
 
 } // namespace
 
@@ -163,7 +163,7 @@ TEST(Kernel, NeighboursAndCoordinates)
     FHKernelResult k = K("e = a[1,0]\nw = a[-1,0]\ns = a[0,1]\ncx = x\nry = row",{a.get()},{"a"});
     ASSERT_TRUE(k.error.empty()) << k.error;
     ASSERT_EQ(k.maps.size(),5u);
-    std::map<std::string,cTMapf *> m;
+    std::map<std::string,GeoMapf *> m;
     for(size_t i = 0; i < k.names.size(); i++) m[k.names[i]] = k.maps[i];
     EXPECT_EQ(m["e"]->data[1][1],12.0f);
     EXPECT_EQ(m["e"]->data[1][4],14.0f);       //(the edge: the nearest cell)
@@ -418,7 +418,7 @@ TEST(Parallel, EnsembleStatistics)
     EXPECT_EQ(cs[0].mx[0],4.0);
     EXPECT_EQ(cs[0].exceed[0][0],2);
     ASSERT_TRUE(cs[0].keep);
-    cTMapf * med = cs[0].Make([&](size_t i){ std::vector<float> v; for(auto & x : cs[0].values) v.push_back(x[i]); std::sort(v.begin(),v.end()); return 0.5 * (v[1] + v[2]); });
+    GeoMapf * med = cs[0].Make([&](size_t i){ std::vector<float> v; for(auto & x : cs[0].values) v.push_back(x[i]); std::sort(v.begin(),v.end()); return 0.5 * (v[1] + v[2]); });
     EXPECT_NEAR(med->data[1][1],2.5,1e-6);
     delete med;
 }
@@ -445,7 +445,7 @@ TEST(Parallel, ComparisonsOfMaps)
     MapPtr a = MakeMap(2,3,[](int r, int c){ return (float)(r * 3 + c); });
     MapPtr b = MakeMap(2,3,[](int, int){ return 2.0f; });
     pcr::setMV(a->data[1][2]);
-    std::unique_ptr<cTMapf> gt(fhpar::Gt(*a,*b)), le(fhpar::LeV(*a,2.0)), eq(fhpar::EqV(*a,2.0)), ne(fhpar::Ne(*a,*b)), no(fhpar::Not(*eq));
+    std::unique_ptr<GeoMapf> gt(fhpar::Gt(*a,*b)), le(fhpar::LeV(*a,2.0)), eq(fhpar::EqV(*a,2.0)), ne(fhpar::Ne(*a,*b)), no(fhpar::Not(*eq));
     EXPECT_EQ(gt->data[0][0],0.0f);
     EXPECT_EQ(gt->data[1][0],1.0f);
     EXPECT_TRUE(pcr::isMV(gt->data[1][2]));
@@ -454,7 +454,7 @@ TEST(Parallel, ComparisonsOfMaps)
     EXPECT_EQ(ne->data[0][2],0.0f);
     EXPECT_EQ(no->data[0][2],0.0f);
     EXPECT_EQ(no->data[0][1],1.0f);
-    std::unique_ptr<cTMapf> w(fhpar::WhereMV(*gt,*a,-1.0)), w2(fhpar::WhereVV(*gt,5.0,6.0));
+    std::unique_ptr<GeoMapf> w(fhpar::WhereMV(*gt,*a,-1.0)), w2(fhpar::WhereVV(*gt,5.0,6.0));
     EXPECT_EQ(w->data[0][0],-1.0f);
     EXPECT_EQ(w->data[1][1],4.0f);
     EXPECT_EQ(w2->data[1][0],5.0f);
@@ -469,10 +469,10 @@ TEST(Parallel, BlockProcessEqualsWholeMap)
     std::string in = dir + "/dem.tif";
     writeRaster(*dem,in);
     std::string err;
-    bool ok = fhpar::BlockProcess({in},dir + "/out.tif",{{"block","64"},{"overlap","2"},{"threads","3"}},[](const std::vector<cTMapf *> & m)
+    bool ok = fhpar::BlockProcess({in},dir + "/out.tif",{{"block","64"},{"overlap","2"},{"threads","3"}},[](const std::vector<GeoMapf *> & m)
     {
         //(a neighbourhood operation: the mean of the 3 x 3 cells)
-        cTMapf * o = m[0]->GetCopy();
+        GeoMapf * o = m[0]->GetCopy();
         for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
         {
             double s = 0; int n = 0;
@@ -487,7 +487,7 @@ TEST(Parallel, BlockProcessEqualsWholeMap)
         return o;
     },err);
     ASSERT_TRUE(ok) << err;
-    std::unique_ptr<cTMapf> out(readRaster(dir + "/out.tif"));
+    std::unique_ptr<GeoMapf> out(readRaster(dir + "/out.tif"));
     ASSERT_TRUE(out != nullptr);
     ASSERT_EQ(out->nrRows(),150);
     for(int r = 1; r < 149; r += 13) for(int c = 1; c < 169; c += 11)
@@ -507,16 +507,16 @@ TEST(Parallel, BlockProcessWarpsOtherGrids)
     writeRaster(*a,dir + "/a.tif");
     writeRaster(*b,dir + "/b.tif");
     std::string err;
-    bool ok = fhpar::BlockProcess({dir + "/a.tif",dir + "/b.tif"},dir + "/o.tif",{{"cog","false"}},[](const std::vector<cTMapf *> & m)
+    bool ok = fhpar::BlockProcess({dir + "/a.tif",dir + "/b.tif"},dir + "/o.tif",{{"cog","false"}},[](const std::vector<GeoMapf *> & m)
     {
         EXPECT_EQ(m.size(),2u);
         EXPECT_EQ(m[1]->nrRows(),m[0]->nrRows());
-        cTMapf * o = m[0]->GetCopy();
+        GeoMapf * o = m[0]->GetCopy();
         for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++) o->data[r][c] = m[0]->data[r][c] - m[1]->data[r][c];
         return o;
     },err);
     ASSERT_TRUE(ok) << err;
-    std::unique_ptr<cTMapf> out(readRaster(dir + "/o.tif"));
+    std::unique_ptr<GeoMapf> out(readRaster(dir + "/o.tif"));
     EXPECT_LT(std::fabs(Sum(out.get())) / (80 * 80),0.2);
 }
 
@@ -527,10 +527,10 @@ TEST(Parallel, BlockProcessReportsBadBlocks)
     MapPtr a(FHTestValley(50,50));
     writeRaster(*a,dir + "/a.tif");
     std::string err;
-    bool ok = fhpar::BlockProcess({dir + "/a.tif"},dir + "/o.tif",{{"block","64"}},[](const std::vector<cTMapf *> &) -> cTMapf * { return nullptr; },err);
+    bool ok = fhpar::BlockProcess({dir + "/a.tif"},dir + "/o.tif",{{"block","64"}},[](const std::vector<GeoMapf *> &) -> GeoMapf * { return nullptr; },err);
     EXPECT_FALSE(ok);
     EXPECT_FALSE(err.empty());
-    EXPECT_FALSE(fhpar::BlockProcess({dir + "/missing.tif"},dir + "/o2.tif",{},[](const std::vector<cTMapf *> & m){ return m[0]->GetCopy(); },err));
+    EXPECT_FALSE(fhpar::BlockProcess({dir + "/missing.tif"},dir + "/o2.tif",{},[](const std::vector<GeoMapf *> & m){ return m[0]->GetCopy(); },err));
 }
 
 TEST(Parallel, ProjectionsCopyOnManyThreads)
@@ -740,13 +740,13 @@ TEST(MachineLearning, TrainSaveLoadAndPredictMaps)
     fhml::Entry & e = fhml::Models()["t_forest"];
     fhml::Entry e2;
     ASSERT_TRUE(fhml::Load(fhml::Save(e),e2,err)) << err;
-    std::unique_ptr<cTMapf> p1(fhml::PredictMaps(*e.model,{a.get(),b.get()},"",0));
-    std::unique_ptr<cTMapf> p2(fhml::PredictMaps(*e2.model,{a.get(),b.get()},"",0));
+    std::unique_ptr<GeoMapf> p1(fhml::PredictMaps(*e.model,{a.get(),b.get()},"",0));
+    std::unique_ptr<GeoMapf> p2(fhml::PredictMaps(*e2.model,{a.get(),b.get()},"",0));
     EXPECT_NEAR(Sum(p1.get()),Sum(p2.get()),1e-6);
     EXPECT_TRUE(pcr::isMV(p1->data[5][5]));
     EXPECT_GT(p1->data[59][59],0.5f);
     EXPECT_LT(p1->data[0][1],0.5f);
-    std::unique_ptr<cTMapf> cls(fhml::PredictMaps(*e.model,{a.get(),b.get()},"class",0));
+    std::unique_ptr<GeoMapf> cls(fhml::PredictMaps(*e.model,{a.get(),b.get()},"class",0));
     EXPECT_EQ(cls->data[59][59],1.0f);
     for(const char * kind : {"glm","boost","mlp"})
     {
@@ -772,10 +772,10 @@ TEST(MachineLearning, ClassesKeepTheirLabels)
     fhml::TrainResult tr;
     std::string err;
     ASSERT_TRUE(fhml::Train("cls","forest",d,fhml::Task::Classes,{"row"},{{"trees","20"}},tr,err,nullptr)) << err;
-    std::unique_ptr<cTMapf> p(fhml::PredictMaps(*fhml::Models()["cls"].model,{a.get()},"",0));
+    std::unique_ptr<GeoMapf> p(fhml::PredictMaps(*fhml::Models()["cls"].model,{a.get()},"",0));
     EXPECT_EQ(p->data[2][2],10.0f);
     EXPECT_EQ(p->data[38][2],30.0f);
-    std::unique_ptr<cTMapf> pr(fhml::PredictMaps(*fhml::Models()["cls"].model,{a.get()},"probability",1));
+    std::unique_ptr<GeoMapf> pr(fhml::PredictMaps(*fhml::Models()["cls"].model,{a.get()},"probability",1));
     EXPECT_GT(pr->data[20][3],0.8f);
 }
 
@@ -827,7 +827,7 @@ TEST(ClassTables, ReclassifyCodesRangesAndDefault)
     ASSERT_TRUE(FHClassRules(t,"",vc,namecol,rules,err)) << err;
     MapPtr m = MakeMap(1,6,[](int, int c){ float v[] = {0,9.99f,10,25,30,40}; return v[c]; });
     int un = 0;
-    std::vector<cTMapf *> out = FHReclassify(m.get(),rules,1,-9,un);
+    std::vector<GeoMapf *> out = FHReclassify(m.get(),rules,1,-9,un);
     EXPECT_EQ(out[0]->data[0][0],1.0f);
     EXPECT_EQ(out[0]->data[0][1],1.0f);
     EXPECT_EQ(out[0]->data[0][2],2.0f);
@@ -835,7 +835,7 @@ TEST(ClassTables, ReclassifyCodesRangesAndDefault)
     EXPECT_EQ(out[0]->data[0][4],3.0f);      //(the last range includes its end)
     EXPECT_EQ(out[0]->data[0][5],-9.0f);
     EXPECT_EQ(un,1);
-    for(cTMapf * x : out) delete x;
+    for(GeoMapf * x : out) delete x;
     std::string names = FHClassNamesText(rules);
     EXPECT_EQ(FHClassNameOf(names,15),"mid");
     EXPECT_EQ(FHClassNameOf(names,99),"");
@@ -989,7 +989,7 @@ TEST(DemConditioning, ExampleDataOfTheApplication)
     //(the files of the examples and the feature tests: a river in UTM over the valley)
     std::string d = std::string(FH_TEST_DATA_DIR) + "/examples/data/";
     if(!std::filesystem::exists(d + "valley_dem.tif")) GTEST_SKIP() << "no example data";
-    std::unique_ptr<cTMapf> dem(readRaster(d + "valley_dem.tif"));
+    std::unique_ptr<GeoMapf> dem(readRaster(d + "valley_dem.tif"));
     std::unique_ptr<ShapeFile> river(LoadVector(d + "river.geojson"));
     ASSERT_TRUE(dem != nullptr);
     ASSERT_TRUE(river != nullptr);
@@ -1086,7 +1086,7 @@ TEST(Networks, RoutesTimesAndBlocking)
     fhnet::Dijkstra(w,{w.Nearest(150010,450010,d)},t,prev,src);
     EXPECT_NEAR(t[(size_t)(w.Nearest(150990,450010,d))],1000.0 / (5.0 / 3.6),1e-6);
     //a hazard on the top road: the way around
-    MapPtr hz(new cTMapf(MaskedRaster<float>(200,200,450500.0,149500.0,10.0,-10.0),FHTestWKT(),""));
+    MapPtr hz(new GeoMapf(MaskedRaster<float>(200,200,450500.0,149500.0,10.0,-10.0),FHTestWKT(),""));
     for(int r = 0; r < 200; r++) for(int c = 0; c < 200; c++) hz->data[r][c] = (r >= 45 && r <= 55 && c >= 95 && c <= 105)? 1.0f : 0.0f;
     fhnet::Graph h;
     ASSERT_TRUE(fhnet::Build(net.get(),"drive",hz.get(),0.5,h,err,blocked));
@@ -1171,7 +1171,7 @@ TEST(Portfolio, AssessDamageAndExpectedAnnualDamage)
     //depth maps in longitude and latitude: 1 m (10 years) and 2 m (100 years) east of 5.0
     auto make = [&](float depth, const std::string & f)
     {
-        cTMapf m(MaskedRaster<float>(10,20,53.0,4.9,0.01,-0.01),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
+        GeoMapf m(MaskedRaster<float>(10,20,53.0,4.9,0.01,-0.01),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
         for(int r = 0; r < 10; r++) for(int c = 0; c < 20; c++) m.data[r][c] = c >= 10? depth : 0.0f;
         writeRaster(m,f);
     };

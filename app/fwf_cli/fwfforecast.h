@@ -28,7 +28,7 @@ inline void FWFApplyFuelMethod(ArgParser & parser, FWFInputs & input, const std:
     input.FUELCODES = FFFuel::FuelModelMap(input.LU,input.FUEL_PRECIP,input.FUEL_TMEAN,input.FUEL_DRY);
     if(method == "sb40" && input.FUELCODES && !(parser.IsArgSet("fuel") || parser.IsArgSet("flammability")))
     {
-        std::shared_ptr<cTMapf> f = FFFuel::FlammabilityOfFuelModels(input.FUELCODES,nullptr);
+        std::shared_ptr<GeoMapf> f = FFFuel::FlammabilityOfFuelModels(input.FUELCODES,nullptr);
         for(int r = 0; r < f->nrRows(); r++) for(int c = 0; c < f->nrCols(); c++)
         {
             if(pcr::isMV(input.DEM->data[r][c])) { pcr::setMV(f->data[r][c]); continue; }
@@ -40,7 +40,7 @@ inline void FWFApplyFuelMethod(ArgParser & parser, FWFInputs & input, const std:
 }
 
 // the run of -forecast (latest or a run), near the middle of the elevation model
-inline bool FWFForecastRun(ArgParser & parser, std::shared_ptr<cTMapf> dem, const std::string & token, const std::string & customurl, FFForecast::Run & run, FFForecast::RegionReader & reader, std::string & err)
+inline bool FWFForecastRun(ArgParser & parser, std::shared_ptr<GeoMapf> dem, const std::string & token, const std::string & customurl, FFForecast::Run & run, FFForecast::RegionReader & reader, std::string & err)
 {
     reader = parser.IsArgSet("forecastdir")? FFForecast::FolderReader(parser.GetValue("forecastdir",0)) : FFForecast::CogReader(token,customurl);
     LSMVector2 mid = dem->GetPixelLngLat(dem->nrRows() / 2,dem->nrCols() / 2);
@@ -60,9 +60,9 @@ inline int FWFApplyForecast(ArgParser & parser, FWFInputs & input, const std::st
     input.forecast_run = run;
     input.forecast_reader = reader;
     input.forecast_hour = hour;
-    std::shared_ptr<cTMapf> t = FFForecast::Field(input.DEM.get(),run,"t2m",hour,reader,err);
-    std::shared_ptr<cTMapf> s = t? FFForecast::Field(input.DEM.get(),run,"speed",hour,reader,err) : nullptr;
-    std::shared_ptr<cTMapf> d = s? FFForecast::Field(input.DEM.get(),run,"direction",hour,reader,err) : nullptr;
+    std::shared_ptr<GeoMapf> t = FFForecast::Field(input.DEM.get(),run,"t2m",hour,reader,err);
+    std::shared_ptr<GeoMapf> s = t? FFForecast::Field(input.DEM.get(),run,"speed",hour,reader,err) : nullptr;
+    std::shared_ptr<GeoMapf> d = s? FFForecast::Field(input.DEM.get(),run,"direction",hour,reader,err) : nullptr;
     if(!d) { FF::coutE << "[FastWildfire] " << err << std::endl; return -1; }
     //(km/h, the mean direction of the area as the sector)
     double sx = 0, sy = 0;
@@ -77,8 +77,8 @@ inline int FWFApplyForecast(ArgParser & parser, FWFInputs & input, const std::st
     if(from < 0) from += 360.0;
     int sector = ((int)(std::lround(from / 30.0))) % FastWildfireModel::NUM_SECTORS;
     input.TEMP_EXT = t;
-    input.TEMP_COMP = std::shared_ptr<cTMapf>(t->GetCopy());
-    for(int k = 0; k < FastWildfireModel::NUM_SECTORS; k++) { input.WIND_EXT[k] = s; input.WIND_COMP[k] = std::shared_ptr<cTMapf>(s->GetCopy()); }
+    input.TEMP_COMP = std::shared_ptr<GeoMapf>(t->GetCopy());
+    for(int k = 0; k < FastWildfireModel::NUM_SECTORS; k++) { input.WIND_EXT[k] = s; input.WIND_COMP[k] = std::shared_ptr<GeoMapf>(s->GetCopy()); }
     input.single_sector = sector;
     FF::coutI << "[FastWildfire] Forecast weather of the ECMWF run " << run.Label() << " +" << hour << " h: wind from " << (int)(from) << " degrees (sector " << sector + 1 << ")." << std::endl;
     return 0;
@@ -100,7 +100,7 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
     in.frame_step_min = parser.IsArgSet("spreadstep")? parser.GetValueD("spreadstep",0) : 60.0;
     in.fastwind = parser.IsArgSet("spreadfastwind");
     //(the curing of the herbs: of the model run, else of the drought factor)
-    if(input.fwf_ret_Curing) { std::shared_ptr<cTMapf> c(input.fwf_ret_Curing->GetCopy()); for(int r = 0; r < c->nrRows(); r++) for(int k = 0; k < c->nrCols(); k++) if(!pcr::isMV(c->data[r][k])) c->data[r][k] /= 100.0f; in.CURING = c; }
+    if(input.fwf_ret_Curing) { std::shared_ptr<GeoMapf> c(input.fwf_ret_Curing->GetCopy()); for(int r = 0; r < c->nrRows(); r++) for(int k = 0; k < c->nrCols(); k++) if(!pcr::isMV(c->data[r][k])) c->data[r][k] /= 100.0f; in.CURING = c; }
     else in.curing = FastWildfireModel::curingFromDroughtFactor(input.drought_factor) / 100.0;
     if(input.IGNITION) for(int r = 0; r < input.IGNITION->nrRows(); r++) for(int c = 0; c < input.IGNITION->nrCols(); c++) if(!pcr::isMV(input.IGNITION->data[r][c]) && input.IGNITION->data[r][c] > 0) in.ignitions.push_back({r,c});
     if(parser.IsArgSet("ignitionxy"))
@@ -119,7 +119,7 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
     }else
     {
         //(the constant weather: the median of the extreme temperature and wind of the inputs)
-        auto mean = [](const std::shared_ptr<cTMapf> & m, double def) { if(!m) return def; double s = 0; long n = 0; for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) { s += m->data[r][c]; n++; } return n? s / n : def; };
+        auto mean = [](const std::shared_ptr<GeoMapf> & m, double def) { if(!m) return def; double s = 0; long n = 0; for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) { s += m->data[r][c]; n++; } return n? s / n : def; };
         in.temp = mean(input.TEMP_EXT,30.0);
         int k = input.single_sector >= 0? input.single_sector : 9;
         in.wind_speed = mean(input.WIND_EXT[k],30.0) / 3.6;

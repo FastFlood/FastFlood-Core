@@ -427,7 +427,7 @@ public:
         return glad_glIsTexture(m_texgl)?0:-1;
     }
 
-    inline int Create2DFromMaps(std::vector<cTMapf *> maps, bool render_target = false, bool flipv = false)
+    inline int Create2DFromMaps(std::vector<GeoMapf *> maps, bool render_target = false, bool flipv = false)
     {
         if(maps.size() == 0)
         {
@@ -438,7 +438,7 @@ public:
         int errCode = 0;
 
         int bands = std::min(4,(int) maps.size());
-        cTMapf * map = maps.at(0);
+        GeoMapf * map = maps.at(0);
 
 
         std::vector<float> data(bands * maps.at(0)->nrCols() * maps.at(0)->nrRows() , 0.0);

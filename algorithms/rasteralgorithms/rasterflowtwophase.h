@@ -601,7 +601,7 @@ static inline float GetVNSY(float v,float hn, float dt, float dx, float n,
         return vn;
 }
 
-static inline float flow_pudasainidt(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HS,cTMapf * VXS,cTMapf * VYS)
+static inline float flow_pudasainidt(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HS,GeoMapf * VXS,GeoMapf * VYS)
 {
 
     int dim0 = DEM->nrCols();
@@ -643,7 +643,7 @@ static inline float flow_pudasainidt(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf *
 
 
 
-static inline void flow_pudasaini(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY,cTMapf * HS,cTMapf * VXS,cTMapf * VYS, cTMapf * IFA, cTMapf * RS, cTMapf * D, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * HSN,cTMapf * VXSN,cTMapf * VYSN, cTMapf * IFAN, cTMapf * RSN, cTMapf * DN,cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float dt = 0.1, float dragmult = 1.0)
+static inline void flow_pudasaini(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY,GeoMapf * HS,GeoMapf * VXS,GeoMapf * VYS, GeoMapf * IFA, GeoMapf * RS, GeoMapf * D, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * HSN,GeoMapf * VXSN,GeoMapf * VYSN, GeoMapf * IFAN, GeoMapf * RSN, GeoMapf * DN,GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float dt = 0.1, float dragmult = 1.0)
 {
 
     int dim0 = DEM->nrCols();
@@ -939,7 +939,7 @@ static inline void flow_pudasaini(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX
 
 
 
-static inline void flow_pudasainidtandflow(double _dt,cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY,cTMapf * HS,cTMapf * VXS,cTMapf * VYS, cTMapf * IFA, cTMapf * RS, cTMapf * D, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * HSN,cTMapf * VXSN,cTMapf * VYSN, cTMapf * IFAN, cTMapf * RSN, cTMapf * DN,cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float dragmult = 1.0, float courant = 0.1)
+static inline void flow_pudasainidtandflow(double _dt,GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY,GeoMapf * HS,GeoMapf * VXS,GeoMapf * VYS, GeoMapf * IFA, GeoMapf * RS, GeoMapf * D, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * HSN,GeoMapf * VXSN,GeoMapf * VYSN, GeoMapf * IFAN, GeoMapf * RSN, GeoMapf * DN,GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float dragmult = 1.0, float courant = 0.1)
 {
 
     int dim0 = DEM->nrCols();
@@ -1399,7 +1399,7 @@ static inline void flow_pudasainidtandflow(double _dt,cTMapf * DEM,cTMapf * N,cT
 
 
 
-inline std::vector<cTMapf*> DebrisWave(cTMapf * DEM,cTMapf * N,cTMapf * H, cTMapf * VX, cTMapf * VY, cTMapf * HS, cTMapf * VXS, cTMapf * VYS, cTMapf * IFA, cTMapf * RS, cTMapf * D,  float dragmult, float _dt, float courant)
+inline std::vector<GeoMapf*> DebrisWave(GeoMapf * DEM,GeoMapf * N,GeoMapf * H, GeoMapf * VX, GeoMapf * VY, GeoMapf * HS, GeoMapf * VXS, GeoMapf * VYS, GeoMapf * IFA, GeoMapf * RS, GeoMapf * D,  float dragmult, float _dt, float courant)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1422,15 +1422,15 @@ inline std::vector<cTMapf*> DebrisWave(cTMapf * DEM,cTMapf * N,cTMapf * H, cTMap
        throw -1;
     }
 
-    cTMapf * HN = H->GetCopy();
-    cTMapf * VXN = VX->GetCopy();
-    cTMapf * VYN = VY->GetCopy();
-    cTMapf * HSN = HS->GetCopy();
-    cTMapf * VXSN = VXS->GetCopy();
-    cTMapf * VYSN = VYS->GetCopy();
-    cTMapf * IFAN = IFA->GetCopy();
-    cTMapf * RSN = RS->GetCopy();
-    cTMapf * DN = D->GetCopy();
+    GeoMapf * HN = H->GetCopy();
+    GeoMapf * VXN = VX->GetCopy();
+    GeoMapf * VYN = VY->GetCopy();
+    GeoMapf * HSN = HS->GetCopy();
+    GeoMapf * VXSN = VXS->GetCopy();
+    GeoMapf * VYSN = VYS->GetCopy();
+    GeoMapf * IFAN = IFA->GetCopy();
+    GeoMapf * RSN = RS->GetCopy();
+    GeoMapf * DN = D->GetCopy();
 
     double t = 0;
     double t_end = _dt;

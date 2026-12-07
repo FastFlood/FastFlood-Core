@@ -9,7 +9,7 @@
 
 #include <opencv2/opencv.hpp>
 
-inline static cTMapf * BilateralFilter(cTMapf * Map, int size,  float sigma_space, float sigma_val)
+inline static GeoMapf * BilateralFilter(GeoMapf * Map, int size,  float sigma_space, float sigma_val)
 {
 
     cv::Mat original_ = cv::Mat(Map->nrRows(),Map->nrCols(), CV_32F,0.0);
@@ -32,7 +32,7 @@ inline static cTMapf * BilateralFilter(cTMapf * Map, int size,  float sigma_spac
     cv::Mat result_;
     bilateralFilter(original_,result_,size,sigma_val,sigma_space);
 
-    cTMapf * res = Map->GetCopy0();
+    GeoMapf * res = Map->GetCopy0();
 
 
     for(int r = 0; r < Map->nrRows(); r++)
@@ -48,7 +48,7 @@ inline static cTMapf * BilateralFilter(cTMapf * Map, int size,  float sigma_spac
 }
 
 
-inline static void RasterWarp(cTMapf * target, std::vector<cTMapf *> inputmaps, std::string interpolation)
+inline static void RasterWarp(GeoMapf * target, std::vector<GeoMapf *> inputmaps, std::string interpolation)
 {
 
     FF::cout << "rasterwarp " << interpolation << std::endl;
@@ -104,7 +104,7 @@ inline static void RasterWarp(cTMapf * target, std::vector<cTMapf *> inputmaps, 
     for(int i = 0; i < inputmaps.size(); i++)
     {
         std::string name = "tempin_"+ std::to_string(i);
-        cTMapf * m = inputmaps.at(i);
+        GeoMapf * m = inputmaps.at(i);
 
         int const snrRows{m->nrRows()};
         int const snrCols{m->nrCols()};
@@ -148,23 +148,23 @@ inline static void RasterWarp(cTMapf * target, std::vector<cTMapf *> inputmaps, 
 
 }
 
-inline static cTMapf* RasterWarpGetCopy(cTMapf * target, cTMapf * inputmaps, std::string interpolation)
+inline static GeoMapf* RasterWarpGetCopy(GeoMapf * target, GeoMapf * inputmaps, std::string interpolation)
 {
-    cTMapf * targetn = target->GetCopy();
+    GeoMapf * targetn = target->GetCopy();
     RasterWarp(targetn,{inputmaps},interpolation);
     return targetn;
 
 }
 
-inline static cTMapf* RasterWarpGetCopy(cTMapf * target, std::vector<cTMapf *> inputmaps, std::string interpolation)
+inline static GeoMapf* RasterWarpGetCopy(GeoMapf * target, std::vector<GeoMapf *> inputmaps, std::string interpolation)
 {
-    cTMapf * targetn = target->GetCopy();
+    GeoMapf * targetn = target->GetCopy();
     RasterWarp(targetn,inputmaps,interpolation);
     return targetn;
 
 }
 //MULTI-BAND WARP, not a multi-input warp. So all target bands are assumed exact same position, and same for all in bands
-inline void WarpMapToTarget(std::vector<cTMapf *> target, std::vector<cTMapf*> in, std::string interpolation = "cubic")
+inline void WarpMapToTarget(std::vector<GeoMapf *> target, std::vector<GeoMapf*> in, std::string interpolation = "cubic")
 {
     for(int i = 0; i < target.size(); i++)
     {
@@ -172,7 +172,7 @@ inline void WarpMapToTarget(std::vector<cTMapf *> target, std::vector<cTMapf*> i
     }
 }
 
-inline static cTMapf * RasterMerge(std::vector<cTMapf *> inputmaps, std::string interpolation)
+inline static GeoMapf * RasterMerge(std::vector<GeoMapf *> inputmaps, std::string interpolation)
 {
     //first get a target map that encompasses all the input maps
 
@@ -213,7 +213,7 @@ inline static cTMapf * RasterMerge(std::vector<cTMapf *> inputmaps, std::string 
     double cell_sizeY  = dy_is_neg? -dy:dy;
 
     MaskedRaster<float> raster_data(rows,cols, north,west , cell_size, cell_sizeY );
-    cTMapf *target = new cTMapf(std::move(raster_data),inputmaps.at(0)->GetProjection().GetWKT(),"");
+    GeoMapf *target = new GeoMapf(std::move(raster_data),inputmaps.at(0)->GetProjection().GetWKT(),"");
 
     RasterWarp(target,inputmaps,interpolation);
 
@@ -221,7 +221,7 @@ inline static cTMapf * RasterMerge(std::vector<cTMapf *> inputmaps, std::string 
 }
 
 
-inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmaps, GeoProjection * p, std::string interpolation)
+inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputmaps, GeoProjection * p, std::string interpolation)
 {
 
     std::cout << "rasterproject, similar to warp, but target raster is determined by algorithm" << std::endl;
@@ -246,7 +246,7 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
      std::vector<GDALDatasetH> SourceRasters;
      std::vector<GDALDataset *> SourceRastersP;
 
-     cTMapf * mtemp = inputmaps.at(0);
+     GeoMapf * mtemp = inputmaps.at(0);
 
      int const snrRows{mtemp->nrRows()};
      int const snrCols{mtemp->nrCols()};
@@ -262,7 +262,7 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
      for(int i = 0; i < inputmaps.size(); i++)
      {
          std::string name = "tempin_"+ to_string<int>(i);
-         cTMapf * m = inputmaps.at(i);
+         GeoMapf * m = inputmaps.at(i);
          ToGDALDataset(d2,m,i+1);
      }
 
@@ -305,7 +305,7 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
     std::cout << "making output bands" << std::endl;
 
 
-    std::vector<cTMapf *> targets;
+    std::vector<GeoMapf *> targets;
 
     for(int i = 0; i< inputmaps.size(); i++)
     {
@@ -315,7 +315,7 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
         double const cell_sizeY{transformation[5]};
 
         MaskedRaster<float> raster_data(nLines, nPixels, north,west , cell_size, cell_sizeY );
-        cTMapf *target = new cTMapf(std::move(raster_data),p->GetWKT(),"");
+        GeoMapf *target = new GeoMapf(std::move(raster_data),p->GetWKT(),"");
         targets.push_back(target);
     }
 
@@ -362,20 +362,20 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
 
 }
 
-inline cTMapf * RasterProject(cTMapf * input, GeoProjection * proj, std::string interpolation)
+inline GeoMapf * RasterProject(GeoMapf * input, GeoProjection * proj, std::string interpolation)
 {
 
 
-    std::vector<cTMapf *> bands = RasterProject(std::vector<cTMapf*>({input}),proj,interpolation);
+    std::vector<GeoMapf *> bands = RasterProject(std::vector<GeoMapf*>({input}),proj,interpolation);
 
     return bands.at(0);
 }
 
 
-inline cTMapf * FillRasterClassValues(cTMapf * LU, std::vector<int> classes, std::vector<double> vals, double backupval = 0.0)
+inline GeoMapf * FillRasterClassValues(GeoMapf * LU, std::vector<int> classes, std::vector<double> vals, double backupval = 0.0)
 {
 
-    cTMapf * ret = LU->GetCopy0();
+    GeoMapf * ret = LU->GetCopy0();
     for(int r = 0; r < LU->nrRows();r++)
     {
         for(int c = 0; c < LU->nrCols();c++)
@@ -404,7 +404,7 @@ inline cTMapf * FillRasterClassValues(cTMapf * LU, std::vector<int> classes, std
 
 }
 
-inline int ParseAndPutQin(std::string ff_input_qin1,std::string ff_input_qin2,std::string ff_input_qin3,cTMapf * rainmap, float dx)
+inline int ParseAndPutQin(std::string ff_input_qin1,std::string ff_input_qin2,std::string ff_input_qin3,GeoMapf * rainmap, float dx)
 {
     size_t n_proc = 0;
     double qin_lat = std::stod(ff_input_qin1,&n_proc);
@@ -462,10 +462,10 @@ inline int ParseAndPutQin(std::string ff_input_qin1,std::string ff_input_qin2,st
     return 0;
 }
 
-inline cTMapf * ChannelizeMinDEM(cTMapf * DEM, ShapeFile * s)
+inline GeoMapf * ChannelizeMinDEM(GeoMapf * DEM, ShapeFile * s)
 {
-    cTMapf * ret = DEM->GetCopy();
-    cTMapf * mask = DEM->GetCopy0();
+    GeoMapf * ret = DEM->GetCopy();
+    GeoMapf * mask = DEM->GetCopy0();
 
     //get a list of polylines
     Rasterize(mask,s,"",true,1.0,false,true,false);

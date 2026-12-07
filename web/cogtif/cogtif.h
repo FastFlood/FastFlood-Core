@@ -680,7 +680,7 @@ public:
         return 0;
     }
 
-    std::shared_ptr<cTMapf> GetRegion(double ulx, double uly, double brx, double bry, int out_w, int out_h, int overviewIdx = -1, int bandIdx = 1) {
+    std::shared_ptr<GeoMapf> GetRegion(double ulx, double uly, double brx, double bry, int out_w, int out_h, int overviewIdx = -1, int bandIdx = 1) {
         if(m_ifds.empty()) return nullptr;
 
         int level = overviewIdx;
@@ -912,10 +912,10 @@ public:
             VSIUnlink(vsiName.c_str());
         }
 
-        return std::make_shared<cTMapf>(std::move(raster_data), m_projection, "COGTiff");
+        return std::make_shared<GeoMapf>(std::move(raster_data), m_projection, "COGTiff");
     }
 
-    std::shared_ptr<cTMapf> GetPixel(double x, double y, int bandIdx = 1) {
+    std::shared_ptr<GeoMapf> GetPixel(double x, double y, int bandIdx = 1) {
         // Get 1x1 region
         // We need to determine a small window around x,y
         // But GetRegion takes ulx, uly, brx, bry.

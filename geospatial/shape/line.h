@@ -14,7 +14,7 @@ class LSMLine: public LSMShape
     BoundingBox m_BoundingBox;
 
 public:
-    inline LSMLine() : LSMShape(LISEM_SHAPE_LINE)
+    inline LSMLine() : LSMShape(FH_SHAPE_LINE)
     {
     }
 

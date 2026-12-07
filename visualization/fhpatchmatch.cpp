@@ -16,9 +16,9 @@ void FHRegisterPatchMatchTools()
         {ToolOutput("filled","Map","The map with the gaps filled")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
-            cTMapf * mk = ctx.args.GetData<cTMapf>("mask");
+            GeoMapf * mk = ctx.args.GetData<GeoMapf>("mask");
             if(mk && !SameGrid(mk,m)) { ctx.error = "The mask needs the grid of the map"; return false; }
             fhpm::Image img;
             img.w = m->nrCols(); img.h = m->nrRows();
@@ -35,7 +35,7 @@ void FHRegisterPatchMatchTools()
             std::string err;
             int ps = (int)(ctx.args.GetNumber("patch",7)) | 1;
             if(!fhpm::Inpaint(img,hole,ps / 2,(int)(ctx.args.GetNumber("iterations",5)),(int)(ctx.args.GetNumber("levels",4)),(unsigned)(ctx.args.GetNumber("seed",1)),err)) { ctx.error = err; return false; }
-            cTMapf * o = m->GetCopy();
+            GeoMapf * o = m->GetCopy();
             size_t filled = 0;
             for(int r = 0; r < img.h; r++) for(int c = 0; c < img.w; c++)
             {
@@ -54,11 +54,11 @@ void FHRegisterPatchMatchTools()
         {ToolOutput("dx","Map","Shift east"),ToolOutput("dy","Map","Shift north"),ToolOutput("magnitude","Map","Size of the shift"),ToolOutput("similarity","Map","Similarity of the match (0 to 1)")},
         [](ToolContext & ctx)
         {
-            cTMapf * a = NeedMap(ctx,"before","first image");
-            cTMapf * b = a? NeedMap(ctx,"after","second image") : nullptr;
+            GeoMapf * a = NeedMap(ctx,"before","first image");
+            GeoMapf * b = a? NeedMap(ctx,"after","second image") : nullptr;
             if(b == nullptr) return false;
             if(!SameGrid(a,b)) { ctx.error = "The images need the same grid"; return false; }
-            auto image = [](const cTMapf * m)
+            auto image = [](const GeoMapf * m)
             {
                 fhpm::Image i;
                 i.w = m->nrCols(); i.h = m->nrRows();
@@ -72,7 +72,7 @@ void FHRegisterPatchMatchTools()
             fhpm::Field f = fhpm::Init(A,B,r,seed,ms,nullptr);
             for(size_t i = 0; i < f.cost.size(); i++) f.cost[i] = fhpm::Cost(A,(int)(i % A.w),(int)(i / A.w),B,f.bx[i],f.by[i],r,nullptr,nullptr,1e30f,true);
             fhpm::Match(A,B,f,r,(int)(ctx.args.GetNumber("iterations",6)),seed,nullptr,nullptr,true,ms);
-            cTMapf * dx = NewMV(a), * dy = NewMV(a), * mg = NewMV(a), * sm = NewMV(a);
+            GeoMapf * dx = NewMV(a), * dy = NewMV(a), * mg = NewMV(a), * sm = NewMV(a);
             for(int y = 0; y < A.h; y++) for(int x = 0; x < A.w; x++)
             {
                 size_t i = (size_t)(y) * A.w + x;

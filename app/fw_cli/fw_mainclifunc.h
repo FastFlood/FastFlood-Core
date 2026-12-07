@@ -180,7 +180,7 @@ int fwmainclifunc(int argc, const char ** argv)
         std::string customurl = input.customurl;
 
         // Fetch directional wind boundary conditions in parallel for all 12 directions
-        std::vector<std::future<std::shared_ptr<cTMapf>>> futures;
+        std::vector<std::future<std::shared_ptr<GeoMapf>>> futures;
         for (int i = 0; i < 12; ++i) {
             futures.push_back(std::async(std::launch::async, [&input, i, customurl]() {
                 return FetchERA5LGEVWindSpeed(input.DEM, input.return_period, i, input.ff_input_token, customurl);
@@ -194,7 +194,7 @@ int fwmainclifunc(int argc, const char ** argv)
             all_inputs.push_back(input);
             all_inputs[i].angle = i * 30.0f;
 
-            std::shared_ptr<cTMapf> dir_wind = futures[i].get();
+            std::shared_ptr<GeoMapf> dir_wind = futures[i].get();
             if (!dir_wind) {
                 float placeholderWind = 20.0f;
                 FF::coutI << "[FastWind] Warning: Could not fetch wind for sector " << i
@@ -273,7 +273,7 @@ int fwmainclifunc(int argc, const char ** argv)
             }
         }
 
-        auto update_max = [](std::shared_ptr<cTMapf>& max_map, const std::shared_ptr<cTMapf>& current_map) {
+        auto update_max = [](std::shared_ptr<GeoMapf>& max_map, const std::shared_ptr<GeoMapf>& current_map) {
             if (!current_map) return;
             if (!max_map) {
                 max_map = current_map->GetCopySP();
@@ -288,9 +288,9 @@ int fwmainclifunc(int argc, const char ** argv)
             }
         };
 
-        auto calculate_vtot = [](const std::shared_ptr<cTMapf>& vx, const std::shared_ptr<cTMapf>& vy, const std::shared_ptr<cTMapf>& vz) -> std::shared_ptr<cTMapf> {
+        auto calculate_vtot = [](const std::shared_ptr<GeoMapf>& vx, const std::shared_ptr<GeoMapf>& vy, const std::shared_ptr<GeoMapf>& vz) -> std::shared_ptr<GeoMapf> {
             if (!vx || !vy || !vz) return nullptr;
-            std::shared_ptr<cTMapf> vtot = vx->GetCopySP0();
+            std::shared_ptr<GeoMapf> vtot = vx->GetCopySP0();
             
             ParallelOrSerialFor(0, vtot->nrRows(), [&](int r) {
                 for (int c = 0; c < vtot->nrCols(); ++c) {

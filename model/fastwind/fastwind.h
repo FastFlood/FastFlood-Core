@@ -77,7 +77,7 @@ inline void ParallelOrSerialFor(int start, int end, F&& func, int min_rows_for_p
  * @param dst The destination map to resample to.
  * @param method The resampling method (1 for bilinear interpolation).
  */
-inline void ResampleGrid(cTMapf * src, cTMapf * dst, int method) {
+inline void ResampleGrid(GeoMapf * src, GeoMapf * dst, int method) {
     if (method == 1) { // Bilinear interpolation
         ParallelOrSerialFor(0, dst->nrRows(), [&](int r) {
             for (int c = 0; c < dst->nrCols(); ++c) {
@@ -191,14 +191,14 @@ inline int FastWind(
         //must not be 0
         //must be somewhat smooth(continuous) (though we can handle a lot)
         //all other maps must in principle be in this same rows/cols/dx/dy/ulx/uly/brx/bry
-    cTMapf * in_DEM,
+    GeoMapf * in_DEM,
         //building height in meters
         //we need to seperate as the topography-following coordinates
         //need a contiuous surface
-    cTMapf * in_BH,
+    GeoMapf * in_BH,
         //frictional length for the terrain, for energy loss
         //must not be 0
-    const cTMapf * in_N,
+    const GeoMapf * in_N,
         //the layer heights, would suggest something like
         //layers_z = {2,4,8,20,100,500}
     const std::vector<float> &layers_z,
@@ -210,8 +210,8 @@ inline int FastWind(
     const std::vector<int> &layers_pxlatscale,
         //the reference velocity without topographical effects
         //forced at boundary conditions
-    const cTMapf* VEL_HIGH_X,
-    const cTMapf* VEL_HIGH_Y,
+    const GeoMapf* VEL_HIGH_X,
+    const GeoMapf* VEL_HIGH_Y,
         //output, velocity maps, are going to be in coarsers
         //resolution, lower layer at high resolution first,
         //then coarser lower resolution layers
@@ -219,15 +219,15 @@ inline int FastWind(
         //these maps are allocated within this function, ownership returned to caller
         //these references to vectors of maps should be empty at the start, though we
         //will call clear before adding the actual output
-    std::vector<std::shared_ptr<cTMapf>> &out_velx,
+    std::vector<std::shared_ptr<GeoMapf>> &out_velx,
         //for y component
-    std::vector<std::shared_ptr<cTMapf>> &out_vely,
+    std::vector<std::shared_ptr<GeoMapf>> &out_vely,
         //for z component
-    std::vector<std::shared_ptr<cTMapf>> &out_velz,
+    std::vector<std::shared_ptr<GeoMapf>> &out_velz,
         //output pressure layers,
-        std::vector<std::shared_ptr<cTMapf>> &out_P,
+        std::vector<std::shared_ptr<GeoMapf>> &out_P,
         //output gust speed layers
-         std::vector<std::shared_ptr<cTMapf>> &out_gust,
+         std::vector<std::shared_ptr<GeoMapf>> &out_gust,
 
          bool output_test,
 
@@ -269,10 +269,10 @@ inline int FastWind(
         // MULTIGRID: max SOR iterations on this level when started from a coarse solution (0 = max(40, n_iters_flow / 4))
         int mg_fine_iters = 0,
         // MULTIGRID internal: initial potential per layer (from a coarser level), and output of the final potential
-        const std::vector<std::shared_ptr<cTMapf>> * psi_init = nullptr,
-        std::vector<std::shared_ptr<cTMapf>> * psi_out = nullptr,
+        const std::vector<std::shared_ptr<GeoMapf>> * psi_init = nullptr,
+        std::vector<std::shared_ptr<GeoMapf>> * psi_out = nullptr,
         // ROUGHNESS: the roughness length (m) of every cell (nullptr: from Manning's n, FWRoughnessFromManning)
-        const cTMapf * in_Z0 = nullptr,
+        const GeoMapf * in_Z0 = nullptr,
         // BOUNDARY: the roughness (m) the reference wind was measured over (<= 0: 0.05, open land)
         float bc_ref_roughness = 0.05f,
         // BOUNDARY: 1 the terrain factor of EN 1991-1-4 for the roughness (FWProfileMultiplier), 0 the earlier profile
@@ -280,11 +280,11 @@ inline int FastWind(
         int bc_profile_mode = 1,
         // URBAN: buildings that are not obstacles at this resolution (fwbuildings.h): the plan area fraction of buildings
         // in every cell and their height (both nullptr: the morphology from the obstacles in in_BH, as before)
-        const cTMapf * in_URB_LP = nullptr,
-        const cTMapf * in_URB_H = nullptr,
+        const GeoMapf * in_URB_LP = nullptr,
+        const GeoMapf * in_URB_H = nullptr,
         // POROSITY: the part of a building cell that lets the wind through (0 solid .. 1 open), for buildings whose
         // gaps the grid does not resolve (fwbuildings.h, FWBuildingPorosity); nullptr: all solid
-        const cTMapf * in_POR = nullptr,
+        const GeoMapf * in_POR = nullptr,
         // URBAN WAKES (see there): the blockage of buildings that are in the roughness already (1: full), and the
         // lowest shade in the canopy there (0: none)
         float urban_wake = 0.5f,
@@ -305,29 +305,29 @@ inline int FastWind(
     // interpolated coarse potential, so this level only removes the remaining short-wavelength error.
     // The coarse level runs the full model (shading, profiles, rotors, turbines) without momentum passes.
     // ------------------------------------------------------------------------------------------------
-    std::vector<std::shared_ptr<cTMapf>> mg_psi_coarse;
-    const std::vector<std::shared_ptr<cTMapf>> * psi_start = psi_init;
+    std::vector<std::shared_ptr<GeoMapf>> mg_psi_coarse;
+    const std::vector<std::shared_ptr<GeoMapf>> * psi_start = psi_init;
     if (mg_levels > 1 && psi_init == nullptr) {
         int max_scale = 1;
         for (int sc : layers_pxlatscale) max_scale = std::max(max_scale, sc);
         int nr_c = in_DEM->nrRows() / 2, nc_c = in_DEM->nrCols() / 2;
         if (nr_c / max_scale >= 4 && nc_c / max_scale >= 4) {
-            std::unique_ptr<cTMapf> dem_c(in_DEM->GetCopy0Cascade(2));
-            std::unique_ptr<cTMapf> bh_c(in_BH->GetCopy0Cascade(2));
-            std::unique_ptr<cTMapf> n_c(in_N->GetCopy0Cascade(2));
+            std::unique_ptr<GeoMapf> dem_c(in_DEM->GetCopy0Cascade(2));
+            std::unique_ptr<GeoMapf> bh_c(in_BH->GetCopy0Cascade(2));
+            std::unique_ptr<GeoMapf> n_c(in_N->GetCopy0Cascade(2));
             CreateMapCascadeAvg(in_DEM, dem_c.get(), 2);
             CreateMapCascadeAvg(in_BH, bh_c.get(), 2);
-            CreateMapCascadeAvg(const_cast<cTMapf*>(in_N), n_c.get(), 2);
+            CreateMapCascadeAvg(const_cast<GeoMapf*>(in_N), n_c.get(), 2);
             //(the roughness and the urban morphology of the coarse level)
-            std::unique_ptr<cTMapf> z0_c, lp_c, uh_c;
-            if (in_Z0) { z0_c.reset(in_Z0->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<cTMapf*>(in_Z0), z0_c.get(), 2); }
-            std::unique_ptr<cTMapf> por_c;
-            if (in_POR) { por_c.reset(in_POR->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<cTMapf*>(in_POR), por_c.get(), 2); }
+            std::unique_ptr<GeoMapf> z0_c, lp_c, uh_c;
+            if (in_Z0) { z0_c.reset(in_Z0->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<GeoMapf*>(in_Z0), z0_c.get(), 2); }
+            std::unique_ptr<GeoMapf> por_c;
+            if (in_POR) { por_c.reset(in_POR->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<GeoMapf*>(in_POR), por_c.get(), 2); }
             if (in_URB_LP && in_URB_H) {
-                lp_c.reset(in_URB_LP->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<cTMapf*>(in_URB_LP), lp_c.get(), 2);
-                uh_c.reset(in_URB_H->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<cTMapf*>(in_URB_H), uh_c.get(), 2);
+                lp_c.reset(in_URB_LP->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<GeoMapf*>(in_URB_LP), lp_c.get(), 2);
+                uh_c.reset(in_URB_H->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<GeoMapf*>(in_URB_H), uh_c.get(), 2);
             }
-            std::vector<std::shared_ptr<cTMapf>> o_vx, o_vy, o_vz, o_p, o_g;
+            std::vector<std::shared_ptr<GeoMapf>> o_vx, o_vy, o_vz, o_p, o_g;
             std::cout << "Multigrid: solving coarse level (" << dem_c->nrRows() << " x " << dem_c->nrCols() << "), " << mg_levels - 1 << " level(s) incl. this one" << std::endl;
             int ret_c = FastWind(dem_c.get(), bh_c.get(), n_c.get(), layers_z, layers_pxlatscale, VEL_HIGH_X, VEL_HIGH_Y,
                                  o_vx, o_vy, o_vz, o_p, o_g, false,
@@ -351,39 +351,39 @@ inline int FastWind(
 
     //allocate variables
 
-    std::vector<std::shared_ptr<cTMapf>> MAXBH;//max building height underneath this cascade voxel
-    std::vector<std::shared_ptr<cTMapf>> BBF; //building block fraction
+    std::vector<std::shared_ptr<GeoMapf>> MAXBH;//max building height underneath this cascade voxel
+    std::vector<std::shared_ptr<GeoMapf>> BBF; //building block fraction
     // POROSITY: per layer; the open part of a building cell (1 where there is no porosity map)
-    std::vector<std::shared_ptr<cTMapf>> POR;
+    std::vector<std::shared_ptr<GeoMapf>> POR;
     auto por_open = [&POR](int li, int r, int c) -> float {
         if (li < 0 || li >= static_cast<int>(POR.size())) return 1.0f;
-        const cTMapf* p = POR[li].get();
+        const GeoMapf* p = POR[li].get();
         if (r < 0 || c < 0 || r >= p->nrRows() || c >= p->nrCols()) return 1.0f;
         float v = p->data[r][c];
         return (std::isfinite(v) && !pcr::isMV(v)) ? 1.0f - std::max(0.0f, std::min(0.95f, v)) : 1.0f;
     };
 
-    std::vector<std::shared_ptr<cTMapf>> WAKE_DIST;
-    std::vector<std::shared_ptr<cTMapf>> WAKE_H; // ROTOR: height of the building that casts the wake
-    std::vector<std::shared_ptr<cTMapf>> WAKE_DIST_MAX;
-    std::vector<std::shared_ptr<cTMapf>> WAKE_LAT_DIST;
-    std::vector<std::shared_ptr<cTMapf>> WAKE_LAT_DIST_MAX;
+    std::vector<std::shared_ptr<GeoMapf>> WAKE_DIST;
+    std::vector<std::shared_ptr<GeoMapf>> WAKE_H; // ROTOR: height of the building that casts the wake
+    std::vector<std::shared_ptr<GeoMapf>> WAKE_DIST_MAX;
+    std::vector<std::shared_ptr<GeoMapf>> WAKE_LAT_DIST;
+    std::vector<std::shared_ptr<GeoMapf>> WAKE_LAT_DIST_MAX;
 
-    std::vector<std::shared_ptr<cTMapf>> PROF;
-    std::vector<std::shared_ptr<cTMapf>> SHADE;
-    std::vector<std::shared_ptr<cTMapf>> TKE;
-    std::vector<std::shared_ptr<cTMapf>> RL;
-    std::vector<std::shared_ptr<cTMapf>> N;
-    std::vector<std::shared_ptr<cTMapf>> DEM;
-    std::vector<std::shared_ptr<cTMapf>> PSI;
-    std::vector<std::shared_ptr<cTMapf>> SINTF;
-    std::vector<std::shared_ptr<cTMapf>> COSTF;
-    std::vector<std::shared_ptr<cTMapf>> ux;
-    std::vector<std::shared_ptr<cTMapf>> uy;
-    std::vector<std::shared_ptr<cTMapf>> uz;
-    std::vector<std::shared_ptr<cTMapf>> ux_initial;
-    std::vector<std::shared_ptr<cTMapf>> uy_initial;
-    std::vector<std::shared_ptr<cTMapf>> uz_initial;
+    std::vector<std::shared_ptr<GeoMapf>> PROF;
+    std::vector<std::shared_ptr<GeoMapf>> SHADE;
+    std::vector<std::shared_ptr<GeoMapf>> TKE;
+    std::vector<std::shared_ptr<GeoMapf>> RL;
+    std::vector<std::shared_ptr<GeoMapf>> N;
+    std::vector<std::shared_ptr<GeoMapf>> DEM;
+    std::vector<std::shared_ptr<GeoMapf>> PSI;
+    std::vector<std::shared_ptr<GeoMapf>> SINTF;
+    std::vector<std::shared_ptr<GeoMapf>> COSTF;
+    std::vector<std::shared_ptr<GeoMapf>> ux;
+    std::vector<std::shared_ptr<GeoMapf>> uy;
+    std::vector<std::shared_ptr<GeoMapf>> uz;
+    std::vector<std::shared_ptr<GeoMapf>> ux_initial;
+    std::vector<std::shared_ptr<GeoMapf>> uy_initial;
+    std::vector<std::shared_ptr<GeoMapf>> uz_initial;
 
     if (layers_z.empty() || layers_pxlatscale.empty()) {
         return -1;
@@ -414,12 +414,12 @@ inline int FastWind(
             return -1;
         }
         int cscale = 1;
-        cTMapf* ref = in_DEM;
-        cTMapf* refn = const_cast<cTMapf*>(in_N);
+        GeoMapf* ref = in_DEM;
+        GeoMapf* refn = const_cast<GeoMapf*>(in_N);
         if (i == 0) {
             cscale = 1;
             ref = in_DEM;
-            refn = const_cast<cTMapf*>(in_N);
+            refn = const_cast<GeoMapf*>(in_N);
         }else
         {
             ref = DEM[i-1].get();
@@ -436,20 +436,20 @@ inline int FastWind(
         std::cout << "cscale :  " << cscale << std::endl;
         layers_scaledown.push_back(cscale);
 
-        cTMapf* map_casc = ref->GetCopy0Cascade(cscale);
-        cTMapf* map_cascn = map_casc->GetCopy0();
+        GeoMapf* map_casc = ref->GetCopy0Cascade(cscale);
+        GeoMapf* map_cascn = map_casc->GetCopy0();
         CreateMapCascadeAvg(ref,map_casc,cscale);
         CreateMapCascadeAvg(refn,map_cascn,cscale);
-        DEM.push_back(std::shared_ptr<cTMapf>(map_casc));
+        DEM.push_back(std::shared_ptr<GeoMapf>(map_casc));
         RL.push_back(map_casc->GetCopySP0());
         PSI.push_back(map_casc->GetCopySP0());
-        N.push_back(std::shared_ptr<cTMapf>(map_cascn));
+        N.push_back(std::shared_ptr<GeoMapf>(map_cascn));
         //(the porosity of the buildings on the grid of this layer)
         if (in_POR != nullptr && in_POR->nrRows() == in_DEM->nrRows() && in_POR->nrCols() == in_DEM->nrCols()) {
-            cTMapf* srcp = (i == 0) ? const_cast<cTMapf*>(in_POR) : POR[i - 1].get();
-            cTMapf* pc = srcp->GetCopy0Cascade(cscale);
+            GeoMapf* srcp = (i == 0) ? const_cast<GeoMapf*>(in_POR) : POR[i - 1].get();
+            GeoMapf* pc = srcp->GetCopy0Cascade(cscale);
             CreateMapCascadeAvg(srcp, pc, cscale);
-            POR.push_back(std::shared_ptr<cTMapf>(pc));
+            POR.push_back(std::shared_ptr<GeoMapf>(pc));
         }
         ux.push_back(map_casc->GetCopySP0());
         uy.push_back(map_casc->GetCopySP0());
@@ -524,24 +524,24 @@ inline int FastWind(
     }
 
     // ROUGHNESS: the roughness map on the grid of every layer (averaged as ln z0, as the wind follows it)
-    std::vector<std::shared_ptr<cTMapf>> Z0L;
+    std::vector<std::shared_ptr<GeoMapf>> Z0L;
     if (in_Z0 != nullptr && bc_profile_mode != 0 && in_Z0->nrRows() == in_DEM->nrRows() && in_Z0->nrCols() == in_DEM->nrCols()) {
-        std::shared_ptr<cTMapf> ln0(in_Z0->GetCopy());
+        std::shared_ptr<GeoMapf> ln0(in_Z0->GetCopy());
         for (int r = 0; r < ln0->nrRows(); r++) for (int c = 0; c < ln0->nrCols(); c++) {
             float z = ln0->data[r][c];
             ln0->data[r][c] = std::log(std::max(1e-4f, (std::isfinite(z) && z > 0.0f) ? z : 0.05f));
         }
-        std::vector<std::shared_ptr<cTMapf>> LNZ;
+        std::vector<std::shared_ptr<GeoMapf>> LNZ;
         for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
             if (i == 0 || layers_scaledown[i] == 1) {
-                LNZ.push_back(std::shared_ptr<cTMapf>((i == 0 ? ln0.get() : LNZ[i - 1].get())->GetCopy()));
+                LNZ.push_back(std::shared_ptr<GeoMapf>((i == 0 ? ln0.get() : LNZ[i - 1].get())->GetCopy()));
             } else {
-                cTMapf* src = LNZ[i - 1].get();
-                cTMapf* dst = src->GetCopy0Cascade(layers_scaledown[i]);
+                GeoMapf* src = LNZ[i - 1].get();
+                GeoMapf* dst = src->GetCopy0Cascade(layers_scaledown[i]);
                 CreateMapCascadeAvg(src, dst, layers_scaledown[i]);
-                LNZ.push_back(std::shared_ptr<cTMapf>(dst));
+                LNZ.push_back(std::shared_ptr<GeoMapf>(dst));
             }
-            std::shared_ptr<cTMapf> z0i(LNZ[i]->GetCopy());
+            std::shared_ptr<GeoMapf> z0i(LNZ[i]->GetCopy());
             for (int r = 0; r < z0i->nrRows(); r++) for (int c = 0; c < z0i->nrCols(); c++) z0i->data[r][c] = std::exp(z0i->data[r][c]);
             //(the same grid as the other maps of the layer)
             if (z0i->nrRows() != DEM[i]->nrRows() || z0i->nrCols() != DEM[i]->nrCols()) { Z0L.clear(); break; }
@@ -562,8 +562,8 @@ inline int FastWind(
     //this helper function requires that there is onyl 1 distance for either i, r or c, with i2, r2 and c2
     //we assume here that the user ignores the scales between layers. So just uses r, c for r2 and c2,
     //even if the next layer is 3 times finer or courser in scale
-    std::function<float(std::vector<std::shared_ptr<cTMapf>>&, int, int, int, int, int, int)> getvoxelmasked;
-    getvoxelmasked = [&](std::vector<std::shared_ptr<cTMapf>> & VOX, int i, int r, int c, int i2, int r2, int c2) -> float {
+    std::function<float(std::vector<std::shared_ptr<GeoMapf>>&, int, int, int, int, int, int)> getvoxelmasked;
+    getvoxelmasked = [&](std::vector<std::shared_ptr<GeoMapf>> & VOX, int i, int r, int c, int i2, int r2, int c2) -> float {
         //try to get the voxel value from the struct
         //we might need to do 3x3 pixel average from layer below
         //or look at larger gridcells above
@@ -652,8 +652,8 @@ inline int FastWind(
     //this helper function requires that there is onyl 1 distance for either i, r or c, with i2, r2 and c2
     //we assume here that the user ignores the scales between layers. So just uses r, c for r2 and c2,
     //even if the next layer is 3 times finer or courser in scale
-    std::function<float(std::vector<std::shared_ptr<cTMapf>>&, int, int, int, int, int, int)> getvoxelmaskedzerob;
-    getvoxelmaskedzerob = [&](std::vector<std::shared_ptr<cTMapf>> & VOX, int i, int r, int c, int i2, int r2, int c2) -> float {
+    std::function<float(std::vector<std::shared_ptr<GeoMapf>>&, int, int, int, int, int, int)> getvoxelmaskedzerob;
+    getvoxelmaskedzerob = [&](std::vector<std::shared_ptr<GeoMapf>> & VOX, int i, int r, int c, int i2, int r2, int c2) -> float {
         //try to get the voxel value from the struct
         //we might need to do 3x3 pixel average from layer below
         //or look at larger gridcells above
@@ -737,7 +737,7 @@ inline int FastWind(
     //pre-compute sin and cos of terrain angle
     for (int i = static_cast<int>(layers_z.size()) - 1; i > -1; i--) {
         float dx = layers_dx[i];
-        cTMapf* map = DEM[i].get(); //our reference domain for this layer
+        GeoMapf* map = DEM[i].get(); //our reference domain for this layer
         for (int r = 0; r < map->nrRows(); r++) {
             for (int c = 0; c < map->nrCols(); c++) {
 
@@ -761,10 +761,10 @@ inline int FastWind(
         if (output_test) writeRaster(*SINTF[i], "inflowz_" +to_string<int>(i) + ".tif");
     }
 
-    std::shared_ptr<cTMapf> seperation = DEM[0]->GetCopySP0();
-    std::shared_ptr<cTMapf> sx = DEM[0]->GetCopySP0();
-    std::shared_ptr<cTMapf> sy = DEM[0]->GetCopySP0();
-    std::shared_ptr<cTMapf> sdir = DEM[0]->GetCopySP0();
+    std::shared_ptr<GeoMapf> seperation = DEM[0]->GetCopySP0();
+    std::shared_ptr<GeoMapf> sx = DEM[0]->GetCopySP0();
+    std::shared_ptr<GeoMapf> sy = DEM[0]->GetCopySP0();
+    std::shared_ptr<GeoMapf> sdir = DEM[0]->GetCopySP0();
 
     std::cout << "do shadow sweep " << n_iters_sweepshadow << std::endl;
     // 2. Shadow sweep
@@ -798,7 +798,7 @@ inline int FastWind(
                 float overlap = std::min(z_top, t.hub_height + R) - std::max(z_bot, t.hub_height - R);
                 if (overlap <= 0.0f) continue;
                 float f_v = std::min(1.0f, 0.785398f * overlap / std::max(1e-3f, layers_dz[i]));
-                cTMapf* m = SHADE[i].get();
+                GeoMapf* m = SHADE[i].get();
                 float csx = m->cellSizeX(), csy = m->cellSizeY(), dxl = std::fabs(csx);
                 int rc = static_cast<int>((t.y - m->north()) / csy), cc = static_cast<int>((t.x - m->west()) / csx);
                 int ext = static_cast<int>(R / dxl) + 2;
@@ -833,12 +833,12 @@ inline int FastWind(
     //   a  = 9.6 * lambda_f (canopy attenuation coefficient, Macdonald 2000), clamped to [0.5, 6]
     // Without buildings (lambda_p ~ 0 or H_m < 1 m) d = z0 = 0 and nothing changes downstream.
     // ------------------------------------------------------------------------------------------------
-    std::shared_ptr<cTMapf> URB_H, URB_D, URB_Z0, URB_A, URB_LP;
+    std::shared_ptr<GeoMapf> URB_H, URB_D, URB_Z0, URB_A, URB_LP;
     // buildings the grid does not resolve (plan fractions per cell, coarse grids): they count by their roughness only
     // (urban_factor), the displacement height and canopy profile are for resolved towns
     const bool urb_unresolved = in_URB_LP != nullptr && in_URB_H != nullptr;
     {
-        cTMapf* m0 = MAXBH[0].get();
+        GeoMapf* m0 = MAXBH[0].get();
         const int nr0 = m0->nrRows(), nc0 = m0->nrCols();
         URB_H = MAXBH[0]->GetCopySP0(); URB_D = MAXBH[0]->GetCopySP0(); URB_Z0 = MAXBH[0]->GetCopySP0(); URB_A = MAXBH[0]->GetCopySP0(); URB_LP = MAXBH[0]->GetCopySP0();
         // summed-area tables of built flag and built height (double precision)
@@ -901,7 +901,7 @@ inline int FastWind(
     }
     // sample the layer-0 morphology at the centre of a cell of layer i
     auto urban_sample = [&](int i, int r, int c, float& H, float& d, float& z0u, float& a) {
-        cTMapf* mi = DEM[i].get(); cTMapf* m0 = URB_H.get();
+        GeoMapf* mi = DEM[i].get(); GeoMapf* m0 = URB_H.get();
         float y = mi->north() + (r + 0.5f) * mi->cellSizeY();
         float x = mi->west() + (c + 0.5f) * mi->cellSizeX();
         int r0 = std::max(0, std::min(m0->nrRows() - 1, static_cast<int>((y - m0->north()) / m0->cellSizeY())));
@@ -944,12 +944,12 @@ inline int FastWind(
     // And both fade in with the cell size, from 2 m to 5 m: at 2 m or finer every building blocks fully (the gaps
     // between buildings are resolved, as the model was validated).
     // ------------------------------------------------------------------------------------------------
-    std::vector<std::shared_ptr<cTMapf>> UWK, UWF; // per layer: the blocking factor and the floor of the shade
+    std::vector<std::shared_ptr<GeoMapf>> UWK, UWF; // per layer: the blocking factor and the floor of the shade
     const float uw_res = [&]() { float t = std::max(0.0f, std::min(1.0f, (layers_dx[0] - 2.0f) / 3.0f)); return t * t * (3.0f - 2.0f * t); }();
     if (uw_res > 0.0f && (urban_wake < 0.999f || urban_wake_floor > 0.001f)) {
         for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-            cTMapf* mi = DEM[i].get(); cTMapf* m0 = URB_H.get();
-            std::shared_ptr<cTMapf> k = mi->GetCopySP1(), f = mi->GetCopySP0();
+            GeoMapf* mi = DEM[i].get(); GeoMapf* m0 = URB_H.get();
+            std::shared_ptr<GeoMapf> k = mi->GetCopySP1(), f = mi->GetCopySP0();
             bool any = false;
             for (int r = 0; r < mi->nrRows(); r++) {
                 for (int c = 0; c < mi->nrCols(); c++) {
@@ -1114,7 +1114,7 @@ inline int FastWind(
                 };
 
                 float dx = layers_dx[i];
-                cTMapf* map = DEM[i].get(); //our reference domain for this layer
+                GeoMapf* map = DEM[i].get(); //our reference domain for this layer
                 for (int r = 0; r < map->nrRows(); r++) {
                     for (int c = 0; c < map->nrCols(); c++) {
 
@@ -1201,7 +1201,7 @@ inline int FastWind(
     for (int i = static_cast<int>(layers_z.size()) - 1; i > -1; i--) {
         float dx = layers_dx[i];
         int scale = layers_pxlatscale[i];
-        cTMapf* map = DEM[i].get(); //our reference domain for this layer
+        GeoMapf* map = DEM[i].get(); //our reference domain for this layer
         for (int r = 0; r < map->nrRows(); r++) {
             for (int c = 0; c < map->nrCols(); c++) {
 
@@ -1246,8 +1246,8 @@ inline int FastWind(
         }
 
         // Apply 9x9 window average smoothing to roughness length to avoid blocky transitions
-        cTMapf* rl_map = RL[i].get();
-        cTMapf* rl_temp = rl_map->GetCopy0();
+        GeoMapf* rl_map = RL[i].get();
+        GeoMapf* rl_temp = rl_map->GetCopy0();
         int rows = rl_map->nrRows();
         int cols = rl_map->nrCols();
         //9x9 cells (-4..4), in the terrain factor profile at most 150 m: a coarse cell is not smoothed over a kilometre
@@ -1319,7 +1319,7 @@ inline int FastWind(
     // Initialize the profile multiplier for each cell based on its local roughness length.
     // This creates a spatially varying initial state for the advection scheme.
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = PROF[i].get();
+        GeoMapf* map = PROF[i].get();
         float z = layers_z[i];
 
         ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
@@ -1368,11 +1368,11 @@ inline int FastWind(
 
     // OUTER WAKE: the equilibrium target of every layer, so the layer below can see how far the wind above it is still
     // below its own equilibrium (the wake of an island or a forest in the flow above). The layers go from the top down.
-    std::vector<std::shared_ptr<cTMapf>> TGT;
+    std::vector<std::shared_ptr<GeoMapf>> TGT;
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) TGT.push_back(PROF[i]->GetCopySP());
     for (int iter = 0; iter < 2; iter++) {
         for (int i = static_cast<int>(layers_z.size()) - 1; i > -1; i--) {
-            cTMapf* map = PROF[i].get();
+            GeoMapf* map = PROF[i].get();
             float dx = layers_dx[i];
             float z = layers_z[i];
 
@@ -1475,7 +1475,7 @@ inline int FastWind(
 
     // Construct the Initial Velocity Field (V0)
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = ux_initial[i].get();
+        GeoMapf* map = ux_initial[i].get();
         float dx = layers_dx[i];
         ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
             for (int c = 0; c < map->nrCols(); c++) {
@@ -1532,7 +1532,7 @@ inline int FastWind(
     const float WAKE_BUILDING_THRESHOLD = 0.5f;
 
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = WAKE_DIST[i].get();
+        GeoMapf* map = WAKE_DIST[i].get();
         float dx = layers_dx[i];
 
         auto do_wake_dist_progress = [&](int r, int c, float vx, float vy) {
@@ -1603,7 +1603,7 @@ inline int FastWind(
     //do the same distance tracking with the same conditions
     //and consider building presence
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = WAKE_LAT_DIST[i].get();
+        GeoMapf* map = WAKE_LAT_DIST[i].get();
         float dx = layers_dx[i];
 
         auto do_wake_lat_dist_progress = [&](int r, int c, float vx, float vy) {
@@ -1673,7 +1673,7 @@ inline int FastWind(
     //sweep into the wake regions the maximum distance
     //and finally we can know where we are relatively
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = WAKE_DIST_MAX[i].get();
+        GeoMapf* map = WAKE_DIST_MAX[i].get();
         // Initialize WAKE_DIST_MAX with WAKE_DIST
         for(int r = 0; r < map->nrRows(); r++) {
             for(int c = 0; c < map->nrCols(); c++) {
@@ -1737,7 +1737,7 @@ inline int FastWind(
 
     //also do this reverse sweep for the lateral distance
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = WAKE_LAT_DIST_MAX[i].get();
+        GeoMapf* map = WAKE_LAT_DIST_MAX[i].get();
         // Initialize WAKE_LAT_DIST_MAX with WAKE_LAT_DIST
         for(int r = 0; r < map->nrRows(); r++) {
             for(int c = 0; c < map->nrCols(); c++) {
@@ -1844,7 +1844,7 @@ inline int FastWind(
     if (rotor_strength > 0.0f) {
         const float s_rot = 0.5f * rotor_strength;
         for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-            cTMapf* map = ux_initial[i].get();
+            GeoMapf* map = ux_initial[i].get();
             float z = layers_z[i];
             ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
                 for (int c = 0; c < map->nrCols(); c++) {
@@ -1892,7 +1892,7 @@ inline int FastWind(
     const int n_mom_inner = (n_simple_outer > 0) ? std::max(1, std::min(15, (n_iters_momentum + 1) / 2)) : 0;
     const int n_proj_passes = (n_iters_momentum > 0) ? (1 + n_simple_outer) : 1;
 
-    std::vector<std::shared_ptr<cTMapf>> W_TERR, DT_ACC, PGF_X, PGF_Y, U_MAX_PASS0, UX_PRE_MOM, UY_PRE_MOM, UZ_PRE_MOM, UX_PRE_PROJ, UY_PRE_PROJ, U_EQ_X, U_EQ_Y, C_FORM, W_SEP;
+    std::vector<std::shared_ptr<GeoMapf>> W_TERR, DT_ACC, PGF_X, PGF_Y, U_MAX_PASS0, UX_PRE_MOM, UY_PRE_MOM, UZ_PRE_MOM, UX_PRE_PROJ, UY_PRE_PROJ, U_EQ_X, U_EQ_Y, C_FORM, W_SEP;
 
     for (int proj_pass = 0; proj_pass < n_proj_passes; proj_pass++) {
     // 3. Initialization: Initialize the potential field (PSI) to 0 for each pass.
@@ -1900,7 +1900,7 @@ inline int FastWind(
     // hold ONLY the momentum velocity increment (du_mom, dv_mom), so PSI solves directly for the
     // incremental potential delta_phi (identically 0 around buildings where du_mom == 0).
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = PSI[i].get();
+        GeoMapf* map = PSI[i].get();
         for (int r = 0; r < map->nrRows(); r++) {
             for (int c = 0; c < map->nrCols(); c++) {
                 PSI[i]->data[r][c] = 0.0f;
@@ -1908,7 +1908,7 @@ inline int FastWind(
         }
         // MULTIGRID: pass 0 starts from the bilinearly interpolated coarse-level potential
         if (proj_pass == 0 && psi_start != nullptr && i < static_cast<int>(psi_start->size()) && (*psi_start)[i]) {
-            cTMapf* pc = (*psi_start)[i].get();
+            GeoMapf* pc = (*psi_start)[i].get();
             const int nrc = pc->nrRows(), ncc = pc->nrCols();
             ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
                 for (int c = 0; c < map->nrCols(); c++) {
@@ -1952,7 +1952,7 @@ inline int FastWind(
          // This allows for safe parallelization as a cell's neighbors in one pass are from the other color.
          for (int color = 0; color < 2; color++) {
              for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-                 cTMapf* map = PSI[i].get();
+                 GeoMapf* map = PSI[i].get();
                  float dx = layers_dx[i];
                  float dy = layers_dx[i]; // Assuming square cells
                  float dz = layers_dz[i];
@@ -2192,7 +2192,7 @@ inline int FastWind(
     }
     // 5. Final Velocity Recovery
      for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-         cTMapf* map = PSI[i].get();
+         GeoMapf* map = PSI[i].get();
          float dx = layers_dx[i];
          float dy = layers_dx[i]; // Assuming square cells
          float dz = layers_dz[i];
@@ -2289,14 +2289,14 @@ inline int FastWind(
 
         if (proj_pass == 0) {
             // Precompute resolution-independent physical-distance terrain separation & pressure features once on DEM[0]
-            cTMapf* dem0 = DEM[0].get();
+            GeoMapf* dem0 = DEM[0].get();
             const int nr0 = dem0->nrRows(), nc0 = dem0->nrCols();
             const float dx0 = std::max(0.05f, layers_dx[0]);
-            std::shared_ptr<cTMapf> BUBBLE_CORE = dem0->GetCopySP0();
-            std::shared_ptr<cTMapf> BUBBLE_TAIL = dem0->GetCopySP0();
-            std::shared_ptr<cTMapf> S_STAG      = dem0->GetCopySP0();
-            std::shared_ptr<cTMapf> S_LEE       = dem0->GetCopySP0();
-            std::shared_ptr<cTMapf> TOPO_MASK0  = dem0->GetCopySP0();
+            std::shared_ptr<GeoMapf> BUBBLE_CORE = dem0->GetCopySP0();
+            std::shared_ptr<GeoMapf> BUBBLE_TAIL = dem0->GetCopySP0();
+            std::shared_ptr<GeoMapf> S_STAG      = dem0->GetCopySP0();
+            std::shared_ptr<GeoMapf> S_LEE       = dem0->GetCopySP0();
+            std::shared_ptr<GeoMapf> TOPO_MASK0  = dem0->GetCopySP0();
 
             auto sample_dem0 = [&](int r, int c, float dx_m, float dy_m) -> float {
                 // dx_m > 0 is east (+col), dy_m > 0 is north (-row)
@@ -2393,7 +2393,7 @@ inline int FastWind(
             auto sweep_terr_fields = [&](int r, int c, float vx, float vy) {
                 float u_mag = std::fabs(vx) + std::fabs(vy);
                 if (u_mag < 1e-6f) return;
-                auto adv_val = [&](cTMapf* F, float L_decay, float lat_mix) {
+                auto adv_val = [&](GeoMapf* F, float L_decay, float lat_mix) {
                     float fx = (vx > 0.0f && c > 0) ? F->data[r][c - 1] : ((vx < 0.0f && c < nc0 - 1) ? F->data[r][c + 1] : 0.0f);
                     float fy = (vy > 0.0f && r > 0) ? F->data[r - 1][c] : ((vy < 0.0f && r < nr0 - 1) ? F->data[r + 1][c] : 0.0f);
                     float f_up = (std::fabs(vx) * fx + std::fabs(vy) * fy) / u_mag;
@@ -2452,7 +2452,7 @@ inline int FastWind(
                 C_FORM.push_back(ux[i]->GetCopySP0());
                 W_SEP.push_back(ux[i]->GetCopySP0());
 
-                cTMapf* map = ux[i].get();
+                GeoMapf* map = ux[i].get();
                 const int nr = map->nrRows(), nc = map->nrCols();
                 const float dx = layers_dx[i];
                 const float z = layers_z[i];
@@ -2479,7 +2479,7 @@ inline int FastWind(
                 if (z > 25.0f) continue;
 
                 // Build a building-wake exclusion map BWAKE for this layer
-                std::shared_ptr<cTMapf> BWAKE = ux[i]->GetCopySP0();
+                std::shared_ptr<GeoMapf> BWAKE = ux[i]->GetCopySP0();
                 ParallelOrSerialFor(0, nr, [&](int r) {
                     for (int c = 0; c < nc; c++) {
                         float bh_max = WAKE_H[i]->data[r][c];
@@ -2623,7 +2623,7 @@ inline int FastWind(
             const float alpha_p = 0.08f;
             for (int i = 0; i < nL; i++) {
                 if (layers_z[i] > 25.0f) continue;
-                cTMapf* map = ux[i].get();
+                GeoMapf* map = ux[i].get();
                 const int nr = map->nrRows(), nc = map->nrCols();
                 ParallelOrSerialFor(0, nr, [&](int r) {
                     for (int c = 0; c < nc; c++) {
@@ -2640,14 +2640,14 @@ inline int FastWind(
             }
         }
 
-        std::vector<std::shared_ptr<cTMapf>> UXN, UYN;
+        std::vector<std::shared_ptr<GeoMapf>> UXN, UYN;
         for (int i = 0; i < nL; i++) {
             UXN.push_back(ux[i]->GetCopySP0()); UYN.push_back(ux[i]->GetCopySP0());
         }
         for (int it = 0; it < n_mom_inner; it++) {
             for (int i = 0; i < nL; i++) {
                 if (layers_z[i] > 25.0f) continue;
-                cTMapf* map = ux[i].get();
+                GeoMapf* map = ux[i].get();
                 const int nr = map->nrRows(), nc = map->nrCols();
                 const float dx = layers_dx[i];
                 const float dx_eff = std::max(dx, 1.0f); // Resolution-independent physical advection step scale
@@ -2763,7 +2763,7 @@ inline int FastWind(
         // pass's incremental Poisson projection (nabla^2(delta_phi) = div(du_mom, dv_mom, 0)),
         // and store UX_PRE_PROJ/UY_PRE_PROJ to extract -grad(delta_phi) after the projection.
         for (int i = 0; i < nL; i++) {
-            cTMapf* map = ux[i].get();
+            GeoMapf* map = ux[i].get();
             ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
                 for (int c = 0; c < map->nrCols(); c++) {
                     UX_PRE_PROJ[i]->data[r][c] = ux[i]->data[r][c];
@@ -2798,7 +2798,7 @@ inline int FastWind(
     const float C_mu = 0.09f; // Empirical constant for TKE production
 
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = TKE[i].get();
+        GeoMapf* map = TKE[i].get();
         ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
             for (int c = 0; c < map->nrCols(); c++) {
                 // --- TKE Production from Shear ---
@@ -2851,7 +2851,7 @@ inline int FastWind(
     // Similar to the shadow sweep, we advect and decay TKE downstream, driven by the calculated wind field.
     for (int iter = 0; iter < n_iters_turb; iter++) {
         for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-            cTMapf* map = TKE[i].get();
+            GeoMapf* map = TKE[i].get();
             float dx = layers_dx[i];
 
             auto do_tke_progress = [&](int r, int c) {
@@ -2912,7 +2912,7 @@ inline int FastWind(
      float rho_air = 1.225f; // Standard air density at sea level, kg/m^3
      out_P.clear();
      for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-         cTMapf* map = ux[i].get();
+         GeoMapf* map = ux[i].get();
          out_P.push_back(map->GetCopySP0());
          ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
              for (int c = 0; c < map->nrCols(); c++) {
@@ -2932,7 +2932,7 @@ inline int FastWind(
     // So, sigma_u ~= sqrt(TKE / 1.5). We'll use a gust factor of ~2-3.
     out_gust.clear();
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
-        cTMapf* map = ux[i].get();
+        GeoMapf* map = ux[i].get();
         out_gust.push_back(map->GetCopySP0());
         ParallelOrSerialFor(0, map->nrRows(), [&](int r) {
             for (int c = 0; c < map->nrCols(); c++) {
@@ -2952,7 +2952,7 @@ inline int FastWind(
      // so PSI here is the potential of the mass-consistent solve)
      if (psi_out != nullptr) {
          psi_out->clear();
-         for (int i = 0; i < static_cast<int>(PSI.size()); i++) psi_out->push_back(std::shared_ptr<cTMapf>(PSI[i]->GetCopy()));
+         for (int i = 0; i < static_cast<int>(PSI.size()); i++) psi_out->push_back(std::shared_ptr<GeoMapf>(PSI[i]->GetCopy()));
      }
 
      //and output the final grids

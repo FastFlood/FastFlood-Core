@@ -3,7 +3,7 @@
 
 TEST(MapSuite, BasicCreation) {
     float data[4] = {1.0f, 2.0f, 3.0f, 4.0f};
-    cTMap<float> map(data, 2, 2, 50.0f, 4.0f, 10.0f, -10.0f, "EPSG:4326");
+    GeoMap<float> map(data, 2, 2, 50.0f, 4.0f, 10.0f, -10.0f, "EPSG:4326");
     EXPECT_EQ(map.nrCols(), 2);
     EXPECT_EQ(map.nrRows(), 2);
     EXPECT_DOUBLE_EQ(map.north(), 50.0);
@@ -14,9 +14,9 @@ TEST(MapSuite, BasicCreation) {
 
 TEST(MapSuite, Arithmetic) {
     float data1[4] = {1.0f, 2.0f, 3.0f, 4.0f};
-    cTMap<float> map1(data1, 2, 2, 50.0f, 4.0f, 10.0f, -10.0f, "EPSG:4326");
+    GeoMap<float> map1(data1, 2, 2, 50.0f, 4.0f, 10.0f, -10.0f, "EPSG:4326");
 
-    cTMap<float> map2 = map1 + 5.0f;
+    GeoMap<float> map2 = map1 + 5.0f;
     EXPECT_FLOAT_EQ(map2.data[0][0], 6.0f);
     EXPECT_FLOAT_EQ(map2.data[1][1], 9.0f);
 }
@@ -48,7 +48,7 @@ TEST(SolarSuite, ShadowMapFlatTerrain) {
         50.0f, 50.0f, 50.0f,
         50.0f, 50.0f, 50.0f
     };
-    auto dem = std::make_shared<cTMapf>(data, 3, 3, 50.0f, 4.0f, 10.0f, -10.0f, "");
+    auto dem = std::make_shared<GeoMapf>(data, 3, 3, 50.0f, 4.0f, 10.0f, -10.0f, "");
 
     // Sun above horizon -> all cells illuminated
     auto lit = SolarShadow::shadowMap(dem, 180.0, 45.0);
@@ -73,7 +73,7 @@ TEST(SolarSuite, ShadowMapCliff) {
     // 1 row, 5 columns: cliff at column 0 (height 100), ground at cols 1..4 (height 0)
     // Cell size = 10m
     float data[5] = { 100.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    auto dem = std::make_shared<cTMapf>(data, 5, 1, 50.0f, 4.0f, 10.0f, -10.0f, "");
+    auto dem = std::make_shared<GeoMapf>(data, 5, 1, 50.0f, 4.0f, 10.0f, -10.0f, "");
 
     // Sun from West (azimuth 270):
     // Col 0 faces sun. Cols 1..4 are downwind of the 100m cliff.
@@ -99,7 +99,7 @@ TEST(SolarSuite, ShadowMapCliff) {
 
 TEST(SolarSuite, DailySunHoursAndMissingValues) {
     float data[4] = { 10.0f, 10.0f, 10.0f, 10.0f };
-    auto dem = std::make_shared<cTMapf>(data, 2, 2, 51.5555f, 5.0913f, 10.0f, -10.0f, "");
+    auto dem = std::make_shared<GeoMapf>(data, 2, 2, 51.5555f, 5.0913f, 10.0f, -10.0f, "");
     pcr::setMV(dem->data[1][1]); // set bottom-right cell to MV
 
     auto sunHours = SolarShadow::dailySunHours(dem, 51.5555, 5.0913, 2026, 6, 21, 12);
@@ -122,9 +122,9 @@ TEST(SolarSuite, DailySunHoursAndMissingValues) {
 TEST(MapDistanceSuite, DistanceTransformFastSweeping) {
     // 1 row, 5 cols: col 0 is land (1.0), cols 1..4 are water (0.0)
     float data[5] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-    cTMapf mask(data, 5, 1, 0.0f, 0.0f, 10.0f, -10.0f, "");
+    GeoMapf mask(data, 5, 1, 0.0f, 0.0f, 10.0f, -10.0f, "");
 
-    cTMapf * dist = DistanceTransform(&mask, 10.0f, 2);
+    GeoMapf * dist = DistanceTransform(&mask, 10.0f, 2);
     ASSERT_NE(dist, nullptr);
 
     EXPECT_FLOAT_EQ(dist->data[0][0], 0.0f);
@@ -182,7 +182,7 @@ TEST(MapDistanceSuite, EstimateBathymetrySeamlessAndEdgePreservation) {
     for (int i = 0; i < rows * cols; ++i) {
         data[i] = 0.0f;
     }
-    cTMapf dem(data, cols, rows, 0.0f, 0.0f, 10.0f, -10.0f, "");
+    GeoMapf dem(data, cols, rows, 0.0f, 0.0f, 10.0f, -10.0f, "");
     for (int r = 0; r < rows; ++r) {
         for (int c = 0; c < cols; ++c) {
             if (r == 2 && (c == 1 || c == 2)) {

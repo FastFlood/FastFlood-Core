@@ -49,9 +49,9 @@ namespace fhpy
 // a map (a raster of floats with its place and coordinate system)
 struct PyMap
 {
-    Ref<cTMapf> ref;
-    explicit PyMap(cTMapf * m) : ref(m) {}
-    cTMapf * M() const { return const_cast<cTMapf *>(ref.Get()); }
+    Ref<GeoMapf> ref;
+    explicit PyMap(GeoMapf * m) : ref(m) {}
+    GeoMapf * M() const { return const_cast<GeoMapf *>(ref.Get()); }
 };
 
 // shapes (points, lines, polygons with attributes)
@@ -104,7 +104,7 @@ inline std::string WktOf(const std::string & crs)
 }
 
 // the missing values of numpy (NaN) as the missing values of the program (the tools test for those)
-inline void FixMissing(cTMapf * m)
+inline void FixMissing(GeoMapf * m)
 {
     float * d = m->data.data();
     size_t n = (size_t)(m->nrRows()) * (size_t)(m->nrCols());
@@ -117,7 +117,7 @@ inline void FixMissing(cTMapf * m)
 inline std::shared_ptr<DataItem> ItemOf(const PyMap & m, const std::string & name)
 {
     FixMissing(m.M());
-    auto it = std::make_shared<TypedDataItem<cTMapf>>(DataHolder<cTMapf>(m.M()),"Map",DataKind::Raster);
+    auto it = std::make_shared<TypedDataItem<GeoMapf>>(DataHolder<GeoMapf>(m.M()),"Map",DataKind::Raster);
     it->SetName(name);
     return it;
 }
@@ -133,7 +133,7 @@ inline std::shared_ptr<DataItem> ItemOf(const PyShapes & s, const std::string & 
 inline py::object ObjectOf(const std::shared_ptr<DataItem> & it)
 {
     if(!it) return py::none();
-    if(cTMapf * m = it->As<cTMapf>()) return py::cast(std::make_shared<PyMap>(m));
+    if(GeoMapf * m = it->As<GeoMapf>()) return py::cast(std::make_shared<PyMap>(m));
     if(ShapeFile * s = it->As<ShapeFile>()) return py::cast(std::make_shared<PyShapes>(s));
     auto d = std::make_shared<PyData>();
     d->item = it;
@@ -216,14 +216,14 @@ inline std::shared_ptr<PyMap> MapFromArray(py::array arr, std::vector<double> t,
         if(std::isnan(v) || (has_nd && v == nd)) pcr::setMV(dst[i]);
         else dst[i] = v;
     }
-    cTMapf * m = new cTMapf(std::move(raster),wkt,"",false);
+    GeoMapf * m = new GeoMapf(std::move(raster),wkt,"",false);
     m->setprojectionstring(wkt);
     return std::make_shared<PyMap>(m);
 }
 
 inline std::shared_ptr<PyMap> ReadMap(const std::string & path, int band)
 {
-    cTMapf * m = nullptr;
+    GeoMapf * m = nullptr;
     std::string err;
     {
         py::gil_scoped_release nogil;
@@ -445,7 +445,7 @@ inline py::list Fetch(const std::string & id, std::vector<double> bounds, int pi
     double x0, y0, x1, y1;
     ToMercator(b.GetMinX(),b.GetMinY(),x0,y0);
     ToMercator(b.GetMaxX(),b.GetMaxY(),x1,y1);
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::string err;
     {
         py::gil_scoped_release nogil;
@@ -456,14 +456,14 @@ inline py::list Fetch(const std::string & id, std::vector<double> bounds, int pi
         throw std::runtime_error("No data of " + d->title + (err.empty()? std::string() : ": " + err));
     }
     py::list l;
-    for(cTMapf * m : maps) l.append(std::make_shared<PyMap>(m));
+    for(GeoMapf * m : maps) l.append(std::make_shared<PyMap>(m));
     return l;
 }
 
 inline py::list ReadCog(const std::string & url, std::vector<double> bounds, double res, int max_cells)
 {
     BoundingBox b = BoxOf(bounds);
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::string err;
     {
         py::gil_scoped_release nogil;
@@ -474,7 +474,7 @@ inline py::list ReadCog(const std::string & url, std::vector<double> bounds, dou
         throw std::runtime_error(err.empty()? std::string("No data") : err);
     }
     py::list l;
-    for(cTMapf * m : maps) l.append(std::make_shared<PyMap>(m));
+    for(GeoMapf * m : maps) l.append(std::make_shared<PyMap>(m));
     return l;
 }
 
@@ -638,7 +638,7 @@ PYBIND11_MODULE(_core,m)
              "A map from a 2D array, a transform as rasterio (cell width, 0, west, 0, -cell height, north) and a coordinate system (EPSG:4326, WKT, ...). NaN and nodata become missing values.")
         .def_buffer([](PyMap & p) -> py::buffer_info
         {
-            cTMapf * mm = p.M();
+            GeoMapf * mm = p.M();
             return py::buffer_info(mm->data.data(),sizeof(float),py::format_descriptor<float>::format(),2,
                                    {(py::ssize_t)(mm->nrRows()),(py::ssize_t)(mm->nrCols())},
                                    {(py::ssize_t)(sizeof(float) * mm->nrCols()),(py::ssize_t)(sizeof(float))});
@@ -646,7 +646,7 @@ PYBIND11_MODULE(_core,m)
         .def_property_readonly("array",[](py::object self)
         {
             PyMap & p = self.cast<PyMap &>();
-            cTMapf * mm = p.M();
+            GeoMapf * mm = p.M();
             return py::array_t<float>({(py::ssize_t)(mm->nrRows()),(py::ssize_t)(mm->nrCols())},
                                       {(py::ssize_t)(sizeof(float) * mm->nrCols()),(py::ssize_t)(sizeof(float))},mm->data.data(),self);
         },"The values as a numpy array, shared with the map (no copy): changes go into the map. Missing values are NaN.")
@@ -655,7 +655,7 @@ PYBIND11_MODULE(_core,m)
         .def_property_readonly("shape",[](const PyMap & p){ return py::make_tuple(p.M()->nrRows(),p.M()->nrCols()); })
         .def_property_readonly("transform",[](const PyMap & p)
         {
-            cTMapf * mm = p.M();
+            GeoMapf * mm = p.M();
             return py::make_tuple(mm->cellSizeX(),0.0,mm->west(),0.0,mm->cellSizeY(),mm->north());
         },"The transform as rasterio and affine: (cell width, 0, west, 0, -cell height, north)")
         .def_property_readonly("crs",[](const PyMap & p){ return p.M()->projectionstring(); },"The coordinate system (WKT; empty when unknown)")
@@ -667,7 +667,7 @@ PYBIND11_MODULE(_core,m)
         })
         .def_property_readonly("bounds",[](const PyMap & p)
         {
-            cTMapf * mm = p.M();
+            GeoMapf * mm = p.M();
             double x0 = mm->west(), x1 = mm->west() + mm->cellSizeX() * mm->nrCols();
             double y0 = mm->north(), y1 = mm->north() + mm->cellSizeY() * mm->nrRows();
             return py::make_tuple(std::min(x0,x1),std::min(y0,y1),std::max(x0,x1),std::max(y0,y1));
@@ -679,7 +679,7 @@ PYBIND11_MODULE(_core,m)
         },py::arg("path"),py::arg("driver") = "","Saves the map (GeoTIFF, COG, ... from the extension, or a GDAL driver)")
         .def("__repr__",[](const PyMap & p)
         {
-            cTMapf * mm = p.M();
+            GeoMapf * mm = p.M();
             std::ostringstream o;
             GeoProjection g = mm->GetProjection();
             int e = (g.IsValid() && !g.IsGeneric())? g.GetEPSG() : 0;

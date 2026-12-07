@@ -38,7 +38,7 @@ struct BreachResult { int pits = 0, breached = 0, filled = 0, left = 0; double c
 
 // least-cost breaching: max_length (cells) and max_depth (m) limit a cut (0: no limit); fill: pits that can not be
 // breached are filled; eps: the drop per cell along a cut (m)
-inline std::vector<float> Breach(const cTMapf * dem, int max_length, double max_depth, bool fill, double eps, BreachResult & res)
+inline std::vector<float> Breach(const GeoMapf * dem, int max_length, double max_depth, bool fill, double eps, BreachResult & res)
 {
     int R = dem->nrRows(), C = dem->nrCols();
     size_t N = (size_t)(R) * C;
@@ -135,7 +135,7 @@ inline std::vector<float> Breach(const cTMapf * dem, int max_length, double max_
 // --- culverts --------------------------------------------------------------------------------------------------------
 
 // the cells of lines (sampled at a quarter of a cell), grown to a width (m)
-inline std::vector<char> LineCells(const cTMapf * like, ShapeFile * lines, double width, std::vector<fhgis::Path> * paths_out = nullptr)
+inline std::vector<char> LineCells(const GeoMapf * like, ShapeFile * lines, double width, std::vector<fhgis::Path> * paths_out = nullptr)
 {
     int R = like->nrRows(), C = like->nrCols();
     std::vector<char> m((size_t)(R) * C,0);
@@ -204,7 +204,7 @@ inline int SideOf(const std::vector<fhgis::Path> & lines, const fhgis::XY & mid,
     return cr > 0? 1 : (cr < 0? -1 : 0);
 }
 
-inline std::vector<float> Culverts(const cTMapf * dem, const std::vector<char> & road, const std::vector<fhgis::Path> & lines, const cTMapf * streams_map, double threshold_m2, int max_cells,
+inline std::vector<float> Culverts(const GeoMapf * dem, const std::vector<char> & road, const std::vector<fhgis::Path> & lines, const GeoMapf * streams_map, double threshold_m2, int max_cells,
                                    std::vector<Culvert> & found)
 {
     int R = dem->nrRows(), C = dem->nrCols();

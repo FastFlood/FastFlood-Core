@@ -31,11 +31,11 @@ The cornerstone of memory safety in this project is the strict application of RA
         ```
 
 3.  **Use `std::shared_ptr` for Shared Ownership**:
-    *   **Rule**: Employ `std::shared_ptr<T>` when multiple entities need to share ownership of an object, such as `cTMapf` raster data throughout the application.
+    *   **Rule**: Employ `std::shared_ptr<T>` when multiple entities need to share ownership of an object, such as `GeoMapf` raster data throughout the application.
     *   **Example (from `fw_mainclifunc.h`)**:
         ```cpp
         // YES
-        std::shared_ptr<cTMapf> dem = std::make_shared<cTMapf>();
+        std::shared_ptr<GeoMapf> dem = std::make_shared<GeoMapf>();
         ```
 
 4.  **Always Use `std::make_shared` / `std::make_unique`**:
@@ -56,12 +56,12 @@ The cornerstone of memory safety in this project is the strict application of RA
         ```
 
 6.  **Handling C-style APIs and Legacy Code**:
-    *   **Rule**: When interfacing with C-style APIs that return raw pointers (e.g., `cTMapf *` from `GetAndWarpRTMap`), immediately transfer ownership to a smart pointer or use helper functions like `Safe_Delete_MapVector` to ensure proper cleanup.
+    *   **Rule**: When interfacing with C-style APIs that return raw pointers (e.g., `GeoMapf *` from `GetAndWarpRTMap`), immediately transfer ownership to a smart pointer or use helper functions like `Safe_Delete_MapVector` to ensure proper cleanup.
     *   **Example (from `ffinputprepare.h`)**:
         ```cpp
         // Immediately transfer ownership
-        std::vector<std::shared_ptr<cTMapf>> smart_maps;
-        for(cTMapf* ptr : raw_maps) {
+        std::vector<std::shared_ptr<GeoMapf>> smart_maps;
+        for(GeoMapf* ptr : raw_maps) {
             smart_maps.emplace_back(ptr); // Takes ownership
         }
         // Or use a dedicated cleanup function if ownership is not transferred
@@ -121,7 +121,7 @@ Effective use of parallelism requires careful management to avoid data races and
         ```cpp
         BS::thread_pool pool(std::max<unsigned int>(1, std::thread::hardware_concurrency() - 1));
         // ...
-        sm_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&, q_sm]() {
+        sm_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&, q_sm]() {
             return FetchFastModelSoilMoistureData(...);
         });
         // ...
@@ -156,7 +156,7 @@ The project follows a modular structure, with clear responsibilities for differe
 5.  **Utility and Common Components**:
     *   **`climodelinputs.h`**: Defines common structures and constants for climate models.
     *   **`fferror.h`**: Provides a consistent error reporting mechanism (`FF::coutE`).
-    *   **`map/map.h`**: Core geospatial raster data structures (`cTMapf`).
+    *   **`map/map.h`**: Core geospatial raster data structures (`GeoMapf`).
     *   **`cl/clargparser.h`**: Command-line argument parsing utility.
     *   **`geospatial/map/algorithms.h`**: General geospatial raster algorithms.
     *   **`common/threading/parallel.h`**: Thread pool and parallelization utilities.
@@ -187,7 +187,7 @@ Consistency in naming improves readability and reduces cognitive load.
 
 1.  **Variables**: `camelCase` (e.g., `ff_input_token`, `num_cores`, `local_input`).
 2.  **Functions**: `CamelCase` for public API functions (e.g., `FWInputPrepare`, `GetAndWarpRTMap`), `snake_case` for internal or helper functions (e.g., `getExecutableDirectory`). Be consistent within a module.
-3.  **Classes/Structs**: `CamelCase` (e.g., `ArgParser`, `FWInputs`, `cTMapf`).
+3.  **Classes/Structs**: `CamelCase` (e.g., `ArgParser`, `FWInputs`, `GeoMapf`).
 4.  **Macros/Constants**: `UPPER_SNAKE_CASE` (e.g., `FASTHAZARD_VERSION_STRING`, `FF_HAS_OMP`, `PJ_DEFAULT_CTX`).
 5.  **Member Variables**: No specific prefix/suffix observed in the provided code (e.g., `input.angle`, `input.ff_input_token`). Follow this existing pattern.
 
@@ -236,9 +236,9 @@ Embrace modern C++ idioms for cleaner, safer, and more efficient code.
     *   **Example (from `fastwind.h`)**:
         ```cpp
         inline int FastWind(
-            cTMapf * in_DEM,
-            cTMapf * in_BH,
-            const cTMapf * in_N, // const pointer to const object
+            GeoMapf * in_DEM,
+            GeoMapf * in_BH,
+            const GeoMapf * in_N, // const pointer to const object
             const std::vector<float> &layers_z, // const reference
             // ...
         )

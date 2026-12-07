@@ -76,7 +76,7 @@ struct FFPrepContext
     //land use, soil and soil moisture downloads (FFPrepCollectFetchers)
     std::shared_ptr<ModelDataFetcher<FastModelLandUseData>> lu_fetcher;
     std::shared_ptr<ModelDataFetcher<FastModelSoilData>> soil_fetcher;
-    std::shared_ptr<ModelDataFetcher<cTMapf>> sm_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> sm_fetcher;
 
     bool rain_worker_error = false;           //set by the rainfall thread when the rainfall input failed
     bool ds_5_set = false;                    //g_input.ds_5 comes from the design storm (-designstorm)
@@ -102,14 +102,14 @@ struct FFPrepContext
 };
 
 //the elevation model, for worker threads while the main thread can replace it
-inline std::shared_ptr<cTMapf> FFPrepGetDEM(FFPrepContext &ctx)
+inline std::shared_ptr<GeoMapf> FFPrepGetDEM(FFPrepContext &ctx)
 {
     std::lock_guard<std::mutex> lock(ctx.dem_mutex);
     return ctx.g_input.DEM;
 }
 
 //replace the elevation model while worker threads can read it
-inline void FFPrepSetDEM(FFPrepContext &ctx, std::shared_ptr<cTMapf> dem)
+inline void FFPrepSetDEM(FFPrepContext &ctx, std::shared_ptr<GeoMapf> dem)
 {
     std::lock_guard<std::mutex> lock(ctx.dem_mutex);
     ctx.g_input.DEM = dem;
@@ -145,19 +145,19 @@ inline const std::string FF_URL_OSM = "https://pmtiles.fastflood.workers.dev/osm
 inline const std::string FF_URL_LAND = "https://pmtiles.fastflood.workers.dev/land_polygons.pmtiles/{z}/{x}/{y}.mvt";
 
 //the global rivers (rivers_v3) on a grid
-inline std::vector<int> FFRiverLevels(cTMapf * grid)
+inline std::vector<int> FFRiverLevels(GeoMapf * grid)
 {
     return FFVectorLevelsForGrid(grid,{6,7,8,9,10,11,12});
 }
 
 //the OpenStreetMap waterways (lines) on a grid
-inline std::vector<int> FFWaterwayLevels(cTMapf * grid)
+inline std::vector<int> FFWaterwayLevels(GeoMapf * grid)
 {
     return FFVectorLevelsForGrid(grid,{10,11,12,13,14,15});
 }
 
 //the land polygons (coast) on a grid
-inline std::vector<int> FFLandLevels(cTMapf * grid)
+inline std::vector<int> FFLandLevels(GeoMapf * grid)
 {
     return FFVectorLevelsForGrid(grid,{6,7,8,9,10,11,12});
 }
@@ -173,7 +173,7 @@ inline bool FFPrepNeedsFullOSM(ArgParser &g_parser)
 inline std::vector<int> FFPrepOSMWaterLevels(FFPrepContext &ctx)
 {
     double cell = 1e30;
-    for(cTMapf * m : {ctx.g_input.DEM.get(),ctx.g_input.DEMREFINE.get()})
+    for(GeoMapf * m : {ctx.g_input.DEM.get(),ctx.g_input.DEMREFINE.get()})
     {
         if(m != nullptr)
         {

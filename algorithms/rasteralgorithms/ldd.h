@@ -26,7 +26,7 @@ using FHCellStack = std::vector<FHCellRC>;
 // around it whose water goes into it (by the gradients of their faces: GradX1 and GradX2 the west and east faces,
 // GradY1 and GradY2 the north and south faces) and that are not in visited yet are added, in the order west, east,
 // north, south
-inline void FHStepUpstreamByFaces(cTMapf * GradX1, cTMapf * GradX2, cTMapf * GradY1, cTMapf * GradY2, cTMapf * visited, FHCellStack & stack)
+inline void FHStepUpstreamByFaces(GeoMapf * GradX1, GeoMapf * GradX2, GeoMapf * GradY1, GeoMapf * GradY2, GeoMapf * visited, FHCellStack & stack)
 {
     if(stack.empty())
     {
@@ -65,7 +65,7 @@ inline void FHStepUpstreamByFaces(cTMapf * GradX1, cTMapf * GradX2, cTMapf * Gra
 // one step of a walk over a region of nearly equal values: the cell on top of the stack is taken away, and the 8 cells
 // around it whose value differs less than tolerance from its value and that are not in visited yet are added (in the
 // order of the ldd directions 1 to 9)
-inline void FHStepToSimilarNeighbours(cTMapf * values, cTMapf * visited, float tolerance, FHCellStack & stack)
+inline void FHStepToSimilarNeighbours(GeoMapf * values, GeoMapf * visited, float tolerance, FHCellStack & stack)
 {
     if(stack.empty())
     {
@@ -92,11 +92,11 @@ inline void FHStepToSimilarNeighbours(cTMapf * values, cTMapf * visited, float t
 
 // the regions of connected cells (8 neighbours) whose neighbouring values differ less than threshold, numbered from 1
 // (adjust_threshold: kept for the callers, the regions are the same)
-inline cTMapf * Clump(cTMapf * Other, float threshold = 0.0, bool adjust_threshold = false)
+inline GeoMapf * Clump(GeoMapf * Other, float threshold = 0.0, bool adjust_threshold = false)
 {
     (void)(adjust_threshold);
     //MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, Other->data.nr_cols(), Other->data.nr_rows(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());//std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(nullptr, Other->data.nr_cols(), Other->data.nr_rows(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());//std::move(raster_data),Other->projectionstring(),"");
 
     for(int ro = 0; ro < map->data.nr_rows();ro++)
     {
@@ -142,12 +142,12 @@ inline cTMapf * Clump(cTMapf * Other, float threshold = 0.0, bool adjust_thresho
 
 
 
-inline cTMapf * MapAreaArea(cTMapf * Other)
+inline GeoMapf * MapAreaArea(GeoMapf * Other)
 {
 
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;
@@ -217,17 +217,17 @@ inline cTMapf * MapAreaArea(cTMapf * Other)
 
 }
 
-inline cTMapf * MapAreaTotal(cTMapf * Other,cTMapf * Other2)
+inline GeoMapf * MapAreaTotal(GeoMapf * Other,GeoMapf * Other2)
 {
 
     /*if(!(Other->data.nr_rows() ==  Other2->data.nr_rows() && Other->data.nr_cols() == Other2->data.nr_cols()))
     {
-        LISEMS_ERROR("Numbers of rows and column do not match");
+        FH_ERROR_MSG("Numbers of rows and column do not match");
         throw -1;
     }*/
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;
@@ -297,17 +297,17 @@ inline cTMapf * MapAreaTotal(cTMapf * Other,cTMapf * Other2)
 
 
 }
-inline cTMapf * MapAreaAverage(cTMapf * Other,cTMapf * Other2)
+inline GeoMapf * MapAreaAverage(GeoMapf * Other,GeoMapf * Other2)
 {
 
     /*if(!(Other->data.nr_rows() ==  Other2->data.nr_rows() && Other->data.nr_cols() == Other2->data.nr_cols()))
     {
-        LISEMS_ERROR("Numbers of rows and column do not match");
+        FH_ERROR_MSG("Numbers of rows and column do not match");
         throw -1;
     }*/
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;
@@ -388,16 +388,16 @@ inline cTMapf * MapAreaAverage(cTMapf * Other,cTMapf * Other2)
 }
 
 
-inline cTMapf* MapAreaVariance(cTMapf * Other,cTMapf * Other2)
+inline GeoMapf* MapAreaVariance(GeoMapf * Other,GeoMapf * Other2)
 {
     /*if(!(Other->data.nr_rows() ==  Other2->data.nr_rows() && Other->data.nr_cols() == Other2->data.nr_cols()))
     {
-        LISEMS_ERROR("Numbers of rows and column do not match");
+        FH_ERROR_MSG("Numbers of rows and column do not match");
         throw -1;
     }*/
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;
@@ -517,17 +517,17 @@ inline cTMapf* MapAreaVariance(cTMapf * Other,cTMapf * Other2)
 
 }
 
-inline cTMapf * MapAreaMaximum(cTMapf * Other,cTMapf * Other2)
+inline GeoMapf * MapAreaMaximum(GeoMapf * Other,GeoMapf * Other2)
 {
 
     /*if(!(Other->data.nr_rows() ==  Other2->data.nr_rows() && Other->data.nr_cols() == Other2->data.nr_cols()))
     {
-        LISEMS_ERROR("Numbers of rows and column do not match");
+        FH_ERROR_MSG("Numbers of rows and column do not match");
         throw -1;
     }*/
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;
@@ -597,16 +597,16 @@ inline cTMapf * MapAreaMaximum(cTMapf * Other,cTMapf * Other2)
 
 
 }
-inline cTMapf * MapAreaMinimum(cTMapf * Other,cTMapf * Other2)
+inline GeoMapf * MapAreaMinimum(GeoMapf * Other,GeoMapf * Other2)
 {
     /*if(!(Other->data.nr_rows() ==  Other2->data.nr_rows() && Other->data.nr_cols() == Other2->data.nr_cols()))
     {
-        LISEMS_ERROR("Numbers of rows and column do not match");
+        FH_ERROR_MSG("Numbers of rows and column do not match");
         throw -1;
     }*/
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMap(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMap(std::move(raster_data),Other->projectionstring(),"");
 
     std::vector<int> classes;
     std::vector<float> vals;

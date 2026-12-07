@@ -153,12 +153,12 @@ inline std::string GdalPath(const std::string & file)
     return file;
 }
 
-inline cTMapf * DownloadMap(const std::string & url, int band, bool refresh)
+inline GeoMapf * DownloadMap(const std::string & url, int band, bool refresh)
 {
     std::string err;
     std::string f = Cached(url,refresh,err);
     if(f.empty()) { ScriptSetException(err); return nullptr; }
-    cTMapf * m = nullptr;
+    GeoMapf * m = nullptr;
     try { m = readRaster(GdalPath(f),std::max(0,band - 1)); } catch(...) { m = nullptr; }
     if(m == nullptr) ScriptSetException("The download is not a raster that can be read (band " + std::to_string(band) + "): " + url.substr(0,200));
     return m;

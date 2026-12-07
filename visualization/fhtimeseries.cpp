@@ -349,7 +349,7 @@ double Interp1One(const CScriptArray * x, const CScriptArray * y, double xi, con
     if(!Same(x->GetSize(),y->GetSize(),"x and y")) return NAN;
     return fhts::Interpolate1D(D(x),D(y),{xi},fhtable::Lower(method),extrapolate)[0];
 }
-double MapBicubic(const cTMapf * m, double x, double y)
+double MapBicubic(const GeoMapf * m, double x, double y)
 {
     if(m == nullptr) return NAN;
     double c = (x - m->west()) / m->cellSizeX() - 0.5, r = (y - m->north()) / m->cellSizeY() - 0.5;
@@ -405,13 +405,13 @@ FHTable * Kriging1DS(const CScriptArray * x, const CScriptArray * v, const CScri
     return t;
 }
 // the centres of the cells of a map
-void Centres(const cTMapf * g, std::vector<double> & x, std::vector<double> & y)
+void Centres(const GeoMapf * g, std::vector<double> & x, std::vector<double> & y)
 {
     for(int r = 0; r < g->nrRows(); r++) for(int c = 0; c < g->nrCols(); c++) { fhgis::XY q = fhgis::CenterOf(g,r,c); x.push_back(q.first); y.push_back(q.second); }
 }
-CScriptArray * MapsOf(const cTMapf * like, const std::vector<double> & e, const std::vector<double> & var)
+CScriptArray * MapsOf(const GeoMapf * like, const std::vector<double> & e, const std::vector<double> & var)
 {
-    cTMapf * a = fhgis::NewMV(like), * b = fhgis::NewMV(like);
+    GeoMapf * a = fhgis::NewMV(like), * b = fhgis::NewMV(like);
     size_t k = 0;
     for(int r = 0; r < like->nrRows(); r++) for(int c = 0; c < like->nrCols(); c++, k++)
     {
@@ -422,7 +422,7 @@ CScriptArray * MapsOf(const cTMapf * like, const std::vector<double> & e, const 
     a->decRef(); b->decRef();
     return o;
 }
-CScriptArray * KrigingMapsS(const CScriptArray * x, const CScriptArray * y, const CScriptArray * v, const cTMapf * grid, const std::string & model, int neighbours)
+CScriptArray * KrigingMapsS(const CScriptArray * x, const CScriptArray * y, const CScriptArray * v, const GeoMapf * grid, const std::string & model, int neighbours)
 {
     if(grid == nullptr || !Same(x->GetSize(),y->GetSize(),"x and y") || !Same(x->GetSize(),v->GetSize(),"x and the values")) return nullptr;
     fhts::Points p = PointsOf(x,y,v);
@@ -432,7 +432,7 @@ CScriptArray * KrigingMapsS(const CScriptArray * x, const CScriptArray * y, cons
     fhts::KrigeMany(p,VariogramOf(p,model),X,Y,(size_t)(std::max(2,neighbours)),e,var);
     return MapsOf(grid,e,var);
 }
-CScriptArray * CoKrigingMapsS(const CScriptArray * x, const CScriptArray * y, const CScriptArray * v, const cTMapf * sec, const std::string & model, int neighbours)
+CScriptArray * CoKrigingMapsS(const CScriptArray * x, const CScriptArray * y, const CScriptArray * v, const GeoMapf * sec, const std::string & model, int neighbours)
 {
     if(sec == nullptr || !Same(x->GetSize(),y->GetSize(),"x and y") || !Same(x->GetSize(),v->GetSize(),"x and the values")) return nullptr;
     fhts::Points p = PointsOf(x,y,v);
@@ -567,13 +567,13 @@ CScriptArray * MEVS(const CScriptArray * times, const CScriptArray * v, const CS
 }
 CScriptArray * ParamMapsS(const std::string & name, const CScriptArray * maxima)
 {
-    std::vector<const cTMapf *> m = fhgisapi::Maps(maxima);
+    std::vector<const GeoMapf *> m = fhgisapi::Maps(maxima);
     if(m.size() < 3) { Fail("At least 3 maps of maxima"); return nullptr; }
-    for(const cTMapf * x : m) if(x == nullptr || x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { Fail("The maps need the same rows and columns"); return nullptr; }
+    for(const GeoMapf * x : m) if(x == nullptr || x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { Fail("The maps need the same rows and columns"); return nullptr; }
     std::string nm = fhtable::Lower(name);
     if(fhdist::Names(nm).empty()) { Fail("No distribution " + name); return nullptr; }
     int np = fhdist::NParams(nm), R = m[0]->nrRows(), C = m[0]->nrCols();
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     for(int k = 0; k < np; k++) out.push_back(fhgis::NewMV(m[0]));
     #pragma omp parallel for schedule(dynamic,8)
     for(int r = 0; r < R; r++)
@@ -582,7 +582,7 @@ CScriptArray * ParamMapsS(const std::string & name, const CScriptArray * maxima)
         for(int c = 0; c < C; c++)
         {
             v.clear();
-            for(const cTMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
+            for(const GeoMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
             if(v.size() < 3) continue;
             std::string err;
             fhdist::Dist d = fhdist::Fit(nm,v,err);
@@ -591,7 +591,7 @@ CScriptArray * ParamMapsS(const std::string & name, const CScriptArray * maxima)
         }
     }
     CScriptArray * a = fhgisapi::Array(out);
-    for(cTMapf * x : out) x->decRef();
+    for(GeoMapf * x : out) x->decRef();
     return a;
 }
 

@@ -22,7 +22,7 @@ void FHRegisterSurfaceTools()
             std::vector<fhsurf::Pt> p = fhsurf::PointsOf(s,"");
             if(p.size() < 2) { ctx.error = "At least 2 points"; return false; }
             double x0 = 1e300, y0 = 1e300, x1 = -1e300, y1 = -1e300;
-            cTMapf * ex = ctx.args.GetData<cTMapf>("extent");
+            GeoMapf * ex = ctx.args.GetData<GeoMapf>("extent");
             if(ex) { x0 = ex->west(); x1 = ex->west() + ex->nrCols() * ex->cellSizeX(); y1 = ex->north(); y0 = ex->north() + ex->nrRows() * ex->cellSizeY(); if(x0 > x1) std::swap(x0,x1); if(y0 > y1) std::swap(y0,y1); }
             else
             {
@@ -101,7 +101,7 @@ void FHRegisterSurfaceTools()
         v.insert(v.end(),extra.begin(),extra.end());
         return v;
     };
-    auto load = [](ToolContext & ctx, cTMapf *& like, std::vector<fhsurf::Pt> & p) -> bool
+    auto load = [](ToolContext & ctx, GeoMapf *& like, std::vector<fhsurf::Pt> & p) -> bool
     {
         ShapeFile * s = NeedShapes(ctx,"points","points");
         like = s? NeedMap(ctx,"map","map for the grid") : nullptr;
@@ -117,7 +117,7 @@ void FHRegisterSurfaceTools()
         {"tin","triangulated","linear","interpolation","delaunay"},pts({}),{ToolOutput("surface","Map","The surface")},
         [load](ToolContext & ctx)
         {
-            cTMapf * like = nullptr;
+            GeoMapf * like = nullptr;
             std::vector<fhsurf::Pt> p;
             if(!load(ctx,like,p)) return false;
             std::vector<XY> xy;
@@ -131,13 +131,13 @@ void FHRegisterSurfaceTools()
         {ToolOutput("surface","Map","The surface")},
         [load](ToolContext & ctx)
         {
-            cTMapf * like = nullptr;
+            GeoMapf * like = nullptr;
             std::vector<fhsurf::Pt> p;
             if(!load(ctx,like,p)) return false;
             double norm = 1;
             double t = ctx.args.GetNumber("tension",40.0), s = ctx.args.GetNumber("smooth",0.1);
             size_t npmin = (size_t)(ctx.args.GetNumber("npmin",40)), npmax = std::max(npmin,(size_t)(ctx.args.GetNumber("npmax",120)));
-            cTMapf * m = fhsurf::SplineToMap(p,like,t,s,(int)(ctx.args.GetNumber("segment",16)),npmin,npmax,norm);
+            GeoMapf * m = fhsurf::SplineToMap(p,like,t,s,(int)(ctx.args.GetNumber("segment",16)),npmin,npmax,norm);
             ctx.Output(m,"surface","Spline surface","InterpolateSpline");
             int cv = (int)(ctx.args.GetNumber("cross_validation",50));
             if(cv > 0)
@@ -155,9 +155,9 @@ void FHRegisterSurfaceTools()
         for(const fhsurf::Pt & q : p) { k.x.push_back(q.x); k.y.push_back(q.y); k.v.push_back(q.z); }
         return fhts::CleanPoints(k);
     };
-    auto krig_maps = [](ToolContext & ctx, const cTMapf * like, const std::vector<double> & e, const std::vector<double> & var, const std::string & what)
+    auto krig_maps = [](ToolContext & ctx, const GeoMapf * like, const std::vector<double> & e, const std::vector<double> & var, const std::string & what)
     {
-        cTMapf * a = NewMV(like), * b = NewMV(like);
+        GeoMapf * a = NewMV(like), * b = NewMV(like);
         size_t k = 0;
         for(int r = 0; r < like->nrRows(); r++) for(int c = 0; c < like->nrCols(); c++, k++)
         {
@@ -167,7 +167,7 @@ void FHRegisterSurfaceTools()
         ctx.Output(a,"estimate",what + ": the estimate",what);
         ctx.Output(b,"sd",what + ": the standard deviation (the uncertainty)",what);
     };
-    auto centres = [](const cTMapf * g, std::vector<double> & x, std::vector<double> & y)
+    auto centres = [](const GeoMapf * g, std::vector<double> & x, std::vector<double> & y)
     {
         for(int r = 0; r < g->nrRows(); r++) for(int c = 0; c < g->nrCols(); c++) { XY q = CenterOf(g,r,c); x.push_back(q.first); y.push_back(q.second); }
     };
@@ -178,7 +178,7 @@ void FHRegisterSurfaceTools()
         {ToolOutput("estimate","Map","The estimate"),ToolOutput("sd","Map","The standard deviation")},
         [load,krig_points,krig_maps,centres](ToolContext & ctx)
         {
-            cTMapf * like = nullptr;
+            GeoMapf * like = nullptr;
             std::vector<fhsurf::Pt> p;
             if(!load(ctx,like,p)) return false;
             fhts::Points k = krig_points(p);
@@ -201,7 +201,7 @@ void FHRegisterSurfaceTools()
         {ToolOutput("estimate","Map","The estimate"),ToolOutput("sd","Map","The standard deviation")},
         [load,krig_points,krig_maps,centres](ToolContext & ctx)
         {
-            cTMapf * sec = nullptr;
+            GeoMapf * sec = nullptr;
             std::vector<fhsurf::Pt> p;
             if(!load(ctx,sec,p)) return false;
             fhts::Points k = krig_points(p);
@@ -229,7 +229,7 @@ void FHRegisterSurfaceTools()
         {ToolOutput("surface","Map","The surface")},
         [load](ToolContext & ctx)
         {
-            cTMapf * like = nullptr;
+            GeoMapf * like = nullptr;
             std::vector<fhsurf::Pt> p;
             if(!load(ctx,like,p)) return false;
             double rmse = 0;

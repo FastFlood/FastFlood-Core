@@ -8,7 +8,7 @@
 void EMSCRIPTEN_KEEPALIVE  BilateralFilter(float * res, float * in_map, int w, int h, float in_dx, int size,  float sigma_space, float sigma_val)
 {
 
-	cTMapf * Map = new cTMapf(in_map,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * Map = new GeoMapf(in_map,w,h,0.0,0.0, in_dx,- in_dx);
     cv::Mat original_ = cv::Mat(Map->nrRows(),Map->nrCols(), CV_32F,0.0);
 
     for(int r = 0; r < Map->nrRows(); r++)

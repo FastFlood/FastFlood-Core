@@ -16,9 +16,9 @@
  *             and other cells represent target to compute distance to nearest source.
  * @param dx Grid spacing in meters (if <= 0, automatically computed from mask).
  * @param max_iters Number of sweep cycles (each cycle runs 4 directional sweeps).
- * @return cTMapf* Newly allocated distance raster in meters (caller owns memory).
+ * @return GeoMapf* Newly allocated distance raster in meters (caller owns memory).
  */
-inline cTMapf * DistanceTransform(cTMapf * mask, float dx = 0.0f, int max_iters = 2)
+inline GeoMapf * DistanceTransform(GeoMapf * mask, float dx = 0.0f, int max_iters = 2)
 {
     if (mask == nullptr) return nullptr;
 
@@ -59,7 +59,7 @@ inline cTMapf * DistanceTransform(cTMapf * mask, float dx = 0.0f, int max_iters 
     if (max_iters <= 0) max_iters = 2;
     std::vector<float> d = griddist::SweepDistance(source, nr_rows, nr_cols, cell_dx, cell_dy, max_iters);
 
-    cTMapf * dist = mask->GetCopy0();
+    GeoMapf * dist = mask->GetCopy0();
     for (int r = 0; r < nr_rows; ++r) {
         for (int c = 0; c < nr_cols; ++c) {
             dist->data[r][c] = d[(size_t)r * nr_cols + c];
@@ -71,16 +71,16 @@ inline cTMapf * DistanceTransform(cTMapf * mask, float dx = 0.0f, int max_iters 
 /**
  * @brief Computes Euclidean distance from land (cells where !isMV) in meters using Fast Sweeping Method.
  */
-inline cTMapf * DistanceTransformFromLand(cTMapf * dem, float dx = 0.0f, int max_iters = 2)
+inline GeoMapf * DistanceTransformFromLand(GeoMapf * dem, float dx = 0.0f, int max_iters = 2)
 {
     if (dem == nullptr) return nullptr;
-    cTMapf * mask = dem->GetCopy0();
+    GeoMapf * mask = dem->GetCopy0();
     for (int r = 0; r < dem->nrRows(); ++r) {
         for (int c = 0; c < dem->nrCols(); ++c) {
             mask->data[r][c] = !pcr::isMV(dem->data[r][c]) ? 1.0f : 0.0f;
         }
     }
-    cTMapf * dist = DistanceTransform(mask, dx, max_iters);
+    GeoMapf * dist = DistanceTransform(mask, dx, max_iters);
     delete mask;
     return dist;
 }
@@ -93,7 +93,7 @@ inline cTMapf * DistanceTransformFromLand(cTMapf * dem, float dx = 0.0f, int max
  * @param gradient Typical slope for coastline bathymetry (default = 0.15 m/m).
  * @param max_dist Maximum distance along existing terrain data to extend coastal slope (default = 300.0 m).
  */
-inline void EstimateBathymetry(cTMapf * dem, float gradient = 0.15f, float max_dist = 300.0f)
+inline void EstimateBathymetry(GeoMapf * dem, float gradient = 0.15f, float max_dist = 300.0f)
 {
     if (dem == nullptr) return;
 
@@ -131,9 +131,9 @@ inline void EstimateBathymetry(cTMapf * dem, float gradient = 0.15f, float max_d
 
     const float INF_DIST = 1e30f;
 
-    cTMapf * dist = dem->GetCopy0();
-    cTMapf * z_edge = dem->GetCopy0();
-    cTMapf * was_mv = dem->GetCopy0();
+    GeoMapf * dist = dem->GetCopy0();
+    GeoMapf * z_edge = dem->GetCopy0();
+    GeoMapf * was_mv = dem->GetCopy0();
 
     for (int r = 0; r < nr_rows; ++r) {
         for (int c = 0; c < nr_cols; ++c) {
@@ -299,7 +299,7 @@ inline void EstimateBathymetry(cTMapf * dem, float gradient = 0.15f, float max_d
     }
 
     // Light smoothing on filled cells to guarantee a seamless, continuous seabed surface
-    cTMapf * temp = dem->GetCopy();
+    GeoMapf * temp = dem->GetCopy();
     for (int pass = 0; pass < 2; ++pass) {
         for (int r = 0; r < nr_rows; ++r) {
             for (int c = 0; c < nr_cols; ++c) {

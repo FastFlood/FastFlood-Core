@@ -52,26 +52,26 @@ void EMSCRIPTEN_KEEPALIVE do_algo_soildepth(
     int w, int h)
 {
 
-  cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * ONE= DEM->GetCopy1();
-  cTMapf * PROD= new cTMapf(data_prod,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * THICK= new cTMapf(data_thick,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * MOV = new cTMapf(data_mov,w,h,0.0,0.0, in_dx,- in_dx);
-  std::vector<cTMapf *> dinf =  GetDInfiniteNetwork(DEM,delta,iters);
+  GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * ONE= DEM->GetCopy1();
+  GeoMapf * PROD= new GeoMapf(data_prod,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * THICK= new GeoMapf(data_thick,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * MOV = new GeoMapf(data_mov,w,h,0.0,0.0, in_dx,- in_dx);
+  std::vector<GeoMapf *> dinf =  GetDInfiniteNetwork(DEM,delta,iters);
 
-  cTMapf * ACC = AccufluxDInfinite(dinf,ONE,iters);
+  GeoMapf * ACC = AccufluxDInfinite(dinf,ONE,iters);
 
     //one version with and one without its own local flow accumulatio
     //one works better for small accumulated areas, and one works better for large accumulated areas
-  cTMapf * SD1 = SoilDepthSolve(dinf,DEM, PROD,THICK,MOV, nullptr, 15,true);
-  cTMapf * SDNACC = SoilDepthSolve(dinf,DEM, PROD,THICK,MOV, nullptr, 15,false);
+  GeoMapf * SD1 = SoilDepthSolve(dinf,DEM, PROD,THICK,MOV, nullptr, 15,true);
+  GeoMapf * SDNACC = SoilDepthSolve(dinf,DEM, PROD,THICK,MOV, nullptr, 15,false);
 
     //Try to estimate the width of the valley locally for the soil depth to be spread around on
-  cTMapf * FlowWidth = GetFlowWidthFromRiverVolume(DEM,SD1,5);
+  GeoMapf * FlowWidth = GetFlowWidthFromRiverVolume(DEM,SD1,5);
 
-  cTMapf * RATIO = FlowWidth->GetCopy0();
-  cTMapf * SDTEMP = FlowWidth->GetCopy0();
-  cTMapf * DEMTEMP = FlowWidth->GetCopy0();
+  GeoMapf * RATIO = FlowWidth->GetCopy0();
+  GeoMapf * SDTEMP = FlowWidth->GetCopy0();
+  GeoMapf * DEMTEMP = FlowWidth->GetCopy0();
   #pragma omp parallel for collapse(2)
   for (int r = 0; r < DEM->Rows(); r++)
   {
@@ -91,7 +91,7 @@ void EMSCRIPTEN_KEEPALIVE do_algo_soildepth(
       }
   }
 
-  cTMapf * SDTEMP2 = DiffusiveMaxWave(DEMTEMP, SDTEMP,150,0.1);
+  GeoMapf * SDTEMP2 = DiffusiveMaxWave(DEMTEMP, SDTEMP,150,0.1);
 
   #pragma omp parallel for collapse(2)
   for (int r = 0; r < DEM->Rows(); r++)
@@ -147,20 +147,20 @@ void EMSCRIPTEN_KEEPALIVE do_algo_stability(
 {
 
 FF::cout << "do stability "<< iters << " " << in_dx << " " << w << " " << h <<  std::endl;
-  cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * COH = new cTMapf(data_coh,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * IFA = new cTMapf(data_ifa,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * DENS = new cTMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * SD = new cTMapf(data_sd,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * THETA = new cTMapf(data_wc,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * COH = new GeoMapf(data_coh,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * IFA = new GeoMapf(data_ifa,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * DENS = new GeoMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * SD = new GeoMapf(data_sd,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * THETA = new GeoMapf(data_wc,w,h,0.0,0.0, in_dx,- in_dx);
 
-  cTMapf * PGA = nullptr;
+  GeoMapf * PGA = nullptr;
   
-  std::vector<cTMapf *> res;
+  std::vector<GeoMapf *> res;
 
   if( data_seismic != nullptr)
   {
-      PGA = new cTMapf(data_seismic,w,h,0.0,0.0, in_dx,- in_dx);
+      PGA = new GeoMapf(data_seismic,w,h,0.0,0.0, in_dx,- in_dx);
 
       //do stability with seismic
 
@@ -271,47 +271,47 @@ void EMSCRIPTEN_KEEPALIVE do_algo_runout(
 
   FF::cout << "do runout " << in_dx << " " << w << " " << h << " " << iters << std::endl;
   FF::cout << "do erosion " << do_erosion << " " << erosion_mult << std::endl;
-  cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * F = new cTMapf(data_sourcef,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * S = new cTMapf(data_sources,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * HFLOOD = nullptr;
+  GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * F = new GeoMapf(data_sourcef,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * S = new GeoMapf(data_sources,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * HFLOOD = nullptr;
   if(data_flood != 0)
   {
-      HFLOOD = new cTMapf(data_flood,w,h,0.0,0.0, in_dx,- in_dx);
+      HFLOOD = new GeoMapf(data_flood,w,h,0.0,0.0, in_dx,- in_dx);
   }
 
-  cTMapf * DEPOSITION= nullptr;
-  cTMapf * DEPOSITION2= nullptr;
-  cTMapf * DEPOSITIONNS = nullptr;
+  GeoMapf * DEPOSITION= nullptr;
+  GeoMapf * DEPOSITION2= nullptr;
+  GeoMapf * DEPOSITIONNS = nullptr;
   if(ret3 != 0)
   {
     DEPOSITIONNS = DEM->GetCopy0();
     DEPOSITION = DEM->GetCopy0();
     DEPOSITION2 = DEM->GetCopy0();
   }
-  cTMapf * ROCKSIZE = new cTMapf(data_size,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * IFA = new cTMapf(data_ifa,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * DENS = new cTMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx);
-  cTMapf * N = new cTMapf(data_n,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * ROCKSIZE = new GeoMapf(data_size,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * IFA = new GeoMapf(data_ifa,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * DENS = new GeoMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx);
+  GeoMapf * N = new GeoMapf(data_n,w,h,0.0,0.0, in_dx,- in_dx);
 
-  cTMapf * COH = nullptr;
-  cTMapf * IFAB  = nullptr;
-  cTMapf * SD = nullptr;
-  cTMapf * ERODE = nullptr;
+  GeoMapf * COH = nullptr;
+  GeoMapf * IFAB  = nullptr;
+  GeoMapf * SD = nullptr;
+  GeoMapf * ERODE = nullptr;
   if(do_erosion)
   {
     ERODE = DEM->GetCopy0();
-    COH = new cTMapf(data_coh,w,h,0.0,0.0, in_dx,- in_dx);
-    IFAB = new cTMapf(data_ifab,w,h,0.0,0.0, in_dx,- in_dx);
-    SD = new cTMapf(data_sd,w,h,0.0,0.0, in_dx,- in_dx);
+    COH = new GeoMapf(data_coh,w,h,0.0,0.0, in_dx,- in_dx);
+    IFAB = new GeoMapf(data_ifab,w,h,0.0,0.0, in_dx,- in_dx);
+    SD = new GeoMapf(data_sd,w,h,0.0,0.0, in_dx,- in_dx);
   }
 
 FF::cout << "test1 "<< std::endl;
 
-  cTMapf * SourceONE = DEM->GetCopy1();
-  cTMapf * SourceH = DEM->GetCopy1();
+  GeoMapf * SourceONE = DEM->GetCopy1();
+  GeoMapf * SourceH = DEM->GetCopy1();
  
-  cTMapf * DEMTEMP = DEM->GetCopy0();
+  GeoMapf * DEMTEMP = DEM->GetCopy0();
   if(data_flood == 0)
   {
     #pragma omp parallel for collapse(2)
@@ -343,7 +343,7 @@ FF::cout << "test1 "<< std::endl;
   std::vector<std::thread> workers1;
 
 
-     std::vector<cTMapf *> dinf;
+     std::vector<GeoMapf *> dinf;
      
       workers1.push_back(std::thread([in_dx,&dinf,delta,DEM, iters]()
       {
@@ -382,9 +382,9 @@ FF::cout << "test2 "<< std::endl;
 
   //do channel?
 
-    cTMapf * DEMD = nullptr;
-    cTMapf * DEMDM = nullptr;
-    cTMapf * DEMDID = nullptr;
+    GeoMapf * DEMD = nullptr;
+    GeoMapf * DEMDM = nullptr;
+    GeoMapf * DEMDID = nullptr;
     //get depressions
 
     std::vector<int> depressionids;
@@ -405,7 +405,7 @@ FF::cout << "test2 "<< std::endl;
   //printf("a thread2 started \n");
           //DEMD will contain the depression depth
           //MaskedRaster<float> raster_data5();
-          DEMDM = new cTMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
+          DEMDM = new GeoMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
 
           DEMD = SpreadDepressionFind(DEM);
   
@@ -496,11 +496,11 @@ FF::cout << "test2 "<< std::endl;
 
   //routing
 
-  cTMapf * ACC1 = AccufluxDInfinite(dinf,SourceONE,iters);
-cTMapf * ACCH = AccufluxDInfinite(dinf,SourceH,iters);
-cTMapf * ACCACC1 = AccufluxDInfinite(dinf,ACC1,iters);
-cTMapf * ACCHAVG = DEM->GetCopy0();
-cTMapf * ACCDIST = DEM->GetCopy0();
+  GeoMapf * ACC1 = AccufluxDInfinite(dinf,SourceONE,iters);
+GeoMapf * ACCH = AccufluxDInfinite(dinf,SourceH,iters);
+GeoMapf * ACCACC1 = AccufluxDInfinite(dinf,ACC1,iters);
+GeoMapf * ACCHAVG = DEM->GetCopy0();
+GeoMapf * ACCDIST = DEM->GetCopy0();
 #pragma omp parallel for collapse(2)
       for (int r = 0; r < DEM->Rows(); r++)
       {
@@ -519,7 +519,7 @@ cTMapf * ACCDIST = DEM->GetCopy0();
 FF::cout << "test3 "<< std::endl;
    FF::cout << "test dx " << DEM->cellSizeX() << std::endl;
 
-  cTMapf * ACCDISTVAR = DInfiniteVariance(dinf,ACCDIST,SourceONE,ACC1,iters);
+  GeoMapf * ACCDISTVAR = DInfiniteVariance(dinf,ACCDIST,SourceONE,ACC1,iters);
 
   FF::cout << "test31 "<< std::endl;
 
@@ -537,7 +537,7 @@ FF::cout << "test3 "<< std::endl;
 
 FF::cout << "test32 "<< std::endl;
 
-      cTMapf * LSH = DEM->GetCopy0();
+      GeoMapf * LSH = DEM->GetCopy0();
 #pragma omp parallel for collapse(2)
       for (int r = 0; r < DEM->Rows(); r++)
       {
@@ -554,11 +554,11 @@ FF::cout << "test4 "<< std::endl;
 
   //properties
 
-  cTMapf * FW =GetFlowWidthFromRiverVolume(DEM,LSH,5);
+  GeoMapf * FW =GetFlowWidthFromRiverVolume(DEM,LSH,5);
 
   //momentum and mass model solver
 
-  std::vector<cTMapf *> results;
+  std::vector<GeoMapf *> results;
   
   if(!do_erosion)
   {
@@ -596,7 +596,7 @@ FF::cout << "test4 "<< std::endl;
       
   //flowwidth
 
-  cTMapf * FHM = DEM->GetCopy0();
+  GeoMapf * FHM = DEM->GetCopy0();
   #pragma omp parallel for collapse(2)
       for (int r = 0; r < DEM->Rows(); r++)
       {
@@ -610,12 +610,12 @@ FF::cout << "test4 "<< std::endl;
       }
 FF::cout << "test5 "<< std::endl;
 
-  cTMapf * FW2 = GetFlowWidthFromRiverVolume(DEMTEMP,FHM,5);
+  GeoMapf * FW2 = GetFlowWidthFromRiverVolume(DEMTEMP,FHM,5);
 
-  std::vector<cTMapf *> results_widthdir = GetFlowWidthDirectionFromRiverVolume(DEMTEMP,FHM,5);
+  std::vector<GeoMapf *> results_widthdir = GetFlowWidthDirectionFromRiverVolume(DEMTEMP,FHM,5);
   //ratio
-  cTMapf * RATIO = DEM->GetCopy0();
-  cTMapf * HTEMP = DEM->GetCopy0();
+  GeoMapf * RATIO = DEM->GetCopy0();
+  GeoMapf * HTEMP = DEM->GetCopy0();
 
   float scale_subcell = 1.0;
   
@@ -675,8 +675,8 @@ FF::cout << "test6 "<< std::endl;
 
 //we should also spread the deposition, as the mass travels along with the full width of the mass movement, and 
 //not just along the primary channels
-cTMapf * FHCORR = nullptr;
-cTMapf * FHCORR2 = nullptr;
+GeoMapf * FHCORR = nullptr;
+GeoMapf * FHCORR2 = nullptr;
 if(DEPOSITION == nullptr)
 {
   FHCORR = DiffusiveMaxWavePrefDir(DEMTEMP,HTEMP, results_widthdir[1], results_widthdir[2],75,0.1);

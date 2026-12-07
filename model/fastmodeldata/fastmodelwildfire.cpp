@@ -5,13 +5,13 @@ namespace FWFPrep
 {
 
 bool FetchERA5LTemperatureQuantiles(
-    const std::shared_ptr<cTMapf>& ref_dem,
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double r_ext,
     double r_comp,
     const std::string& token,
     const std::string& customurl,
-    std::shared_ptr<cTMapf>& out_t_ext,
-    std::shared_ptr<cTMapf>& out_t_comp)
+    std::shared_ptr<GeoMapf>& out_t_ext,
+    std::shared_ptr<GeoMapf>& out_t_comp)
 {
     if (!ref_dem) return false;
 
@@ -33,7 +33,7 @@ bool FetchERA5LTemperatureQuantiles(
     FF::coutI << "[FastWildfire] Fetching ERA5-Land Temperature GEV parameters (R_ext="
               << r_ext << " yr, R_comp=" << r_comp << " yr)..." << std::endl;
 
-    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -59,8 +59,8 @@ bool FetchERA5LTemperatureQuantiles(
         int out_h = region_mu->nrRows();
         if (region_mu->projectionstring().empty()) region_mu->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-        std::unique_ptr<cTMapf> reg_text(region_mu->GetCopy());
-        std::unique_ptr<cTMapf> reg_tcomp(region_mu->GetCopy());
+        std::unique_ptr<GeoMapf> reg_text(region_mu->GetCopy());
+        std::unique_ptr<GeoMapf> reg_tcomp(region_mu->GetCopy());
 
         int valid_cells = 0;
         for (int r = 0; r < out_h; ++r)
@@ -100,8 +100,8 @@ bool FetchERA5LTemperatureQuantiles(
             MapDataFill(reg_text.get(), std::max(out_h, out_w), 10, false);
             MapDataFill(reg_tcomp.get(), std::max(out_h, out_w), 10, false);
 
-            out_t_ext = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), reg_text.get(), "bilinear"));
-            out_t_comp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), reg_tcomp.get(), "bilinear"));
+            out_t_ext = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), reg_text.get(), "bilinear"));
+            out_t_comp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), reg_tcomp.get(), "bilinear"));
 
             if (out_t_ext && out_t_comp)
             {
@@ -116,14 +116,14 @@ bool FetchERA5LTemperatureQuantiles(
 }
 
 bool FetchERA5LWindQuantilesForSector(
-    const std::shared_ptr<cTMapf>& ref_dem,
+    const std::shared_ptr<GeoMapf>& ref_dem,
     int sector_idx,
     double r_ext,
     double r_comp,
     const std::string& token,
     const std::string& customurl,
-    std::shared_ptr<cTMapf>& out_w_ext,
-    std::shared_ptr<cTMapf>& out_w_comp)
+    std::shared_ptr<GeoMapf>& out_w_ext,
+    std::shared_ptr<GeoMapf>& out_w_comp)
 {
     if (!ref_dem) return false;
 
@@ -143,7 +143,7 @@ bool FetchERA5LWindQuantilesForSector(
     std::string url_alpha = build_cog_url("era5l_wind/" + prefix + "gev_alpha.tif");
     std::string url_k = build_cog_url("era5l_wind/" + prefix + "gev_k.tif");
 
-    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -169,8 +169,8 @@ bool FetchERA5LWindQuantilesForSector(
         int out_h = region_xi->nrRows();
         if (region_xi->projectionstring().empty()) region_xi->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-        std::unique_ptr<cTMapf> reg_wext(region_xi->GetCopy());
-        std::unique_ptr<cTMapf> reg_wcomp(region_xi->GetCopy());
+        std::unique_ptr<GeoMapf> reg_wext(region_xi->GetCopy());
+        std::unique_ptr<GeoMapf> reg_wcomp(region_xi->GetCopy());
 
         int valid_cells = 0;
         for (int r = 0; r < out_h; ++r)
@@ -223,8 +223,8 @@ bool FetchERA5LWindQuantilesForSector(
             MapDataFill(reg_wext.get(), std::max(out_h, out_w), 10, false);
             MapDataFill(reg_wcomp.get(), std::max(out_h, out_w), 10, false);
 
-            out_w_ext = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), reg_wext.get(), "bilinear"));
-            out_w_comp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), reg_wcomp.get(), "bilinear"));
+            out_w_ext = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), reg_wext.get(), "bilinear"));
+            out_w_comp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), reg_wcomp.get(), "bilinear"));
 
             if (out_w_ext && out_w_comp)
             {

@@ -114,7 +114,7 @@ TEST(FastWildfireTest, FastSweepingSolverAndAdaptation)
 {
     // Create a 20x20 synthetic grid
     std::vector<float> data(400, 50.0f);
-    auto dem = std::make_shared<cTMapf>(data.data(), 20, 20, 400.0f, 0.0f, 20.0f, -20.0f, "EPSG:3857");
+    auto dem = std::make_shared<GeoMapf>(data.data(), 20, 20, 400.0f, 0.0f, 20.0f, -20.0f, "EPSG:3857");
     auto fuel_base = dem->GetCopySP0();
     auto fuel_adapt = dem->GetCopySP0();
 
@@ -143,9 +143,9 @@ TEST(FastWildfireTest, FastSweepingSolverAndAdaptation)
     params.single_sector = 0; // Sector 0: wind from North (0 deg) spreading South (180 deg)
     params.log_verbose = false;
 
-    std::vector<std::shared_ptr<cTMapf>> w_ext(12, dem->GetCopySP(50.0f));
-    std::vector<std::shared_ptr<cTMapf>> w_comp(12, dem->GetCopySP(20.0f));
-    std::vector<std::shared_ptr<cTMapf>> fw(12, nullptr);
+    std::vector<std::shared_ptr<GeoMapf>> w_ext(12, dem->GetCopySP(50.0f));
+    std::vector<std::shared_ptr<GeoMapf>> w_comp(12, dem->GetCopySP(20.0f));
+    std::vector<std::shared_ptr<GeoMapf>> fw(12, nullptr);
 
     FastWildfireModel::WildfireModelOutputs out_base;
     int ret1 = FastWildfireModel::RunFastWildfire(

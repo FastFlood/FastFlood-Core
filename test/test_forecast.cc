@@ -50,7 +50,7 @@ std::string Bucket()
 }
 
 // a grid of 100 m cells in UTM 31N near 4.3 E, 51 N
-std::unique_ptr<cTMapf> Grid()
+std::unique_ptr<GeoMapf> Grid()
 {
     OGRSpatialReference s;
     s.importFromEPSG(32631);
@@ -58,12 +58,12 @@ std::unique_ptr<cTMapf> Grid()
     s.exportToWkt(&w);
     std::string wkt = w;
     CPLFree(w);
-    std::unique_ptr<cTMapf> m(new cTMapf(MaskedRaster<float>(20,20,5652000.0,580000.0,100.0,-100.0),wkt,""));
+    std::unique_ptr<GeoMapf> m(new GeoMapf(MaskedRaster<float>(20,20,5652000.0,580000.0,100.0,-100.0),wkt,""));
     for(int r = 0; r < 20; r++) for(int c = 0; c < 20; c++) m->data[r][c] = 1.0f;
     return m;
 }
 
-double Mean(const std::shared_ptr<cTMapf> & m)
+double Mean(const std::shared_ptr<GeoMapf> & m)
 {
     double s = 0;
     int n = 0;
@@ -108,20 +108,20 @@ TEST(ForecastSuite, FieldsOfALocalBucket)
     FFForecast::RegionReader reader = FFForecast::FolderReader(Bucket());
     FFForecast::Run run;
     ASSERT_TRUE(FFForecast::ParseRun("2026_11_23/1",run));
-    std::unique_ptr<cTMapf> g = Grid();
+    std::unique_ptr<GeoMapf> g = Grid();
     std::string err;
     LSMVector2 mid = g->GetPixelLngLat(10,10);
     //(wind: linear between the steps of 6 hours)
-    std::shared_ptr<cTMapf> u = FFForecast::Field(g.get(),run,"u10",9.0,reader,err);
+    std::shared_ptr<GeoMapf> u = FFForecast::Field(g.get(),run,"u10",9.0,reader,err);
     ASSERT_TRUE(u) << err;
     EXPECT_NEAR(Mean(u),1.5 + 0.01 * mid.x,0.02);
-    std::shared_ptr<cTMapf> d = FFForecast::Field(g.get(),run,"direction",0.0,reader,err);
+    std::shared_ptr<GeoMapf> d = FFForecast::Field(g.get(),run,"direction",0.0,reader,err);
     ASSERT_TRUE(d) << err;
     double u0 = 0.01 * mid.x;
     EXPECT_NEAR(Mean(d),360.0 - std::atan2(u0,2.0) * 180.0 / 3.14159265358979,0.5);    // from the north (a bit west)
-    std::shared_ptr<cTMapf> sp = FFForecast::Field(g.get(),run,"speed",72.0,reader,err);
+    std::shared_ptr<GeoMapf> sp = FFForecast::Field(g.get(),run,"speed",72.0,reader,err);
     EXPECT_NEAR(Mean(sp),std::hypot(12.0 + u0,2.0),0.05);
-    std::shared_ptr<cTMapf> t = FFForecast::Field(g.get(),run,"t2m",100.0,reader,err);       // after the last step: the last
+    std::shared_ptr<GeoMapf> t = FFForecast::Field(g.get(),run,"t2m",100.0,reader,err);       // after the last step: the last
     EXPECT_NEAR(Mean(t),22.0 - 0.1 * mid.y,0.2);
     //(the rain: the median accumulates 1 mm per hour)
     EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain",10.0,reader,err)),1.0,1e-3);

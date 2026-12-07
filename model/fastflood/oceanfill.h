@@ -9,7 +9,7 @@
 extern "C"
 {
     
-inline cTMapf *  do_fill_ocean_wave_decay(cTMapf * map /*dem*/,  cTMapf * N, float wavel, float freq, float level, int iter_max, float wave_decay_cal=1.35)
+inline GeoMapf *  do_fill_ocean_wave_decay(GeoMapf * map /*dem*/,  GeoMapf * N, float wavel, float freq, float level, int iter_max, float wave_decay_cal=1.35)
 {
 
     auto wh_newf = [wave_decay_cal,level](float wh_1, float dem_1, float wh_2, float dem_2, float N_1, float N_2, float dx,float freqh, float wavelh) {
@@ -27,7 +27,7 @@ inline cTMapf *  do_fill_ocean_wave_decay(cTMapf * map /*dem*/,  cTMapf * N, flo
     FF_INFO("Ocean fill with decay " );
     FF_INFO("Start ocean fill wave decay " + to_string<int>(iter_max) + " " + to_string<float>(level)+" " + to_string<float>(wavel) +" ");
 
-    cTMapf * WH = map->GetCopy0();
+    GeoMapf * WH = map->GetCopy0();
 
     //sweeping ocean fill
 
@@ -266,10 +266,10 @@ inline cTMapf *  do_fill_ocean_wave_decay(cTMapf * map /*dem*/,  cTMapf * N, flo
     return WH;
 
 }
-inline cTMapf *  do_fill_ocean(cTMapf * map /*dem*/, float level, int iter_max)
+inline GeoMapf *  do_fill_ocean(GeoMapf * map /*dem*/, float level, int iter_max)
 {
 
-    cTMapf * WH = map->GetCopy0();
+    GeoMapf * WH = map->GetCopy0();
 
     //sweeping ocean fill
 

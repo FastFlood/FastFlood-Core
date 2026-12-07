@@ -37,8 +37,8 @@ int GraphicsManager::CreateWindowAndContext()
     m_CurrentUIState.Width = m_width;
     m_CurrentUIState.Height = m_height;
 
-    //m_KernelDir = QCoreApplication::applicationDirPath() + LISEM_FOLDER_KERNELS;
-    //m_AssetDir = QCoreApplication::applicationDirPath() + LISEM_FOLDER_ASSETS;
+    //m_KernelDir = QCoreApplication::applicationDirPath() + FH_FOLDER_KERNELS;
+    //m_AssetDir = QCoreApplication::applicationDirPath() + FH_FOLDER_ASSETS;
     FF_DEBUG("init glcl manager");
     if (!glfwInit())
     {

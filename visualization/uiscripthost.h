@@ -22,7 +22,7 @@ struct UIScriptHost
 {
     // map and layers
     std::function<bool(const std::string &)> show_data;                    // show a dataset of the catalog as a layer
-    std::function<bool(const std::string &, const cTMapf *)> live_map;      // a map as a layer of this name, its data replaced in place when it is there (live results)
+    std::function<bool(const std::string &, const GeoMapf *)> live_map;      // a map as a layer of this name, its data replaced in place when it is there (live results)
     std::function<bool(const std::string &, const std::string &, const std::string &)> add_pmtiles;
     std::function<bool(const std::string &)> remove_layer;
     std::function<bool(const std::string &, bool)> set_layer_visible;

@@ -101,9 +101,9 @@ inline int FWOutputResults(ArgParser &parser, FWInputs & input)
   size_t num_layers = input.layers_z.size();
 
   // Define a helper lambda to calculate and write total velocity magnitude (Vtot)
-  auto calculate_and_write_vtot = [&](std::shared_ptr<cTMapf> vx, std::shared_ptr<cTMapf> vy, std::shared_ptr<cTMapf> vz, const std::string& base_path, const std::string& suffix) {
+  auto calculate_and_write_vtot = [&](std::shared_ptr<GeoMapf> vx, std::shared_ptr<GeoMapf> vy, std::shared_ptr<GeoMapf> vz, const std::string& base_path, const std::string& suffix) {
       if (vx && vy && vz) {
-          std::shared_ptr<cTMapf> vtot = vx->GetCopySP0();
+          std::shared_ptr<GeoMapf> vtot = vx->GetCopySP0();
           for (int r = 0; r < vtot->nrRows(); ++r) {
               for (int c = 0; c < vtot->nrCols(); ++c) {
                   float val_x = vx->data[r][c];

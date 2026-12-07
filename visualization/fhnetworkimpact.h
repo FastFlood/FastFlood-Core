@@ -74,7 +74,7 @@ struct Snapper
 };
 
 // the value of a map at a place (0 outside or missing)
-inline double HazardAt(const cTMapf * h, double x, double y)
+inline double HazardAt(const GeoMapf * h, double x, double y)
 {
     if(h == nullptr) return 0.0;
     int c = (int)(std::floor((x - h->west()) / h->cellSizeX())), r = (int)(std::floor((y - h->north()) / h->cellSizeY()));
@@ -92,7 +92,7 @@ struct Blocked
     std::vector<std::vector<float>> d;
     bool Is(int u, size_t k) const { return !b.empty() && b[(size_t)(u)][k]; }
 };
-inline Blocked Block(const Graph & g, const cTMapf * hazard, double threshold)
+inline Blocked Block(const Graph & g, const GeoMapf * hazard, double threshold)
 {
     Blocked bl;
     bl.b.resize(g.adj.size());
@@ -268,7 +268,7 @@ inline double NX(int a, Network * n) { return Valid(n,a)? n->g.xy[(size_t)(a)].f
 inline double NY(int a, Network * n) { return Valid(n,a)? n->g.xy[(size_t)(a)].second : NAN; }
 inline int NDegree(int a, Network * n) { return Valid(n,a)? (int)(n->g.adj[(size_t)(a)].size()) : 0; }
 inline int NNearest(double x, double y, Network * n) { double d; return n->sn.Nearest(n->g,x,y,d); }
-inline void NBlock(const cTMapf * hazard, double threshold, Network * n) { if(hazard == nullptr) return; n->bl = Block(n->g,hazard,threshold); n->blocked = true; }
+inline void NBlock(const GeoMapf * hazard, double threshold, Network * n) { if(hazard == nullptr) return; n->bl = Block(n->g,hazard,threshold); n->blocked = true; }
 inline void NUnblock(Network * n) { n->bl = Blocked(); n->blocked = false; }
 inline int NBlockedEdges(Network * n) { int c = 0; if(!n->blocked) return 0; for(auto & v : n->bl.b) for(char x : v) c += x; return c / 2; }
 

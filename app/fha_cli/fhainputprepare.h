@@ -176,7 +176,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
     // -------------------------------------------------------------------------
     // 2. Setup DEM via autodem, d_dem, or dem file
     // -------------------------------------------------------------------------
-    std::shared_ptr<cTMapf> DEM;
+    std::shared_ptr<GeoMapf> DEM;
 
     if (parser.IsArgSet("autodem"))
     {
@@ -265,7 +265,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
 
     if (parser.IsArgSet("d_dem"))
     {
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(
             parser.GetValue("d_dem", 0),
             parser.GetValue("d_dem", 1),
             std::stod(parser.GetValue("d_dem", 2)),
@@ -317,7 +317,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
                 }
                 if (!found) continue;
 
-                std::vector<cTMapf*> dem_national = GetAndWarpRTMap(DEM.get(), demtry.name, demtry.available_levels, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+                std::vector<GeoMapf*> dem_national = GetAndWarpRTMap(DEM.get(), demtry.name, demtry.available_levels, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
                 if (!dem_national.empty())
                 {
                     if (dem_national[0] != nullptr)
@@ -334,14 +334,14 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
             std::string demfill_path = parser.GetValue("demfill", 0);
             FF_INFO("Merging user DEM (-demfill) into elevation model: " + demfill_path);
 
-            std::shared_ptr<cTMapf> demfill_raw = LoadFFInputMap(demfill_path);
+            std::shared_ptr<GeoMapf> demfill_raw = LoadFFInputMap(demfill_path);
             if (!demfill_raw)
             {
                 FF::coutE << "Error while reading demfill raster: " << demfill_path << std::endl;
                 return -1;
             }
 
-            std::shared_ptr<cTMapf> demfill_warped = DEM->GetCopySP0();
+            std::shared_ptr<GeoMapf> demfill_warped = DEM->GetCopySP0();
             demfill_warped->setAllMV();
 
             {
@@ -384,8 +384,8 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
 
         if (parser.IsArgSet("dfhydrocut"))
         {
-            cTMapf* res = DEMFilterHydroCut(DEM.get());
-            DEM = std::shared_ptr<cTMapf>(res);
+            GeoMapf* res = DEMFilterHydroCut(DEM.get());
+            DEM = std::shared_ptr<GeoMapf>(res);
         }
 
         if (parser.IsArgSet("fillgaps"))
@@ -428,7 +428,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
             {
                 if (data_land->GetFeatureCount() > 0)
                 {
-                    cTMapf* mask_land = input.DEM->GetCopy0();
+                    GeoMapf* mask_land = input.DEM->GetCopy0();
                     Rasterize(mask_land, data_land, "", true, 1.0f, false, false, false);
 
                     for (int r = 0; r < input.DEM->nrRows(); r++)
@@ -482,14 +482,14 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
         if (use_grid_bh)
         {
             FF::coutI << "Downloading gridded building height data..." << std::endl;
-            std::vector<cTMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+            std::vector<GeoMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
             if (bands_nbh.size() != 1 || !bands_nbh[0])
             {
                 Safe_Delete_MapVector(bands_nbh);
                 FF::coutE << "Error during building height download." << std::endl;
                 return -1;
             }
-            input.BH = std::shared_ptr<cTMapf>(bands_nbh[0]);
+            input.BH = std::shared_ptr<GeoMapf>(bands_nbh[0]);
         }
         else
         {
@@ -500,7 +500,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
                 {15},
                 input.ff_input_token, 1.0, 1.0);
 
-            std::vector<cTMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+            std::vector<GeoMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
             if (bands_nbh.size() != 1 || !bands_nbh[0])
             {
                 Safe_Delete_MapVector(bands_nbh);
@@ -550,26 +550,26 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
     if (parser.IsArgSet("d_lu") || parser.IsArgSet("autohazard") || parser.IsArgSet("autoscenario"))
     {
         FF::coutI << "Downloading Land Use and Canopy Height datasets..." << std::endl;
-        std::vector<cTMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
-        std::vector<cTMapf*> bands_ch = GetAndWarpRTMap(input.DEM.get(), "lu_ch", {9, 10, 12, 13}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+        std::vector<GeoMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
+        std::vector<GeoMapf*> bands_ch = GetAndWarpRTMap(input.DEM.get(), "lu_ch", {9, 10, 12, 13}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
 
         if (!bands_lu.empty() && bands_lu[0])
         {
-            input.LU = std::shared_ptr<cTMapf>(bands_lu[0]);
+            input.LU = std::shared_ptr<GeoMapf>(bands_lu[0]);
             bands_lu[0] = nullptr;
         }
         Safe_Delete_MapVector(bands_lu);
 
         if (!bands_ch.empty() && bands_ch[0])
         {
-            input.CH = std::shared_ptr<cTMapf>(bands_ch[0]);
+            input.CH = std::shared_ptr<GeoMapf>(bands_ch[0]);
             bands_ch[0] = nullptr;
         }
         Safe_Delete_MapVector(bands_ch);
 
         if (input.CH)
         {
-            cTMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
+            GeoMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
             for (int r = 0; r < input.CH->nrRows(); ++r)
             {
                 for (int c = 0; c < input.CH->nrCols(); ++c)
@@ -742,7 +742,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
             if (items_cls->GetFeatureCount() > 0)
             {
                 matched_any_specific_attribute = true;
-                cTMapf* cls_map = input.DEM->GetCopy0();
+                GeoMapf* cls_map = input.DEM->GetCopy0();
                 Rasterize(cls_map, items_cls.get(), attr_name, false, 0.0f, false, false, false);
                 for (int r = 0; r < cls_map->nrRows(); ++r)
                 {
@@ -916,13 +916,13 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
         }
         catch (...)
         {
-            std::shared_ptr<cTMapf> raw_hail = LoadFFInputMap(hailStr);
+            std::shared_ptr<GeoMapf> raw_hail = LoadFFInputMap(hailStr);
             if (!raw_hail)
             {
                 FF::coutE << "Error loading hail size raster: " << hailStr << std::endl;
                 return -1;
             }
-            input.HAIL_SIZE = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_hail.get(), "bilinear"));
+            input.HAIL_SIZE = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_hail.get(), "bilinear"));
             FF::coutI << "[FastHail] Loaded and warped hail size raster from " << hailStr << std::endl;
         }
     }
@@ -951,7 +951,7 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
     if (has_clim_scenario || want_clim_size_out)
     {
         std::string scen = auto_climate_scenario.empty() ? "ssp245" : auto_climate_scenario;
-        std::shared_ptr<cTMapf> rel_size_map = FetchHailClimateRelChangeMap(
+        std::shared_ptr<GeoMapf> rel_size_map = FetchHailClimateRelChangeMap(
             input.DEM,
             FastHailModel::kHailClimateRelChangeSizeCog,
             scen,
@@ -1057,13 +1057,13 @@ inline int FHAInputPrepare(ArgParser &parser, FHAInputs &input)
         }
         catch (...)
         {
-            std::shared_ptr<cTMapf> raw_wind = LoadFFInputMap(windStr);
+            std::shared_ptr<GeoMapf> raw_wind = LoadFFInputMap(windStr);
             if (!raw_wind)
             {
                 FF::coutE << "Error loading storm wind raster: " << windStr << std::endl;
                 return -1;
             }
-            input.WIND = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_wind.get(), "bilinear"));
+            input.WIND = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_wind.get(), "bilinear"));
             FF::coutI << "[FastHail] Loaded and warped storm wind raster from " << windStr << std::endl;
         }
     }

@@ -20,8 +20,8 @@ TEST(InputPrepareSuite, RiverBoundaryConditionMatch) {
 
     // Test FindBestRiverGridMatch with synthetic maps
     // 5 cols (width), 5 rows (height)
-    cTMapf da_map(nullptr, 5, 5, 50.0f, 10.0f, 0.05f, -0.05f, "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
-    cTMapf q_map(nullptr, 5, 5, 50.0f, 10.0f, 0.05f, -0.05f, "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
+    GeoMapf da_map(nullptr, 5, 5, 50.0f, 10.0f, 0.05f, -0.05f, "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
+    GeoMapf q_map(nullptr, 5, 5, 50.0f, 10.0f, 0.05f, -0.05f, "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
 
     for (int r = 0; r < 5; r++) {
         for (int c = 0; c < 5; c++) {
@@ -49,8 +49,8 @@ TEST(InputPrepareSuite, RainfallWarpSameCRSAndResolutionMismatch) {
     //(the warping needs the GDAL drivers)
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
-    cTMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.05f, -0.05f, wgs84_wkt);
-    cTMapf rain(nullptr, 20, 20, 50.0f, 10.0f, 0.025f, -0.025f, wgs84_wkt);
+    GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.05f, -0.05f, wgs84_wkt);
+    GeoMapf rain(nullptr, 20, 20, 50.0f, 10.0f, 0.025f, -0.025f, wgs84_wkt);
 
     for (int r = 0; r < 10; r++) {
         for (int c = 0; c < 10; c++) {
@@ -78,8 +78,8 @@ TEST(InputPrepareSuite, RainfallWarpPartialOverlapSetsMissingDataToZero) {
     //(the warping needs the GDAL drivers)
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
-    cTMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
-    cTMapf rain(nullptr, 5, 5, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
+    GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
+    GeoMapf rain(nullptr, 5, 5, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
 
     for (int r = 0; r < 10; r++) {
         for (int c = 0; c < 10; c++) {
@@ -107,8 +107,8 @@ TEST(InputPrepareSuite, RainfallWarpInvalidCRSError) {
     //(the warping needs the GDAL drivers)
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
-    cTMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
-    cTMapf rain_no_crs(nullptr, 5, 5, 50.0f, 10.0f, 0.1f, -0.1f, "");
+    GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
+    GeoMapf rain_no_crs(nullptr, 5, 5, 50.0f, 10.0f, 0.1f, -0.1f, "");
 
     RainfallWarpResult res = WarpRainfallMapToDomain(&target, &rain_no_crs, "no_crs_rain.tif", nullptr, &target);
     EXPECT_FALSE(res.success);

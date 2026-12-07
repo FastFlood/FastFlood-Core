@@ -22,8 +22,8 @@
 #include "rasteralgorithms/vectorize.h"
 #include <mutex>
 
-std::shared_ptr<FastModelSoilData> FetchFastModelSoilData(std::shared_ptr<cTMapf> ref_map, const std::string& token, const std::string& customurl) {
-    std::vector<std::shared_ptr<cTMapf>> res = GetSoilMaps(ref_map, token, customurl);
+std::shared_ptr<FastModelSoilData> FetchFastModelSoilData(std::shared_ptr<GeoMapf> ref_map, const std::string& token, const std::string& customurl) {
+    std::vector<std::shared_ptr<GeoMapf>> res = GetSoilMaps(ref_map, token, customurl);
     if (res.size() > 0) {
         auto data = std::make_shared<FastModelSoilData>();
         data->infiltration = res[0];
@@ -37,25 +37,25 @@ std::shared_ptr<FastModelSoilData> FetchFastModelSoilData(std::shared_ptr<cTMapf
     }
     return nullptr;
 }
-std::shared_ptr<cTMapf> FetchFastModelSoilDepthData(std::shared_ptr<cTMapf> ref_map, const std::string& token, const std::string& customurl) {
+std::shared_ptr<GeoMapf> FetchFastModelSoilDepthData(std::shared_ptr<GeoMapf> ref_map, const std::string& token, const std::string& customurl) {
 
-    std::vector<cTMapf *> soilddata = DownloadAndParseGlobalTiledAlt("SOILD", 20, ref_map.get(), token, 1.0, customurl,{},{},0,true);
+    std::vector<GeoMapf *> soilddata = DownloadAndParseGlobalTiledAlt("SOILD", 20, ref_map.get(), token, 1.0, customurl,{},{},0,true);
     if (soilddata.size() > 0) {
-        std::shared_ptr<cTMapf> soild = GetGlobalWGSTiledMapWarped(soilddata[0], ref_map, 0);
+        std::shared_ptr<GeoMapf> soild = GetGlobalWGSTiledMapWarped(soilddata[0], ref_map, 0);
         SafeDeleteList(soilddata);
         return soild;
     }
     return nullptr;
 }
 
-std::shared_ptr<cTMapf> FetchFastModelSoilMoistureData(std::shared_ptr<cTMapf> ref_map, std::shared_ptr<cTMapf> dem, double q_sm, const std::string& token, const std::string& customurl) {
-    std::vector<cTMapf *> soilmdata = DownloadAndParseGlobalTiledAlt("SOILM", 20, ref_map.get(), token, 1.0, customurl,{},{},0,true);
+std::shared_ptr<GeoMapf> FetchFastModelSoilMoistureData(std::shared_ptr<GeoMapf> ref_map, std::shared_ptr<GeoMapf> dem, double q_sm, const std::string& token, const std::string& customurl) {
+    std::vector<GeoMapf *> soilmdata = DownloadAndParseGlobalTiledAlt("SOILM", 20, ref_map.get(), token, 1.0, customurl,{},{},0,true);
 
     if(soilmdata.size() > 6)
     {
         //writeRaster(*soilmdata[2],"smtest1.tif");
         //writeRaster(*soilmdata[3],"smtest2.tif");
-        std::shared_ptr<cTMapf> temp = soilmdata[0]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp = soilmdata[0]->GetCopySP0();
 
         for(int r = 0; r < temp->nrRows(); r++)
         {
@@ -83,7 +83,7 @@ std::shared_ptr<cTMapf> FetchFastModelSoilMoistureData(std::shared_ptr<cTMapf> r
                 }
             }
         }
-        std::shared_ptr<cTMapf> soilm = GetGlobalWGSTiledMapWarped(temp.get(), dem, 0);
+        std::shared_ptr<GeoMapf> soilm = GetGlobalWGSTiledMapWarped(temp.get(), dem, 0);
         SafeDeleteList(soilmdata);
         return soilm;
     }
@@ -91,8 +91,8 @@ std::shared_ptr<cTMapf> FetchFastModelSoilMoistureData(std::shared_ptr<cTMapf> r
 }
 
 std::shared_ptr<FastModelSoilMoistureStats> FetchFastModelSoilMoistureMonthlyStats(
-    std::shared_ptr<cTMapf> ref_map,
-    std::shared_ptr<cTMapf> dem,
+    std::shared_ptr<GeoMapf> ref_map,
+    std::shared_ptr<GeoMapf> dem,
     double q_sm,
     const std::string& token,
     const std::string& customurl)
@@ -104,17 +104,17 @@ std::shared_ptr<FastModelSoilMoistureStats> FetchFastModelSoilMoistureMonthlySta
     auto result = std::make_shared<FastModelSoilMoistureStats>();
     result->sm_monthly.resize(12, nullptr);
 
-    std::vector<cTMapf*> soilmdata = DownloadAndParseGlobalTiledAlt("SOILM", 20, target_ref.get(), token, 1.0, customurl, {}, {}, 0, true);
+    std::vector<GeoMapf*> soilmdata = DownloadAndParseGlobalTiledAlt("SOILM", 20, target_ref.get(), token, 1.0, customurl, {}, {}, 0, true);
 
     if (soilmdata.size() > 6)
     {
-        std::shared_ptr<cTMapf> temp_mean = soilmdata[0]->GetCopySP0();
-        std::shared_ptr<cTMapf> temp_min  = soilmdata[2]->GetCopySP0();
-        std::shared_ptr<cTMapf> temp_max  = soilmdata[3]->GetCopySP0();
-        std::shared_ptr<cTMapf> temp_var  = soilmdata[0]->GetCopySP0();
-        std::shared_ptr<cTMapf> temp_q    = soilmdata[0]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp_mean = soilmdata[0]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp_min  = soilmdata[2]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp_max  = soilmdata[3]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp_var  = soilmdata[0]->GetCopySP0();
+        std::shared_ptr<GeoMapf> temp_q    = soilmdata[0]->GetCopySP0();
 
-        std::vector<std::shared_ptr<cTMapf>> temp_months(12, nullptr);
+        std::vector<std::shared_ptr<GeoMapf>> temp_months(12, nullptr);
         for (int m = 0; m < 12; ++m)
         {
             temp_months[m] = soilmdata[0]->GetCopySP0();

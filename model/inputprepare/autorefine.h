@@ -3,7 +3,7 @@
 
 #include "map/map.h"
 #include "rasteralgorithms/gridresample.h"
-inline cTMapf * GetFastFloodPrimaryModelOptimizedDEM(cTMapf*DEM,int size_target = 1200)
+inline GeoMapf * GetFastFloodPrimaryModelOptimizedDEM(GeoMapf*DEM,int size_target = 1200)
 {
     //get resolution in meters
     //float cs = DEM->CellSizeXApproximateMeters();
@@ -12,7 +12,7 @@ inline cTMapf * GetFastFloodPrimaryModelOptimizedDEM(cTMapf*DEM,int size_target 
 
     int factor = std::max(2,(int)std::ceil(((float)(max_rowcol))/((float)(size_target))));
 
-    cTMapf * DEMLR;
+    GeoMapf * DEMLR;
     if(max_rowcol < 350)
     {
         DEMLR =  DEM->GetCopy();
@@ -32,16 +32,16 @@ inline cTMapf * GetFastFloodPrimaryModelOptimizedDEM(cTMapf*DEM,int size_target 
     return DEMLR;
 }
 
-inline std::shared_ptr<cTMapf> ResampleOptionalMapWithSameRatio(std::shared_ptr<cTMapf> input, std::shared_ptr<cTMapf> dem_hr, std::shared_ptr<cTMapf> dem_lr)
+inline std::shared_ptr<GeoMapf> ResampleOptionalMapWithSameRatio(std::shared_ptr<GeoMapf> input, std::shared_ptr<GeoMapf> dem_hr, std::shared_ptr<GeoMapf> dem_lr)
 {
     if(input == nullptr)
     {
-        return std::shared_ptr<cTMapf>(nullptr);
+        return std::shared_ptr<GeoMapf>(nullptr);
     }
     int factor = ((int)dem_hr->nrCols())/std::max(1,(int)(dem_lr->nrCols()));
-    cTMapf * INPUTLR = dem_lr->GetCopy0();
+    GeoMapf * INPUTLR = dem_lr->GetCopy0();
     CreateMapCascadeAvg(input.get(),INPUTLR,factor);
-    return std::shared_ptr<cTMapf>(INPUTLR);
+    return std::shared_ptr<GeoMapf>(INPUTLR);
 }
 
 

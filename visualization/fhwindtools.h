@@ -38,17 +38,17 @@ inline std::vector<T> List(const std::string & s, const std::vector<T> & def)
 }
 
 // a map like the elevation with one value
-inline std::shared_ptr<cTMapf> Constant(const cTMapf * like, float v)
+inline std::shared_ptr<GeoMapf> Constant(const GeoMapf * like, float v)
 {
-    std::shared_ptr<cTMapf> m(like->GetCopy0());
+    std::shared_ptr<GeoMapf> m(like->GetCopy0());
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = v;
     return m;
 }
 
 // a map of the tool on the grid of the elevation (a copy, so the model can not change the input; missing cells: fill)
-inline std::shared_ptr<cTMapf> OnGrid(ToolContext & ctx, const std::string & name, const cTMapf * dem, float fill, bool & ok)
+inline std::shared_ptr<GeoMapf> OnGrid(ToolContext & ctx, const std::string & name, const GeoMapf * dem, float fill, bool & ok)
 {
-    cTMapf * m = ctx.args.GetData<cTMapf>(name);
+    GeoMapf * m = ctx.args.GetData<GeoMapf>(name);
     if(m == nullptr) return nullptr;
     if(m->nrRows() != dem->nrRows() || m->nrCols() != dem->nrCols())
     {
@@ -56,7 +56,7 @@ inline std::shared_ptr<cTMapf> OnGrid(ToolContext & ctx, const std::string & nam
         ok = false;
         return nullptr;
     }
-    std::shared_ptr<cTMapf> c(m->GetCopy());
+    std::shared_ptr<GeoMapf> c(m->GetCopy());
     for(int r = 0; r < c->nrRows(); r++) for(int k = 0; k < c->nrCols(); k++) if(pcr::isMV(c->data[r][k]) || !std::isfinite(c->data[r][k])) c->data[r][k] = fill;
     return c;
 }

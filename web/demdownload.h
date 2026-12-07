@@ -7,9 +7,9 @@
 #include "customurl.h"
 #include "rasteralgorithms/gridresample.h"
 
-inline std::shared_ptr<cTMapf> DownloadAndParseDEM(const std::string &name, std::string res, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl = "")
+inline std::shared_ptr<GeoMapf> DownloadAndParseDEM(const std::string &name, std::string res, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl = "")
 {
-    cTMapf * ret = nullptr;
+    GeoMapf * ret = nullptr;
     /*{name:"copernicus",
     crs:"EPSG:3857",
     levels: [12,11,10,9,8,7,6],
@@ -163,7 +163,7 @@ inline std::shared_ptr<cTMapf> DownloadAndParseDEM(const std::string &name, std:
 
     if(!res_found){
         ff_error = "Specified resolution for dem download is not recognized, pick any of {\"2.5m\",\"5m\",\"10m\",\"20m\",\"40m\",\"80m\",\"150m\",\"300m\",\"600m\",\"1200m\"}";
-        return std::shared_ptr<cTMapf>(ret);
+        return std::shared_ptr<GeoMapf>(ret);
     }
 
     double xmin_demd = std::min(ulx,brx);
@@ -239,10 +239,10 @@ inline std::shared_ptr<cTMapf> DownloadAndParseDEM(const std::string &name, std:
     }
 
     //now try and wait for all of them to download
-    std::vector<std::optional<std::vector<cTMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
+    std::vector<std::optional<std::vector<GeoMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
 
     //create target map
-    cTMapf * target = new cTMapf(nullptr,pixelsx,pixelsy,uly,ulx,pixelWidth_demd,-pixelHeight_demd,R"(PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]])");
+    GeoMapf * target = new GeoMapf(nullptr,pixelsx,pixelsy,uly,ulx,pixelWidth_demd,-pixelHeight_demd,R"(PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]])");
     for(int r = 0; r < pixelsy; r++)
     {
         for(int c = 0; c < pixelsx; c++)
@@ -335,7 +335,7 @@ inline std::shared_ptr<cTMapf> DownloadAndParseDEM(const std::string &name, std:
         }
     }
 
-    cTMapf * target2 = target->GetCopy();
+    GeoMapf * target2 = target->GetCopy();
     for(int r = 0; r < pixelsy; r++)
     {
         for(int c = 0; c < pixelsx; c++)
@@ -439,12 +439,12 @@ inline std::shared_ptr<cTMapf> DownloadAndParseDEM(const std::string &name, std:
     {
         FF_INFO("Resample download DEM to match desired resolution: " + res + " to " + res_org + " scale: " + to_string<float>(scale_resample));
 
-        cTMapf * resampled = ReSampleCubic(ret,scale_resample);
+        GeoMapf * resampled = ReSampleCubic(ret,scale_resample);
         delete ret;
         ret = resampled;
     }
 
-    return std::shared_ptr<cTMapf>(ret);
+    return std::shared_ptr<GeoMapf>(ret);
 
 }
 

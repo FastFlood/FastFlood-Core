@@ -21,8 +21,8 @@ static void FHRegisterStreamlineTool()
         {ToolOutput("lines","Shapes","The streamlines, with speed_mean, speed_max and length (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * vx = fhgis::NeedMap(ctx,"vx","x component");
-            cTMapf * vy = vx? fhgis::NeedMap(ctx,"vy","y component") : nullptr;
+            GeoMapf * vx = fhgis::NeedMap(ctx,"vx","x component");
+            GeoMapf * vy = vx? fhgis::NeedMap(ctx,"vy","y component") : nullptr;
             if(vx == nullptr || vy == nullptr) return false;
             if(!fhgis::SameGrid(vx,vy)) { ctx.error = "The x and y components need the same grid"; return false; }
             FHStreamOptions o;
@@ -124,7 +124,7 @@ void FHRegisterWindTools()
     t.run = [](ToolContext & ctx) -> bool
     {
         using namespace fhwt;
-        cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+        GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
         if(dem == nullptr)
         {
             ctx.error = "No elevation";
@@ -139,9 +139,9 @@ void FHRegisterWindTools()
             }
         }
         bool ok = true;
-        std::shared_ptr<cTMapf> bh = OnGrid(ctx,"buildings",dem,0.0f,ok);
-        std::shared_ptr<cTMapf> n = OnGrid(ctx,"roughness",dem,(float)(ctx.args.GetNumber("roughness_value",0.03)),ok);
-        std::shared_ptr<cTMapf> vx = OnGrid(ctx,"vx",dem,0.0f,ok), vy = OnGrid(ctx,"vy",dem,0.0f,ok);
+        std::shared_ptr<GeoMapf> bh = OnGrid(ctx,"buildings",dem,0.0f,ok);
+        std::shared_ptr<GeoMapf> n = OnGrid(ctx,"roughness",dem,(float)(ctx.args.GetNumber("roughness_value",0.03)),ok);
+        std::shared_ptr<GeoMapf> vx = OnGrid(ctx,"vx",dem,0.0f,ok), vy = OnGrid(ctx,"vy",dem,0.0f,ok);
         if(!ok) return false;
         if(!bh) bh = Constant(dem,0.0f);
         if(!n) n = Constant(dem,(float)(ctx.args.GetNumber("roughness_value",0.03)));
@@ -168,7 +168,7 @@ void FHRegisterWindTools()
                 return false;
             }
         }
-        std::vector<std::shared_ptr<cTMapf>> ou, ov, ow, op, og;
+        std::vector<std::shared_ptr<GeoMapf>> ou, ov, ow, op, og;
         int ret = -1;
         ctx.Progress(0.05,"Wind model");
         try
@@ -191,7 +191,7 @@ void FHRegisterWindTools()
             ctx.error = "The wind model failed (code " + std::to_string(ret) + ")";
             return false;
         }
-        auto out = [&](const std::vector<std::shared_ptr<cTMapf>> & v, size_t i, const std::string & what, const std::string & desc)
+        auto out = [&](const std::vector<std::shared_ptr<GeoMapf>> & v, size_t i, const std::string & what, const std::string & desc)
         {
             if(i < v.size() && v[i]) ctx.Output(v[i]->GetCopy(),what + "_" + Height(z[i]),desc + " at " + Height(z[i]),"WindField");
         };

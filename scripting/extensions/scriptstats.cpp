@@ -79,7 +79,7 @@ std::vector<double> Values(const CScriptArray * a)
     return v;
 }
 
-std::vector<double> Values(const cTMapf * m)
+std::vector<double> Values(const GeoMapf * m)
 {
     std::vector<double> v;
     if(m == nullptr)
@@ -120,7 +120,7 @@ bool Pairs(const CScriptArray * a, const CScriptArray * b, std::vector<double> &
     return true;
 }
 
-bool Pairs(const cTMapf * a, const cTMapf * b, std::vector<double> & x, std::vector<double> & y)
+bool Pairs(const GeoMapf * a, const GeoMapf * b, std::vector<double> & x, std::vector<double> & y)
 {
     x.clear();
     y.clear();
@@ -524,7 +524,7 @@ CScriptArray * SReturnLevels(const CScriptArray * annual_max, const CScriptArray
     return NewArray(out);
 }
 
-CScriptArray * SMapValues(const cTMapf * m, int max_count)
+CScriptArray * SMapValues(const GeoMapf * m, int max_count)
 {
     std::vector<double> v = Values(m);
     if(max_count > 0) Thin(v,(size_t)(max_count));
@@ -788,7 +788,7 @@ FHScriptMatrix * MatFromArray(const CScriptArray * a, int rows, int cols)
 }
 
 // the cells of a map (missing values become NaN)
-FHScriptMatrix * MatFromMap(const cTMapf * map)
+FHScriptMatrix * MatFromMap(const GeoMapf * map)
 {
     Eigen::MatrixXd m(map->nrRows(),map->nrCols());
     for(int r = 0; r < map->nrRows(); r++)
@@ -803,9 +803,9 @@ FHScriptMatrix * MatFromMap(const cTMapf * map)
 }
 
 // a map on the grid of another map (NaN becomes a missing value)
-cTMapf * MatToMap(const FHScriptMatrix * a, const cTMapf * grid)
+GeoMapf * MatToMap(const FHScriptMatrix * a, const GeoMapf * grid)
 {
-    cTMapf * map = grid->GetCopy();
+    GeoMapf * map = grid->GetCopy();
     if(a->m.rows() != grid->nrRows() || a->m.cols() != grid->nrCols())
     {
         std::ostringstream o;
@@ -868,7 +868,7 @@ void RegisterScriptStats(asIScriptEngine * engine)
         }
     };
     using A = CScriptArray;
-    using M = cTMapf;
+    using M = GeoMapf;
     const char * cs = "Statistics";
     const char * cl = "Linear algebra";
 

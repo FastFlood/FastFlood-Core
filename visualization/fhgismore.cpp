@@ -23,15 +23,15 @@
 namespace
 {
 // the grids of maps of names (all of the rows and columns of the first)
-bool GridsOf(ToolContext & ctx, const std::string & param, std::vector<fhalg::Grid> & g, const cTMapf *& like)
+bool GridsOf(ToolContext & ctx, const std::string & param, std::vector<fhalg::Grid> & g, const GeoMapf *& like)
 {
     std::string err;
-    std::vector<const cTMapf *> m = fhgis::MapsOfNames(ctx.args.GetText(param,""),err);
+    std::vector<const GeoMapf *> m = fhgis::MapsOfNames(ctx.args.GetText(param,""),err);
     if(!err.empty()) { ctx.error = err; return false; }
     if(m.empty()) { ctx.error = "No bands"; return false; }
-    for(const cTMapf * x : m) if(!fhgis::SameGrid(x,m[0])) { ctx.error = "The bands need the same rows and columns"; return false; }
+    for(const GeoMapf * x : m) if(!fhgis::SameGrid(x,m[0])) { ctx.error = "The bands need the same rows and columns"; return false; }
     like = m[0];
-    for(const cTMapf * x : m) g.push_back(fhgis::GridOf(x));
+    for(const GeoMapf * x : m) g.push_back(fhgis::GridOf(x));
     return true;
 }
 
@@ -64,7 +64,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("convergence","Map","Convergence index (-90 convergent to +90 divergent)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             fhalg::Grid g = fhalg::ConvergenceIndex(GridOf(dem),(int)(ctx.args.GetNumber("radius",1)),ctx.args.GetBool("slope_weighted",false));
             ctx.Output(MapOf(g,dem),"convergence","Convergence index","ConvergenceIndex");
@@ -76,7 +76,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("mrvbf","Map","Valley bottom flatness"),ToolOutput("mrrtf","Map","Ridge top flatness")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             fhalg::Grid g = GridOf(dem);
             double t = ctx.args.GetNumber("slope_threshold",16.0);
@@ -97,7 +97,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("elevation","Map","The elevation at the end"),ToolOutput("change","Map","Net change (m)"),ToolOutput("erosion","Map","Erosion (m)"),ToolOutput("deposition","Map","Deposition (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             fhalg::EvolutionOptions o;
             o.years_per_step = ctx.args.GetNumber("years_per_step",10.0);
@@ -106,8 +106,8 @@ void FHRegisterGisMoreTools()
             o.fixed_edges = ctx.args.GetBool("fixed_edges",true);
             fhalg::Grid z = GridOf(dem), z0 = z, ero = z.like(0.0f), dep = z.like(0.0f), ek, ou;
             const fhalg::Grid * pk = nullptr, * po = nullptr;
-            if(cTMapf * k = ctx.args.GetData<cTMapf>("erodibility")) { if(!SameGrid(k,dem)) { ctx.error = "The erodibility needs the rows and columns of the elevation model"; return false; } ek = GridOf(k); pk = &ek; }
-            if(cTMapf * k = ctx.args.GetData<cTMapf>("outlets")) { if(!SameGrid(k,dem)) { ctx.error = "The outlets need the rows and columns of the elevation model"; return false; } ou = GridOf(k); po = &ou; }
+            if(GeoMapf * k = ctx.args.GetData<GeoMapf>("erodibility")) { if(!SameGrid(k,dem)) { ctx.error = "The erodibility needs the rows and columns of the elevation model"; return false; } ek = GridOf(k); pk = &ek; }
+            if(GeoMapf * k = ctx.args.GetData<GeoMapf>("outlets")) { if(!SameGrid(k,dem)) { ctx.error = "The outlets need the rows and columns of the elevation model"; return false; } ou = GridOf(k); po = &ou; }
             int steps = std::max(1,(int)(std::ceil(ctx.args.GetNumber("years",500.0) / o.years_per_step)));
             std::string folder = ctx.args.GetText("folder","");
             int frames = std::min(steps + 1,(int)(ctx.args.GetNumber("frames",25)));
@@ -119,7 +119,7 @@ void FHRegisterGisMoreTools()
                 if(folder.empty()) return true;
                 fhalg::Grid ch = z;
                 for(size_t i = 0; i < ch.v.size(); i++) if(std::isfinite(ch.v[i])) ch.v[i] -= z0.v[i];
-                std::unique_ptr<cTMapf> a(MapOf(ch,dem)), b(MapOf(z,dem));
+                std::unique_ptr<GeoMapf> a(MapOf(ch,dem)), b(MapOf(z,dem));
                 return anim.Add(k * o.years_per_step,"change (m)",a.get()) && anim.Add(k * o.years_per_step,"elevation (m)",b.get());
             };
             if(!frame(0)) { ctx.error = anim.error; return false; }
@@ -158,7 +158,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("head","Map","Head of the top layer (all layers as outputs)"),ToolOutput("depth","Map","Depth of the groundwater below the top (m)"),ToolOutput("velocity","Map","Darcy velocity of the top layer (m/day)")},
         [](ToolContext & ctx)
         {
-            cTMapf * top = NeedMap(ctx,"top","top of the aquifer");
+            GeoMapf * top = NeedMap(ctx,"top","top of the aquifer");
             if(top == nullptr) return false;
             int R = top->nrRows(), C = top->nrCols();
             fhalg::Aquifer a;
@@ -167,8 +167,8 @@ void FHRegisterGisMoreTools()
             a.dz.assign((size_t)(a.layers),ctx.args.GetNumber("thickness",10.0));
             size_t N = a.N();
             a.kh.assign(N,NAN); a.kv.assign(N,NAN); a.ss.assign(N,ctx.args.GetNumber("storage",1e-4)); a.head0.assign(N,NAN); a.fixed.assign(N,NAN); a.source.assign(N,0.0);
-            auto same = [&](const char * n) -> cTMapf * { cTMapf * m = ctx.args.GetData<cTMapf>(n); if(m && !SameGrid(m,top)) { ctx.error = std::string("The map ") + n + " needs the rows and columns of the top"; return nullptr; } return m; };
-            cTMapf * km = same("conductivity_map"), * rm = same("recharge_map"), * fh = same("fixed_heads");
+            auto same = [&](const char * n) -> GeoMapf * { GeoMapf * m = ctx.args.GetData<GeoMapf>(n); if(m && !SameGrid(m,top)) { ctx.error = std::string("The map ") + n + " needs the rows and columns of the top"; return nullptr; } return m; };
+            GeoMapf * km = same("conductivity_map"), * rm = same("recharge_map"), * fh = same("fixed_heads");
             if(!ctx.error.empty()) return false;
             double k0 = ctx.args.GetNumber("conductivity",5.0), an = ctx.args.GetNumber("anisotropy",0.1), r0 = ctx.args.GetNumber("recharge",200.0), d0 = ctx.args.GetNumber("start_depth",2.0);
             bool edges = ctx.args.GetBool("fixed_edges",false);
@@ -220,11 +220,11 @@ void FHRegisterGisMoreTools()
             else res = fhalg::GroundwaterFlow(a,days > 0? days / steps : 0.0,steps);
             for(int l = 0; l < a.layers; l++)
             {
-                cTMapf * m = NewMV(top);
+                GeoMapf * m = NewMV(top);
                 for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { double h = res.head[a.Id(l,r,c)]; if(std::isfinite(h)) m->data[r][c] = (float)(h); }
                 ctx.Output(m,l == 0? std::string("head") : "head_layer" + std::to_string(l + 1),"Groundwater head of layer " + std::to_string(l + 1) + " (m)","Groundwater");
             }
-            cTMapf * dep = NewMV(top), * vel = NewMV(top);
+            GeoMapf * dep = NewMV(top), * vel = NewMV(top);
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
             {
                 size_t i = a.Id(0,r,c);
@@ -249,7 +249,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("patches","Map","The number of the patch of every cell"),ToolOutput("patch_area","Map","The area of the patch of every cell (ha)")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"classes","map of classes");
+            GeoMapf * m = NeedMap(ctx,"classes","map of classes");
             if(m == nullptr) return false;
             fhalg::Grid g = GridOf(m);
             fhalg::LandscapeStats L = fhalg::Landscape(g);
@@ -267,7 +267,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("metric","Map","The metric")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"classes","map of classes");
+            GeoMapf * m = NeedMap(ctx,"classes","map of classes");
             if(m == nullptr) return false;
             fhalg::Grid g = GridOf(m);
             std::string metric = ctx.args.GetText("metric","shannon");
@@ -288,23 +288,23 @@ void FHRegisterGisMoreTools()
         {ToolOutput("step","Map","The step each cell is developed (0: already)"),ToolOutput("developed","Map","Developed land at the end"),ToolOutput("potential","Map","Development potential of the last step")},
         [](ToolContext & ctx)
         {
-            cTMapf * dev = NeedMap(ctx,"developed","developed land");
+            GeoMapf * dev = NeedMap(ctx,"developed","developed land");
             if(dev == nullptr) return false;
             std::vector<fhalg::Grid> pg;
             std::string err;
             std::string names = ctx.args.GetText("predictors","");
             if(!names.empty())
             {
-                std::vector<const cTMapf *> m = MapsOfNames(names,err);
+                std::vector<const GeoMapf *> m = MapsOfNames(names,err);
                 if(!err.empty()) { ctx.error = err; return false; }
-                for(const cTMapf * x : m) { if(!SameGrid(x,dev)) { ctx.error = "The predictors need the rows and columns of the developed land"; return false; } pg.push_back(GridOf(x)); }
+                for(const GeoMapf * x : m) { if(!SameGrid(x,dev)) { ctx.error = "The predictors need the rows and columns of the developed land"; return false; } pg.push_back(GridOf(x)); }
             }
             std::vector<const fhalg::Grid *> pp;
             for(auto & g : pg) pp.push_back(&g);
             fhalg::Grid gd = GridOf(dev), ge, gm;
             const fhalg::Grid * pe = nullptr, * pm = nullptr;
-            if(cTMapf * e = ctx.args.GetData<cTMapf>("earlier")) { if(!SameGrid(e,dev)) { ctx.error = "The earlier map needs the rows and columns of the developed land"; return false; } ge = GridOf(e); pe = &ge; }
-            if(cTMapf * e = ctx.args.GetData<cTMapf>("mask")) { if(!SameGrid(e,dev)) { ctx.error = "The mask needs the rows and columns of the developed land"; return false; } gm = GridOf(e); pm = &gm; }
+            if(GeoMapf * e = ctx.args.GetData<GeoMapf>("earlier")) { if(!SameGrid(e,dev)) { ctx.error = "The earlier map needs the rows and columns of the developed land"; return false; } ge = GridOf(e); pe = &ge; }
+            if(GeoMapf * e = ctx.args.GetData<GeoMapf>("mask")) { if(!SameGrid(e,dev)) { ctx.error = "The mask needs the rows and columns of the developed land"; return false; } gm = GridOf(e); pm = &gm; }
             fhalg::UrbanOptions o;
             o.steps = (int)(ctx.args.GetNumber("steps",10)); o.demand = (long long)(ctx.args.GetNumber("demand",100));
             o.patch_mean = ctx.args.GetNumber("patch_mean",20.0); o.patch_sd = ctx.args.GetNumber("patch_sd",1.0); o.compactness = ctx.args.GetNumber("compactness",0.6);
@@ -316,11 +316,11 @@ void FHRegisterGisMoreTools()
             anim.history.type = "urban growth";
             anim.timeline.start = 0; anim.timeline.end = o.steps; anim.timeline.frames = o.steps + 1;
             bool aok = true;
-            if(!folder.empty()) { std::unique_ptr<cTMapf> m(MapOf(gd,dev)); aok = anim.Add(0,"developed",m.get()); }
+            if(!folder.empty()) { std::unique_ptr<GeoMapf> m(MapOf(gd,dev)); aok = anim.Add(0,"developed",m.get()); }
             fhalg::UrbanResult res = fhalg::UrbanGrowth(pp,gd,pe,pm,o,coef,&err,[&](int s, const fhalg::Grid & d)
             {
                 ctx.Progress((double)(s) / o.steps,"Step " + std::to_string(s));
-                if(!folder.empty() && aok) { std::unique_ptr<cTMapf> m(MapOf(d,dev)); aok = anim.Add(s,"developed",m.get()); }
+                if(!folder.empty() && aok) { std::unique_ptr<GeoMapf> m(MapOf(d,dev)); aok = anim.Add(s,"developed",m.get()); }
             });
             if(!err.empty()) { ctx.error = err; return false; }
             if(!aok) { ctx.error = anim.error; return false; }
@@ -349,7 +349,7 @@ void FHRegisterGisMoreTools()
         [](ToolContext & ctx)
         {
             std::vector<fhalg::Grid> g;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!GridsOf(ctx,"bands",g,like)) return false;
             std::vector<const fhalg::Grid *> b;
             for(auto & x : g) b.push_back(&x);
@@ -372,9 +372,9 @@ void FHRegisterGisMoreTools()
         [](ToolContext & ctx)
         {
             std::vector<fhalg::Grid> g;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!GridsOf(ctx,"bands",g,like)) return false;
-            cTMapf * tr = NeedMap(ctx,"training","training map");
+            GeoMapf * tr = NeedMap(ctx,"training","training map");
             if(tr == nullptr) return false;
             if(!SameGrid(tr,like)) { ctx.error = "The training map needs the rows and columns of the bands"; return false; }
             std::vector<const fhalg::Grid *> b;
@@ -399,16 +399,16 @@ void FHRegisterGisMoreTools()
             std::vector<fhalg::FuzzyRule> rules;
             std::string err;
             if(!fhalg::ParseFuzzySets(ctx.args.GetText("sets",""),sets,err) || !fhalg::ParseFuzzyRules(ctx.args.GetText("rules",""),sets,rules,err)) { ctx.error = err; return false; }
-            std::map<std::string,const cTMapf *> vars;
+            std::map<std::string,const GeoMapf *> vars;
             std::stringstream vs(ctx.args.GetText("variables",""));
             std::string item;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             while(std::getline(vs,item,','))
             {
                 size_t eq = item.find('=');
                 if(eq == std::string::npos) { if(fhalg::FTrim(item).empty()) continue; ctx.error = "A variable needs name = map: " + item; return false; }
                 std::string name = fhalg::FTrim(item.substr(0,eq)), map = fhalg::FTrim(item.substr(eq + 1));
-                std::vector<const cTMapf *> m = MapsOfNames(map,err);
+                std::vector<const GeoMapf *> m = MapsOfNames(map,err);
                 if(!err.empty() || m.empty()) { ctx.error = err.empty()? "No map " + map : err; return false; }
                 if(like != nullptr && !SameGrid(like,m[0])) { ctx.error = "The maps of the variables need the same rows and columns"; return false; }
                 like = m[0];
@@ -418,8 +418,8 @@ void FHRegisterGisMoreTools()
             if(like == nullptr) { ctx.error = "No variables"; return false; }
             int R = like->nrRows(), C = like->nrCols();
             size_t K = rules.size();
-            cTMapf * cls = NewMV(like), * tru = NewMV(like);
-            std::vector<cTMapf *> per;
+            GeoMapf * cls = NewMV(like), * tru = NewMV(like);
+            std::vector<GeoMapf *> per;
             for(size_t k = 0; k < K; k++) per.push_back(NewMV(like));
             double th = ctx.args.GetNumber("threshold",0.1);
             #pragma omp parallel for
@@ -466,7 +466,7 @@ void FHRegisterGisMoreTools()
         [](ToolContext & ctx)
         {
             ShapeFile * s = NeedShapes(ctx,"points","points");
-            cTMapf * cost = s? NeedMap(ctx,"cost","cost map") : nullptr;
+            GeoMapf * cost = s? NeedMap(ctx,"cost","cost map") : nullptr;
             if(s == nullptr || cost == nullptr) return false;
             bool w = false;
             ShapeFile * s2 = LikeMap(s,cost,w);
@@ -487,7 +487,7 @@ void FHRegisterGisMoreTools()
         {ToolOutput("lines","Shapes","The visible pairs"),ToolOutput("seen","Shapes","The points with the number they see")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             ShapeFile * s = dem? NeedShapes(ctx,"points","points") : nullptr;
             if(dem == nullptr || s == nullptr) return false;
             bool w = false;
@@ -539,20 +539,20 @@ void FHRegisterGisMoreTools()
         {ToolOutput("et0","Map","Reference evapotranspiration (mm/day)")},
         [](ToolContext & ctx)
         {
-            cTMapf * tmax = NeedMap(ctx,"tmax","maximum temperature");
+            GeoMapf * tmax = NeedMap(ctx,"tmax","maximum temperature");
             if(tmax == nullptr) return false;
-            auto opt = [&](const char * n) -> const cTMapf *
+            auto opt = [&](const char * n) -> const GeoMapf *
             {
-                const cTMapf * m = ctx.args.GetData<cTMapf>(n);
+                const GeoMapf * m = ctx.args.GetData<GeoMapf>(n);
                 return m != nullptr && SameGrid(m,tmax)? m : nullptr;
             };
-            for(const char * n : {"tmin","humidity","wind","radiation","dem"}) if(ctx.args.GetData<cTMapf>(n) != nullptr && opt(n) == nullptr) { ctx.error = std::string("The map ") + n + " needs the rows and columns of tmax"; return false; }
-            const cTMapf * tmin = opt("tmin"), * rh = opt("humidity"), * wind = opt("wind"), * rad = opt("radiation"), * dem = opt("dem");
+            for(const char * n : {"tmin","humidity","wind","radiation","dem"}) if(ctx.args.GetData<GeoMapf>(n) != nullptr && opt(n) == nullptr) { ctx.error = std::string("The map ") + n + " needs the rows and columns of tmax"; return false; }
+            const GeoMapf * tmin = opt("tmin"), * rh = opt("humidity"), * wind = opt("wind"), * rad = opt("radiation"), * dem = opt("dem");
             int doy = DayOfYear(ctx.args.GetText("date","2026-07-01"));
             bool geo = Geographic(tmax);
             double lat0 = ctx.args.GetNumber("latitude",45.0);
-            cTMapf * out = NewMV(tmax);
-            auto val = [](const cTMapf * m, int r, int c, double def) { if(m == nullptr) return def; float v = m->data[r][c]; return IsMV(v)? NAN : (double)(v); };
+            GeoMapf * out = NewMV(tmax);
+            auto val = [](const GeoMapf * m, int r, int c, double def) { if(m == nullptr) return def; float v = m->data[r][c]; return IsMV(v)? NAN : (double)(v); };
             int R = tmax->nrRows(), C = tmax->nrCols();
             const double rh0 = ctx.args.GetNumber("humidity_value",70.0), w0 = ctx.args.GetNumber("wind_value",2.0), wh = ctx.args.GetNumber("wind_height",10.0), cs = ctx.args.GetNumber("clear_sky_share",0.75), z0 = ctx.args.GetNumber("elevation",0.0);
             #pragma omp parallel for

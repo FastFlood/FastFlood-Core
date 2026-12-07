@@ -3,10 +3,10 @@ extern "C"
 {
 
 
-inline static std::vector<cTMapf *> AS_GreenAndAmpt(cTMapf * WFH, cTMapf * water, cTMapf * SD, cTMapf * ksat, cTMapf * ThetaS, cTMapf * Theta, cTMapf * psi, float dt)
+inline static std::vector<GeoMapf *> AS_GreenAndAmpt(GeoMapf * WFH, GeoMapf * water, GeoMapf * SD, GeoMapf * ksat, GeoMapf * ThetaS, GeoMapf * Theta, GeoMapf * psi, float dt)
 {
-    cTMapf * wfhn = WFH->GetCopy();
-    cTMapf * watern = water->GetCopy();
+    GeoMapf * wfhn = WFH->GetCopy();
+    GeoMapf * watern = water->GetCopy();
 
     #pragma omp parallel for collapse(2)
     for(int r = 0; r < WFH->data.nr_rows();r++)
@@ -77,10 +77,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_infil(
     
     float in_dx = 1.0;
     
-    cTMapf * rain = new cTMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
-	cTMapf * ksat = new cTMapf(data_ksat,w,h,0.0,0.0, in_dx,- in_dx);
-	cTMapf * dtheta = new cTMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * psi = new cTMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * rain = new GeoMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * ksat = new GeoMapf(data_ksat,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * dtheta = new GeoMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * psi = new GeoMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx);
 
     for(int r = 0; r < rain->nrCols(); r++)
     {

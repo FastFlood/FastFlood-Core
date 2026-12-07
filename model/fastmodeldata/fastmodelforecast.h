@@ -24,8 +24,8 @@
 #include <functional>
 #include <ctime>
 
-template<typename T> class cTMap;
-using cTMapf = cTMap<float>;
+template<typename T> class GeoMap;
+using GeoMapf = GeoMap<float>;
 
 namespace FFForecast
 {
@@ -60,7 +60,7 @@ const std::vector<double> & BandHours(const std::string & var);
 int Band(const std::string & var, size_t step);
 
 // reads a band of a region (lon/lat box) of a file; the url is the cogdata path or a full url
-using RegionReader = std::function<std::shared_ptr<cTMapf>(const std::string & path, int band, double min_lng, double min_lat, double max_lng, double max_lat, std::string & err)>;
+using RegionReader = std::function<std::shared_ptr<GeoMapf>(const std::string & path, int band, double min_lng, double min_lat, double max_lng, double max_lat, std::string & err)>;
 // the reader of cloud optimized geotiffs over the cogdata worker (with the token), with the public copy of the rain
 RegionReader CogReader(const std::string & token, const std::string & customurl = "");
 // the reader of a local copy of the bucket (a folder with wind/, temp/ and ensq/ as on R2), for work without a
@@ -68,7 +68,7 @@ RegionReader CogReader(const std::string & token, const std::string & customurl 
 RegionReader FolderReader(const std::string & folder);
 
 // a variable at an hour of a run on the grid of ref (bilinear); nullptr with err
-std::shared_ptr<cTMapf> Field(cTMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err);
+std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string & var, double hour, const RegionReader & reader, std::string & err);
 // the newest run (from now back) that has the wind; false with err
 bool LatestRun(const RegionReader & reader, Run & run, std::string & err, std::time_t now = 0, double lng = 5.0, double lat = 52.0);
 // the run of a text: a run, or latest (or empty)

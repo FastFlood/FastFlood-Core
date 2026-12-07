@@ -11,7 +11,7 @@
 #include "glbdownload.h"
 #include "iogdalshape.h"
 
-inline void FixWarpMissingValueLinesClass(cTMapf * map, double crit)
+inline void FixWarpMissingValueLinesClass(GeoMapf * map, double crit)
 {
     for(size_t r = 0; r < map->nrRows(); r++)
     {
@@ -36,7 +36,7 @@ inline void FixWarpMissingValueLinesClass(cTMapf * map, double crit)
         }
     }
 }
-inline void FixWarpMissingValueLines(cTMapf * map, double crit)
+inline void FixWarpMissingValueLines(GeoMapf * map, double crit)
 {
     for(size_t r = 0; r < map->nrRows(); r++)
     {
@@ -254,7 +254,7 @@ inline std::vector<ShapeFile*> DownloadAndParsePMShapes(const std::string &url, 
 
     return res;
 }
-inline ShapeFile* DownloadAndParseGlobalPMTiles(cTMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
+inline ShapeFile* DownloadAndParseGlobalPMTiles(GeoMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
 {
 
     //input should be lat/lon
@@ -380,7 +380,7 @@ inline ShapeFile* DownloadAndParseGlobalPMTiles(cTMapf * ref,std::string url, st
 }
 
 
-inline std::vector<cTMapf *> DownloadAndParseRTMap(const std::string &name, int level, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl)
+inline std::vector<GeoMapf *> DownloadAndParseRTMap(const std::string &name, int level, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl)
 {
     std::vector<std::string> levels_txt = {"1m","2.5m","5m","10m","20m","40m","80m","150m","300m","600m","1200m"};
      double coord_min= -20037508.342789;
@@ -464,7 +464,7 @@ inline std::vector<cTMapf *> DownloadAndParseRTMap(const std::string &name, int 
 
 
     //now try and wait for all of them to download
-    std::vector<std::optional<std::vector<cTMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
+    std::vector<std::optional<std::vector<GeoMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
 
     //get the number of bands
     int band_count = 0;
@@ -487,10 +487,10 @@ inline std::vector<cTMapf *> DownloadAndParseRTMap(const std::string &name, int 
      }
     //create target map
 
-    std::vector<cTMapf *> targets = {};
+    std::vector<GeoMapf *> targets = {};
     for(int i = 0; i < band_count; i++)
     {
-        cTMapf * target = new cTMapf(nullptr,pixelsx,pixelsy,uly,ulx,pixelWidth_demd,-pixelHeight_demd,R"(PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]])");
+        GeoMapf * target = new GeoMapf(nullptr,pixelsx,pixelsy,uly,ulx,pixelWidth_demd,-pixelHeight_demd,R"(PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]])");
         for(int r = 0; r < pixelsy; r++)
         {
             for(int c = 0; c < pixelsx; c++)
@@ -576,7 +576,7 @@ inline std::vector<cTMapf *> DownloadAndParseRTMap(const std::string &name, int 
 
 
 //carefull, this function should stay thread-safe
-inline std::vector<cTMapf *> GetAndWarpRTMap(cTMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
+inline std::vector<GeoMapf *> GetAndWarpRTMap(GeoMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
 {
     //get pseudo-mercator extent
     //convert to lat/long
@@ -648,14 +648,14 @@ inline std::vector<cTMapf *> GetAndWarpRTMap(cTMapf * ref, const std::string &na
     }
 
     //DownloadAndParseRTMap(...);
-    std::vector<cTMapf *> resmaps = DownloadAndParseRTMap(name, level_select, x_pm_min, y_pm_max, x_pm_max, y_pm_min, ff_input_token,customurl);
+    std::vector<GeoMapf *> resmaps = DownloadAndParseRTMap(name, level_select, x_pm_min, y_pm_max, x_pm_max, y_pm_min, ff_input_token,customurl);
 
     //create copy of ref to fill in
-    std::vector<cTMapf *> res;
+    std::vector<GeoMapf *> res;
     for(int i = 0; i < resmaps.size(); i++)
     {
 
-        cTMapf * resi = ref->GetCopy0();
+        GeoMapf * resi = ref->GetCopy0();
         resi->setAllMV();
         res.push_back(resi);
     }

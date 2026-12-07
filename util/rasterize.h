@@ -69,7 +69,7 @@ inline bool segmentIntersect(LSMVector2 p1, LSMVector2 p2, LSMVector2 p3, LSMVec
 	
     
 
-inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(cTMapf * target, int shapes, float * point, float * lengths, float * types)
+inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shapes, float * point, float * lengths, float * types)
 {
     //coordinates are already in pixel space
     float target_West = 0.0;
@@ -400,8 +400,8 @@ float * values, float * lengths, float * types, float in_dx, int shapes, int do_
 	printf("rasterize shapes %i \n", shapes);
 	
 	//go over all shapes 
-	cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
-	cTMapf * Mask = DEM;
+	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
+	GeoMapf * Mask = DEM;
 	int index_values = 0;
 	int index_point = 0;
 	
@@ -1041,8 +1041,8 @@ float * values, float * lengths, float * types, float in_dx, int shapes)
 	printf("rasterize shapes %i \n", shapes);
 	
 	//go over all shapes 
-	cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
-	cTMapf * Mask = DEM;
+	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
+	GeoMapf * Mask = DEM;
 	int index_values = 0;
 	int index_point = 0;
 	for(int k=0; k< shapes; k++)
@@ -1407,8 +1407,8 @@ float * values, float * lengths, float * types, float in_dx, int shapes, float m
 	printf("rasterize shapes %i \n", shapes);
 
 	//go over all shapes
-	cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
-	cTMapf * Mask = DEM;
+	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
+	GeoMapf * Mask = DEM;
 	int index_values = 0;
 	int index_point = 0;
 	for(int k=0; k< shapes; k++)

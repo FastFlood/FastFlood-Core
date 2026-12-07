@@ -91,7 +91,7 @@ static bool FHLayerDataRange(const std::shared_ptr<UILayer> & l, double & mn, do
 {
     if(!l) return false;
     std::shared_ptr<DataItem> di = GetDataCatalog().Find(l->GetName());
-    cTMapf * dm = di? di->As<cTMapf>() : nullptr;
+    GeoMapf * dm = di? di->As<GeoMapf>() : nullptr;
     if(dm == nullptr)
     {
         if(MapRasterLayer * rl = dynamic_cast<MapRasterLayer *>(l.get()))
@@ -127,18 +127,18 @@ static bool FHLayerDataRange(const std::shared_ptr<UILayer> & l, double & mn, do
 }
 
 // the bands of an image layer that are still in the data catalog (the data it was made of), in their order
-static std::vector<cTMapf *> FHImageSources(FHImageLayer * im)
+static std::vector<GeoMapf *> FHImageSources(FHImageLayer * im)
 {
-    std::vector<cTMapf *> r;
+    std::vector<GeoMapf *> r;
     if(im == nullptr) return r;
-    for(const cTMapf * src : im->Sources())
+    for(const GeoMapf * src : im->Sources())
     {
-        cTMapf * found = nullptr;
+        GeoMapf * found = nullptr;
         for(const auto & it : GetDataCatalog().Items())
         {
-            if(it && it->As<cTMapf>() == src) { found = it->As<cTMapf>(); break; }
+            if(it && it->As<GeoMapf>() == src) { found = it->As<GeoMapf>(); break; }
         }
-        if(found == nullptr) return std::vector<cTMapf *>();
+        if(found == nullptr) return std::vector<GeoMapf *>();
         r.push_back(found);
     }
     return r;
@@ -191,7 +191,7 @@ void FHShell::DrawImageAdjust(const std::shared_ptr<UILayer> & l, FHImageLayer *
     if(a != im->m_Adjust)
     {
         //(a large image is made again when the slider is let go)
-        std::vector<cTMapf *> bands = FHImageSources(im);
+        std::vector<GeoMapf *> bands = FHImageSources(im);
         size_t px = bands.empty()? 0 : (size_t)(bands[0]->nrRows()) * bands[0]->nrCols();
         if(bands.empty())
         {
@@ -450,7 +450,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
                 if(ImGui::DragFloat("##ph",&ph,0.1f,51.0f,100.0f,"high %.1f %%")) st->m_RangePHigh = std::clamp(ph,51.0f,100.0f);
             }
             std::shared_ptr<DataItem> hdi = GetDataCatalog().Find(name);
-            cTMapf * hm = hdi? hdi->As<cTMapf>() : nullptr;
+            GeoMapf * hm = hdi? hdi->As<GeoMapf>() : nullptr;
             if(hm == nullptr)
             {
                 if(MapRasterLayer * rl = dynamic_cast<MapRasterLayer *>(l.get()))

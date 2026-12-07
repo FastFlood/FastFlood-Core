@@ -12,7 +12,7 @@
  */
 
 //one line of the river profile filter (see FFEnforceMonotonicRiverProfiles); adds the river lines that start where this one ends to next_shapes if the end was lowered
-inline void FFMonotonicRiverLine(cTMapf * demptr, cTMapf * cellref, LSMShape * s, std::map<int, std::vector<LSMShape*>> &river_start_map, std::vector<LSMShape*> &next_shapes)
+inline void FFMonotonicRiverLine(GeoMapf * demptr, GeoMapf * cellref, LSMShape * s, std::map<int, std::vector<LSMShape*>> &river_start_map, std::vector<LSMShape*> &next_shapes)
 {
     int pcount = s->GetVertexCount();
 
@@ -116,7 +116,7 @@ inline void FFMonotonicRiverLine(cTMapf * demptr, cTMapf * cellref, LSMShape * s
  * Lines that start where a lowered line ends are processed again, up to iterations times. demptr is changed, cellref gives
  * the cell size used for the line segments (the elevation model the profiles belong to).
  */
-inline void FFEnforceMonotonicRiverProfiles(cTMapf * demptr, cTMapf * cellref, ShapeFile * rivers, int RIVER_FILTER_ITERATIONS = 3)
+inline void FFEnforceMonotonicRiverProfiles(GeoMapf * demptr, GeoMapf * cellref, ShapeFile * rivers, int RIVER_FILTER_ITERATIONS = 3)
 {
     std::map<int, std::vector<LSMShape*>> river_start_map;
     std::vector<LSMShape*> all_river_shapes;
@@ -134,7 +134,7 @@ inline void FFEnforceMonotonicRiverProfiles(cTMapf * demptr, cTMapf * cellref, S
 
             for(size_t k = 0; k < f->GetShapeCount(); k++) {
                 LSMShape * s = f->GetShape(k);
-                if (s->GetType() == LISEM_SHAPE_LINE && s->GetVertexCount() > 0) {
+                if (s->GetType() == FH_SHAPE_LINE && s->GetVertexCount() > 0) {
                     all_river_shapes.push_back(s);
 
                     LSMVector2 p1 = s->GetVertex(0);
@@ -146,7 +146,7 @@ inline void FFEnforceMonotonicRiverProfiles(cTMapf * demptr, cTMapf * cellref, S
                         river_start_map[start_index].push_back(s);
                     }
                 }
-                if (s->GetType() == LISEM_SHAPE_MULTILINE && s->GetVertexCount() > 0) {
+                if (s->GetType() == FH_SHAPE_MULTILINE && s->GetVertexCount() > 0) {
                     all_river_shapes.push_back(s);
 
                     LSMMultiLine * ml = (LSMMultiLine*) s;
@@ -185,10 +185,10 @@ inline void FFEnforceMonotonicRiverProfiles(cTMapf * demptr, cTMapf * cellref, S
 
         for (LSMShape* so : shapes_to_process) {
             LSMShape * s= so;
-            if (s->GetType() == LISEM_SHAPE_LINE)
+            if (s->GetType() == FH_SHAPE_LINE)
             {
                 FFMonotonicRiverLine(demptr,cellref,s,river_start_map,next_shapes);
-            }else if (s->GetType() == LISEM_SHAPE_MULTILINE) {
+            }else if (s->GetType() == FH_SHAPE_MULTILINE) {
 
                 LSMMultiLine * ml = (LSMMultiLine*) s;
                 for (int i2 = 0; i2 < ml->GetLineCount(); i2++) {
@@ -206,9 +206,9 @@ inline void FFEnforceMonotonicRiverProfiles(cTMapf * demptr, cTMapf * cellref, S
 }
 
 //set all cells of dem outside the land polygons to missing value (cells not touched by the polygons)
-inline void FFMaskDEMOutsideLand(cTMapf * dem, ShapeFile * data_land)
+inline void FFMaskDEMOutsideLand(GeoMapf * dem, ShapeFile * data_land)
 {
-    cTMapf * mask_land = dem->GetCopy0();
+    GeoMapf * mask_land = dem->GetCopy0();
     Rasterize(mask_land, data_land, "", true, 1.0f, false, false, false);
 
     for (int r = 0; r < dem->nrRows(); r++)

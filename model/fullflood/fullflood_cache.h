@@ -23,7 +23,7 @@
  * cached again, so that the fine solution can update the pattern.
  */
 
-inline int GetMaxSubGridLevelGT(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int gt)
+inline int GetMaxSubGridLevelGT(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int gt)
 {
     if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
     {
@@ -51,7 +51,7 @@ inline int GetMaxSubGridLevelGT(std::vector<std::vector<cTMapf *>> &flowstates, 
 
 //total water height, x and y velocity at finest-level pixel (r1,c1) of an active (not cached) part of the grid
 //(cells that are not a leaf hold no water, so the sum over the levels is the value of the leaf)
-inline void GetPixelState(std::vector<std::vector<cTMapf *>> &flowstates, int r1, int c1, float &h, float &ux, float &uy)
+inline void GetPixelState(std::vector<std::vector<GeoMapf *>> &flowstates, int r1, int c1, float &h, float &ux, float &uy)
 {
     h = 0.0;
     ux = 0.0;
@@ -95,7 +95,7 @@ inline bool CacheLevelsConnected(float z1, float h1, float z2, float h2)
  * neighbors are connected whatever their levels, the water flows from one to the next), and max_rate and max_dl are the
  * largest rate of change and change of the scale factor (see CheckCacheStreamPattern).
  */
-inline void MakeSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx, float max_rate, float max_dl, float max_du, bool stream = false)
+inline void MakeSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, float max_rate, float max_dl, float max_du, bool stream = false)
 {
     //collect the subcells
     struct FFCacheLeaf
@@ -106,7 +106,7 @@ inline void MakeSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, i
     };
     std::vector<FFCacheLeaf> leaves;
     std::map<long long,int> index;
-    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         FFCacheLeaf lf;
         lf.l = l2;
         lf.r = r2;
@@ -310,10 +310,10 @@ inline void MakeSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, i
 
 //rebuild the water height and velocity of all subcells of cached supercell (r,c) from the current supercell state
 //(for output, grid adaptation, statistics and the channel exchange; the solver itself always rebuilds on the fly)
-inline void MaterializeSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx)
+inline void MaterializeSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx)
 {
     FFCacheBlockState bs = GetCacheBlockState(flowstates,r,c,0.0,false);
-    ForEachSubCell(r,c,0,flowstates,dx,[&bs](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&bs](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
         {
             return;
@@ -332,14 +332,14 @@ inline void MaterializeSuperCellCache(std::vector<std::vector<cTMapf *>> &flowst
  * supercell state: the volume and momentum of the subcells give the new level and velocity shift.
  * The subcells must have been rebuilt (MaterializeSuperCellCache) before these changes were made.
  */
-inline void FoldSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx)
+inline void FoldSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx)
 {
     double vol = 0.0;
     double mx = 0.0;
     double my = 0.0;
     double s_min = 1e30;
     double vol_frozen = 0.0;
-    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
         {
             return;
@@ -385,7 +385,7 @@ inline void FoldSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, i
     double px0 = 0.0;
     double py0 = 0.0;
     double a_wet = 0.0;
-    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
         {
             return;
@@ -419,10 +419,10 @@ inline void FoldSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, i
 
 //release the cache of supercell (r,c): the subcells get the rebuilt state and are active again
 //cooldown is the number of outer timesteps before the supercell can be cached again
-inline void ReleaseSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx, int cooldown = 1)
+inline void ReleaseSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, int cooldown = 1)
 {
     FFCacheBlockState bs = GetCacheBlockState(flowstates,r,c,0.0,false);
-    ForEachSubCell(r,c,0,flowstates,dx,[&bs](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&bs](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         float h = 0.0;
         float vx = 0.0;
         float vy = 0.0;
@@ -485,7 +485,7 @@ inline void ReleaseSuperCellCache(std::vector<std::vector<cTMapf *>> &flowstates
  * outer timestep, but at least 3 * crit times the mean wet depth and mean velocity (at least 0.25 m/s). Beyond what was
  * observed, the pattern is not tested, so the cache is then released and the pattern renewed.
  */
-inline bool CheckCacheShiftPattern(double _dt, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache, int r, int c, float dx_block, float crit, float &max_rate, float &max_dl, float &max_du, double &score)
+inline bool CheckCacheShiftPattern(double _dt, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache, int r, int c, float dx_block, float crit, float &max_rate, float &max_dl, float &max_du, double &score)
 {
     int lf = flowstates.size()-1;
     int n = 1;
@@ -493,7 +493,7 @@ inline bool CheckCacheShiftPattern(double _dt, std::vector<std::vector<cTMapf *>
     {
         n *= 3;
     }
-    cTMapf * Z = flowstates[lf][0];
+    GeoMapf * Z = flowstates[lf][0];
     int nn = n*n;
     std::vector<float> s(nn,FF_CACHE_SBLOCKED);
     std::vector<float> s_sorted;
@@ -750,7 +750,7 @@ inline bool CheckCacheShiftPattern(double _dt, std::vector<std::vector<cTMapf *>
  * The flow must also pass through the supercell (outflow at least half the inflow), and the storage may grow by at most
  * 10% of the discharge through it (a draining supercell is not limited).
  */
-inline bool CheckCacheStreamPattern(double _dt, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache, int r, int c, float dx_block, float crit, float &max_rate, float &max_da, double &score)
+inline bool CheckCacheStreamPattern(double _dt, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache, int r, int c, float dx_block, float crit, float &max_rate, float &max_da, double &score)
 {
     int lf = flowstates.size()-1;
     int n = 1;
@@ -758,7 +758,7 @@ inline bool CheckCacheStreamPattern(double _dt, std::vector<std::vector<cTMapf *
     {
         n *= 3;
     }
-    cTMapf * Z = flowstates[lf][0];
+    GeoMapf * Z = flowstates[lf][0];
     int nn = n*n;
     std::vector<float> ho(nn,0.0f), uxo(nn,0.0f), uyo(nn,0.0f), hn(nn,0.0f), uxn(nn,0.0f), uyn(nn,0.0f);
     std::vector<char> valid(nn,0);
@@ -987,7 +987,7 @@ inline bool CheckCacheStreamPattern(double _dt, std::vector<std::vector<cTMapf *
     return true;
 }
 
-inline void CheckCacheifyDo(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache,float courant, int r, int c, int l,float scale_req, float cache_threshold_rel, bool do_ocean, float ocean_level, float rain_fac)
+inline void CheckCacheifyDo(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache,float courant, int r, int c, int l,float scale_req, float cache_threshold_rel, bool do_ocean, float ocean_level, float rain_fac)
 {
     if(flowstates[0][17]->data[r][c] > 0.5f)
     {
@@ -1123,7 +1123,7 @@ inline void FitCachePlane(const std::vector<float> &x, const std::vector<float> 
  * The seam is what remains after the tilt correction: the step in water level over each face, relative to the slope
  * around the supercell, as an rms over the faces (this includes a difference in mean level).
  */
-inline FFCacheEdgeFit CompareCacheEdges(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx)
+inline FFCacheEdgeFit CompareCacheEdges(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx)
 {
     FFCacheEdgeFit fit;
     std::vector<float> xi, yi, vi, xo, yo, vo, w;
@@ -1211,7 +1211,7 @@ inline FFCacheEdgeFit CompareCacheEdges(std::vector<std::vector<cTMapf *>> &flow
  * shift and velocity shift follow from them with the new tilt (FoldSuperCellCache), then the subcells are rebuilt.
  * The total tilt is limited to half the mean wet depth (at least 10 cm).
  */
-inline void ApplyCacheTilt(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx, float dtx, float dty)
+inline void ApplyCacheTilt(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, float dtx, float dty)
 {
     if(!HasCacheTilt(flowstates))
     {
@@ -1236,7 +1236,7 @@ inline void ApplyCacheTilt(std::vector<std::vector<cTMapf *>> &flowstates, int r
  * Test if the cache of supercell (r,c) must be released (see the description at the top of this file).
  * crit_change is the tolerance of the pattern (as used for caching), cache_threshold_rel the allowed drift.
  */
-inline void CheckCacheifyUnDo(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache,float courant, int r, int c, int l,float scale_req, float cache_threshold_rel,bool do_ocean, float ocean_level, float rain_fac, float crit_change = 0.05f)
+inline void CheckCacheifyUnDo(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache,float courant, int r, int c, int l,float scale_req, float cache_threshold_rel,bool do_ocean, float ocean_level, float rain_fac, float crit_change = 0.05f)
 {
     if(flowstates[0][17]->data[r][c] < 0.5f)
     {
@@ -1301,7 +1301,7 @@ inline void CheckCacheifyUnDo(double _dt,float dx, std::vector<std::vector<cTMap
     {
         double a_valid = flowstates[0][18]->data[r][c];
         double a_change = 0.0;
-        ForEachSubCell(r,c,0,flowstates,dx,[&a_change,&bs,r,c](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+        ForEachSubCell(r,c,0,flowstates,dx,[&a_change,&bs,r,c](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
             if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
             {
                 return;
@@ -1324,9 +1324,9 @@ inline void CheckCacheifyUnDo(double _dt,float dx, std::vector<std::vector<cTMap
     }
 }
 
-static inline void FlowGridCachify(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache,float courant, float scale_req, double threshold_cache_rel,bool do_ocean, float ocean_level, float rain_fac)
+static inline void FlowGridCachify(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache,float courant, float scale_req, double threshold_cache_rel,bool do_ocean, float ocean_level, float rain_fac)
 {
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     //every supercell only reads and changes its own cells, so this is done in parallel
     GetTPool().parallel_for(0,DEM->nrRows() * DEM->nrCols(),[&](int j){
         int r = j / DEM->nrCols();
@@ -1364,9 +1364,9 @@ static inline void FlowGridCachify(double _dt,float dx, std::vector<std::vector<
 }
 
 
-static inline void FlowGridUnCachify(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * HCache, cTMapf * UXCache, cTMapf * UYCache,float courant , float scale_req, double threshold_cache_rel,bool do_ocean, float ocean_level, float rain_fac, float crit_change = 0.05f)
+static inline void FlowGridUnCachify(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * HCache, GeoMapf * UXCache, GeoMapf * UYCache,float courant , float scale_req, double threshold_cache_rel,bool do_ocean, float ocean_level, float rain_fac, float crit_change = 0.05f)
 {
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
 
     //edges of the cached supercells in level mode: first compare all of them with the same (rebuilt) state, then release
     //those with a step in water level over their edge, and tilt the others to the slope of the water surface around them.
@@ -1427,13 +1427,13 @@ static inline void FlowGridUnCachify(double _dt,float dx, std::vector<std::vecto
 }
 
 //rebuild the subcells of all cached supercells (after the 2D solver, before output and the next cache check)
-static inline void FlowGridCacheMaterialize(float dx, std::vector<std::vector<cTMapf *>> &flowstates)
+static inline void FlowGridCacheMaterialize(float dx, std::vector<std::vector<GeoMapf *>> &flowstates)
 {
     if(flowstates[0][17] == nullptr)
     {
         return;
     }
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     GetTPool().parallel_for(0,DEM->nrRows() * DEM->nrCols(),[&](int j){
         int r = j / DEM->nrCols();
         int c = j % DEM->nrCols();
@@ -1446,13 +1446,13 @@ static inline void FlowGridCacheMaterialize(float dx, std::vector<std::vector<cT
 }
 
 //take changes made to the rebuilt subcells of cached supercells back into the supercell state (after the channel exchange)
-static inline void FlowGridCacheFold(float dx, std::vector<std::vector<cTMapf *>> &flowstates)
+static inline void FlowGridCacheFold(float dx, std::vector<std::vector<GeoMapf *>> &flowstates)
 {
     if(flowstates[0][17] == nullptr)
     {
         return;
     }
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     GetTPool().parallel_for(0,DEM->nrRows() * DEM->nrCols(),[&](int j){
         int r = j / DEM->nrCols();
         int c = j % DEM->nrCols();

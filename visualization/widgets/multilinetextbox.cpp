@@ -668,8 +668,7 @@ void MultiLineTextBox::draw(NVGcontext *ctx) {
 // select_all: Selects the entire document.
 void MultiLineTextBox::select_all() {
     m_selection_start = { 0, 0 };
-    m_selection_end = { static_cast<int>(m_document.lines().size()) - 1,
-                        static_cast<int>(m_document.lines().back().size()) };
+    m_selection_end = { m_document.lines().size() - 1, m_document.lines().back().size() };
 }
 
 //------------------------------------------------------------------------------
@@ -1436,7 +1435,7 @@ TextDocument::Position MultiLineTextBox::position_to_cursor(const Vector2i &p) {
         }
     }
     bestCol = std::max(0, std::min(bestCol, (int)lineStr.size()));
-    return { line, bestCol };
+    return { static_cast<std::size_t>(std::max(0, line)), static_cast<std::size_t>(bestCol) };
 }
 
 //------------------------------------------------------------------------------

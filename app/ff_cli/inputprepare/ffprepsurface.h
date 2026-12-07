@@ -65,12 +65,12 @@ inline int FFPrepStartSoilMoisture(FFPrepContext &ctx)
 {
     ArgParser &g_parser = ctx.g_parser;
     BS::thread_pool &pool = ctx.pool;
-    std::shared_ptr<ModelDataFetcher<cTMapf>> &sm_fetcher = ctx.sm_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> &sm_fetcher = ctx.sm_fetcher;
 
     if(g_parser.IsArgSet("d_sm") && ! g_parser.IsArgSet("sm"))
     {
         double q_sm = g_parser.GetValueD("d_sm", 0);
-        sm_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&ctx, q_sm]() {
+        sm_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&ctx, q_sm]() {
             return FetchFastModelSoilMoistureData(ctx.g_input.ff_ret_WH, ctx.g_input.DEM, q_sm, ctx.g_input.ff_input_token, ctx.customurl);
         });
     }
@@ -162,16 +162,16 @@ inline int FFPrepOSMWater(FFPrepContext &ctx)
     if(g_parser.IsArgSet("osmbathfilter") && water_layer) {
 
         double size = g_parser.GetValueD("osmbathfilter",0);
-        std::vector<cTMapf*> maps = {g_input.DEM.get(), g_input.DEMREFINE.get()};
+        std::vector<GeoMapf*> maps = {g_input.DEM.get(), g_input.DEMREFINE.get()};
         for (int i = 0; i < maps.size(); i++) {
 
-            cTMapf* m = maps[i];
+            GeoMapf* m = maps[i];
             if (!m) {
                 continue;
             }
 
             {
-                cTMapf * mask_water = m->GetCopy0();
+                GeoMapf * mask_water = m->GetCopy0();
                 Rasterize(mask_water, water_layer, "", true, 1, false, false, false);
 
                 //fill the original values
@@ -187,10 +187,10 @@ inline int FFPrepOSMWater(FFPrepContext &ctx)
                 }
 
                 //clump it
-                cTMapf* zones = Clump(mask_water,99999999999,true);
+                GeoMapf* zones = Clump(mask_water,99999999999,true);
 
                 //apply zonal window average
-                cTMapf* water_bath = ZonalWindowAverage(mask_water,zones,std::max(dx,size),dx);
+                GeoMapf* water_bath = ZonalWindowAverage(mask_water,zones,std::max(dx,size),dx);
                 //put back into the elevation data
                 for (int r = 0; r < mask_water->Rows(); r++) {
                     for (int c = 0; c < mask_water->Cols(); c++) {
@@ -222,7 +222,7 @@ inline int FFPrepCollectFetchers(FFPrepContext &ctx)
     FFInputs &g_input = ctx.g_input;
     std::shared_ptr<ModelDataFetcher<FastModelLandUseData>> &lu_fetcher = ctx.lu_fetcher;
     std::shared_ptr<ModelDataFetcher<FastModelSoilData>> &soil_fetcher = ctx.soil_fetcher;
-    std::shared_ptr<ModelDataFetcher<cTMapf>> &sm_fetcher = ctx.sm_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> &sm_fetcher = ctx.sm_fetcher;
 
     if (lu_fetcher) {
         lu_fetcher->wait();

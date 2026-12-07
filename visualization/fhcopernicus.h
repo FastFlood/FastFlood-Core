@@ -231,7 +231,7 @@ inline bool GridOfRegion(const BoundingBox & ll, double res, int epsg, Grid & g,
 }
 
 // the grid of a map (its rows and columns exactly; its coordinate system needs an EPSG code)
-inline bool GridOfMap(const cTMapf * m, Grid & g, std::string & err)
+inline bool GridOfMap(const GeoMapf * m, Grid & g, std::string & err)
 {
     OGRSpatialReference s;
     std::string wkt = m->projectionstring();
@@ -294,7 +294,7 @@ inline json Body(const Preset & p, const std::string & type, const std::vector<s
 }
 
 // maps of data for a grid (one per band), from requests of at most tile x tile cells
-inline bool Load(const std::string & data, const Grid & g, const std::string & dates, const std::map<std::string,std::string> & o, std::vector<cTMapf *> & maps,
+inline bool Load(const std::string & data, const Grid & g, const std::string & dates, const std::map<std::string,std::string> & o, std::vector<GeoMapf *> & maps,
                  std::vector<std::string> & names, std::string & err, const std::function<bool(double)> & progress = nullptr)
 {
     Preset custom;
@@ -375,7 +375,7 @@ inline bool Load(const std::string & data, const Grid & g, const std::string & d
     }
     for(size_t k = 0; k < bands.size(); k++)
     {
-        cTMapf * m = new cTMapf(MaskedRaster<float>(g.rows,g.cols,g.north,g.west,g.dx,g.dy),g.wkt,"");
+        GeoMapf * m = new GeoMapf(MaskedRaster<float>(g.rows,g.cols,g.north,g.west,g.dx,g.dy),g.wkt,"");
         size_t valid = 0;
         for(int r = 0; r < g.rows; r++) for(int c = 0; c < g.cols; c++)
         {
@@ -408,7 +408,7 @@ inline std::string S2Band(const std::string & n)
 
 struct ModelRun
 {
-    std::vector<cTMapf *> bands;           // the Sentinel-2 bands
+    std::vector<GeoMapf *> bands;           // the Sentinel-2 bands
     std::vector<fhonnx::Output> outs;      // the results of the model
     std::string report;
 };
@@ -441,8 +441,8 @@ inline bool Sentinel2Model(const Grid & g, const std::string & dates, const std:
     for(size_t i = 0; i < want.size(); i++) bl += (i? "," : "") + want[i];
     lo["bands"] = bl;
     std::vector<std::string> names;
-    if(!Load(source,g,dates,lo,run.bands,names,err,[&](double f){ return progress? progress(0.5 * f) : true; })) { for(cTMapf * m : run.bands) delete m; run.bands.clear(); return false; }
-    if(!err.empty()) { for(cTMapf * m : run.bands) delete m; run.bands.clear(); return false; }
+    if(!Load(source,g,dates,lo,run.bands,names,err,[&](double f){ return progress? progress(0.5 * f) : true; })) { for(GeoMapf * m : run.bands) delete m; run.bands.clear(); return false; }
+    if(!err.empty()) { for(GeoMapf * m : run.bands) delete m; run.bands.clear(); return false; }
     //(reflectance x 10000 to what the model expects: 8-bit colour by a stretch, 0 to 1, or as it is)
     std::string conv = "reflectance x 10000 as it is";
     if(std::isfinite(s.range_hi))
@@ -451,14 +451,14 @@ inline bool Sentinel2Model(const Grid & g, const std::string & dates, const std:
         double k = 1.0;
         if(s.range_hi <= 1.5) { k = 1.0 / 10000.0; conv = "reflectance x 10000 to 0-1 (/ 10000)"; }
         else if(s.range_hi <= 300) { k = s.range_hi / stretch; conv = "reflectance to " + std::to_string((int)(s.range_hi)) + " (reflectance x 10000 of " + std::to_string((int)(stretch)) + " and more: the brightest; stretch= to change)"; }
-        if(k != 1.0) for(cTMapf * m : run.bands) for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
+        if(k != 1.0) for(GeoMapf * m : run.bands) for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
         {
             float & v = m->data[r][c];
             if(pcr::isMV(v)) continue;
             v = (float)(std::clamp(v * k,s.range_lo,s.range_hi));
         }
     }
-    std::vector<const cTMapf *> b(run.bands.begin(),run.bands.end());
+    std::vector<const GeoMapf *> b(run.bands.begin(),run.bands.end());
     std::string r2;
     if(!fhonnx::Apply(file,b,mo,run.outs,r2,err,[&](double f){ return progress? progress(0.5 + 0.5 * f) : true; })) return false;
     run.report = "Sentinel-2 from " + source + " for " + dates + " (" + bl + "; " + conv + "), " + std::to_string(g.cols) + " x " + std::to_string(g.rows) + " cells\n" + r2;
@@ -497,7 +497,7 @@ inline std::string CopernicusData()
     o << (have? "An OAuth client is set." : "No OAuth client yet: CopernicusLogin(id, secret) or FH_CDSE_CLIENT_ID and FH_CDSE_CLIENT_SECRET.") << "\n";
     return o.str();
 }
-inline CScriptArray * MapsArray(std::vector<cTMapf *> & m) { return fhgisapi::Array(m); }
+inline CScriptArray * MapsArray(std::vector<GeoMapf *> & m) { return fhgisapi::Array(m); }
 
 inline CScriptArray * CopernicusLoad(const std::string & data, const BoundingBox & area, const std::string & dates, const std::string & options)
 {
@@ -507,28 +507,28 @@ inline CScriptArray * CopernicusLoad(const std::string & data, const BoundingBox
     std::string err;
     double res = o.count("res")? std::atof(o["res"].c_str()) : (p? p->res : 10.0);
     if(!GridOfRegion(area,res,EpsgOf(o),g,err)) { ScriptSetException("CopernicusLoad: " + err); return nullptr; }
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::vector<std::string> names;
-    if(!Load(data,g,dates,o,maps,names,err)) { for(cTMapf * m : maps) delete m; ScriptSetException("CopernicusLoad: " + err); return nullptr; }
+    if(!Load(data,g,dates,o,maps,names,err)) { for(GeoMapf * m : maps) delete m; ScriptSetException("CopernicusLoad: " + err); return nullptr; }
     if(!err.empty()) AS_PRINT_STRING("Warning: " + err);
     return MapsArray(maps);
 }
-inline CScriptArray * CopernicusLoadFor(const std::string & data, const cTMapf * domain, const std::string & dates, const std::string & options)
+inline CScriptArray * CopernicusLoadFor(const std::string & data, const GeoMapf * domain, const std::string & dates, const std::string & options)
 {
     Grid g;
     std::string err;
     if(!GridOfMap(domain,g,err)) { ScriptSetException("CopernicusLoadFor: " + err); return nullptr; }
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::vector<std::string> names;
-    if(!Load(data,g,dates,Opts(options),maps,names,err)) { for(cTMapf * m : maps) delete m; ScriptSetException("CopernicusLoadFor: " + err); return nullptr; }
+    if(!Load(data,g,dates,Opts(options),maps,names,err)) { for(GeoMapf * m : maps) delete m; ScriptSetException("CopernicusLoadFor: " + err); return nullptr; }
     if(!err.empty()) AS_PRINT_STRING("Warning: " + err);
     return MapsArray(maps);
 }
 inline CScriptArray * ModelResult(ModelRun & run, bool keep)
 {
-    std::vector<cTMapf *> m;
+    std::vector<GeoMapf *> m;
     for(fhonnx::Output & x : run.outs) if(x.map) m.push_back(x.map);
-    if(keep) for(cTMapf * b : run.bands) m.push_back(b); else for(cTMapf * b : run.bands) delete b;
+    if(keep) for(GeoMapf * b : run.bands) m.push_back(b); else for(GeoMapf * b : run.bands) delete b;
     if(!run.report.empty()) AS_PRINT_STRING(run.report.back() == '\n'? run.report.substr(0,run.report.size() - 1) : run.report);
     return MapsArray(m);
 }
@@ -539,10 +539,10 @@ inline CScriptArray * Sentinel2ModelArea(const BoundingBox & area, const std::st
     std::string err;
     if(!GridOfRegion(area,o.count("res")? std::atof(o["res"].c_str()) : 10.0,EpsgOf(o),g,err)) { ScriptSetException("Sentinel2Model: " + err); return nullptr; }
     ModelRun run;
-    if(!Sentinel2Model(g,dates,model,o,run,err)) { for(cTMapf * b : run.bands) delete b; ScriptSetException("Sentinel2Model: " + err); return nullptr; }
+    if(!Sentinel2Model(g,dates,model,o,run,err)) { for(GeoMapf * b : run.bands) delete b; ScriptSetException("Sentinel2Model: " + err); return nullptr; }
     return ModelResult(run,o.count("keep_bands") && o["keep_bands"] != "false");
 }
-inline CScriptArray * Sentinel2ModelFor(const cTMapf * domain, const std::string & dates, const std::string & model, const std::string & options)
+inline CScriptArray * Sentinel2ModelFor(const GeoMapf * domain, const std::string & dates, const std::string & model, const std::string & options)
 {
     std::map<std::string,std::string> o = Opts(options);
     Grid g;
@@ -558,7 +558,7 @@ inline CScriptArray * Sentinel2ModelFor(const cTMapf * domain, const std::string
         g.rows = std::max(1,(int)(std::ceil((g.north - y1) / res)));
     }
     ModelRun run;
-    if(!Sentinel2Model(g,dates,model,o,run,err)) { for(cTMapf * b : run.bands) delete b; ScriptSetException("Sentinel2Model: " + err); return nullptr; }
+    if(!Sentinel2Model(g,dates,model,o,run,err)) { for(GeoMapf * b : run.bands) delete b; ScriptSetException("Sentinel2Model: " + err); return nullptr; }
     return ModelResult(run,o.count("keep_bands") && o["keep_bands"] != "false");
 }
 

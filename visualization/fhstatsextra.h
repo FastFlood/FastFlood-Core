@@ -120,12 +120,12 @@ inline std::string DistBest(const CScriptArray * values, const std::string & nam
 }
 
 // per cell of a series of maps (yearly maxima): the level of a return period, or the return period of a level
-inline cTMapf * PerCell(const std::string & name, const CScriptArray * maxima, const std::function<double(const fhdist::Dist &, int, int)> & f)
+inline GeoMapf * PerCell(const std::string & name, const CScriptArray * maxima, const std::function<double(const fhdist::Dist &, int, int)> & f)
 {
-    std::vector<const cTMapf *> m = fhgisapi::Maps(maxima);
+    std::vector<const GeoMapf *> m = fhgisapi::Maps(maxima);
     if(m.size() < 3) { ScriptSetException("At least 3 maps of maxima"); return nullptr; }
-    for(const cTMapf * x : m) if(x == nullptr || x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { ScriptSetException("The maps need the same rows and columns"); return nullptr; }
-    cTMapf * o = m[0]->GetCopy0();
+    for(const GeoMapf * x : m) if(x == nullptr || x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { ScriptSetException("The maps need the same rows and columns"); return nullptr; }
+    GeoMapf * o = m[0]->GetCopy0();
     int R = o->nrRows(), C = o->nrCols();
     std::string nm = L(name);
     std::atomic<bool> bad{false};
@@ -136,7 +136,7 @@ inline cTMapf * PerCell(const std::string & name, const CScriptArray * maxima, c
         for(int c = 0; c < C; c++)
         {
             v.clear();
-            for(const cTMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
+            for(const GeoMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
             pcr::setMV(o->data[r][c]);
             if(v.size() < 3) continue;
             std::string err;
@@ -149,14 +149,14 @@ inline cTMapf * PerCell(const std::string & name, const CScriptArray * maxima, c
     if(bad) { delete o; ScriptSetException("No distribution " + name); return nullptr; }
     return o;
 }
-inline cTMapf * ReturnLevelMap(const std::string & name, const CScriptArray * maxima, double T)
+inline GeoMapf * ReturnLevelMap(const std::string & name, const CScriptArray * maxima, double T)
 {
     if(!(T > 1)) { ScriptSetException("The return period is more than 1 year"); return nullptr; }
     return PerCell(name,maxima,[T](const fhdist::Dist & d, int, int){ return fhdist::ReturnLevel(d,T); });
 }
-inline cTMapf * ReturnPeriodMap(const std::string & name, const CScriptArray * maxima, const cTMapf * level)
+inline GeoMapf * ReturnPeriodMap(const std::string & name, const CScriptArray * maxima, const GeoMapf * level)
 {
-    std::vector<const cTMapf *> m = fhgisapi::Maps(maxima);
+    std::vector<const GeoMapf *> m = fhgisapi::Maps(maxima);
     if(level == nullptr || m.empty() || level->nrRows() != m[0]->nrRows() || level->nrCols() != m[0]->nrCols()) { ScriptSetException("The level map needs the rows and columns of the maxima"); return nullptr; }
     return PerCell(name,maxima,[level](const fhdist::Dist & d, int r, int c){ float v = level->data[r][c]; return pcr::isMV(v)? fhdist::NaN : fhdist::ReturnPeriod(d,v); });
 }
@@ -169,7 +169,7 @@ inline CScriptArray * StatHistogram2D(const CScriptArray * x, const CScriptArray
 }
 // a map of the counts of pairs of cells: columns the values of x, rows the values of y (the coordinates of the map
 // are the values, so they can be read on the map)
-inline cTMapf * Histogram2DMap(const cTMapf * a, const cTMapf * b, int nx, int ny)
+inline GeoMapf * Histogram2DMap(const GeoMapf * a, const GeoMapf * b, int nx, int ny)
 {
     if(a == nullptr || b == nullptr || a->nrRows() != b->nrRows() || a->nrCols() != b->nrCols()) { ScriptSetException("Two maps with the same rows and columns"); return nullptr; }
     nx = std::max(2,std::min(4000,nx)); ny = std::max(2,std::min(4000,ny));
@@ -183,7 +183,7 @@ inline cTMapf * Histogram2DMap(const cTMapf * a, const cTMapf * b, int nx, int n
     double x0, x1, y0, y1;
     std::vector<double> h = fhdist::Histogram2D(x,y,nx,ny,x0,x1,y0,y1);
     if(x.empty()) { ScriptSetException("No cells with values in both maps"); return nullptr; }
-    cTMapf * o = new cTMapf(MaskedRaster<float>(ny,nx,y1,x0,(x1 - x0) / nx,-(y1 - y0) / ny),"","");
+    GeoMapf * o = new GeoMapf(MaskedRaster<float>(ny,nx,y1,x0,(x1 - x0) / nx,-(y1 - y0) / ny),"","");
     for(int r = 0; r < ny; r++) for(int c = 0; c < nx; c++) { double v = h[(size_t)(r) * nx + c]; if(v > 0) o->data[r][c] = (float)(v); else pcr::setMV(o->data[r][c]); }
     return o;
 }
@@ -211,14 +211,14 @@ inline CScriptArray * EnKFUpdate(const CScriptArray * ensemble, int members, con
 // coordinates of the maps)
 inline CScriptArray * EnKFUpdateMaps(const CScriptArray * members, const CScriptArray * xs, const CScriptArray * ys, const CScriptArray * obs, const CScriptArray * sd, double radius, int seed)
 {
-    std::vector<const cTMapf *> m = fhgisapi::Maps(members);
+    std::vector<const GeoMapf *> m = fhgisapi::Maps(members);
     std::vector<double> x = D(xs), y = D(ys), o = D(obs), s = D(sd);
     int N = (int)(m.size());
     if(N < 2) { ScriptSetException("At least 2 members"); return nullptr; }
-    for(const cTMapf * a : m) if(a == nullptr || a->nrRows() != m[0]->nrRows() || a->nrCols() != m[0]->nrCols()) { ScriptSetException("The members need the same rows and columns"); return nullptr; }
+    for(const GeoMapf * a : m) if(a == nullptr || a->nrRows() != m[0]->nrRows() || a->nrCols() != m[0]->nrCols()) { ScriptSetException("The members need the same rows and columns"); return nullptr; }
     size_t k = o.size();
     if(!Sizes(x.size(),k,"x") || !Sizes(y.size(),k,"y") || !Sizes(s.size(),k,"the errors")) return nullptr;
-    const cTMapf * g = m[0];
+    const GeoMapf * g = m[0];
     int R = g->nrRows(), C = g->nrCols();
     //the predicted observations: the cells of the points
     std::vector<int> cell(k,-1);
@@ -241,7 +241,7 @@ inline CScriptArray * EnKFUpdateMaps(const CScriptArray * members, const CScript
     fhassim::Mat D2(k,N);
     for(int j = 0; j < N; j++) for(size_t i = 0; i < k; i++) D2(i,j) = o[i] + s[i] * nd(rng) - HX(i,j);
     fhassim::Mat W = Pinv * D2;          // (k x N): per member the weights of the innovations
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     for(int j = 0; j < N; j++) out.push_back(m[(size_t)(j)]->GetCopy());
     #pragma omp parallel for schedule(dynamic,16)
     for(int r = 0; r < R; r++)

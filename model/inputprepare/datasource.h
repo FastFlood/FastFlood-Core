@@ -49,8 +49,8 @@ struct FFDataRequest
 {
     FFDataSourceKind kind = FF_DATA_GLOBALTILED;
     std::string name;                   //dataset name (url template for vector tiles)
-    cTMapf * ref = nullptr;             //reference area (the geometry is used, not the values)
-    std::shared_ptr<cTMapf> ref_keep;   //keeps the reference alive for requests that run in the background
+    GeoMapf * ref = nullptr;             //reference area (the geometry is used, not the values)
+    std::shared_ptr<GeoMapf> ref_keep;   //keeps the reference alive for requests that run in the background
     std::string token;
     std::string customurl;
 
@@ -116,7 +116,7 @@ struct FFDataRequest
 
 //requests with the same arguments (and defaults) as the original download functions
 
-inline FFDataRequest FFRequestGlobalTiled(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
+inline FFDataRequest FFRequestGlobalTiled(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
 {
     FFDataRequest req;
     req.kind = FF_DATA_GLOBALTILED;
@@ -131,7 +131,7 @@ inline FFDataRequest FFRequestGlobalTiled(const std::string &name, int n_tiles_g
     return req;
 }
 
-inline FFDataRequest FFRequestGlobalTiledAlt(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
+inline FFDataRequest FFRequestGlobalTiledAlt(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
 {
     FFDataRequest req = FFRequestGlobalTiled(name,n_tiles_global,ref,ff_input_token,ratio_area,customurl,add_props,add_vals);
     req.kind = FF_DATA_GLOBALTILEDALT;
@@ -139,7 +139,7 @@ inline FFDataRequest FFRequestGlobalTiledAlt(const std::string &name, int n_tile
     return req;
 }
 
-inline FFDataRequest FFRequestRTMap(cTMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
+inline FFDataRequest FFRequestRTMap(GeoMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
 {
     FFDataRequest req;
     req.kind = FF_DATA_RTMAP;
@@ -182,13 +182,13 @@ inline int FFVectorZoomForCell(double cell_m, const std::vector<int> & available
 }
 
 // the same as a list of one level (the levels argument of the PMTiles requests), for the cells of a grid
-inline std::vector<int> FFVectorLevelsForGrid(cTMapf * ref, const std::vector<int> & available, int safety = 1)
+inline std::vector<int> FFVectorLevelsForGrid(GeoMapf * ref, const std::vector<int> & available, int safety = 1)
 {
     double cell = ref != nullptr? ref->CellSizeXApproximateMeters() : 0.0;
     return {FFVectorZoomForCell(cell,available,safety)};
 }
 
-inline FFDataRequest FFRequestPMTiles(cTMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
+inline FFDataRequest FFRequestPMTiles(GeoMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
 {
     FFDataRequest req;
     req.kind = FF_DATA_PMTILES;
@@ -222,9 +222,9 @@ inline FFDataRequest FFRequestDEM(const std::string &name, std::string res, doub
 //the result of a request: rasters (owned by the result until they are taken), a vector dataset or an elevation model
 struct FFDataResult
 {
-    std::vector<cTMapf*> rasters;       //can contain nullptr, as returned by the download
+    std::vector<GeoMapf*> rasters;       //can contain nullptr, as returned by the download
     ShapeFile * vector = nullptr;
-    std::shared_ptr<cTMapf> dem;
+    std::shared_ptr<GeoMapf> dem;
 
     FFDataResult() = default;
     FFDataResult(const FFDataResult &) = delete;
@@ -556,11 +556,11 @@ inline std::shared_ptr<FFDataResult> FFGetResult(const FFDataRequest &req, bool 
 }
 
 //the raster data of a request, owned by the caller (as the download functions return it)
-inline std::vector<cTMapf*> FFFetchRasters(const FFDataRequest &req)
+inline std::vector<GeoMapf*> FFFetchRasters(const FFDataRequest &req)
 {
     bool take = false;
     std::shared_ptr<FFDataResult> r = FFGetResult(req,take);
-    std::vector<cTMapf*> maps;
+    std::vector<GeoMapf*> maps;
     if(!r)
     {
         return maps;
@@ -602,7 +602,7 @@ inline ShapeFile * FFFetchVector(const FFDataRequest &req)
 }
 
 //an elevation model (shared, as DownloadAndParseDEM returns it)
-inline std::shared_ptr<cTMapf> FFFetchDEMMap(const FFDataRequest &req)
+inline std::shared_ptr<GeoMapf> FFFetchDEMMap(const FFDataRequest &req)
 {
     bool take = false;
     std::shared_ptr<FFDataResult> r = FFGetResult(req,take);
@@ -614,59 +614,59 @@ inline std::shared_ptr<cTMapf> FFFetchDEMMap(const FFDataRequest &req)
     {
         return r->dem;
     }
-    return std::shared_ptr<cTMapf>(r->dem->GetCopy());
+    return std::shared_ptr<GeoMapf>(r->dem->GetCopy());
 }
 
 //the same arguments as the original download functions
 
-inline std::vector<cTMapf*> FFFetchGlobalTiled(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
+inline std::vector<GeoMapf*> FFFetchGlobalTiled(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
 {
     return FFFetchRasters(FFRequestGlobalTiled(name,n_tiles_global,ref,ff_input_token,ratio_area,customurl,add_props,add_vals));
 }
 
-inline std::vector<cTMapf*> FFFetchGlobalTiledAlt(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
+inline std::vector<GeoMapf*> FFFetchGlobalTiledAlt(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
 {
     return FFFetchRasters(FFRequestGlobalTiledAlt(name,n_tiles_global,ref,ff_input_token,ratio_area,customurl,add_props,add_vals,min_km_size));
 }
 
-inline std::vector<cTMapf *> FFFetchRTMap(cTMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
+inline std::vector<GeoMapf *> FFFetchRTMap(GeoMapf * ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
 {
     return FFFetchRasters(FFRequestRTMap(ref,name,available_levels,ff_input_token,resample,do_linefix,crit,customurl,do_linefixclass));
 }
 
-inline ShapeFile* FFFetchPMTiles(cTMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
+inline ShapeFile* FFFetchPMTiles(GeoMapf * ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
 {
     return FFFetchVector(FFRequestPMTiles(ref,url,available_levels,ff_input_token,area_ratio,ratio_zl));
 }
 
-inline std::shared_ptr<cTMapf> FFFetchDEM(const std::string &name, std::string res, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl = "")
+inline std::shared_ptr<GeoMapf> FFFetchDEM(const std::string &name, std::string res, double ulx, double uly, double brx, double bry, std::string ff_input_token, std::string customurl = "")
 {
     return FFFetchDEMMap(FFRequestDEM(name,res,ulx,uly,brx,bry,ff_input_token,customurl));
 }
 
 //request in advance (see FFPrefetch), the reference raster is kept alive by ref
-inline void FFPrefetchGlobalTiled(const std::string &name, int n_tiles_global, std::shared_ptr<cTMapf> ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
+inline void FFPrefetchGlobalTiled(const std::string &name, int n_tiles_global, std::shared_ptr<GeoMapf> ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
 {
     if(!ref) return;
     FFDataRequest req = FFRequestGlobalTiled(name,n_tiles_global,ref.get(),ff_input_token,ratio_area,customurl,add_props,add_vals);
     req.ref_keep = ref;
     FFPrefetch(req);
 }
-inline void FFPrefetchGlobalTiledAlt(const std::string &name, int n_tiles_global, std::shared_ptr<cTMapf> ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
+inline void FFPrefetchGlobalTiledAlt(const std::string &name, int n_tiles_global, std::shared_ptr<GeoMapf> ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0)
 {
     if(!ref) return;
     FFDataRequest req = FFRequestGlobalTiledAlt(name,n_tiles_global,ref.get(),ff_input_token,ratio_area,customurl,add_props,add_vals,min_km_size);
     req.ref_keep = ref;
     FFPrefetch(req);
 }
-inline void FFPrefetchRTMap(std::shared_ptr<cTMapf> ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
+inline void FFPrefetchRTMap(std::shared_ptr<GeoMapf> ref, const std::string &name, std::vector<int> available_levels, std::string ff_input_token,std::string resample = "cubic", bool do_linefix = true, double crit = 1e-30, std::string customurl ="", bool do_linefixclass = false)
 {
     if(!ref) return;
     FFDataRequest req = FFRequestRTMap(ref.get(),name,available_levels,ff_input_token,resample,do_linefix,crit,customurl,do_linefixclass);
     req.ref_keep = ref;
     FFPrefetch(req);
 }
-inline void FFPrefetchPMTiles(std::shared_ptr<cTMapf> ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
+inline void FFPrefetchPMTiles(std::shared_ptr<GeoMapf> ref,std::string url, std::vector<int> available_levels,std::string ff_input_token ="", double area_ratio = 2.0, double ratio_zl = 1.0)
 {
     if(!ref) return;
     FFDataRequest req = FFRequestPMTiles(ref.get(),url,available_levels,ff_input_token,area_ratio,ratio_zl);

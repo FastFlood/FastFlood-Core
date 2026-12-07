@@ -43,7 +43,7 @@ struct FHField3D
 };
 
 // the value of a map at a place (the coordinates of the map), NaN outside or missing
-inline float FHMapValueAt(const cTMapf * m, double x, double y)
+inline float FHMapValueAt(const GeoMapf * m, double x, double y)
 {
     if(m == nullptr) return std::numeric_limits<float>::quiet_NaN();
     int c = (int)(std::floor((x - m->west()) / m->cellSizeX()));
@@ -56,7 +56,7 @@ inline float FHMapValueAt(const cTMapf * m, double x, double y)
 // a field from maps (one for every level, from the lowest) with their heights; ground: the elevation for levels above
 // the ground (nullptr: flat, the heights are then above sea level unless terrain_following); max_cells: the longest side
 // of the grid
-inline bool FHField3DFromMaps(const std::vector<const cTMapf *> & maps, const std::vector<double> & heights, const cTMapf * ground, bool terrain_following,
+inline bool FHField3DFromMaps(const std::vector<const GeoMapf *> & maps, const std::vector<double> & heights, const GeoMapf * ground, bool terrain_following,
                               FHField3D & f, std::string & err, int max_cells = 384)
 {
     if(maps.empty() || maps.size() != heights.size())
@@ -78,8 +78,8 @@ inline bool FHField3DFromMaps(const std::vector<const cTMapf *> & maps, const st
         return false;
     }
     //the grid: of the first (finest) map, coarser when it is large
-    const cTMapf * ref = maps[0];
-    for(const cTMapf * m : maps)
+    const GeoMapf * ref = maps[0];
+    for(const GeoMapf * m : maps)
     {
         if(m != nullptr && std::fabs(m->cellSizeX()) < std::fabs(ref->cellSizeX())) ref = m;
     }
@@ -154,8 +154,8 @@ inline bool FHField3DFromMaps(const std::vector<const cTMapf *> & maps, const st
 
 // the vectors of a field (FHField3DFromMaps first): maps of u (east), v (north) and optionally w (up) for every level,
 // sampled on the grid of the field (the coarser upper layers of FastWind too)
-inline bool FHField3DAddVectors(FHField3D & f, const std::vector<const cTMapf *> & um, const std::vector<const cTMapf *> & vm,
-                                const std::vector<const cTMapf *> & wm, std::string & err)
+inline bool FHField3DAddVectors(FHField3D & f, const std::vector<const GeoMapf *> & um, const std::vector<const GeoMapf *> & vm,
+                                const std::vector<const GeoMapf *> & wm, std::string & err)
 {
     if((int)(um.size()) != f.nz || (int)(vm.size()) != f.nz || (!wm.empty() && (int)(wm.size()) != f.nz))
     {
@@ -190,8 +190,8 @@ inline bool FHField3DAddVectors(FHField3D & f, const std::vector<const cTMapf *>
 
 // a field of vectors: u (east), v (north) and optionally w (up) maps for every level; the values are the maps of
 // scalars when given (for example the wind speed of FastWind), else the speed of the vectors
-inline bool FHField3DFromVectorMaps(const std::vector<const cTMapf *> & um, const std::vector<const cTMapf *> & vm, const std::vector<const cTMapf *> & wm,
-                                    const std::vector<const cTMapf *> & scalars, const std::vector<double> & heights, const cTMapf * ground,
+inline bool FHField3DFromVectorMaps(const std::vector<const GeoMapf *> & um, const std::vector<const GeoMapf *> & vm, const std::vector<const GeoMapf *> & wm,
+                                    const std::vector<const GeoMapf *> & scalars, const std::vector<double> & heights, const GeoMapf * ground,
                                     bool terrain_following, FHField3D & f, std::string & err, int max_cells = 384)
 {
     if(um.empty() || um.size() != vm.size() || (!wm.empty() && wm.size() != um.size()) || (!scalars.empty() && scalars.size() != um.size()))

@@ -3,7 +3,7 @@
 
 #include "../algorithms/rasteralgorithms/gridresample.h"
 
-inline void CreateMap3CascadeAvMax(cTMapf * DEM, cTMapf * MAN, cTMapf * RAIN, cTMapf * KSAT, cTMapf * R3DEM, cTMapf * R3DEMM, cTMapf * R3MAN, cTMapf * R3RAIN, cTMapf * R3KSAT)
+inline void CreateMap3CascadeAvMax(GeoMapf * DEM, GeoMapf * MAN, GeoMapf * RAIN, GeoMapf * KSAT, GeoMapf * R3DEM, GeoMapf * R3DEMM, GeoMapf * R3MAN, GeoMapf * R3RAIN, GeoMapf * R3KSAT)
 {
   //FF::cout <<"3-av cascade calc: " << DEM->Rows() << " " << DEM->Cols() << "  " << R3DEM->Rows() << " " << R3DEM->Cols() << std::endl;
   for (int r = 0; r < R3DEM->Rows(); r++) {

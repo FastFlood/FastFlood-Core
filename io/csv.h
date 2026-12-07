@@ -218,7 +218,7 @@ inline static float GetDischargeCurveAtTime(float MapQ, float MapSS, float MapL,
 
 }
 
-inline static std::vector<std::vector<float>> GetDischargeCurve(std::shared_ptr<cTMapf>MapQ, std::shared_ptr<cTMapf>MapSS, std::shared_ptr<cTMapf>MapL, std::shared_ptr<cTMapf>MapVAVG, std::shared_ptr<cTMapf>MapB, std::shared_ptr<cTMapf> MapQB, float duration_event, int r, int c)
+inline static std::vector<std::vector<float>> GetDischargeCurve(std::shared_ptr<GeoMapf>MapQ, std::shared_ptr<GeoMapf>MapSS, std::shared_ptr<GeoMapf>MapL, std::shared_ptr<GeoMapf>MapVAVG, std::shared_ptr<GeoMapf>MapB, std::shared_ptr<GeoMapf> MapQB, float duration_event, int r, int c)
 {
     std::vector<float> data_time = {};
     std::vector<float> data_q = {};

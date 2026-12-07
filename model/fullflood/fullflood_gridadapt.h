@@ -52,10 +52,10 @@ inline float GetLevelForVolume(float * z, int n, float vol)
  */
 //water level of the leaf cell that holds pixel (rp,cp), and the centre of that leaf (pixel units). false when outside the
 //grid, missing or dry
-inline bool GetLeafLevelAtPixel(std::vector<std::vector<cTMapf *>> &flowstates, int rp, int cp, float &eta, float &xc, float &yc)
+inline bool GetLeafLevelAtPixel(std::vector<std::vector<GeoMapf *>> &flowstates, int rp, int cp, float &eta, float &xc, float &yc)
 {
     int nl = (int)(flowstates.size());
-    cTMapf * DEM = flowstates[nl-1][0];
+    GeoMapf * DEM = flowstates[nl-1][0];
     if(rp < 0 || cp < 0 || rp > DEM->Rows()-1 || cp > DEM->Cols()-1)
     {
         return false;
@@ -93,7 +93,7 @@ inline bool GetLeafLevelAtPixel(std::vector<std::vector<cTMapf *>> &flowstates, 
     }
 }
 
-inline void ReconstructCoarseLeafDepthRec(std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * mOUT, int r, int c, int l, std::vector<float> &zbuf)
+inline void ReconstructCoarseLeafDepthRec(std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * mOUT, int r, int c, int l, std::vector<float> &zbuf)
 {
     int nl = (int)(flowstates.size());
     if(r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
@@ -117,7 +117,7 @@ inline void ReconstructCoarseLeafDepthRec(std::vector<std::vector<cTMapf *>> &fl
     }
 
     //pixels of this leaf at the finest level
-    cTMapf * DEM = flowstates[nl-1][0];
+    GeoMapf * DEM = flowstates[nl-1][0];
     int size = 1;
     for(int i = l; i < nl-1; i++)
     {
@@ -241,7 +241,7 @@ inline void ReconstructCoarseLeafDepthRec(std::vector<std::vector<cTMapf *>> &fl
     }
 }
 
-inline void ReconstructCoarseLeafDepth(std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * mOUT)
+inline void ReconstructCoarseLeafDepth(std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * mOUT)
 {
     for(int r = 0; r < mOUT->Rows(); r++)
     {
@@ -262,7 +262,7 @@ inline void ReconstructCoarseLeafDepth(std::vector<std::vector<cTMapf *>> &flows
     }
 }
 
-inline float GetMaxWaterHeightNB(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l)
+inline float GetMaxWaterHeightNB(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l)
 {
   if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
   {
@@ -311,7 +311,7 @@ inline float GetMaxWaterHeightNB(std::vector<std::vector<cTMapf *>> &flowstates,
 
 }
 
-inline int GetMaxSubGridLevel(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l)
+inline int GetMaxSubGridLevel(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l)
 {
     if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
     {
@@ -350,7 +350,7 @@ static const float FF_SMOOTH_FROUDE = 0.7f;
  * Returns false when the cell is outside the grid, missing, coarser (its parent is a leaf), refined more than one level,
  * or part of a cached supercell. eta is the water surface, the bed level of level l plus the mean water height.
  */
-inline bool GetCellMeanState(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, float &h, float &eta, float &vx, float &vy)
+inline bool GetCellMeanState(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, float &h, float &eta, float &vx, float &vy)
 {
     if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
     {
@@ -436,7 +436,7 @@ inline bool GetCellMeanState(std::vector<std::vector<cTMapf *>> &flowstates, int
  * - neighbor velocity within fac * (20% + 0.05 m/s) of this cell, and a froude number below FF_SMOOTH_FROUDE
  * fac is 1 for the decision not to refine, 0.5 for removing a subgrid, so cells do not switch back and forth
  */
-inline bool IsSmoothDeepWater(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, float h, float eta, float vx, float vy, float fac)
+inline bool IsSmoothDeepWater(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, float h, float eta, float vx, float vy, float fac)
 {
     if(pcr::isMV(flowstates[l][1]->data[r][c]))
     {
@@ -493,7 +493,7 @@ inline bool IsSmoothDeepWater(std::vector<std::vector<cTMapf *>> &flowstates, in
  * IsSmoothDeepWater, with the stricter tolerance)? The subcell surface minus its mean slope must also be within half the
  * curvature limit, and the subcell velocities within half the velocity tolerance of their mean.
  */
-inline bool IsSmoothDeepSubGrid(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l)
+inline bool IsSmoothDeepSubGrid(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l)
 {
     float h, eta, vx, vy;
     if(!GetCellMeanState(flowstates,r,c,l,h,eta,vx,vy))
@@ -551,7 +551,7 @@ inline bool IsSmoothDeepSubGrid(std::vector<std::vector<cTMapf *>> &flowstates, 
 
 //n_refined (optional) counts the cells that were refined
 //with balance_only, cells are only refined to keep at most one level difference with their neighbors
-inline void CheckSubGridDo(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,float courant, int r, int c, int l, float scale_req =1.0, int * n_refined = nullptr, bool balance_only = false, bool smooth_coarse = false)
+inline void CheckSubGridDo(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,float courant, int r, int c, int l, float scale_req =1.0, int * n_refined = nullptr, bool balance_only = false, bool smooth_coarse = false)
 {
 
     //only if this is not a cache-active gridcell
@@ -698,14 +698,14 @@ inline void CheckSubGridDo(double _dt,float dx, std::vector<std::vector<cTMapf *
    }
 
 }
-static inline void FlowSubgriddify(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,float courant = 0.1, float scale_req =1.0, bool smooth_coarse = false)
+static inline void FlowSubgriddify(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,float courant = 0.1, float scale_req =1.0, bool smooth_coarse = false)
 {
     //detect when we want to do subgridding
     //strong gradient in flow surface?
     //strong discharge?
 
 
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     for(int r = 0; r < DEM->nrRows(); r++)
     {
         for (int c = 0; c < DEM->nrCols(); c++)
@@ -757,7 +757,7 @@ static inline void FlowSubgriddify(double _dt,float dx, std::vector<std::vector<
     //detect when we dont want subgridding any longer
 }
 
-inline bool HasSubGrid(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l)
+inline bool HasSubGrid(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l)
 {
  if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
   {
@@ -772,7 +772,7 @@ inline bool HasSubGrid(std::vector<std::vector<cTMapf *>> &flowstates, int r, in
    }
 }
 
-inline void CheckSubGridRemove(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,float courant, int r, int c, int l,float scale_req, bool smooth_coarse = false)
+inline void CheckSubGridRemove(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,float courant, int r, int c, int l,float scale_req, bool smooth_coarse = false)
 {
 
   if(r < 0 || c < 0 || r > flowstates[l][0]->Rows()-1 || c > flowstates[l][0]->Cols()-1)
@@ -885,14 +885,14 @@ inline void CheckSubGridRemove(double _dt,float dx, std::vector<std::vector<cTMa
 
 }
 
-static inline void FlowUnSubgriddify(double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates,float courant = 0.1, float scale_req = 1.0, bool smooth_coarse = false)
+static inline void FlowUnSubgriddify(double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates,float courant = 0.1, float scale_req = 1.0, bool smooth_coarse = false)
 {
     //detect when we want to do subgridding
     //strong gradient in flow surface?
     //strong discharge?
 
 
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     for(int r = 0; r < DEM->nrRows(); r++)
     {
         for (int c = 0; c < DEM->nrCols(); c++)

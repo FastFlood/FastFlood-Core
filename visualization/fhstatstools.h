@@ -88,7 +88,7 @@ inline double Statistic(const Summary & s, const std::string & name)
     return s.mean;
 }
 
-inline std::vector<double> MapValues(cTMapf * m, size_t & missing)
+inline std::vector<double> MapValues(GeoMapf * m, size_t & missing)
 {
     std::vector<double> v;
     missing = 0;

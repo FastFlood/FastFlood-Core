@@ -63,21 +63,21 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_init(
                                 do_cache_act >= 1,
                                 data_chanw != 0 && data_chanh != 0);
    FF_FULLFLOOD.SetCoreMapsAndAllocate(
-              new cTMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx)
-            , new cTMapf(data_man,w,h,0.0,0.0, in_dx,- in_dx)
-            , new cTMapf(0,w,h,0.0,0.0, in_dx,- in_dx)
-            , new cTMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx)
+              new GeoMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx)
+            , new GeoMapf(data_man,w,h,0.0,0.0, in_dx,- in_dx)
+            , new GeoMapf(0,w,h,0.0,0.0, in_dx,- in_dx)
+            , new GeoMapf(data_rain,w,h,0.0,0.0, in_dx,- in_dx)
                ,duration
-               , data_chanw? new cTMapf(data_chanw,w,h,0.0,0.0, in_dx,- in_dx): nullptr
-                , data_chanh?new cTMapf(data_chanh,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
-               dem_channelized? new cTMapf(dem_channelized,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
+               , data_chanw? new GeoMapf(data_chanw,w,h,0.0,0.0, in_dx,- in_dx): nullptr
+                , data_chanh?new GeoMapf(data_chanh,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
+               dem_channelized? new GeoMapf(dem_channelized,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
                delta,in_dx,
-               gradx1? new cTMapf(gradx1,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
-               gradx2? new cTMapf(gradx2,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
-               grady1? new cTMapf(grady1,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
-               grady2? new cTMapf(grady2,w,h,0.0,0.0, in_dx,- in_dx) : nullptr
+               gradx1? new GeoMapf(gradx1,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
+               gradx2? new GeoMapf(gradx2,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
+               grady1? new GeoMapf(grady1,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
+               grady2? new GeoMapf(grady2,w,h,0.0,0.0, in_dx,- in_dx) : nullptr
                );
-    FF_FULLFLOOD.SetStormDrains(stormdraindata != nullptr? new cTMapf(stormdraindata,w,h,0.0,0.0, in_dx,- in_dx) : nullptr);
+    FF_FULLFLOOD.SetStormDrains(stormdraindata != nullptr? new GeoMapf(stormdraindata,w,h,0.0,0.0, in_dx,- in_dx) : nullptr);
     FF_FULLFLOOD.SetWHInitial(wh_initial);
     if(n_culverts > 0)
     {

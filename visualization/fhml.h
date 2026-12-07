@@ -976,7 +976,7 @@ inline bool Train(const std::string & name, const std::string & kind, Data d, Ta
 }
 
 // samples from maps: labels from a map (missing: not a sample); at most max samples, spread at random
-inline Data SampleMaps(const std::vector<const cTMapf *> & pred, const cTMapf * labels, size_t max, int block_cells, unsigned seed)
+inline Data SampleMaps(const std::vector<const GeoMapf *> & pred, const GeoMapf * labels, size_t max, int block_cells, unsigned seed)
 {
     Data d;
     std::vector<std::pair<int,int>> cells;
@@ -984,7 +984,7 @@ inline Data SampleMaps(const std::vector<const cTMapf *> & pred, const cTMapf * 
     {
         if(pcr::isMV(labels->data[r][c])) continue;
         bool ok = true;
-        for(const cTMapf * p : pred) if(pcr::isMV(p->data[r][c])) { ok = false; break; }
+        for(const GeoMapf * p : pred) if(pcr::isMV(p->data[r][c])) { ok = false; break; }
         if(ok) cells.push_back({r,c});
     }
     std::mt19937 rng(seed);
@@ -994,7 +994,7 @@ inline Data SampleMaps(const std::vector<const cTMapf *> & pred, const cTMapf * 
     for(auto & rc : cells)
     {
         std::vector<float> x;
-        for(const cTMapf * p : pred) x.push_back(p->data[rc.first][rc.second]);
+        for(const GeoMapf * p : pred) x.push_back(p->data[rc.first][rc.second]);
         d.x.push_back(x);
         d.y.push_back(labels->data[rc.first][rc.second]);
         d.block.push_back((rc.first / block_cells) * bpr + rc.second / block_cells);
@@ -1015,9 +1015,9 @@ inline Task GuessTask(const std::vector<float> & y)
 }
 
 // predictions for maps: probability (binary), the class or the probability of one class (classes), the value
-inline cTMapf * PredictMaps(const Model & m, const std::vector<const cTMapf *> & pred, const std::string & output, int cls)
+inline GeoMapf * PredictMaps(const Model & m, const std::vector<const GeoMapf *> & pred, const std::string & output, int cls)
 {
-    cTMapf * out = pred[0]->GetCopy();
+    GeoMapf * out = pred[0]->GetCopy();
     int K = m.Outputs();
     std::atomic<int> next{0};
     auto work = [&]()

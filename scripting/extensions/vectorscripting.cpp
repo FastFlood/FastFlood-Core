@@ -1,4 +1,3 @@
-#pragma once
 #if FF_HAS_SCRIPT
 
 #include "vectorscripting.h"
@@ -149,7 +148,7 @@ void AS_LSMShape::AS_SetAsMultiPolygon(std::vector<std::vector<LSMVector2>> v, s
 
     if(!(v.size() == vin.size()))
     {
-        LISEMS_ERROR("number of external and internal rings not equal");
+        FH_ERROR_MSG("number of external and internal rings not equal");
         throw 1;
     }
     for(int l = 0; l < vin.size(); l++)
@@ -194,17 +193,17 @@ int AS_LSMShape::GetSubItemCount()
     }else {
 
         int type = m_Shape->GetType();
-        if(type == LISEM_SHAPE_MULTIPOINT)
+        if(type == FH_SHAPE_MULTIPOINT)
         {
             LSMMultiPoint *msp = (LSMMultiPoint*)m_Shape;
             return msp->GetPointCount();
 
-        }else if(type == LISEM_SHAPE_MULTILINE)
+        }else if(type == FH_SHAPE_MULTILINE)
         {
             LSMMultiLine *msp = (LSMMultiLine*)m_Shape;
             return msp->GetLineCount();
 
-        }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+        }else if(type == FH_SHAPE_MULTIPOLYGON)
         {
             LSMMultiPolygon *msp = (LSMMultiPolygon*)m_Shape;
             return msp->GetPolygonCount();
@@ -222,31 +221,31 @@ bool AS_LSMShape::AS_IsMulti()
         return false;
     }
     int type = m_Shape->GetType();
-    if(type == LISEM_SHAPE_UNKNOWN)
+    if(type == FH_SHAPE_UNKNOWN)
     {
         return false;
 
-    }else if(type == LISEM_SHAPE_POINT)
+    }else if(type == FH_SHAPE_POINT)
     {
         return false;
-    }else if(type == LISEM_SHAPE_LINE)
-    {
-        return false;
-
-    }else if(type == LISEM_SHAPE_POLYGON)
+    }else if(type == FH_SHAPE_LINE)
     {
         return false;
 
-    }else if(type == LISEM_SHAPE_MULTIPOINT)
+    }else if(type == FH_SHAPE_POLYGON)
+    {
+        return false;
+
+    }else if(type == FH_SHAPE_MULTIPOINT)
     {
 
        return true;
 
-    }else if(type == LISEM_SHAPE_MULTILINE)
+    }else if(type == FH_SHAPE_MULTILINE)
     {
 
        return true;
-    }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+    }else if(type == FH_SHAPE_MULTIPOLYGON)
     {
         return true;
     }
@@ -259,43 +258,43 @@ AS_LSMShape * AS_LSMShape::GetSubItem(int i)
 {
     if(m_Shape == nullptr)
     {
-        LISEMS_ERROR("Can not request subshape from empty shape type");
+        FH_ERROR_MSG("Can not request subshape from empty shape type");
         throw 1;
     }
 
     if(!AS_IsMulti())
     {
-        LISEMS_ERROR("Can not request subshape from non-multi shape type");
+        FH_ERROR_MSG("Can not request subshape from non-multi shape type");
         throw 1;
     }else {
 
         int type = m_Shape->GetType();
-        if(type == LISEM_SHAPE_MULTIPOINT)
+        if(type == FH_SHAPE_MULTIPOINT)
         {
             LSMMultiPoint *msp = (LSMMultiPoint*)m_Shape;
             if(i < 0 || i > msp->GetPointCount() - 1)
             {
-                LISEMS_ERROR("Can not get subsape, index out of bounds");
+                FH_ERROR_MSG("Can not get subsape, index out of bounds");
                 throw 1;
             }
             return new AS_LSMShape(msp->GetPoint(i));
 
-        }else if(type == LISEM_SHAPE_MULTILINE)
+        }else if(type == FH_SHAPE_MULTILINE)
         {
             LSMMultiLine *msp = (LSMMultiLine*)m_Shape;
             if(i < 0 || i > msp->GetLineCount() - 1)
             {
-                LISEMS_ERROR("Can not get subsape, index out of bounds");
+                FH_ERROR_MSG("Can not get subsape, index out of bounds");
                 throw 1;
             }
             return new AS_LSMShape(msp->GetLine(i));
 
-        }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+        }else if(type == FH_SHAPE_MULTIPOLYGON)
         {
             LSMMultiPolygon *msp = (LSMMultiPolygon*)m_Shape;
             if(i < 0 || i > msp->GetPolygonCount() - 1)
             {
-                LISEMS_ERROR("Can not get subsape, index out of bounds");
+                FH_ERROR_MSG("Can not get subsape, index out of bounds");
                 throw 1;
             }
             return new AS_LSMShape(msp->GetPolygon(i));
@@ -319,11 +318,11 @@ std::vector<LSMVector2> AS_LSMShape::AS_GetVertices()
 
 
     int type = m_Shape->GetType();
-    if(type == LISEM_SHAPE_POINT)
+    if(type == FH_SHAPE_POINT)
     {
         array.push_back(LSMVector2(((LSMPoint*)(m_Shape))->GetX(),((LSMPoint*)(m_Shape))->GetY()));
 
-    }else if(type == LISEM_SHAPE_LINE)
+    }else if(type == FH_SHAPE_LINE)
     {
         LSMLine * l = (LSMLine *)(m_Shape);
         int count = l->GetVertexCount();
@@ -334,7 +333,7 @@ std::vector<LSMVector2> AS_LSMShape::AS_GetVertices()
             array.push_back(LSMVector2(data[i*2],data[i*2+1]));
         }
 
-    }else if(type == LISEM_SHAPE_POLYGON)
+    }else if(type == FH_SHAPE_POLYGON)
     {
         LSMPolygon * p = (LSMPolygon*)(m_Shape);
         Ring * r = p->GetExtRing();
@@ -362,7 +361,7 @@ std::vector<LSMVector2> AS_LSMShape::AS_GetVertices()
             }
         }
 
-    }else if(type == LISEM_SHAPE_MULTIPOINT)
+    }else if(type == FH_SHAPE_MULTIPOINT)
     {
         LSMMultiPoint * l = (LSMMultiPoint*)(m_Shape);
         int pc = l->GetPointCount();
@@ -370,7 +369,7 @@ std::vector<LSMVector2> AS_LSMShape::AS_GetVertices()
         {
             array.push_back(LSMVector2(l->GetPoint(i)->GetX(),l->GetPoint(i)->GetY()));
         }
-    }else if(type == LISEM_SHAPE_MULTILINE)
+    }else if(type == FH_SHAPE_MULTILINE)
     {
 
         LSMMultiLine * ml = (LSMMultiLine*)(m_Shape);
@@ -394,7 +393,7 @@ std::vector<LSMVector2> AS_LSMShape::AS_GetVertices()
             }
         }
 
-    }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+    }else if(type == FH_SHAPE_MULTIPOLYGON)
     {
 
         LSMMultiPolygon * ml = (LSMMultiPolygon*)(m_Shape);
@@ -445,10 +444,10 @@ AS_LSMShape * AS_LSMShape::AS_GetOuterRing()
 {
     if(m_Shape != nullptr)
     {
-        if(m_Shape->GetType() == LISEM_SHAPE_LINE)
+        if(m_Shape->GetType() == FH_SHAPE_LINE)
         {
             return new AS_LSMShape(m_Shape->Copy());
-        }else if(m_Shape->GetType() == LISEM_SHAPE_POLYGON)
+        }else if(m_Shape->GetType() == FH_SHAPE_POLYGON)
         {
             LSMPolygon * p = (LSMPolygon*)(m_Shape);
             Ring * r = p->GetExtRing();
@@ -478,7 +477,7 @@ double AS_LSMShape::AS_GetRadius()
     if(m_Shape != nullptr)
     {
 
-        if(m_Shape->GetType() == LISEM_SHAPE_POINT)
+        if(m_Shape->GetType() == FH_SHAPE_POINT)
         {
             LSMPoint * p = (LSMPoint*)(m_Shape);
             return p->GetRadius();
@@ -574,31 +573,31 @@ QString AS_LSMShape::AS_GetShapeType()
         return "none";
     }
     int type = m_Shape->GetType();
-    if(type == LISEM_SHAPE_UNKNOWN)
+    if(type == FH_SHAPE_UNKNOWN)
     {
         return "none";
 
-    }else if(type == LISEM_SHAPE_POINT)
+    }else if(type == FH_SHAPE_POINT)
     {
         return "point";
-    }else if(type == LISEM_SHAPE_LINE)
+    }else if(type == FH_SHAPE_LINE)
     {
         return "line";
 
-    }else if(type == LISEM_SHAPE_POLYGON)
+    }else if(type == FH_SHAPE_POLYGON)
     {
         return "polygon";
 
-    }else if(type == LISEM_SHAPE_MULTIPOINT)
+    }else if(type == FH_SHAPE_MULTIPOINT)
     {
 
        return "multipoint";
 
-    }else if(type == LISEM_SHAPE_MULTILINE)
+    }else if(type == FH_SHAPE_MULTILINE)
     {
 
        return "multiline";
-    }else if(type == LISEM_SHAPE_MULTIPOLYGON)
+    }else if(type == FH_SHAPE_MULTIPOLYGON)
     {
         return "multipolygon";
     }

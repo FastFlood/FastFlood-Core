@@ -123,13 +123,13 @@ inline void ScriptParseToolArgs(const std::string & s, ToolArgs & args)
 
 // --- the catalog in the scripting language -----------------------------------------------------------------------------
 
-inline void ScriptDataAddMap(const std::string & name, cTMapf * m, const std::string & category)
+inline void ScriptDataAddMap(const std::string & name, GeoMapf * m, const std::string & category)
 {
     if(m == nullptr)
     {
         return;
     }
-    GetDataCatalog().Set<cTMapf>(m,name,category);
+    GetDataCatalog().Set<GeoMapf>(m,name,category);
 }
 inline void ScriptDataAddShapes(const std::string & name, ShapeFile * s, const std::string & category)
 {
@@ -139,9 +139,9 @@ inline void ScriptDataAddShapes(const std::string & name, ShapeFile * s, const s
     }
     GetDataCatalog().Set<ShapeFile>(s,name,category);
 }
-inline cTMapf * ScriptDataMap(const std::string & name)
+inline GeoMapf * ScriptDataMap(const std::string & name)
 {
-    cTMapf * m = GetDataCatalog().FindData<cTMapf>(name);
+    GeoMapf * m = GetDataCatalog().FindData<GeoMapf>(name);
     if(m == nullptr)
     {
         ScriptSetException("No map '" + name + "' in the data catalog");

@@ -20,7 +20,7 @@
 
 
 
-inline ShapeFile * Vectorize(cTMapf * m,std::string attributename = "value", bool connect_diagonal = false)
+inline ShapeFile * Vectorize(GeoMapf * m,std::string attributename = "value", bool connect_diagonal = false)
 {
 
     CPLStringList sl;
@@ -87,7 +87,7 @@ inline ShapeFile * Vectorize(cTMapf * m,std::string attributename = "value", boo
 }
 
 
-inline ShapeFile * VectorizePoints(cTMapf * m,std::string attributename = "id", bool connect_diagonal = false)
+inline ShapeFile * VectorizePoints(GeoMapf * m,std::string attributename = "id", bool connect_diagonal = false)
 {
     if(m == nullptr)
     {

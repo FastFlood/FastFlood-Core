@@ -18,7 +18,7 @@ using namespace fhpieces;
 const double kPi = 3.14159265358979;
 
 // the slope (tangent) of a cell, from the central differences of the neighbours that are there
-double SlopeTan(const cTMapf * dem, int r, int c, double dx, double dy)
+double SlopeTan(const GeoMapf * dem, int r, int c, double dx, double dy)
 {
     auto z = [&](int rr, int cc, float def)
     {
@@ -34,8 +34,8 @@ double SlopeTan(const cTMapf * dem, int r, int c, double dx, double dy)
 // the tool calls the kernel with all values as maps on the grid of the elevation
 struct Maps
 {
-    std::vector<std::unique_ptr<cTMapf>> list;
-    cTMapf * Of(const Field & f, const cTMapf * like) { list.push_back(FieldMap(f,like)); return list.back().get(); }
+    std::vector<std::unique_ptr<GeoMapf>> list;
+    GeoMapf * Of(const Field & f, const GeoMapf * like) { list.push_back(FieldMap(f,like)); return list.back().get(); }
 };
 
 }
@@ -55,21 +55,21 @@ void FHRegisterModelPieceTools()
         {ToolOutput("safety","Map","Factor of safety (below 1: fails)"),ToolOutput("failure_depth","Map","Depth of the soil that fails (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem0 = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem0 = NeedMap(ctx,"dem","elevation");
             if(dem0 == nullptr) return false;
             Metric m(dem0);
-            cTMapf * dem = m.map;
+            GeoMapf * dem = m.map;
             Field sd, coh, ifa, dens, sat, pga;
             if(!GetField(ctx,"soil_depth",dem0,sd,1.5) || !GetField(ctx,"cohesion",dem0,coh,5.0,1000.0) || !GetField(ctx,"friction",dem0,ifa,32.0,kPi / 180.0) ||
                !GetField(ctx,"density",dem0,dens,1800.0) || !GetField(ctx,"saturation",dem0,sat,0.5) || !GetField(ctx,"pga",dem0,pga,0.0,9.81)) return false;
             Maps k;
-            cTMapf * SD = k.Of(sd,dem), * COH = k.Of(coh,dem), * IFA = k.Of(ifa,dem), * DENS = k.Of(dens,dem), * PGA = k.Of(pga,dem);
+            GeoMapf * SD = k.Of(sd,dem), * COH = k.Of(coh,dem), * IFA = k.Of(ifa,dem), * DENS = k.Of(dens,dem), * PGA = k.Of(pga,dem);
             //(the water table as a height of water in the soil, m)
-            cTMapf * WH = k.Of(sat,dem);
+            GeoMapf * WH = k.Of(sat,dem);
             for(int r = 0; r < WH->nrRows(); r++) for(int c = 0; c < WH->nrCols(); c++) WH->data[r][c] = std::clamp(WH->data[r][c],0.0f,1.0f) * std::max(0.01f,SD->data[r][c]);
             for(int r = 0; r < SD->nrRows(); r++) for(int c = 0; c < SD->nrCols(); c++) SD->data[r][c] = std::max(0.01f,SD->data[r][c]);
             float sfmax = (float)(ctx.args.GetNumber("max_safety",10.0));
-            std::vector<cTMapf *> res;
+            std::vector<GeoMapf *> res;
             if(ctx.args.GetText("method","infinite_slope") == "iterative_failure")
             {
                 res = AS_SlopeStabilityIFM(dem,SD,COH,IFA,DENS,WH,sfmax,(int)(ctx.args.GetNumber("iterations",10)),true,1.0f,1.0f);
@@ -77,8 +77,8 @@ void FHRegisterModelPieceTools()
             {
                 res = AS_SlopeStabilityISS(dem,SD,COH,IFA,DENS,WH,PGA,sfmax,true,1.0f,1.0f);
             }
-            if(res.size() < 2) { for(cTMapf * x : res) delete x; ctx.error = "The stability could not be computed"; return false; }
-            cTMapf * fs = OnGrid(res[0],dem0);
+            if(res.size() < 2) { for(GeoMapf * x : res) delete x; ctx.error = "The stability could not be computed"; return false; }
+            GeoMapf * fs = OnGrid(res[0],dem0);
             for(int r = 0; r < fs->nrRows(); r++) for(int c = 0; c < fs->nrCols(); c++) if(!IsMV(fs->data[r][c])) fs->data[r][c] = std::min(fs->data[r][c],sfmax);
             size_t n = 0, fail = 0;
             for(int r = 0; r < fs->nrRows(); r++) for(int c = 0; c < fs->nrCols(); c++) if(!IsMV(fs->data[r][c])) { n++; if(fs->data[r][c] < 1.0f) fail++; }
@@ -102,12 +102,12 @@ void FHRegisterModelPieceTools()
         {ToolOutput("soil_depth","Map","Soil depth (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem0 = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem0 = NeedMap(ctx,"dem","elevation");
             if(dem0 == nullptr) return false;
-            cTMapf * ref = ctx.args.GetData<cTMapf>("reference");
+            GeoMapf * ref = ctx.args.GetData<GeoMapf>("reference");
             if(ref && !SameGrid(ref,dem0)) { ctx.error = "The reference needs the rows and columns of the elevation"; return false; }
             Metric m(dem0);
-            std::unique_ptr<cTMapf> refm;
+            std::unique_ptr<GeoMapf> refm;
             if(ref && m.copy) { refm.reset(m.map->GetCopy0()); for(int r = 0; r < ref->nrRows(); r++) for(int c = 0; c < ref->nrCols(); c++) refm->data[r][c] = ref->data[r][c]; }
             FSSoilDepthOptions o;
             o.production = (float)(ctx.args.GetNumber("production",0.001));
@@ -121,10 +121,10 @@ void FHRegisterModelPieceTools()
             o.reference_window = (float)(ctx.args.GetNumber("reference_window",800.0));
             o.model_window = (float)(ctx.args.GetNumber("model_window",200.0));
             ctx.Progress(0.05,"Routing");
-            std::vector<cTMapf*> dinf = FSDinfGradients(m.map);
+            std::vector<GeoMapf*> dinf = FSDinfGradients(m.map);
             ctx.Progress(0.2,"Soil depth");
-            cTMapf * sd = FSSoilDepth(m.map,dinf,o);
-            for(cTMapf * g : dinf) delete g;
+            GeoMapf * sd = FSSoilDepth(m.map,dinf,o);
+            for(GeoMapf * g : dinf) delete g;
             ctx.Output(OnGrid(sd,dem0),"soil_depth","Soil depth (m)","SoilDepth");
             return true;
         });
@@ -141,15 +141,15 @@ void FHRegisterModelPieceTools()
         {ToolOutput("height","Map","Maximum flow height (m)"),ToolOutput("velocity","Map","Maximum velocity (m/s)"),ToolOutput("deposit","Map","Deposit (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem0 = NeedMap(ctx,"dem","elevation");
-            cTMapf * sol = dem0? NeedMap(ctx,"solids","source solids") : nullptr;
+            GeoMapf * dem0 = NeedMap(ctx,"dem","elevation");
+            GeoMapf * sol = dem0? NeedMap(ctx,"solids","source solids") : nullptr;
             if(dem0 == nullptr || sol == nullptr) return false;
-            cTMapf * flu = ctx.args.GetData<cTMapf>("fluids"), * fl = ctx.args.GetData<cTMapf>("flood");
-            for(cTMapf * x : {sol,flu,fl}) if(x && !SameGrid(x,dem0)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
+            GeoMapf * flu = ctx.args.GetData<GeoMapf>("fluids"), * fl = ctx.args.GetData<GeoMapf>("flood");
+            for(GeoMapf * x : {sol,flu,fl}) if(x && !SameGrid(x,dem0)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
             Field bfa, dens, man;
             if(!GetField(ctx,"friction",dem0,bfa,16.0,kPi / 180.0) || !GetField(ctx,"density",dem0,dens,2000.0) || !GetField(ctx,"manning",dem0,man,0.1)) return false;
             Metric m(dem0);
-            cTMapf * dem = m.map;
+            GeoMapf * dem = m.map;
             Maps k;
             Field fs, ff, fw;
             fs.map = sol; fs.value = 0.0f; ff.map = flu? flu : sol; ff.value = 0.0f; fw.map = fl; fw.value = 0.0f;
@@ -169,7 +169,7 @@ void FHRegisterModelPieceTools()
             in.path_share = (float)(ctx.args.GetNumber("path_share",0.15));
             in.mult_bfa = (float)(ctx.args.GetNumber("friction_multiplier",1.0));
             //(no missing values in the sources)
-            for(cTMapf * x : {in.source_solid,in.source_fluid}) for(int r = 0; r < x->nrRows(); r++) for(int c = 0; c < x->nrCols(); c++) if(IsMV(x->data[r][c]) || x->data[r][c] < 0.0f) x->data[r][c] = 0.0f;
+            for(GeoMapf * x : {in.source_solid,in.source_fluid}) for(int r = 0; r < x->nrRows(); r++) for(int c = 0; c < x->nrCols(); c++) if(IsMV(x->data[r][c]) || x->data[r][c] < 0.0f) x->data[r][c] = 0.0f;
             FSRunoutResult res = FSRunout(dem,in,[&ctx](double f) { ctx.Progress(f,"Runout"); return !ctx.Cancelled(); });
             delete res.erosion;
             char b[200];
@@ -194,14 +194,14 @@ void FHRegisterModelPieceTools()
          ToolOutput("band_amplification","Map","Mean amplification in the band"),ToolOutput("pga_surface","Map","Peak ground acceleration at the surface (g)")},
         [](ToolContext & ctx)
         {
-            const cTMapf * like = ctx.args.GetData<cTMapf>("like");
-            for(const char * n : {"soil_depth_map","vs_map","pga_map"}) if(like == nullptr) like = ctx.args.GetData<cTMapf>(n);
+            const GeoMapf * like = ctx.args.GetData<GeoMapf>("like");
+            for(const char * n : {"soil_depth_map","vs_map","pga_map"}) if(like == nullptr) like = ctx.args.GetData<GeoMapf>(n);
             if(like == nullptr) { ctx.error = "Give a map: the soil depth, the velocity or the acceleration as a map, or like"; return false; }
             Field h, vs, pga;
             if(!GetField(ctx,"soil_depth",like,h,10.0) || !GetField(ctx,"vs",like,vs,250.0) || !GetField(ctx,"pga",like,pga,0.2)) return false;
             double vr = ctx.args.GetNumber("vs_rock",1000.0), rs = ctx.args.GetNumber("density",1800.0), rr = ctx.args.GetNumber("density_rock",2400.0);
             double xi = ctx.args.GetNumber("damping",0.05), f0 = ctx.args.GetNumber("band_min",1.0), f1 = ctx.args.GetNumber("band_max",10.0);
-            cTMapf * fr = NewMV(like), * am = NewMV(like), * ba = NewMV(like), * ps = NewMV(like);
+            GeoMapf * fr = NewMV(like), * am = NewMV(like), * ba = NewMV(like), * ps = NewMV(like);
             const int R = like->nrRows(), C = like->nrCols();
             #pragma omp parallel for
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
@@ -226,15 +226,15 @@ void FHRegisterModelPieceTools()
         {ToolOutput("critical_acceleration","Map","Critical acceleration (g)"),ToolOutput("displacement","Map","Newmark displacement (cm)"),ToolOutput("probability","Map","Probability of failure")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
-            cTMapf * fs = dem? NeedMap(ctx,"safety","factor of safety") : nullptr;
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * fs = dem? NeedMap(ctx,"safety","factor of safety") : nullptr;
             if(dem == nullptr || fs == nullptr) return false;
             if(!SameGrid(fs,dem)) { ctx.error = "The factor of safety needs the rows and columns of the elevation"; return false; }
             Field pga;
             if(!GetField(ctx,"pga",dem,pga,0.3)) return false;
             double dx, dy;
             CellMeters(dem,dx,dy);
-            cTMapf * ac = NewMV(dem), * dn = NewMV(dem), * pf = NewMV(dem);
+            GeoMapf * ac = NewMV(dem), * dn = NewMV(dem), * pf = NewMV(dem);
             const int R = dem->nrRows(), C = dem->nrCols();
             size_t moved = 0;
             #pragma omp parallel for reduction(+:moved)
@@ -263,14 +263,14 @@ void FHRegisterModelPieceTools()
         {ToolOutput("wetting_front","Map","Depth of the wetting front (m)"),ToolOutput("water","Map","Water left on the surface (m)"),ToolOutput("infiltration","Map","Infiltration (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * w0 = NeedMap(ctx,"water","water on the surface");
+            GeoMapf * w0 = NeedMap(ctx,"water","water on the surface");
             if(w0 == nullptr) return false;
             Field wf, ks, ps, ts, th, sd;
             if(!GetField(ctx,"wetting_front",w0,wf,0.0) || !GetField(ctx,"ksat",w0,ks,10.0,1.0 / 3.6e6) || !GetField(ctx,"suction",w0,ps,0.1) ||
                !GetField(ctx,"porosity",w0,ts,0.45) || !GetField(ctx,"moisture",w0,th,0.2) || !GetField(ctx,"soil_depth",w0,sd,1.0)) return false;
             Maps k;
-            cTMapf * KS = k.Of(ks,w0), * PS = k.Of(ps,w0), * TS = k.Of(ts,w0), * TH = k.Of(th,w0), * SD = k.Of(sd,w0);
-            std::unique_ptr<cTMapf> WF(FieldMap(wf,w0)), W(w0->GetCopy());
+            GeoMapf * KS = k.Of(ks,w0), * PS = k.Of(ps,w0), * TS = k.Of(ts,w0), * TH = k.Of(th,w0), * SD = k.Of(sd,w0);
+            std::unique_ptr<GeoMapf> WF(FieldMap(wf,w0)), W(w0->GetCopy());
             for(int r = 0; r < W->nrRows(); r++) for(int c = 0; c < W->nrCols(); c++)
             {
                 if(IsMV(W->data[r][c])) { pcr::setMV(WF->data[r][c]); continue; }
@@ -280,17 +280,17 @@ void FHRegisterModelPieceTools()
             float dt = (float)(ctx.args.GetNumber("dt",60.0));
             int steps = std::max(1,(int)(ctx.args.GetNumber("steps",1)));
             float rain = (float)(ctx.args.GetNumber("rain",0.0) / 3.6e6 * dt);
-            std::unique_ptr<cTMapf> start(W->GetCopy());
+            std::unique_ptr<GeoMapf> start(W->GetCopy());
             double added = 0.0;
             for(int s = 0; s < steps; s++)
             {
                 if(rain > 0.0f) { for(int r = 0; r < W->nrRows(); r++) for(int c = 0; c < W->nrCols(); c++) if(!IsMV(W->data[r][c])) W->data[r][c] += rain; added += rain; }
-                std::vector<cTMapf *> n = AS_GreenAndAmpt(WF.get(),W.get(),SD,KS,TS,TH,PS,dt);
+                std::vector<GeoMapf *> n = AS_GreenAndAmpt(WF.get(),W.get(),SD,KS,TS,TH,PS,dt);
                 WF.reset(n[0]);
                 W.reset(n[1]);
                 if((s % 64) == 0) { ctx.Progress((double)(s) / steps); if(ctx.Cancelled()) break; }
             }
-            cTMapf * inf = NewMV(w0);
+            GeoMapf * inf = NewMV(w0);
             for(int r = 0; r < inf->nrRows(); r++) for(int c = 0; c < inf->nrCols(); c++) if(!IsMV(W->data[r][c])) inf->data[r][c] = (float)(start->data[r][c] + added - W->data[r][c]);
             ctx.Output(WF.release(),"wetting_front","Wetting front (m)","GreenAndAmpt");
             ctx.Output(W.release(),"water","Water on the surface (m)","GreenAndAmpt");
@@ -298,17 +298,17 @@ void FHRegisterModelPieceTools()
             return true;
         });
 
-    Add("FlowKinematic","Kinematic wave in channels",cf,"One step of the kinematic wave of the water in channels along a drainage network (as the channels of FullFlood, the 1D solution of LISEM): the water height in the channels becomes a discharge with Manning in a rectangular channel of the width, the discharge is routed downstream along the network (ldd) with the implicit kinematic wave over dt seconds, and back to a water height. Gives the new water height and the discharge. For scripts that step a channel network themselves; the flood models do this for their channels.",
-        {"kinematic wave","channel","river","routing","ldd","discharge","manning","1d","lisem","hydrograph"},
+    Add("FlowKinematic","Kinematic wave in channels",cf,"One step of the kinematic wave of the water in channels along a drainage network (as the channels of FullFlood): the water height in the channels becomes a discharge with Manning in a rectangular channel of the width, the discharge is routed downstream along the network (ldd) with the implicit kinematic wave over dt seconds, and back to a water height. Gives the new water height and the discharge. For scripts that step a channel network themselves; the flood models do this for their channels.",
+        {"kinematic wave","channel","river","routing","ldd","discharge","manning","1d","hydrograph"},
         Params({{ParamData("ldd","Drainage network (Ldd)","Map"),ParamData("dem","The elevation (for the slope)","Map"),ParamData("height","Water height in the channels (m)","Map")},
                 NumberOrMap("width","Width of the channels (m)",5.0,0.01,10000.0,"m"),
                 {ParamNumber("manning","Manning's n of the channels",0.035,0.001,1.0),ParamNumber("dt","Time step (s)",60.0,0.001,1e6,"s")}}),
         {ToolOutput("height","Map","Water height (m)"),ToolOutput("discharge","Map","Discharge (m³/s)")},
         [](ToolContext & ctx)
         {
-            cTMapf * ldd = NeedMap(ctx,"ldd","drainage network");
-            cTMapf * dem = ldd? NeedMap(ctx,"dem","elevation") : nullptr;
-            cTMapf * h = dem? NeedMap(ctx,"height","water height") : nullptr;
+            GeoMapf * ldd = NeedMap(ctx,"ldd","drainage network");
+            GeoMapf * dem = ldd? NeedMap(ctx,"dem","elevation") : nullptr;
+            GeoMapf * h = dem? NeedMap(ctx,"height","water height") : nullptr;
             if(h == nullptr) return false;
             if(!SameGrid(ldd,dem) || !SameGrid(h,dem)) { ctx.error = "The maps need the same rows and columns"; return false; }
             Field w;
@@ -316,8 +316,8 @@ void FHRegisterModelPieceTools()
             double dx, dy;
             CellMeters(dem,dx,dy);
             Maps k;
-            cTMapf * W = k.Of(w,dem);
-            std::unique_ptr<cTMapf> S(dem->GetCopy0()), H(h->GetCopy()), Q(dem->GetCopy0()), A(dem->GetCopy0()), QN(dem->GetCopy0()), I(dem->GetCopy0()), L(ldd->GetCopy());
+            GeoMapf * W = k.Of(w,dem);
+            std::unique_ptr<GeoMapf> S(dem->GetCopy0()), H(h->GetCopy()), Q(dem->GetCopy0()), A(dem->GetCopy0()), QN(dem->GetCopy0()), I(dem->GetCopy0()), L(ldd->GetCopy());
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++)
             {
                 if(IsMV(dem->data[r][c]) || IsMV(ldd->data[r][c])) { pcr::setMV(L->data[r][c]); continue; }
@@ -327,7 +327,7 @@ void FHRegisterModelPieceTools()
             }
             //(Q gets the new water height, QN the discharge)
             FlowKinematic(L.get(),S.get(),W,(float)(ctx.args.GetNumber("manning",0.035)),H.get(),Q.get(),(float)(ctx.args.GetNumber("dt",60.0)),(float)(std::sqrt(dx * dy)),A.get(),QN.get(),I.get());
-            cTMapf * ho = NewMV(dem), * qo = NewMV(dem);
+            GeoMapf * ho = NewMV(dem), * qo = NewMV(dem);
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++)
             {
                 if(IsMV(L->data[r][c])) continue;

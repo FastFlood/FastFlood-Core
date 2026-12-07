@@ -6,17 +6,17 @@
 
 //Values are written back into DEM,
 //so the corrected updated DEM is returned through the first parameter
-inline void BlendNationalDEMIntoGlobalDEM(cTMapf* /*out*/ DEM , cTMapf * DEMN, float pixdist_blend = 100)
+inline void BlendNationalDEMIntoGlobalDEM(GeoMapf* /*out*/ DEM , GeoMapf * DEMN, float pixdist_blend = 100)
 {
 
     //we want to find areas that have data for DEM, and not for DEMN
     //this could be a whole bunch of different areas containing water (like in the AHN DTM)
     //this would cause strange elevation differences around those,
     //better to first fill gaps?
-    std::shared_ptr<cTMapf> demdif = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+    std::shared_ptr<GeoMapf> demdif = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
 
     //then get the distance field
-    std::shared_ptr<cTMapf> mask = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+    std::shared_ptr<GeoMapf> mask = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
     GetTPool().parallel_for(0,DEM->nrRows(),[&](int r)
     {
         for(int c = 0; c < DEM->nrCols(); c++)
@@ -48,7 +48,7 @@ inline void BlendNationalDEMIntoGlobalDEM(cTMapf* /*out*/ DEM , cTMapf * DEMN, f
     GetTPool().waitext();
 
     float dx =1;
-    std::shared_ptr<cTMapf> dist = EikonalSolve(mask,dx,4);
+    std::shared_ptr<GeoMapf> dist = EikonalSolve(mask,dx,4);
 
     //interpolate outwards the differences
     MapDataFill(demdif.get(),pixdist_blend,10,false);

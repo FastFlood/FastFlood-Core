@@ -27,7 +27,7 @@ class FHImageLayer : public MapGeoLayer
     BoundingBox m_Extent;
     int m_Cols = 0, m_Rows = 0;
     double m_Lo = std::nan(""), m_Hi = std::nan("");   // the range of all bands (not a number: stretched)
-    std::vector<const cTMapf *> m_Sources;               // the bands it was made of (the data of the catalog)
+    std::vector<const GeoMapf *> m_Sources;               // the bands it was made of (the data of the catalog)
 
 public:
     // how the values become colors: the stretch of the bands, then gamma, contrast, brightness and saturation (the alpha
@@ -48,7 +48,7 @@ public:
 
 private:
     // the range of a band from its minimum to its maximum
-    static void MinMax(const cTMapf * m, double & lo, double & hi)
+    static void MinMax(const GeoMapf * m, double & lo, double & hi)
     {
         lo = 1e300; hi = -1e300;
         for(int r = 0; r < m->nrRows(); r++)
@@ -64,7 +64,7 @@ private:
     }
 
     // the range of a band between two percentiles (no data left out)
-    static void Stretch(const cTMapf * m, double & lo, double & hi)
+    static void Stretch(const GeoMapf * m, double & lo, double & hi)
     {
         std::vector<float> v;
         int step = std::max(1,(int)(std::sqrt((double)(m->nrRows()) * m->nrCols()/250000.0)));
@@ -97,10 +97,10 @@ private:
 public:
     // bands: red, green, blue (and alpha); all the same size. lo and hi: the range of all bands (0 and 255 for images of
     // bytes, the real colors); not a number: each band stretched between its 2nd and 98th percentile
-    inline FHImageLayer(const std::vector<cTMapf *> & bands, double fixed_lo = std::nan(""), double fixed_hi = std::nan("")) : MapGeoLayer(GeoProjection::FromString(bands[0]->projectionstring()),
+    inline FHImageLayer(const std::vector<GeoMapf *> & bands, double fixed_lo = std::nan(""), double fixed_hi = std::nan("")) : MapGeoLayer(GeoProjection::FromString(bands[0]->projectionstring()),
         BoundingBox(bands[0]->west(),bands[0]->west() + bands[0]->nrCols() * bands[0]->cellSizeX(),bands[0]->north(),bands[0]->north() + bands[0]->nrRows() * bands[0]->cellSizeY()))
     {
-        cTMapf * m0 = bands[0];
+        GeoMapf * m0 = bands[0];
         m_Cols = m0->nrCols();
         m_Rows = m0->nrRows();
         m_Extent = BoundingBox(m0->west(),m0->west() + m_Cols * m0->cellSizeX(),m0->north(),m0->north() + m_Rows * m0->cellSizeY());
@@ -114,10 +114,10 @@ public:
     }
 
     // the bands it was made of, in their order (red, green, blue, alpha): its data, also after the layer was renamed
-    const std::vector<const cTMapf *> & Sources() const { return m_Sources; }
+    const std::vector<const GeoMapf *> & Sources() const { return m_Sources; }
 
     // the pixels of the bands (again, after the bands were edited): the texture is made again when it is drawn
-    void Bake(const std::vector<cTMapf *> & bands)
+    void Bake(const std::vector<GeoMapf *> & bands)
     {
         double fixed_lo = m_Lo, fixed_hi = m_Hi;
         std::vector<double> lo(4,0.0), hi(4,1.0);
@@ -189,7 +189,7 @@ public:
         }
         m_Image = std::make_shared<Image>(data,4,(unsigned int)(m_Cols),(unsigned int)(m_Rows));
     }
-    void Update(const std::vector<cTMapf *> & bands)
+    void Update(const std::vector<GeoMapf *> & bands)
     {
         if(bands.empty() || bands[0]->nrRows() != m_Rows || bands[0]->nrCols() != m_Cols)
         {

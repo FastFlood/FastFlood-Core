@@ -214,10 +214,10 @@ inline bool InList(const std::vector<double> & v, double x)
 
 // areas of connected cells of one value smaller than min cells get the value of the neighbouring area with the
 // most cells (repeated until no small areas with neighbours are left)
-inline cTMapf * Sieve(const cTMapf * m, int min_cells, bool eight)
+inline GeoMapf * Sieve(const GeoMapf * m, int min_cells, bool eight)
 {
     int R = m->nrRows(), C = m->nrCols();
-    cTMapf * o = m->GetCopy();
+    GeoMapf * o = m->GetCopy();
     for(int pass = 0; pass < 50; pass++)
     {
         std::vector<int> lab((size_t)(R) * C,-1);
@@ -293,15 +293,15 @@ inline OGRCoordinateTransformation * Transform(const std::string & from_wkt, con
 }
 
 // maps on the grid of the first, covering all of them (later maps win where they overlap); nearest cell
-inline cTMapf * Mosaic(const std::vector<const cTMapf *> & maps)
+inline GeoMapf * Mosaic(const std::vector<const GeoMapf *> & maps)
 {
-    const cTMapf * f = maps[0];
+    const GeoMapf * f = maps[0];
     double cx = f->cellSizeX(), cy = f->cellSizeY();
     double x0 = f->west(), x1 = f->west() + f->nrCols() * cx, y0 = f->north() + f->nrRows() * cy, y1 = f->north();
     std::vector<OGRCoordinateTransformation *> to(maps.size(),nullptr), back(maps.size(),nullptr);
     for(size_t k = 1; k < maps.size(); k++)
     {
-        const cTMapf * m = maps[k];
+        const GeoMapf * m = maps[k];
         to[k] = Transform(m->projectionstring(),f->projectionstring());
         back[k] = Transform(f->projectionstring(),m->projectionstring());
         //(the corners and the middles of the edges of the map in the coordinates of the first)
@@ -316,11 +316,11 @@ inline cTMapf * Mosaic(const std::vector<const cTMapf *> & maps)
     int c0 = (int)(std::floor((x0 - f->west()) / cx + 1e-9)), c1 = (int)(std::ceil((x1 - f->west()) / cx - 1e-9));
     int r0 = (int)(std::floor((y1 - f->north()) / cy + 1e-9)), r1 = (int)(std::ceil((y0 - f->north()) / cy - 1e-9));
     int R = std::max(1,r1 - r0), C = std::max(1,c1 - c0);
-    cTMapf * o = new cTMapf(MaskedRaster<float>(R,C,f->north() + r0 * cy,f->west() + c0 * cx,cx,cy),f->projectionstring(),"");
+    GeoMapf * o = new GeoMapf(MaskedRaster<float>(R,C,f->north() + r0 * cy,f->west() + c0 * cx,cx,cy),f->projectionstring(),"");
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) pcr::setMV(o->data[r][c]);
     for(size_t k = 0; k < maps.size(); k++)
     {
-        const cTMapf * m = maps[k];
+        const GeoMapf * m = maps[k];
         std::vector<double> xs((size_t)(C)), ys((size_t)(C));
         for(int r = 0; r < R; r++)
         {
@@ -363,7 +363,7 @@ inline bool Ranges(const std::string & table, std::vector<Range> & out, std::str
 }
 
 // a map as a raster of GDAL in memory (the caller closes it); type: the type of the band
-inline GDALDataset * RasterMemory(const cTMapf * m, GDALDataType type = GDT_Float32)
+inline GDALDataset * RasterMemory(const GeoMapf * m, GDALDataType type = GDT_Float32)
 {
     GDALDriver * d = GetGDALDriverManager()->GetDriverByName("MEM");
     if(d == nullptr) return nullptr;
@@ -401,7 +401,7 @@ inline GDALDataset * VectorMemory(const std::string & wkt, OGRwkbGeometryType ty
 }
 
 // the shapes of a vector dataset of GDAL in the coordinate system of a map
-inline ShapeFile * ShapesOf(GDALDataset * ds, const cTMapf * m)
+inline ShapeFile * ShapesOf(GDALDataset * ds, const GeoMapf * m)
 {
     ShapeFile * s = FromGDALDataset(ds);
     if(s && !m->projectionstring().empty()) s->SetProjection(GeoProjection::FromString(m->projectionstring()));
@@ -410,10 +410,10 @@ inline ShapeFile * ShapesOf(GDALDataset * ds, const cTMapf * m)
 
 // the distance of every cell to the target cells (t: 1 for a target) with GDAL (in the units of the coordinates, -1
 // beyond max_distance when it is larger than 0); false when GDAL could not do it
-inline bool GdalProximity(cTMapf * m, const std::vector<char> & t, double max_distance, std::vector<float> & d)
+inline bool GdalProximity(GeoMapf * m, const std::vector<char> & t, double max_distance, std::vector<float> & d)
 {
     int R = m->nrRows(), C = m->nrCols();
-    std::unique_ptr<cTMapf> tm(m->GetCopy0());
+    std::unique_ptr<GeoMapf> tm(m->GetCopy0());
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) tm->data[r][c] = t[(size_t)(r) * C + c]? 1.0f : 0.0f;
     GDALDataset * src = RasterMemory(tm.get(),GDT_Int32);
     GDALDriver * md = GetGDALDriverManager()->GetDriverByName("MEM");

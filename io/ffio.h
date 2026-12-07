@@ -176,7 +176,7 @@ inline ShapeFile * GetShapeFileFromFileURLorData(std::string data_or_url)
 
 
 
-inline void SaveMapTimeStep(int i_rep, cTMapf * map, std::string input_out_dir,std::string name, std::string extra = "")
+inline void SaveMapTimeStep(int i_rep, GeoMapf * map, std::string input_out_dir,std::string name, std::string extra = "")
 {
     std::string ff_input_whout_t = name;
     if(ff_input_whout_t.size() > 4)

@@ -279,7 +279,7 @@ static bool FHFetchTile(const std::string & url, std::vector<unsigned char> & da
     return true;
 }
 
-void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,int>> tiles, int max_count, std::function<void(int, std::vector<std::shared_ptr<cTMapf>>,std::shared_ptr<Image>)> callback)
+void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,int>> tiles, int max_count, std::function<void(int, std::vector<std::shared_ptr<GeoMapf>>,std::shared_ptr<Image>)> callback)
 {
     if(g_doprint_debug)
     {
@@ -307,7 +307,7 @@ void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,
                         callback(idx, {}, m_CustomImageFetcher(z, x, y));
                         continue;
                     }
-                    std::vector<std::shared_ptr<cTMapf>> ret = m_CustomTileFetcher(z, x, y);
+                    std::vector<std::shared_ptr<GeoMapf>> ret = m_CustomTileFetcher(z, x, y);
                     callback(idx, std::move(ret), nullptr);
                 }
             });
@@ -328,7 +328,7 @@ void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,
         }
         if(m_IsTiff)
         {
-            std::vector<std::shared_ptr<cTMapf>> maps = GetRasterListFromByteArray(data);
+            std::vector<std::shared_ptr<GeoMapf>> maps = GetRasterListFromByteArray(data);
             if(!maps.empty() && !cached) FHTileCacheWrite(url,data);
             callback(0,maps,nullptr);
         }else
@@ -351,7 +351,7 @@ void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,
     //do the download function
     DownloadFileBytesAndWait(urls,multi,{},[callback,this](int i, std::vector<unsigned char> &data)
     {
-        std::vector<std::shared_ptr<cTMapf>> ret;
+        std::vector<std::shared_ptr<GeoMapf>> ret;
         //parse the bytes coming in
         if(m_IsTiff)
         {

@@ -155,9 +155,9 @@ inline std::vector<Tri> Delaunay(const std::vector<XY> & pts, std::vector<Path> 
 }
 
 // linear interpolation over triangles into a map (cells outside the triangles: missing values)
-inline cTMapf * TinToMap(const std::vector<Pt> & p, const std::vector<Tri> & t, const cTMapf * like)
+inline GeoMapf * TinToMap(const std::vector<Pt> & p, const std::vector<Tri> & t, const GeoMapf * like)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(const Tri & tr : t)
     {
         const Pt & A = p[(size_t)(tr.a)], & B = p[(size_t)(tr.b)], & C = p[(size_t)(tr.c)];
@@ -300,11 +300,11 @@ inline std::vector<Pt> Near(const std::vector<Pt> & p, double x, double y, doubl
 }
 
 // the spline over segments of seg x seg cells; norm: the distance that the tension refers to
-inline cTMapf * SplineToMap(const std::vector<Pt> & p, const cTMapf * like, double tension, double smooth, int seg, size_t npmin, size_t npmax, double & norm)
+inline GeoMapf * SplineToMap(const std::vector<Pt> & p, const GeoMapf * like, double tension, double smooth, int seg, size_t npmin, size_t npmax, double & norm)
 {
     double area = std::fabs(like->nrRows() * like->cellSizeY() * like->nrCols() * like->cellSizeX());
     norm = std::sqrt(area * npmin / std::max<size_t>(1,p.size()));
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     int R = like->nrRows(), C = like->nrCols();
     int sr = (R + seg - 1) / seg, sc = (C + seg - 1) / seg;
     double cs = std::fabs(like->cellSizeX());
@@ -358,7 +358,7 @@ inline void CubicB(double t, double w[4])
 
 // a bicubic B-spline with knots every step (m) over the map, least squares with lambda times the squared first
 // differences of the coefficients; conjugate gradients
-inline cTMapf * BSplineToMap(const std::vector<Pt> & p, const cTMapf * like, double step, double lambda, int iterations, double & rmse)
+inline GeoMapf * BSplineToMap(const std::vector<Pt> & p, const GeoMapf * like, double step, double lambda, int iterations, double & rmse)
 {
     double x0 = like->west(), y1 = like->north();
     double W = like->nrCols() * std::fabs(like->cellSizeX()), H = like->nrRows() * std::fabs(like->cellSizeY());
@@ -439,7 +439,7 @@ inline cTMapf * BSplineToMap(const std::vector<Pt> & p, const cTMapf * like, dou
         ss += (v - o.z) * (v - o.z);
     }
     rmse = obs.empty()? std::nan("") : std::sqrt(ss / obs.size());
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     fhgis::ParallelRows(like->nrRows(),[&](int r2)
     {
         for(int c = 0; c < like->nrCols(); c++)

@@ -40,7 +40,7 @@ inline int FWFCallModel(FWFInputs &input, bool /*output_test*/ = false)
     FastWildfireModel::WildfireModelOutputs outputs;
 
     // If adaptations were provided, run baseline simulation first to compute Delta J benefit
-    std::shared_ptr<cTMapf> baseline_J = nullptr;
+    std::shared_ptr<GeoMapf> baseline_J = nullptr;
     if (input.has_adaptations && input.BASELINE_FUEL)
     {
         FF::coutI << "[FastWildfire] Running pre-adaptation baseline simulation to evaluate adaptation benefit..." << std::endl;

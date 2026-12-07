@@ -275,8 +275,8 @@ bool FHShell::BuildFigure(const FHFigureOptions & o, FHFigure & fig)
         return false;
     }
     RasterDataProvider * rp = ras->m_RasterDataProvider.get();
-    std::unique_ptr<cTMapf> owned;
-    cTMapf * m = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr;
+    std::unique_ptr<GeoMapf> owned;
+    GeoMapf * m = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr;
     if(m == nullptr && !rp->GetFiles().empty())
     {
         //read once from the file (large files: a warning, it can take a while)
@@ -578,15 +578,15 @@ bool FHShell::BuildFigure(const FHFigureOptions & o, FHFigure & fig)
                     if(sh == nullptr || sh->GetVertexCount() < 1) continue;
                     switch(sh->GetType())
                     {
-                        case LISEM_SHAPE_POLYGON: polygon_rings(static_cast<LSMPolygon *>(sh),fp); break;
-                        case LISEM_SHAPE_MULTIPOLYGON:
+                        case FH_SHAPE_POLYGON: polygon_rings(static_cast<LSMPolygon *>(sh),fp); break;
+                        case FH_SHAPE_MULTIPOLYGON:
                         {
                             LSMMultiPolygon * mp = static_cast<LSMMultiPolygon *>(sh);
                             for(int k = 0; k < mp->GetPolygonCount(); k++) polygon_rings(mp->GetPolygon(k),fp);
                             break;
                         }
-                        case LISEM_SHAPE_LINE: { std::vector<ImVec2> l = vertices_of(sh); if(l.size() >= 2) fp.lines.push_back(std::move(l)); break; }
-                        case LISEM_SHAPE_MULTILINE:
+                        case FH_SHAPE_LINE: { std::vector<ImVec2> l = vertices_of(sh); if(l.size() >= 2) fp.lines.push_back(std::move(l)); break; }
+                        case FH_SHAPE_MULTILINE:
                         {
                             LSMMultiLine * ml = static_cast<LSMMultiLine *>(sh);
                             for(int k = 0; k < ml->GetLineCount(); k++)
@@ -597,9 +597,9 @@ bool FHShell::BuildFigure(const FHFigureOptions & o, FHFigure & fig)
                             }
                             break;
                         }
-                        case LISEM_SHAPE_POINT:
-                        case LISEM_SHAPE_MULTIPOINT: { std::vector<ImVec2> p = vertices_of(sh); fp.points.insert(fp.points.end(),p.begin(),p.end()); break; }
-                        case LISEM_SHAPE_TRIANGLE: { std::vector<ImVec2> r = vertices_of(sh); if(r.size() >= 3) fp.rings.push_back(std::move(r)); break; }
+                        case FH_SHAPE_POINT:
+                        case FH_SHAPE_MULTIPOINT: { std::vector<ImVec2> p = vertices_of(sh); fp.points.insert(fp.points.end(),p.begin(),p.end()); break; }
+                        case FH_SHAPE_TRIANGLE: { std::vector<ImVec2> r = vertices_of(sh); if(r.size() >= 3) fp.rings.push_back(std::move(r)); break; }
                         default: { std::vector<ImVec2> l = vertices_of(sh); if(l.size() >= 2) fp.lines.push_back(std::move(l)); break; }
                     }
                 }

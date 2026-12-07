@@ -13,7 +13,7 @@
 #include "fferror.h"
 
 struct RainfallWarpResult {
-    cTMapf* map = nullptr;
+    GeoMapf* map = nullptr;
     bool success = false;
     bool warped = false;
     bool has_missing_data = false;
@@ -24,7 +24,7 @@ struct RainfallWarpResult {
  * @brief Checks if a rainfall raster already matches the target domain's dimensions,
  *        spatial extent/cell size, and CRS (so no warping is required).
  */
-inline bool DoesRainfallMapMatchDomain(cTMapf* target_domain, cTMapf* rain_map)
+inline bool DoesRainfallMapMatchDomain(GeoMapf* target_domain, GeoMapf* rain_map)
 {
     if (!target_domain || !rain_map) {
         return false;
@@ -68,11 +68,11 @@ inline bool DoesRainfallMapMatchDomain(cTMapf* target_domain, cTMapf* rain_map)
  *        with 0.0f and a warning is emitted.
  */
 inline RainfallWarpResult WarpRainfallMapToDomain(
-    cTMapf* target_domain,
-    cTMapf* rain_in,
+    GeoMapf* target_domain,
+    GeoMapf* rain_in,
     const std::string& map_name = "",
     std::mutex* warp_mutex = nullptr,
-    cTMapf* dem_mask = nullptr)
+    GeoMapf* dem_mask = nullptr)
 {
     RainfallWarpResult res;
     if (!target_domain || !rain_in) {
@@ -84,7 +84,7 @@ inline RainfallWarpResult WarpRainfallMapToDomain(
     std::string label = map_name.empty() ? "" : (" (" + map_name + ")");
 
     if (DoesRainfallMapMatchDomain(target_domain, rain_in)) {
-        cTMapf* copy_map = rain_in->GetCopy();
+        GeoMapf* copy_map = rain_in->GetCopy();
         bool has_missing = false;
         for (int r = 0; r < copy_map->nrRows(); r++) {
             for (int c = 0; c < copy_map->nrCols(); c++) {
@@ -151,7 +151,7 @@ inline RainfallWarpResult WarpRainfallMapToDomain(
               << "Use -rainout to check effective average rainfall rate." << std::endl;
 
     // Prepare source copy where MV/NaN cells are set to -FLT_MAX (matching ToGDALDataset's NoDataValue)
-    cTMapf* src_copy = rain_in->GetCopy();
+    GeoMapf* src_copy = rain_in->GetCopy();
     for (int r = 0; r < src_copy->nrRows(); r++) {
         for (int c = 0; c < src_copy->nrCols(); c++) {
             float v = src_copy->data[r][c];
@@ -162,7 +162,7 @@ inline RainfallWarpResult WarpRainfallMapToDomain(
     }
 
     // Prepare target map initialized to -FLT_MAX so unwarped/nodata cells can be detected
-    cTMapf* warped = target_domain->GetCopy0();
+    GeoMapf* warped = target_domain->GetCopy0();
     for (int r = 0; r < warped->nrRows(); r++) {
         for (int c = 0; c < warped->nrCols(); c++) {
             warped->data[r][c] = -FLT_MAX;

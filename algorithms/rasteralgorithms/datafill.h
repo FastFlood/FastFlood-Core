@@ -7,10 +7,10 @@
 #include <thread>
 #include <atomic>
 
-inline std::vector<cTMapf*> DirectionSpread(cTMapf * DEM, cTMapf * MASK, int dx, int dy ,int iters =20)
+inline std::vector<GeoMapf*> DirectionSpread(GeoMapf * DEM, GeoMapf * MASK, int dx, int dy ,int iters =20)
 {
-    cTMapf * value = DEM->GetCopy();
-    cTMapf * distance = DEM->GetCopy0();
+    GeoMapf * value = DEM->GetCopy();
+    GeoMapf * distance = DEM->GetCopy0();
 
     {
         if(dx < 0)
@@ -156,10 +156,10 @@ inline std::vector<cTMapf*> DirectionSpread(cTMapf * DEM, cTMapf * MASK, int dx,
 
     return {value,distance};
 }
-inline std::vector<cTMapf*> DirectionSpreadApproxSlopes(cTMapf * DEM, cTMapf * MASK, cTMapf* SLOPES,int dx, int dy ,int iters =20)
+inline std::vector<GeoMapf*> DirectionSpreadApproxSlopes(GeoMapf * DEM, GeoMapf * MASK, GeoMapf* SLOPES,int dx, int dy ,int iters =20)
 {
-    cTMapf * value = DEM->GetCopy();
-    cTMapf * distance = DEM->GetCopy0();
+    GeoMapf * value = DEM->GetCopy();
+    GeoMapf * distance = DEM->GetCopy0();
 
     {
         if(dx < 0)
@@ -341,7 +341,7 @@ inline std::vector<cTMapf*> DirectionSpreadApproxSlopes(cTMapf * DEM, cTMapf * M
 
     return {value,distance};
 }
-inline float Get3x3ValueAvg(cTMapf* DEM, int r, int c)
+inline float Get3x3ValueAvg(GeoMapf* DEM, int r, int c)
 {
     float val_tot = 0.0;
     float w_tot = 0.0;
@@ -398,14 +398,14 @@ inline float Get3x3ValueAvg(cTMapf* DEM, int r, int c)
     }
     return zn;
 }
-inline void MapDataFill(cTMapf* DEM, int max_size = 10, int iters = 10, bool onesided = false, bool limit_dist =false)
+inline void MapDataFill(GeoMapf* DEM, int max_size = 10, int iters = 10, bool onesided = false, bool limit_dist =false)
 {
-    cTMapf * DEMORG = DEM;
-    cTMapf * MASK = DEM->GetCopy1Masked();
+    GeoMapf * DEMORG = DEM;
+    GeoMapf * MASK = DEM->GetCopy1Masked();
     DEM = DEM->GetCopy();
 
     //the 4 sweeps are independent: each on its own core
-    std::vector<cTMapf*> spread_x1, spread_y1, spread_x2, spread_y2;
+    std::vector<GeoMapf*> spread_x1, spread_y1, spread_x2, spread_y2;
     {
         std::thread t1([&](){ spread_x1 = DirectionSpread(DEM,MASK,-1,0,4); });
         std::thread t2([&](){ spread_y1 = DirectionSpread(DEM,MASK,0,-1,4); });
@@ -524,7 +524,7 @@ inline void MapDataFill(cTMapf* DEM, int max_size = 10, int iters = 10, bool one
     //smoothing of the filled cells: every iteration reads one copy and writes the other (before, the copy that was
     //written in place was swapped for the copy that was not, so every other iteration started from old values), all
     //rows at once
-    cTMapf * DEM2 = DEM->GetCopy();
+    GeoMapf * DEM2 = DEM->GetCopy();
     for(int i = 0; i < iters; i++)
     {
         const int rows = DEM->nrRows();
@@ -554,7 +554,7 @@ inline void MapDataFill(cTMapf* DEM, int max_size = 10, int iters = 10, bool one
         }
         for(auto & t : pool) t.join();
 
-        cTMapf* DEMt = DEM;
+        GeoMapf* DEMt = DEM;
         DEM = DEM2;
         DEM2 = DEMt;
     }
@@ -617,17 +617,17 @@ inline void MapDataFill(cTMapf* DEM, int max_size = 10, int iters = 10, bool one
 
 }
 
-inline cTMapf * DEMFilterHydroCut(cTMapf* DEM, int iters = 15)
+inline GeoMapf * DEMFilterHydroCut(GeoMapf* DEM, int iters = 15)
 {
     float delta = 0.001;
 
-    cTMapf* map = DEM;
+    GeoMapf* map = DEM;
     //for monotonic reconstruction delta doesnt matter anymore
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
-    cTMapf * GradX1 = DEM->GetCopy();
-    cTMapf * GradX2 = DEM->GetCopy();
-    cTMapf * GradY1 = DEM->GetCopy();
-    cTMapf * GradY2 = DEM->GetCopy();
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+    GeoMapf * GradX1 = DEM->GetCopy();
+    GeoMapf * GradX2 = DEM->GetCopy();
+    GeoMapf * GradY1 = DEM->GetCopy();
+    GeoMapf * GradY2 = DEM->GetCopy();
 
 
 

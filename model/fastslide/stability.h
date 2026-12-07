@@ -1,10 +1,10 @@
 #pragma once
 
-inline static std::vector<cTMapf*> AS_SlopeStabilityISS(cTMapf * DEM, cTMapf * soildepth, cTMapf * coh, cTMapf * ifa, cTMapf * dens, cTMapf * WH, cTMapf * PGA, float sfmax, bool do_failure, float coh_mult, float ifa_mult)
+inline static std::vector<GeoMapf*> AS_SlopeStabilityISS(GeoMapf * DEM, GeoMapf * soildepth, GeoMapf * coh, GeoMapf * ifa, GeoMapf * dens, GeoMapf * WH, GeoMapf * PGA, float sfmax, bool do_failure, float coh_mult, float ifa_mult)
 {
 
-    cTMapf * SF = DEM->GetCopy0();
-    cTMapf * FD = DEM->GetCopy0();
+    GeoMapf * SF = DEM->GetCopy0();
+    GeoMapf * FD = DEM->GetCopy0();
 
     float dx = DEM->cellSize();
     #pragma omp parallel for collapse(2)
@@ -14,7 +14,7 @@ inline static std::vector<cTMapf*> AS_SlopeStabilityISS(cTMapf * DEM, cTMapf * s
         {
             if(!pcr::isMV(DEM->data[r][c]))
             {
-                cTMapf * Other = DEM;
+                GeoMapf * Other = DEM;
 
                 float x_11 = GetMapValue_OUTORMV3x3Av(Other,r-1,c-1);
                 float x_12 = GetMapValue_OUTORMV3x3Av(Other,r-1,c);
@@ -67,14 +67,14 @@ inline static std::vector<cTMapf*> AS_SlopeStabilityISS(cTMapf * DEM, cTMapf * s
 
 
 
-inline static std::vector<cTMapf*> AS_SlopeStabilityIFM(cTMapf * DEMORG, cTMapf * soildepthorg, cTMapf * coh, cTMapf * ifa, cTMapf * dens, cTMapf * WH, float sfmax,int iter, bool do_failure, float coh_mult, float ifa_mult)
+inline static std::vector<GeoMapf*> AS_SlopeStabilityIFM(GeoMapf * DEMORG, GeoMapf * soildepthorg, GeoMapf * coh, GeoMapf * ifa, GeoMapf * dens, GeoMapf * WH, float sfmax,int iter, bool do_failure, float coh_mult, float ifa_mult)
 {
 
-    cTMapf * soildepth = soildepthorg->GetCopy();
-    cTMapf * DEM = DEMORG->GetCopy();
-    cTMapf * SF = DEM->GetCopy0();
-    cTMapf * FD = DEM->GetCopy0();
-    cTMapf * FDT = DEM->GetCopy0();
+    GeoMapf * soildepth = soildepthorg->GetCopy();
+    GeoMapf * DEM = DEMORG->GetCopy();
+    GeoMapf * SF = DEM->GetCopy0();
+    GeoMapf * FD = DEM->GetCopy0();
+    GeoMapf * FDT = DEM->GetCopy0();
 
     for(int i = 0; i < iter; i++)
     {
@@ -86,7 +86,7 @@ inline static std::vector<cTMapf*> AS_SlopeStabilityIFM(cTMapf * DEMORG, cTMapf 
             {
                 if(!pcr::isMV(DEM->data[r][c]))
                 {
-                    cTMapf * Other = DEM;
+                    GeoMapf * Other = DEM;
 
                     float x_11 = GetMapValue_OUTORMV3x3Av(Other,r-1,c-1);
                     float x_12 = GetMapValue_OUTORMV3x3Av(Other,r-1,c);

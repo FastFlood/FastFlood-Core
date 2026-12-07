@@ -289,35 +289,35 @@ inline static AS_LSMShape * AS_ShapeFactory()
 {
     ShapeLayer * l1 = thisl->GetLayer(0);
     ShapeLayer * l2 = other->GetLayer(0);
-    return ShapeLayerAlgebra(l1,l2,LISEM_SHAPE_INTERSECT);
+    return ShapeLayerAlgebra(l1,l2,FH_SHAPE_INTERSECT);
 }
 
 inline static ShapeFile * AS_Or(ShapeFile * thisl,ShapeFile * other)
 {
     ShapeLayer * l1 = thisl->GetLayer(0);
     ShapeLayer * l2 = other->GetLayer(0);
-    return ShapeLayerAlgebra(l1,l2,LISEM_SHAPE_UNION);
+    return ShapeLayerAlgebra(l1,l2,FH_SHAPE_UNION);
 }
 
 inline static ShapeFile * AS_Xor(ShapeFile * thisl,ShapeFile * other)
 {
     ShapeLayer * l1 = thisl->GetLayer(0);
     ShapeLayer * l2 = other->GetLayer(0);
-    return ShapeLayerAlgebra(l1,l2,LISEM_SHAPE_XOR);
+    return ShapeLayerAlgebra(l1,l2,FH_SHAPE_XOR);
 }
 
 inline static ShapeFile * AS_Add(ShapeFile * thisl,ShapeFile * other)
 {
     ShapeLayer * l1 = thisl->GetLayer(0);
     ShapeLayer * l2 = other->GetLayer(0);
-    return ShapeLayerAlgebra(l1,l2,LISEM_SHAPE_ADD);
+    return ShapeLayerAlgebra(l1,l2,FH_SHAPE_ADD);
 }
 
 inline static ShapeFile * AS_Sub(ShapeFile * thisl,ShapeFile * other)
 {
     ShapeLayer * l1 = thisl->GetLayer(0);
     ShapeLayer * l2 = other->GetLayer(0);
-    return ShapeLayerAlgebra(l1,l2,LISEM_SHAPE_DIFFERENCE);
+    return ShapeLayerAlgebra(l1,l2,FH_SHAPE_DIFFERENCE);
 }*/
 
 

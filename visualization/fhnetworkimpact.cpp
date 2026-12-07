@@ -23,7 +23,7 @@ void FHRegisterNetworkImpactTools()
         [](ToolContext & ctx)
         {
             ShapeFile * roads = NeedShapes(ctx,"roads","roads");
-            cTMapf * hz = roads? NeedMap(ctx,"hazard","hazard map") : nullptr;
+            GeoMapf * hz = roads? NeedMap(ctx,"hazard","hazard map") : nullptr;
             if(roads == nullptr || hz == nullptr) return false;
             double th = ctx.args.GetNumber("threshold",0.3);
             Graph g;
@@ -186,8 +186,8 @@ void FHRegisterNetworkImpactTools()
                         LSMShape * sh = f->GetShape(si);
                         if(sh == nullptr) continue;
                         auto add = [&](LSMLine * ln){ int n = ln->GetVertexCount(); double * v = ln->GetVertexData(); for(int i = 0; i + 1 < n; i++) segs.push_back({v[2 * i],v[2 * i + 1],v[2 * i + 2],v[2 * i + 3],li,fi}); };
-                        if(sh->GetType() == LISEM_SHAPE_LINE) add((LSMLine *)(sh));
-                        else if(sh->GetType() == LISEM_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
+                        if(sh->GetType() == FH_SHAPE_LINE) add((LSMLine *)(sh));
+                        else if(sh->GetType() == FH_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
                     }
                 }
             }
@@ -378,7 +378,7 @@ void FHRegisterNetworkImpactTools()
             if(!fhnet::Build(roads,ctx.args.GetText("mode","drive"),nullptr,0.0,g,err,b)) { ctx.error = err; return false; }
             fhnetx::Snapper sn;
             sn.Build(g);
-            const cTMapf * hz = ctx.args.GetData<cTMapf>("hazard");
+            const GeoMapf * hz = ctx.args.GetData<GeoMapf>("hazard");
             fhnetx::Blocked bl;
             if(hz) bl = fhnetx::Block(g,hz,ctx.args.GetNumber("threshold",0.3));
             fhnetx::Places o = fhnetx::PlacesOf(g,sn,org,roads,""), d = fhnetx::PlacesOf(g,sn,dst,roads,"");

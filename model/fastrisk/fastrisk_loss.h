@@ -523,7 +523,7 @@ inline void ComputeRoadsLoss(
 
             // Width of polylines is assumed 25 meters as per user specification!
             double area_m2 = 0.0;
-            if (f->GetShapeCount() > 0 && (f->GetShape(0)->GetType() == LISEM_SHAPE_LINE || f->GetShape(0)->GetType() == LISEM_SHAPE_MULTILINE)) {
+            if (f->GetShapeCount() > 0 && (f->GetShape(0)->GetType() == FH_SHAPE_LINE || f->GetShape(0)->GetType() == FH_SHAPE_MULTILINE)) {
                 double len_m = CalculateFeatureLengthM(f, roads_sf->GetProjection(), center_lat);
                 area_m2 = len_m * 25.0; // 25 meters standard polyline road buffer width
             } else {

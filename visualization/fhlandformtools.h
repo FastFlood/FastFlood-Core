@@ -49,12 +49,12 @@ inline int GeomorphonOf(int lower, int higher)
 
 // geomorphons: radius (m) of the search, flat (degrees): the angle below which the terrain counts as level, skip
 // (cells): the nearest cells left out (noise); also the ternary pattern counts when wanted
-inline cTMapf * Geomorphons(const cTMapf * dem, double radius, double flat_deg, int skip, cTMapf * lower_out = nullptr, cTMapf * higher_out = nullptr)
+inline GeoMapf * Geomorphons(const GeoMapf * dem, double radius, double flat_deg, int skip, GeoMapf * lower_out = nullptr, GeoMapf * higher_out = nullptr)
 {
     double dx, dy;
     fhgis::CellMeters(dem,dx,dy);
     int R = dem->nrRows(), C = dem->nrCols();
-    cTMapf * out = fhgis::NewMV(dem);
+    GeoMapf * out = fhgis::NewMV(dem);
     static const int DR[8] = {-1,-1,0,1,1,1,0,-1}, DC[8] = {0,1,1,1,0,-1,-1,-1};
     double tflat = std::tan(flat_deg * 3.14159265358979 / 180.0);
     fhgis::ParallelRows(R,[&](int r)
@@ -107,7 +107,7 @@ inline const std::vector<std::pair<int,std::string>> & FeatureNames()
     return n;
 }
 
-struct Quadric { std::vector<cTMapf *> maps; std::vector<std::string> names; };
+struct Quadric { std::vector<GeoMapf *> maps; std::vector<std::string> names; };
 
 // solves the 6 x 6 system a x = b (Gauss with pivots); false: singular
 inline bool Solve6(double a[6][6], double b[6], double x[6])
@@ -134,7 +134,7 @@ inline bool Solve6(double a[6][6], double b[6], double x[6])
 // z = a x² + b y² + c x y + d x + e y + f over a window of size cells (odd), weights 1 / distance^exponent (0: equal);
 // parameters: slope, aspect, profile, plan, longitudinal, cross, minimum, maximum (curvatures, 1/m, convex
 // positive), features (with slope_tol degrees and curv_tol 1/m)
-inline Quadric FitQuadric(const cTMapf * dem, int size, double exponent, const std::vector<std::string> & params, double slope_tol, double curv_tol)
+inline Quadric FitQuadric(const GeoMapf * dem, int size, double exponent, const std::vector<std::string> & params, double slope_tol, double curv_tol)
 {
     Quadric q;
     int R = dem->nrRows(), C = dem->nrCols();
@@ -224,11 +224,11 @@ inline Quadric FitQuadric(const cTMapf * dem, int size, double exponent, const s
 // method: average, median, mode, minimum, maximum, range, stddev, variance, sum, count, diversity (number of
 // different values), interspersion (percent of the cells that differ from the middle), percentile
 // shape: square or circle; weights: none or gaussian (sigma in cells)
-inline cTMapf * WindowStatistics(const cTMapf * m, const std::string & method, int size, const std::string & shape, const std::string & weights, double sigma, double percentile)
+inline GeoMapf * WindowStatistics(const GeoMapf * m, const std::string & method, int size, const std::string & shape, const std::string & weights, double sigma, double percentile)
 {
     int R = m->nrRows(), C = m->nrCols();
     int h = std::max(0,size / 2);
-    cTMapf * out = fhgis::NewMV(m);
+    GeoMapf * out = fhgis::NewMV(m);
     std::vector<std::pair<int,int>> offs;
     std::vector<double> wts;
     for(int i = -h; i <= h; i++) for(int j = -h; j <= h; j++)
@@ -329,13 +329,13 @@ inline cTMapf * WindowStatistics(const cTMapf * m, const std::string & method, i
 // measure: asm (angular second moment), contrast, correlation, variance, homogeneity (inverse difference moment),
 // entropy, dissimilarity, mean, sum_average, difference_variance; grey levels quantized over the range of the map;
 // direction: all (the average of 0, 45, 90, 135 degrees) or one of them
-inline cTMapf * Texture(const cTMapf * m, const std::string & measure, int size, int distance, int levels, const std::string & direction)
+inline GeoMapf * Texture(const GeoMapf * m, const std::string & measure, int size, int distance, int levels, const std::string & direction)
 {
     int R = m->nrRows(), C = m->nrCols();
     levels = std::clamp(levels,2,256);
     double mn = 1e300, mx = -1e300;
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { float v = m->data[r][c]; if(!fhgis::IsMV(v)) { mn = std::min(mn,(double)(v)); mx = std::max(mx,(double)(v)); } }
-    cTMapf * out = fhgis::NewMV(m);
+    GeoMapf * out = fhgis::NewMV(m);
     if(mx < mn) return out;
     std::vector<int> q((size_t)(R) * C,-1);
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)

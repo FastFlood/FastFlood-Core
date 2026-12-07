@@ -36,7 +36,7 @@ class RasterGPUBuffer
 
     RasterGPUBufferMode m_GPUBufferMode;
 
-    std::shared_ptr<cTMapf> m_BufferMap;
+    std::shared_ptr<GeoMapf> m_BufferMap;
 
     int m_Band = 0;
     int m_Time = 0;
@@ -117,7 +117,7 @@ public:
         return m_ViewPercentiles;
     }
     // the percentiles of the values of a window of a map (data_rows x data_cols at the top left), from a sample
-    static std::vector<float> WindowPercentiles(const cTMapf * m, int rows, int cols)
+    static std::vector<float> WindowPercentiles(const GeoMapf * m, int rows, int cols)
     {
         std::vector<float> v;
         if(m == nullptr) return v;
@@ -180,7 +180,7 @@ public:
         }
 
         //decide what type of buffer to be
-        cTMapProps props = rasterdataprovider->GetBandProps(band);
+        GeoMapProps props = rasterdataprovider->GetBandProps(band);
 
         if(props.sizex <1 || props.sizey < 1)
         {
@@ -197,12 +197,12 @@ public:
         //do we have a a Memory map? if so, we could do direct GPU texture
         if(m_GPUBufferMode == RasterGPUBufferMode::MEMORY)
         {
-            cTMapf * raster = (rasterdataprovider->GetMemoryMap(band,time));
+            GeoMapf * raster = (rasterdataprovider->GetMemoryMap(band,time));
             m_GLTexture = rm->GetTextureR32FromMap(raster);
             m_Band = band;
             m_Time = time;
             RasterBandStats s = rasterdataprovider->GetBandStats(band,time);
-            cTMapProps p = rasterdataprovider->GetBandProps();
+            GeoMapProps p = rasterdataprovider->GetBandProps();
 
             m_CurrentBufferExtent = BoundingBox(p.ulx,p.ulx + p.sizex * p.cellsizex,p.uly,p.uly + p.sizey * p.cellsizey);
             m_CurrentDataRange = Interval(s.min,s.max);
@@ -214,7 +214,7 @@ public:
         }else
         {
             m_GLTexture = rm->GetTextureR32FromSize(DEFAULT_SIZE_GPUDATABUFFER_X,DEFAULT_SIZE_GPUDATABUFFER_Y);
-            m_BufferMap = std::shared_ptr<cTMapf>(new cTMapf(nullptr,DEFAULT_SIZE_GPUDATABUFFER_X,DEFAULT_SIZE_GPUDATABUFFER_Y,0,0,1,1,""));
+            m_BufferMap = std::shared_ptr<GeoMapf>(new GeoMapf(nullptr,DEFAULT_SIZE_GPUDATABUFFER_X,DEFAULT_SIZE_GPUDATABUFFER_Y,0,0,1,1,""));
             m_CurrentOriginalRows = 1;
             m_CurrentOriginalCols = 1;
             m_CurrentOriginalDX = 1.0;
@@ -325,7 +325,7 @@ public:
 
                     //reading can fail (a file or server that is gone): reported, the layer keeps what it shows
                     RasterBandStats s;
-                    cTMapProps p;
+                    GeoMapProps p;
                     RasterDataProvider::BufferWindow win;
                     try
                     {

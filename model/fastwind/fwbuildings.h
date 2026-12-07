@@ -48,9 +48,9 @@ struct FWBuildingOptions
 
 struct FWBuildingSplit
 {
-    std::shared_ptr<cTMapf> obstacles;    // the building heights of the buildings that are obstacles (for in_BH)
-    std::shared_ptr<cTMapf> plan;         // the plan area fraction of buildings in every cell (all buildings)
-    std::shared_ptr<cTMapf> height;       // their height
+    std::shared_ptr<GeoMapf> obstacles;    // the building heights of the buildings that are obstacles (for in_BH)
+    std::shared_ptr<GeoMapf> plan;         // the plan area fraction of buildings in every cell (all buildings)
+    std::shared_ptr<GeoMapf> height;       // their height
     int n_obstacle = 0, n_canopy = 0;     // buildings (groups of cells)
     bool split = false;                   // false: all buildings are obstacles (fine resolution)
     float mean_plan = 0.0f;               // gridded: the mean plan fraction of the built cells
@@ -61,14 +61,14 @@ struct FWBuildingSplit
 // windmills): cells that differ are obstacles whatever their size (nullptr: none); gridded: heights of a grid of
 // building data (no single buildings); lu: the land use (ESA WorldCover classes) on the same grid, for the density
 // of gridded buildings (nullptr: from the building cells)
-inline FWBuildingSplit FWSplitBuildings(const cTMapf * bh, const cTMapf * forced, bool gridded, const FWBuildingOptions & o,
-                                        const cTMapf * lu = nullptr)
+inline FWBuildingSplit FWSplitBuildings(const GeoMapf * bh, const GeoMapf * forced, bool gridded, const FWBuildingOptions & o,
+                                        const GeoMapf * lu = nullptr)
 {
     FWBuildingSplit s;
     if (bh == nullptr) return s;
     const int nr = bh->nrRows(), nc = bh->nrCols();
     const double dx = std::fabs(bh->cellSizeX()), dy = std::fabs(bh->cellSizeY());
-    s.obstacles = std::shared_ptr<cTMapf>(bh->GetCopy());
+    s.obstacles = std::shared_ptr<GeoMapf>(bh->GetCopy());
     if (std::max(dx, dy) <= o.resolve_dx && !gridded) return s;
     s.split = true;
     s.plan = bh->GetCopySP0();
@@ -193,11 +193,11 @@ inline FWBuildingSplit FWSplitBuildings(const cTMapf * bh, const cTMapf * forced
 // So a building in the open, or along wide streets, stays solid exactly as before (also the interior of a building,
 // which borders no gap), and a block of small houses with alleys of one cell becomes about half porous.
 // ------------------------------------------------------------------------------------------------
-inline std::shared_ptr<cTMapf> FWBuildingPorosity(const cTMapf * bh, float min_height = 2.0f, float resolved_cells = 6.0f, float multiplier = 1.0f)
+inline std::shared_ptr<GeoMapf> FWBuildingPorosity(const GeoMapf * bh, float min_height = 2.0f, float resolved_cells = 6.0f, float multiplier = 1.0f)
 {
     if (bh == nullptr || multiplier <= 0.0f) return nullptr;
     const int nr = bh->nrRows(), nc = bh->nrCols();
-    std::shared_ptr<cTMapf> por = bh->GetCopySP0();
+    std::shared_ptr<GeoMapf> por = bh->GetCopySP0();
     std::vector<char> b((size_t)(nr) * nc, 0);
     size_t nb = 0;
     for (int r = 0; r < nr; r++) for (int c = 0; c < nc; c++) {
@@ -282,10 +282,10 @@ inline std::shared_ptr<cTMapf> FWBuildingPorosity(const cTMapf * bh, float min_h
 // the wind on the roof for the layers that are inside an obstacle (no air there): the wind of the first layer above
 // the building, at that place. out: the maps of every layer (velocity components, gusts); bh: the obstacles (grid of
 // layer 0); a cell of a coarser layer is inside when at least 90 % of the cells under it are buildings above the layer
-inline void FWRoofOutput(std::vector<std::vector<std::shared_ptr<cTMapf>> *> outs, const std::vector<float> & layers_z, const cTMapf * bh, const cTMapf * porosity = nullptr)
+inline void FWRoofOutput(std::vector<std::vector<std::shared_ptr<GeoMapf>> *> outs, const std::vector<float> & layers_z, const GeoMapf * bh, const GeoMapf * porosity = nullptr)
 {
     if (bh == nullptr || outs.empty() || outs[0] == nullptr || outs[0]->empty()) return;
-    const std::vector<std::shared_ptr<cTMapf>> & ref = *outs[0];
+    const std::vector<std::shared_ptr<GeoMapf>> & ref = *outs[0];
     const int nl = (int)(std::min(ref.size(), layers_z.size()));
     auto h0 = [&](int r, int c) -> float
     {
@@ -296,7 +296,7 @@ inline void FWRoofOutput(std::vector<std::vector<std::shared_ptr<cTMapf>> *> out
         return (std::isfinite(v) && !pcr::isMV(v)) ? v : 0.0f;
     };
     // the value of a layer at a place (the cell of its grid)
-    auto sample = [](const cTMapf * m, double x, double y, float & v)
+    auto sample = [](const GeoMapf * m, double x, double y, float & v)
     {
         int r = (int)(std::floor((y - m->north()) / m->cellSizeY())), c = (int)(std::floor((x - m->west()) / m->cellSizeX()));
         if (r < 0 || c < 0 || r >= m->nrRows() || c >= m->nrCols()) return false;
@@ -304,7 +304,7 @@ inline void FWRoofOutput(std::vector<std::vector<std::shared_ptr<cTMapf>> *> out
         return std::isfinite(v) && !pcr::isMV(v);
     };
     for (int i = 0; i < nl; i++) {
-        const cTMapf * mi = ref[i].get();
+        const GeoMapf * mi = ref[i].get();
         if (mi == nullptr) continue;
         float z = layers_z[i];
         // the cells of layer 0 under a cell of this layer

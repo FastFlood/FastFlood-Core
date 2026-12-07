@@ -92,7 +92,7 @@ inline double FFDamStorage(ShapeLayer * lay, Feature * f)
  * ref gives the grid and projection, dx the cell size in meters. Dams without projection are taken as pseudo-mercator
  * (as the vector tiles).
  */
-inline FFReservoirList FFReservoirsFromDams(ShapeFile * dams, cTMapf * ref, cTMapf * drainage, double dx, double flood_fraction = FF_DAM_FLOOD_STORAGE_FRACTION)
+inline FFReservoirList FFReservoirsFromDams(ShapeFile * dams, GeoMapf * ref, GeoMapf * drainage, double dx, double flood_fraction = FF_DAM_FLOOD_STORAGE_FRACTION)
 {
     FFReservoirList res;
     if(dams == nullptr || ref == nullptr || drainage == nullptr)

@@ -240,7 +240,7 @@ class FFGpuFlood
         h = S.FlowH->data[r][c];
         vx = S.FlowUX->data[r][c];
         vy = S.FlowUY->data[r][c];
-        auto add = [&](cTMapf * H, cTMapf * X, cTMapf * Y, int f)
+        auto add = [&](GeoMapf * H, GeoMapf * X, GeoMapf * Y, int f)
         {
             int ri = r/f, ci = c/f;
             if(H != nullptr && ri < H->nrRows() && ci < H->nrCols())
@@ -313,10 +313,10 @@ private:
             Read(m_CVal,0,(size_t)(n) * 4,m_ChanVal.data());
         }
         float dx_chan = (float)(3.0 * S.DEM->cellSizeX());
-        cTMapf * CW = S.R3CHANNELW;
-        cTMapf * CD = S.R3CHANNELD;
-        cTMapf * CHH = S.R3CHANNELH;
-        cTMapf * CS = S.R3SLOPE;
+        GeoMapf * CW = S.R3CHANNELW;
+        GeoMapf * CD = S.R3CHANNELD;
+        GeoMapf * CHH = S.R3CHANNELH;
+        GeoMapf * CS = S.R3SLOPE;
         for(const ChanCell & cc : m_Chan)
         {
             int r = cc.r, c = cc.c;
@@ -454,7 +454,7 @@ private:
     // rough terrain such as towns and walls, and at sources), the blocks, and per cell the storage, sills and slope
     void SetupSubgrid(FF_FULLFLOODT & S, const FFGpuOptions & opt)
     {
-        cTMapf * DEM = S.DEM;
+        GeoMapf * DEM = S.DEM;
         const float BIG = 3.0e38f;
         const int K = 32;    // levels of the tables of cells larger than 16 x 16 pixels (SGK in the shaders)
         double dxp = std::fabs(DEM->cellSizeX());
@@ -475,7 +475,7 @@ private:
             float z = DEM->data[r][c];
             return pcr::isMV(z)? BIG : z;
         };
-        auto val = [](cTMapf * mp, int r, int c)
+        auto val = [](GeoMapf * mp, int r, int c)
         {
             if(mp == nullptr) return 0.0f;
             float v = mp->data[r][c];
@@ -1066,7 +1066,7 @@ public:
         }
 
         //the grid
-        cTMapf * DEM = S.DEM;
+        GeoMapf * DEM = S.DEM;
         m_Rows = DEM->nrRows();
         m_Cols = DEM->nrCols();
         m_N = m_Rows * m_Cols;
@@ -1108,7 +1108,7 @@ public:
         double storage0 = 0.0;
         m_SumRain = 0.0;
         m_SumSrc = 0.0;
-        auto val = [](cTMapf * m, int r, int c)
+        auto val = [](GeoMapf * m, int r, int c)
         {
             if(m == nullptr) return 0.0f;
             float v = m->data[r][c];
@@ -1279,7 +1279,7 @@ public:
         m_Channels = S.do_channels && S.R3CHANNELLDD != nullptr && S.R3CHANNELW != nullptr && S.R3CHANNELD != nullptr && S.R3CHANNELH != nullptr;
         if(m_Channels)
         {
-            cTMapf * LDD = S.R3CHANNELLDD;
+            GeoMapf * LDD = S.R3CHANNELLDD;
             for(int r = 0; r < LDD->nrRows(); r++)
             {
                 for(int c = 0; c < LDD->nrCols(); c++)
@@ -1691,7 +1691,7 @@ public:
             return;
         }
         Acquire();
-        cTMapf * DEM = S.DEM;
+        GeoMapf * DEM = S.DEM;
         float dx = m_DxOut;
         if(state)
         {

@@ -77,7 +77,7 @@ inline int FDOutputResults(ArgParser &parser, FDInputs &input)
 
     std::string outdir = input.ff_input_out_dir;
 
-    auto write_out = [&](const std::shared_ptr<cTMapf>& map_ptr, const std::string& filename, const std::string& desc) {
+    auto write_out = [&](const std::shared_ptr<GeoMapf>& map_ptr, const std::string& filename, const std::string& desc) {
         if (!map_ptr) return;
         std::string full_path = outdir + filename;
         FF::coutI << "    [+] Writing " << desc << " to: " << full_path << std::endl;

@@ -80,7 +80,7 @@ inline double ClassSpeed(std::string c)
 }
 
 // builds the network of the lines; mode: drive or walk (5 km/h); hazard and threshold: blocked segments
-inline bool Build(ShapeFile * lines, const std::string & mode, const cTMapf * hazard, double threshold, Graph & g, std::string & err, int & blocked)
+inline bool Build(ShapeFile * lines, const std::string & mode, const GeoMapf * hazard, double threshold, Graph & g, std::string & err, int & blocked)
 {
     blocked = 0;
     g.geographic = !lines->GetProjection().IsValid() || lines->GetProjection().IsGeneric() || !lines->GetProjection().IsProjected();
@@ -130,8 +130,8 @@ inline bool Build(ShapeFile * lines, const std::string & mode, const cTMapf * ha
             {
                 LSMShape * sh = f->GetShape(si);
                 if(sh == nullptr) continue;
-                if(sh->GetType() == LISEM_SHAPE_LINE) add((LSMLine *)(sh));
-                else if(sh->GetType() == LISEM_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
+                if(sh->GetType() == FH_SHAPE_LINE) add((LSMLine *)(sh));
+                else if(sh->GetType() == FH_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
             }
         }
     }
@@ -232,7 +232,7 @@ inline std::vector<std::pair<double,double>> Points(ShapeFile * s)
         for(int si = 0; si < f->GetShapeCount(); si++)
         {
             LSMShape * sh = f->GetShape(si);
-            if(sh->GetType() == LISEM_SHAPE_POINT) { sx += ((LSMPoint *)(sh))->GetX(); sy += ((LSMPoint *)(sh))->GetY(); n++; }
+            if(sh->GetType() == FH_SHAPE_POINT) { sx += ((LSMPoint *)(sh))->GetX(); sy += ((LSMPoint *)(sh))->GetY(); n++; }
             else
             {
                 BoundingBox b = sh->GetBoundingBox();
@@ -264,9 +264,9 @@ inline LSMLine * Path(const Graph & g, const std::vector<int> & prev, int to)
 }
 
 // a hazard map in the coordinate system of the network (nullptr: none)
-inline const cTMapf * HazardFor(ToolContext & ctx)
+inline const GeoMapf * HazardFor(ToolContext & ctx)
 {
-    return ctx.args.GetData<cTMapf>("hazard");
+    return ctx.args.GetData<GeoMapf>("hazard");
 }
 
 } // namespace fhnet

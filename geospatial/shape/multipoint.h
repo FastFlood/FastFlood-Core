@@ -9,7 +9,7 @@ class LSMMultiPoint: public LSMShape
 
     BoundingBox m_BoundingBox;
 public:
-    inline LSMMultiPoint() : LSMShape(LISEM_SHAPE_MULTIPOINT)
+    inline LSMMultiPoint() : LSMShape(FH_SHAPE_MULTIPOINT)
     {
     }
 

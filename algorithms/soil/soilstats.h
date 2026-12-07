@@ -146,9 +146,9 @@ inline void EMSCRIPTEN_KEEPALIVE SaxtonKSat_corrected(float * ret, float * retth
 
 inline void EMSCRIPTEN_KEEPALIVE SaxtonKSat(float * ret,float * rettheta, float * in_SILT, float * in_CLAY, float * in_ORGANIC, int w, int h, float in_dx, float densityfactor )
 {
-	cTMapf * SILT = new cTMapf(in_SILT,w,h,0.0,0.0, in_dx,- in_dx);
-	cTMapf * CLAY = new cTMapf(in_CLAY,w,h,0.0,0.0, in_dx,- in_dx);
-	cTMapf * ORGANIC = new cTMapf(in_ORGANIC,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * SILT = new GeoMapf(in_SILT,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * CLAY = new GeoMapf(in_CLAY,w,h,0.0,0.0, in_dx,- in_dx);
+	GeoMapf * ORGANIC = new GeoMapf(in_ORGANIC,w,h,0.0,0.0, in_dx,- in_dx);
 	
     for(int r = 0; r < SILT->Rows(); r++) {
             for(int c = 0; c < SILT->Cols(); c++)

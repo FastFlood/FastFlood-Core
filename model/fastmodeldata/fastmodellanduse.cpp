@@ -19,8 +19,8 @@
 #include "rasteralgorithms/vectorize.h"
 #include <mutex>
 
-std::shared_ptr<FastModelLandUseData> FetchFastModelLandUseData(std::shared_ptr<cTMapf> ref_map, const std::string& token, const std::string& customurl) {
-    std::vector<std::shared_ptr<cTMapf>> res = GetLUManningMaps(ref_map, token, customurl);
+std::shared_ptr<FastModelLandUseData> FetchFastModelLandUseData(std::shared_ptr<GeoMapf> ref_map, const std::string& token, const std::string& customurl) {
+    std::vector<std::shared_ptr<GeoMapf>> res = GetLUManningMaps(ref_map, token, customurl);
     if (res.size() > 0) {
         auto data = std::make_shared<FastModelLandUseData>();
         data->lu = res[0];

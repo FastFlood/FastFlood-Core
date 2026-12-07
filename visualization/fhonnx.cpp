@@ -45,8 +45,8 @@ void FHRegisterOnnxTools()
             std::string err;
             std::string file = ModelFile(ctx.args.GetText("model",""),err);
             if(file.empty()) { ctx.error = err; return false; }
-            std::vector<const cTMapf *> b;
-            for(const char * k : {"map","map2","map3","map4"}) if(const cTMapf * m = ctx.args.GetData<cTMapf>(k)) b.push_back(m);
+            std::vector<const GeoMapf *> b;
+            for(const char * k : {"map","map2","map3","map4"}) if(const GeoMapf * m = ctx.args.GetData<GeoMapf>(k)) b.push_back(m);
             if(!ctx.args.GetText("bands","").empty())
             {
                 if(!b.empty()) { ctx.error = "Give the bands as maps or by name, not both"; return false; }

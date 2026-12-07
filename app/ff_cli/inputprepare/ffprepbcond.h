@@ -45,7 +45,7 @@ inline int FFPrepProtectionLevels(FFPrepContext &ctx)
         {
 
             //get the bias-corrected glofas return periods
-            std::vector<cTMapf *> qda = FFFetchGlobalTiledAlt("calib_q",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+            std::vector<GeoMapf *> qda = FFFetchGlobalTiledAlt("calib_q",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
 
             if(qda.size() > 0)
             {
@@ -120,7 +120,7 @@ inline int FFPrepBoundaryUser(FFPrepContext &ctx)
         s->ForEachShape([&](ShapeLayer * l, Feature *f, int j, LSMShape* s)
         {
 
-            if(s->GetType() == LISEM_SHAPE_POINT)
+            if(s->GetType() == FH_SHAPE_POINT)
             {
                 int i_di = l->GetAttributeIndex("discharge");
                 int i_da = l->GetAttributeIndex("area");
@@ -401,9 +401,9 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
         }
 
         bool use_bcondgrid = g_parser.IsArgSet("bcondgrid");
-        std::vector<cTMapf*> data_qda;
-        cTMapf * data_da = nullptr;
-        cTMapf * data_q = nullptr;
+        std::vector<GeoMapf*> data_qda;
+        GeoMapf * data_da = nullptr;
+        GeoMapf * data_q = nullptr;
         int bias_fc = 0;
 
         if(use_bcondgrid)
@@ -660,7 +660,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                         FF::coutI << "max q: "  << q_val << " at time (hours): " << g_glofas_timesteps[time_max_gl] - bias_fc << std::endl;
 
                         //apply bias correction to this:
-                        std::vector<cTMapf*> data_qbiascor = FFFetchGlobalTiledAlt("GLOFAS_BIARCOR",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl);
+                        std::vector<GeoMapf*> data_qbiascor = FFFetchGlobalTiledAlt("GLOFAS_BIARCOR",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl);
 
                         if(data_qbiascor.size() > 0)
                         {
@@ -702,7 +702,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                     //a side arm or a ditch next to the river; without a bed nearby the lowest cell as before)
                     double snap_da = 1000.0;
                     if(g_parser.IsArgSet("inflowsnap")) snap_da = g_parser.GetValueD("inflowsnap",0);
-                    cTMapf * BD = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
+                    GeoMapf * BD = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
                     if(snap_da > 0.0 && da_real >= snap_da && BD != nullptr && BD->nrRows() == g_input.DEM->nrRows() && BD->nrCols() == g_input.DEM->nrCols())
                     {
                         const int R0 = g_input.DEM->nrRows(), C0 = g_input.DEM->nrCols();
@@ -829,7 +829,7 @@ inline int FFPrepBoundaryBlockEdges(FFPrepContext &ctx)
 
     if((g_parser.IsArgSet("autoriver") || g_parser.IsArgSet("forecast_q") || g_parser.IsArgSet("bcond") || g_parser.IsArgSet("bcondgrid")) && ! g_parser.IsArgSet("noautoblock"))
     {
-        std::shared_ptr<cTMapf> MASK_NOBLOCK = g_input.DEM->GetCopySP0();
+        std::shared_ptr<GeoMapf> MASK_NOBLOCK = g_input.DEM->GetCopySP0();
         float dem_max =MapMaximumRed(g_input.DEM.get());
 
         if (!data_globalriver) {

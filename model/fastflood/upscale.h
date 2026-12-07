@@ -31,10 +31,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
     FF::cout << "upscale " << wh_ulx << " " << wh_uly << " " << wh_dx << " " << wh_dy << std::endl;
 
 
-    cTMapf * DEM = new cTMapf(data_dem,m_w,m_h,0.0,0.0, dem_dx,dem_dy);
-	cTMapf * WH_ORG = new cTMapf(data_wh,m_w2,m_h2,0.0,0.0, wh_dx,wh_dy);
+    GeoMapf * DEM = new GeoMapf(data_dem,m_w,m_h,0.0,0.0, dem_dx,dem_dy);
+	GeoMapf * WH_ORG = new GeoMapf(data_wh,m_w2,m_h2,0.0,0.0, wh_dx,wh_dy);
 
-    cTMapf * H = DEM->GetCopy0();
+    GeoMapf * H = DEM->GetCopy0();
 
     //interpolation first
     GetTPool().parallel_for(0,m_h,[&](int r)
@@ -64,8 +64,8 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
     });
 
     //then the diffusive max wave
-    cTMapf *map = DEM->GetCopy0();
-    cTMapf *map2 = DEM->GetCopy0();
+    GeoMapf *map = DEM->GetCopy0();
+    GeoMapf *map2 = DEM->GetCopy0();
 
 
     float dx = 1.0;
@@ -419,7 +419,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
     {
     
         printf("ocean level %g", ocean_level);
-        cTMapf * WHO = do_fill_ocean(DEM,ocean_level,40);
+        GeoMapf * WHO = do_fill_ocean(DEM,ocean_level,40);
 
         GetTPool().parallel_for(0,DEM->nrRows(),[&](int r) {
                 for(int c = 0; c < DEM->Cols(); c++)

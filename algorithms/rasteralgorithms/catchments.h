@@ -6,15 +6,15 @@
 
 #include "demchannel.h"
 
-inline std::shared_ptr<cTMapf> SubCatchmentsFromDInfDrainage(cTMapf * DEM,cTMapf * GradX1, cTMapf *GradX2, cTMapf* GradY1, cTMapf*GradY2, cTMapf*Q, float threshold)
+inline std::shared_ptr<GeoMapf> SubCatchmentsFromDInfDrainage(GeoMapf * DEM,GeoMapf * GradX1, GeoMapf *GradX2, GeoMapf* GradY1, GeoMapf*GradY2, GeoMapf*Q, float threshold)
 {
 
   //get outlet points, but dont consider large channel cells
   //
-  cTMapf* ret = SubCatchmentIDS(DEM,GradX1,GradX2,GradY1,GradY2,Q,threshold);
+  GeoMapf* ret = SubCatchmentIDS(DEM,GradX1,GradX2,GradY1,GradY2,Q,threshold);
   //
 
-  return std::shared_ptr<cTMapf>(ret);
+  return std::shared_ptr<GeoMapf>(ret);
 }
 
 

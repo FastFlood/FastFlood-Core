@@ -127,7 +127,7 @@ void WebTileBufferCache::Worker()
             continue;
         }
         std::vector<char> got(batch.size(),0);
-        m_TileServerInfo.DownloadWebTiles(1,batch,(int)(batch.size()),[this,&targets,&got](int i, std::vector<std::shared_ptr<cTMapf>> databands, std::shared_ptr<Image> image)
+        m_TileServerInfo.DownloadWebTiles(1,batch,(int)(batch.size()),[this,&targets,&got](int i, std::vector<std::shared_ptr<GeoMapf>> databands, std::shared_ptr<Image> image)
         {
             if(i < 0 || i >= (int)(targets.size()))
             {

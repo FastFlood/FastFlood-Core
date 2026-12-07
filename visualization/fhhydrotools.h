@@ -27,9 +27,9 @@ namespace fhhydrotools
 {
 
 // a map parameter, or an error that names it
-inline cTMapf * Need(ToolContext & ctx, const char * name, const char * what)
+inline GeoMapf * Need(ToolContext & ctx, const char * name, const char * what)
 {
-    cTMapf * m = ctx.args.GetData<cTMapf>(name);
+    GeoMapf * m = ctx.args.GetData<GeoMapf>(name);
     if(m == nullptr)
     {
         ctx.error = std::string("No ") + what + " (" + name + ")";

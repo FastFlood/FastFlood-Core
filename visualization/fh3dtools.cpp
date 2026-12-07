@@ -23,7 +23,7 @@ void FHRegisterModel3DTools()
         {},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
             if(dem == nullptr) return false;
             std::string file = ctx.args.GetText("file","");
             if(file.empty()) { ctx.error = "Give the file to write (file=..., .glb or .gltf)"; return false; }
@@ -34,10 +34,10 @@ void FHRegisterModel3DTools()
             model.geo = fr.g;
             std::string err;
             FHMesh3D terrain;
-            if(!fh3d::TerrainMesh(dem,fr,step,ctx.args.GetData<cTMapf>("drape"),ctx.args.GetText("image",""),terrain,err)) { ctx.error = err; return false; }
+            if(!fh3d::TerrainMesh(dem,fr,step,ctx.args.GetData<GeoMapf>("drape"),ctx.args.GetText("image",""),terrain,err)) { ctx.error = err; return false; }
             std::string report = std::to_string(terrain.index.size() / 3) + " triangles of terrain";
             model.meshes.push_back(std::move(terrain));
-            if(cTMapf * w = ctx.args.GetData<cTMapf>("water"))
+            if(GeoMapf * w = ctx.args.GetData<GeoMapf>("water"))
             {
                 FHMesh3D water;
                 if(!fh3d::WaterMesh(dem,w,ctx.args.GetText("water_values","depth") == "level",ctx.args.GetNumber("water_min",0.05),fr,step,water,err)) { ctx.error = err; return false; }
@@ -58,7 +58,7 @@ void FHRegisterModel3DTools()
             double th = ctx.args.GetNumber("tree_height",12.0);
             std::vector<fh3d::Tree> trees;
             if(ShapeFile * t = ctx.args.GetData<ShapeFile>("trees")) trees = fh3d::TreesOfPoints(t,dem,hattr,th);
-            if(cTMapf * tc = ctx.args.GetData<cTMapf>("tree_cover"))
+            if(GeoMapf * tc = ctx.args.GetData<GeoMapf>("tree_cover"))
             {
                 if(!SameGrid(tc,dem)) { ctx.error = "The tree cover needs the grid of the elevation"; return false; }
                 std::vector<fh3d::Tree> c = fh3d::TreesOfCover(tc,dem,fr,ctx.args.GetNumber("tree_spacing",10.0),th);
@@ -90,7 +90,7 @@ void FHRegisterModel3DTools()
             FHGeoRef3D g;
             std::string err;
             if(!FHReadGltf(ctx.args.GetText("file",""),tris,g,err)) { ctx.error = err; return false; }
-            cTMapf * ref = ctx.args.GetData<cTMapf>("reference");
+            GeoMapf * ref = ctx.args.GetData<GeoMapf>("reference");
             if(!g.known)
             {
                 g.x0 = ctx.args.GetNumber("origin_x",0.0);
@@ -104,7 +104,7 @@ void FHRegisterModel3DTools()
                 g.my = g.geographic? 110540.0 : 1.0;
                 g.exaggeration = 1.0;
             }
-            cTMapf * top = nullptr, * bot = nullptr;
+            GeoMapf * top = nullptr, * bot = nullptr;
             size_t hit = 0;
             if(!fh3d::Surfaces(tris,g,ref,ctx.args.GetNumber("cell_size",1.0),top,bot,hit,err)) { ctx.error = err; return false; }
             char b[200];

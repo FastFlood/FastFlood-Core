@@ -6,7 +6,7 @@ extern "C"
 	
 /*
 
-inline float MapMinimumRed(cTMapf * Other)
+inline float MapMinimumRed(GeoMapf * Other)
 {
     float minv = 1e31;
     double n = 0.0;
@@ -38,7 +38,7 @@ inline float MapMinimumRed(cTMapf * Other)
 
 }
 
-inline float MapMaximumRed(cTMapf * Other)
+inline float MapMaximumRed(GeoMapf * Other)
 {
     float maxv = -1e31;
     double n = 0.0;

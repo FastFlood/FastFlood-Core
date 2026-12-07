@@ -22,7 +22,7 @@
     for (int c = 0; c < map->nrCols(); c++)\
 
 #ifndef SWAPMAP
-#define SWAPMAP(x, y) do { cTMapf * SWAP = x; x = y; y = SWAP; } while (0)
+#define SWAPMAP(x, y) do { GeoMapf * SWAP = x; x = y; y = SWAP; } while (0)
 #endif
 
 #define LDD4_VAL_LIST {0,1,2,3,4,5}

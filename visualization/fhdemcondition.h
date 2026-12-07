@@ -48,8 +48,8 @@ inline std::vector<std::vector<std::pair<double,double>>> Lines(ShapeFile * s)
             for(int si = 0; si < f->GetShapeCount(); si++)
             {
                 LSMShape * sh = f->GetShape(si);
-                if(sh->GetType() == LISEM_SHAPE_LINE) add((LSMLine *)(sh));
-                else if(sh->GetType() == LISEM_SHAPE_MULTILINE)
+                if(sh->GetType() == FH_SHAPE_LINE) add((LSMLine *)(sh));
+                else if(sh->GetType() == FH_SHAPE_MULTILINE)
                 {
                     LSMMultiLine * ml = (LSMMultiLine *)(sh);
                     for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k));
@@ -62,13 +62,13 @@ inline std::vector<std::vector<std::pair<double,double>>> Lines(ShapeFile * s)
 
 // cuts the lines into the elevation: depth (m) below the monotonic bed, width (m), shape: flat or v; direction: auto
 // (the bed falls from the higher end), drawn (from the first point) or reverse
-inline int Burn(cTMapf * dem, const std::vector<std::vector<std::pair<double,double>>> & lines, double depth, double width, const std::string & shape, const std::string & direction)
+inline int Burn(GeoMapf * dem, const std::vector<std::vector<std::pair<double,double>>> & lines, double depth, double width, const std::string & shape, const std::string & direction)
 {
     double dx = std::fabs(dem->cellSizeX()), dy = std::fabs(dem->cellSizeY());
     double cs = std::min(dx,dy);
     double half = std::max(0.5 * width,0.5 * cs);
     int rad = (int)(std::ceil(half / cs));
-    cTMapf * orig = dem->GetCopy();
+    GeoMapf * orig = dem->GetCopy();
     int burned = 0;
     auto sample_min = [&](double x, double y, double & z) -> bool
     {

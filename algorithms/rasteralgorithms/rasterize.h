@@ -44,7 +44,7 @@ struct GdalRasterizeOptionsDeleter {
 // --- End: RAII Deleters ---
 
 
-inline void Rasterize(cTMapf * m, ShapeFile * f, std::string attribute, bool burn = false, float burn_value = 1.0, bool invert = false, bool all_touched = false, bool add = false, bool do_warp_if_needed = true)
+inline void Rasterize(GeoMapf * m, ShapeFile * f, std::string attribute, bool burn = false, float burn_value = 1.0, bool invert = false, bool all_touched = false, bool add = false, bool do_warp_if_needed = true)
 {
     if(f->GetFeatureCount() == 0)
     {
@@ -159,7 +159,7 @@ inline void Rasterize(cTMapf * m, ShapeFile * f, std::string attribute, bool bur
     // Set a NoData value on the band before reading
     result_band->SetNoDataValue(-FLT_MAX);
 
-    // Copy the pixel data from the in-memory GDAL dataset back to your cTMapf object.
+    // Copy the pixel data from the in-memory GDAL dataset back to your GeoMapf object.
     if (result_band->RasterIO(GF_Read, 0, 0, nrCols, nrRows, m->data[0],
             nrCols, nrRows, GDT_Float32, 0, 0) != CE_None) {
         FF_ERROR("Failed to read rasterized data back into map object.");
@@ -175,9 +175,9 @@ inline void Rasterize(cTMapf * m, ShapeFile * f, std::string attribute, bool bur
     }
 }
 
-inline cTMapf * RasterizeGetCopy(cTMapf * m,ShapeFile * f,std::string attribute, bool burn = false, float burn_value = 1.0, bool invert = false, bool all_touched = false,bool add = false)
+inline GeoMapf * RasterizeGetCopy(GeoMapf * m,ShapeFile * f,std::string attribute, bool burn = false, float burn_value = 1.0, bool invert = false, bool all_touched = false,bool add = false)
 {
-    cTMapf * m2 = m->GetCopy();
+    GeoMapf * m2 = m->GetCopy();
 
     Rasterize(m2,f,attribute,burn,burn_value,invert,all_touched,add);
 
@@ -185,7 +185,7 @@ inline cTMapf * RasterizeGetCopy(cTMapf * m,ShapeFile * f,std::string attribute,
 }
 
 
-inline void WalkPolyLinesOnRaster(cTMapf * m, ShapeFile * f, std::function<void(int,int,ShapeLayer * , Feature *, LSMShape* )>func,bool ony_do_edgepixels = true, bool enter_only = false, bool reverse = false)
+inline void WalkPolyLinesOnRaster(GeoMapf * m, ShapeFile * f, std::function<void(int,int,ShapeLayer * , Feature *, LSMShape* )>func,bool ony_do_edgepixels = true, bool enter_only = false, bool reverse = false)
 {
     //Critical, assumes same CRS system!!
     BoundingBox extent = m->GetExtent();
@@ -294,7 +294,7 @@ inline void WalkPolyLinesOnRaster(cTMapf * m, ShapeFile * f, std::function<void(
 
 #include "../geospatial/geocoordtransform.h"
 
-inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMapf * prop) {
+inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, GeoMapf * prop) {
     //make the float buffers:
     for(int i = 0; i < s->GetLayerCount(); i++)
     {
@@ -339,7 +339,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
             {
                 LSMShape * s = l->GetFeature(i)->GetShape(0);
 
-                if(s->GetType() == LISEM_SHAPE_POINT)
+                if(s->GetType() == FH_SHAPE_POINT)
                 {
                     //type is 2
                     types.push_back(2.0);
@@ -349,7 +349,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
                     addpoint(LSMVector2(sp->GetX(),sp->GetY()));
                     addpoint(LSMVector2(sp->GetX() + sp->GetRadius(),sp->GetY()));
 
-                }else if(s->GetType() == LISEM_SHAPE_LINE)
+                }else if(s->GetType() == FH_SHAPE_LINE)
                 {
                     //type is 0
                     types.push_back(0.0);
@@ -361,7 +361,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
                         addpoint(sp->GetVertex(k));
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_POLYGON)
+                }if(s->GetType() == FH_SHAPE_POLYGON)
                 {
                     //type is 1
                     types.push_back(0.0);
@@ -373,7 +373,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
                         addpoint(sp->GetVertex(k));
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_MULTIPOINT)
+                }if(s->GetType() == FH_SHAPE_MULTIPOINT)
                 {
                     //type is 2
                     LSMMultiPoint * sp = (LSMMultiPoint *)(s);
@@ -387,7 +387,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
                         addpoint(LSMVector2(spp->GetX() + spp->GetRadius(),spp->GetY()));
                     }
 
-                }else if(s->GetType() == LISEM_SHAPE_MULTILINE)
+                }else if(s->GetType() == FH_SHAPE_MULTILINE)
                 {
                     //type is 2
                     LSMMultiLine * sp = (LSMMultiLine *)(s);
@@ -403,7 +403,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
                         }
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_MULTIPOLYGON)
+                }if(s->GetType() == FH_SHAPE_MULTIPOLYGON)
                 {
                     //type is 2
                     LSMMultiPolygon * sp = (LSMMultiPolygon *)(s);
@@ -438,7 +438,7 @@ inline void RasterizeGetShapeProps(ShapeFile * s, std::string attrib_name, cTMap
 }
 
 
-inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cTMapf * prop, float mult = 1.0) {
+inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, GeoMapf * prop, float mult = 1.0) {
     //make the float buffers:
     for(int i = 0; i < s->GetLayerCount(); i++)
     {
@@ -483,7 +483,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
             {
                 LSMShape * s = l->GetFeature(i)->GetShape(0);
 
-                if(s->GetType() == LISEM_SHAPE_POINT)
+                if(s->GetType() == FH_SHAPE_POINT)
                 {
                     //type is 2
                     types.push_back(2.0);
@@ -493,7 +493,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
                     addpoint(LSMVector2(sp->GetX(),sp->GetY()));
                     addpoint(LSMVector2(sp->GetX() + sp->GetRadius(),sp->GetY()));
 
-                }else if(s->GetType() == LISEM_SHAPE_LINE)
+                }else if(s->GetType() == FH_SHAPE_LINE)
                 {
                     //type is 0
                     types.push_back(0.0);
@@ -505,7 +505,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
                         addpoint(sp->GetVertex(k));
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_POLYGON)
+                }if(s->GetType() == FH_SHAPE_POLYGON)
                 {
                     //type is 1
                     types.push_back(0.0);
@@ -517,7 +517,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
                         addpoint(sp->GetVertex(k));
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_MULTIPOINT)
+                }if(s->GetType() == FH_SHAPE_MULTIPOINT)
                 {
                     //type is 2
                     LSMMultiPoint * sp = (LSMMultiPoint *)(s);
@@ -531,7 +531,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
                         addpoint(LSMVector2(spp->GetX() + spp->GetRadius(),spp->GetY()));
                     }
 
-                }else if(s->GetType() == LISEM_SHAPE_MULTILINE)
+                }else if(s->GetType() == FH_SHAPE_MULTILINE)
                 {
                     //type is 2
                     LSMMultiLine * sp = (LSMMultiLine *)(s);
@@ -547,7 +547,7 @@ inline void RasterizeGetShapePropsTot(ShapeFile * s, std::string attrib_name, cT
                         }
                     }
 
-                }if(s->GetType() == LISEM_SHAPE_MULTIPOLYGON)
+                }if(s->GetType() == FH_SHAPE_MULTIPOLYGON)
                 {
                     //type is 2
                     LSMMultiPolygon * sp = (LSMMultiPolygon *)(s);

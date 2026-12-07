@@ -368,7 +368,7 @@ void FFUIWindow::WriteScreenshot()
     std::vector<unsigned char> px((size_t)fw * (size_t)fh * 4);
     glReadBuffer(GL_BACK);
     glReadPixels(0,0,fw,fh,GL_RGBA,GL_UNSIGNED_BYTE,px.data());
-    cTMapf * r = nullptr;
+    GeoMapf * r = nullptr;
     (void)r;
     //png, jpg, bmp or tga by the extension (stb_image_write), else a binary ppm
     std::string sext = std::filesystem::path(m_ScreenshotFile).extension().string();
@@ -1069,20 +1069,20 @@ size_t FFUIWindow::OpenImage(const std::string & path)
     {
         return 0;
     }
-    std::vector<cTMapf *> bands = readRasterList(path);
+    std::vector<GeoMapf *> bands = readRasterList(path);
     if(bands.empty())
     {
         return 0;
     }
-    std::vector<cTMapf *> rgba;
-    auto copy_of = [](cTMapf * m) { return m->GetCopy(); };
+    std::vector<GeoMapf *> rgba;
+    auto copy_of = [](GeoMapf * m) { return m->GetCopy(); };
     if(!palette.empty())
     {
         //(a palette: every index to its color)
-        cTMapf * idx = bands[0];
+        GeoMapf * idx = bands[0];
         for(int k = 0; k < 4; k++)
         {
-            cTMapf * m = idx->GetCopy0();
+            GeoMapf * m = idx->GetCopy0();
             for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
             {
                 float v = idx->data[r][c];
@@ -1093,7 +1093,7 @@ size_t FFUIWindow::OpenImage(const std::string & path)
             }
             rgba.push_back(m);
         }
-        for(cTMapf * b : bands) delete b;
+        for(GeoMapf * b : bands) delete b;
         bands.clear();
     }else if(bands.size() <= 2)
     {
@@ -1110,9 +1110,9 @@ size_t FFUIWindow::OpenImage(const std::string & path)
     //(an image without a place: in pixels, the first row at the top)
     if(!georef)
     {
-        for(cTMapf *& m : rgba)
+        for(GeoMapf *& m : rgba)
         {
-            cTMapf * u = new cTMapf(MaskedRaster<float>(m->nrRows(),m->nrCols(),(double)(m->nrRows()),0.0,1.0,-1.0),"","");
+            GeoMapf * u = new GeoMapf(MaskedRaster<float>(m->nrRows(),m->nrCols(),(double)(m->nrRows()),0.0,1.0,-1.0),"","");
             for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) u->data[r][c] = m->data[r][c];
             delete m;
             m = u;
@@ -1121,11 +1121,11 @@ size_t FFUIWindow::OpenImage(const std::string & path)
     std::string base = PathUtils::GetFileName(path);
     static const char * names[] = {"red","green","blue","alpha"};
     bool fixed = bytes || !palette.empty();
-    std::vector<cTMapf *> shown;
+    std::vector<GeoMapf *> shown;
     for(size_t b = 0; b < rgba.size(); b++)
     {
         std::string n = GetDataCatalog().UniqueName(base + " " + names[b]);
-        std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(rgba[b],n,base,std::string("The ") + names[b] + " of the image " + base,path);
+        std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(rgba[b],n,base,std::string("The ") + names[b] + " of the image " + base,path);
         if(it)
         {
             it->SetMeta("image",base);
@@ -1147,12 +1147,12 @@ size_t FFUIWindow::OpenImage(const std::string & path)
 
 size_t FFUIWindow::ShowImage(const std::vector<std::shared_ptr<DataItem>> & bands, const std::string & name, bool zoom)
 {
-    std::vector<cTMapf *> m;
-    for(const auto & b : bands) if(b && b->As<cTMapf>()) m.push_back(b->As<cTMapf>());
+    std::vector<GeoMapf *> m;
+    for(const auto & b : bands) if(b && b->As<GeoMapf>()) m.push_back(b->As<GeoMapf>());
     if(m.size() < 3) return 0;
-    for(cTMapf * x : m) if(x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) return 0;
+    for(GeoMapf * x : m) if(x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) return 0;
     bool fixed = bands[0]->GetMeta("range","") == "0 255";
-    std::shared_ptr<UILayer> il = std::make_shared<FHImageLayer>(std::vector<cTMapf *>(m.begin(),m.begin() + std::min<size_t>(4,m.size())),fixed? 0.0 : std::nan(""),fixed? 255.0 : std::nan(""));
+    std::shared_ptr<UILayer> il = std::make_shared<FHImageLayer>(std::vector<GeoMapf *>(m.begin(),m.begin() + std::min<size_t>(4,m.size())),fixed? 0.0 : std::nan(""),fixed? 255.0 : std::nan(""));
     il->SetName(name);
     size_t uid = AddLayer(il);
     if(zoom) ZoomToLayer(il);
@@ -1286,13 +1286,13 @@ size_t FFUIWindow::OpenFile(std::string path, bool wait, std::shared_ptr<std::at
             }
             if(nbands > 1 && mb < 400.0)
             {
-                std::vector<cTMapf *> bands = readRasterList(path);
+                std::vector<GeoMapf *> bands = readRasterList(path);
                 std::string base = PathUtils::GetFileName(path);
                 size_t first = 0;
                 for(size_t b = 0; b < bands.size(); b++)
                 {
                     std::string n = GetDataCatalog().UniqueName(base + " band " + std::to_string(b + 1));
-                    std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(bands[b],n,base,"Band " + std::to_string(b + 1) + " of " + base,path);
+                    std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(bands[b],n,base,"Band " + std::to_string(b + 1) + " of " + base,path);
                     if(b == 0 && it)
                     {
                         first = ShowData(it,true);
@@ -1300,7 +1300,7 @@ size_t FFUIWindow::OpenFile(std::string path, bool wait, std::shared_ptr<std::at
                 }
                 if(bands.size() >= 3)
                 {
-                    std::vector<cTMapf *> rgb(bands.begin(),bands.begin() + (bands.size() >= 4 && nbands == 4? 4 : 3));
+                    std::vector<GeoMapf *> rgb(bands.begin(),bands.begin() + (bands.size() >= 4 && nbands == 4? 4 : 3));
                     std::shared_ptr<UILayer> il = std::make_shared<FHImageLayer>(rgb);
                     il->SetName(base + " (colors)");
                     first = AddLayer(il);
@@ -1485,7 +1485,7 @@ size_t FFUIWindow::ShowData(std::shared_ptr<DataItem> item, bool zoom)
         return 0;
     }
     std::shared_ptr<UILayer> rl;
-    if(cTMapf * m = item->As<cTMapf>())
+    if(GeoMapf * m = item->As<GeoMapf>())
     {
         rl = std::make_shared<MapRasterLayer>(*m);
     }else if(ShapeFile * s = item->As<ShapeFile>())
@@ -1504,7 +1504,7 @@ size_t FFUIWindow::ShowData(std::shared_ptr<DataItem> item, bool zoom)
     {
         rl->SetFileNames(std::vector<std::string>{item->Source()});
     }
-    if(item->As<cTMapf>() != nullptr)
+    if(item->As<GeoMapf>() != nullptr)
     {
         ApplyDefaultRasterGradient(rl,item->Name());
     }
@@ -1627,7 +1627,7 @@ bool FFUIWindow::GetViewRegionWGS84(BoundingBox & b)
     return true;
 }
 
-void FFUIWindow::ShowLiveMap(cTMapf * map, const std::string & name, bool new_layer)
+void FFUIWindow::ShowLiveMap(GeoMapf * map, const std::string & name, bool new_layer)
 {
     if(map == nullptr)
     {
@@ -1667,7 +1667,7 @@ void FFUIWindow::ShowLiveMap(cTMapf * map, const std::string & name, bool new_la
 
 //the speed of the longest and reddest arrow: a high percentile of the flowing cells, so a few extreme cells
 //(edges, steep drops) do not make all other arrows the same small stub
-static double FHVectorReference(cTMapf * vx, cTMapf * vy)
+static double FHVectorReference(GeoMapf * vx, GeoMapf * vy)
 {
     std::vector<float> m;
     m.reserve(4096);
@@ -1697,7 +1697,7 @@ static double FHVectorReference(cTMapf * vx, cTMapf * vy)
     return std::max(0.05,std::min(20.0,(double)(m[k])));
 }
 
-void FFUIWindow::ShowLiveVectorField(cTMapf * vx, cTMapf * vy, const std::string & name, bool new_layer)
+void FFUIWindow::ShowLiveVectorField(GeoMapf * vx, GeoMapf * vy, const std::string & name, bool new_layer)
 {
     if(vx == nullptr || vy == nullptr)
     {
@@ -1779,7 +1779,7 @@ void FFUIWindow::AddVectorFieldLayer(const std::string & vx_file, const std::str
     AddLayer(l);
 }
 
-void FFUIWindow::AddVectorFieldLayer(cTMapf * vx, cTMapf * vy, const std::string & name)
+void FFUIWindow::AddVectorFieldLayer(GeoMapf * vx, GeoMapf * vy, const std::string & name)
 {
     if(vx == nullptr || vy == nullptr) return;
     std::shared_ptr<MapRasterLayer> l = std::make_shared<MapRasterLayer>(*vx,*vy);
@@ -1981,7 +1981,7 @@ void FFUIWindow::UpdateAdaptiveTerrain()
             continue;
         }
         std::shared_ptr<DataItem> di = GetDataCatalog().Find(l->GetName());
-        cTMapf * m = di? di->As<cTMapf>() : nullptr;
+        GeoMapf * m = di? di->As<GeoMapf>() : nullptr;
         if(m == nullptr)
         {
             //(not in memory: the exaggeration is made from the cells that are drawn, see DrawRasterBufferToScreen)
@@ -2051,7 +2051,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
         if(cog)
         {
             int cog_band = std::max(1, band + 1);
-            TileServerInfo info = TileServerInfo::GetCogTileServer(layer, [cog, cog_band](int z, int x, int y) -> std::vector<std::shared_ptr<cTMapf>>
+            TileServerInfo info = TileServerInfo::GetCogTileServer(layer, [cog, cog_band](int z, int x, int y) -> std::vector<std::shared_ptr<GeoMapf>>
             {
                 //the web mercator tile, read from the file in its own coordinates and resampled cell by cell (rows of
                 //a mercator tile are not evenly spaced in latitude: reading the corner box alone stretches the tile)
@@ -2156,7 +2156,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
                 //(a little larger than the tile, at the resolution of the tile)
                 double ex = (mxx - mnx) / N, ey = (mxy - mny) / N;
                 mnx -= ex; mxx += ex; mny -= ey; mxy += ey;
-                std::shared_ptr<cTMapf> src = cog->GetRegion(mnx, mxy, mxx, mny, N + 2, N + 2, -1, cog_band);
+                std::shared_ptr<GeoMapf> src = cog->GetRegion(mnx, mxy, mxx, mny, N + 2, N + 2, -1, cog_band);
                 if(!src) return {};
                 int sr = src->nrRows(), sc = src->nrCols();
                 double sdx = (mxx - mnx) / sc, sdy = (mxy - mny) / sr;
@@ -2182,7 +2182,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
                 }
                 //(a tile without data is still a tile: drawn empty, not replaced by a coarser one)
                 (void)(any);
-                return {std::make_shared<cTMapf>(std::move(out), GeoProjection::GetFromEPSG(3857).GetWKT(), "COGTile")};
+                return {std::make_shared<GeoMapf>(std::move(out), GeoProjection::GetFromEPSG(3857).GetWKT(), "COGTile")};
             });
             {
                 //remembered for the band picker, the legend and the value at the cursor
@@ -2272,7 +2272,7 @@ bool FFUIWindow::CogValueAt(const std::string & layer, double lon, double lat, d
     }
     double x = lon, y = lat;
     FHToCogCrs(cl.cog->GetProjection(),4326,x,y);
-    std::shared_ptr<cTMapf> m = cl.cog->GetPixel(x,y,cl.band + 1);
+    std::shared_ptr<GeoMapf> m = cl.cog->GetPixel(x,y,cl.band + 1);
     if(!m || m->nrRows() < 1 || m->nrCols() < 1 || pcr::isMV(m->data[0][0]) || !std::isfinite(m->data[0][0]))
     {
         return false;
@@ -2338,28 +2338,28 @@ void FFUIWindow::UpdateLiveSources()
         FHRunInBackground([this, weak, src, area, pixels]()
         {
             std::string err;
-            std::vector<cTMapf *> bands = FHFetchDataSource(src,area,pixels,err);
+            std::vector<GeoMapf *> bands = FHFetchDataSource(src,area,pixels,err);
             UIPost([this, weak, bands, area]()
             {
                 std::shared_ptr<LiveSource> l = weak.lock();
                 if(!l)
                 {
-                    for(cTMapf * m : bands) delete m;
+                    for(GeoMapf * m : bands) delete m;
                     return;
                 }
                 l->busy = false;
                 if((int)(bands.size()) <= l->band)
                 {
-                    for(cTMapf * m : bands) delete m;
+                    for(GeoMapf * m : bands) delete m;
                     return;
                 }
                 std::shared_ptr<UILayer> old = GetLayerByName(l->layer);
                 if(!old)
                 {
-                    for(cTMapf * m : bands) delete m;
+                    for(GeoMapf * m : bands) delete m;
                     return;
                 }
-                cTMapf * m = bands[l->band];
+                GeoMapf * m = bands[l->band];
                 for(size_t b = 0; b < bands.size(); b++)
                 {
                     if((int)(b) != l->band) delete bands[b];
@@ -2371,7 +2371,7 @@ void FFUIWindow::UpdateLiveSources()
                 nl->SetActive(old->IsActive());
                 nl->SetHillshade(old->IsHillshade());
                 std::shared_ptr<DataItem> item = GetDataCatalog().Find(l->layer);
-                GetDataCatalog().Set<cTMapf>(m,l->layer,item? item->Category() : std::string());
+                GetDataCatalog().Set<GeoMapf>(m,l->layer,item? item->Category() : std::string());
                 ReplaceLayer(old,nl);
                 l->extent = area;
                 l->has_extent = true;
@@ -2494,7 +2494,7 @@ void FFUIWindow::setupScriptHost()
     };
     //a map of a script as a layer: the data of a raster layer of the same name and size is replaced in place (its colors
     //and range stay), otherwise the layer is made (again); for live results of a script that loops
-    h.live_map = [this](const std::string & name, const cTMapf * m)
+    h.live_map = [this](const std::string & name, const GeoMapf * m)
     {
         if(m == nullptr)
         {
@@ -2507,7 +2507,7 @@ void FFUIWindow::setupScriptHost()
             if(mrl != nullptr)
             {
                 LockLayers();
-                bool ok = mrl->DirectReplace({const_cast<cTMapf*>(m)});
+                bool ok = mrl->DirectReplace({const_cast<GeoMapf*>(m)});
                 UnLockLayers();
                 if(ok)
                 {
@@ -2590,7 +2590,7 @@ void FFUIWindow::setupScriptHost()
         terr.from_layer = [](const std::string & name, const BoundingBox & ext, int pixels, FHTerrainGrid & g) -> bool
         {
             std::shared_ptr<DataItem> di = GetDataCatalog().Find(name);
-            cTMapf * m = di? di->As<cTMapf>() : nullptr;
+            GeoMapf * m = di? di->As<GeoMapf>() : nullptr;
             if(m == nullptr || m->nrRows() < 2 || m->nrCols() < 2 || ext.GetSizeX() <= 0.0 || ext.GetSizeY() <= 0.0)
             {
                 return false;
@@ -2662,12 +2662,12 @@ void FFUIWindow::setupScriptHost()
                 return false;
             }
             std::string err;
-            std::vector<cTMapf *> maps = FHFetchDataSource(*d,ext,pixels,err);
+            std::vector<GeoMapf *> maps = FHFetchDataSource(*d,ext,pixels,err);
             if(maps.empty())
             {
                 return false;
             }
-            cTMapf * m = maps[0];
+            GeoMapf * m = maps[0];
             g.w = m->nrCols();
             g.h = m->nrRows();
             double x0 = m->west(), y0 = m->north();
@@ -2683,7 +2683,7 @@ void FFUIWindow::setupScriptHost()
                     g.z[(size_t)(r) * g.w + c] = (pcr::isMV(v) || !std::isfinite(v))? 0.0f : v;
                 }
             }
-            for(cTMapf * mm : maps) delete mm;
+            for(GeoMapf * mm : maps) delete mm;
             return true;
         };
     }
@@ -2766,7 +2766,7 @@ void FFUIWindow::setupScriptHost()
     {
         std::shared_ptr<UILayer> l = GetLayerByName(name);
         std::shared_ptr<DataItem> di = GetDataCatalog().Find(name);
-        cTMapf * m = di? di->As<cTMapf>() : nullptr;
+        GeoMapf * m = di? di->As<GeoMapf>() : nullptr;
         if(!l || l->GetStyleRP() == nullptr || m == nullptr)
         {
             return false;
@@ -2894,7 +2894,7 @@ void FFUIWindow::setupScriptHost()
         return LayerFile(GetLayerByName(name));
     };
 
-    auto extractRaster = [this](std::shared_ptr<UILayer> l, bool & need_delete) -> cTMapf *
+    auto extractRaster = [this](std::shared_ptr<UILayer> l, bool & need_delete) -> GeoMapf *
     {
         need_delete = false;
         if(!l) return nullptr;
@@ -2902,7 +2902,7 @@ void FFUIWindow::setupScriptHost()
         {
             if(rl->m_RasterDataProvider)
             {
-                std::vector<cTMapf *> maps = rl->m_RasterDataProvider->CopyMapListAtTime(0);
+                std::vector<GeoMapf *> maps = rl->m_RasterDataProvider->CopyMapListAtTime(0);
                 if(!maps.empty() && maps[0] != nullptr)
                 {
                     for(size_t i = 1; i < maps.size(); i++) delete maps[i];
@@ -2913,7 +2913,7 @@ void FFUIWindow::setupScriptHost()
         }
         if(std::shared_ptr<DataItem> it = GetDataCatalog().Find(l->GetName()))
         {
-            if(cTMapf * m = it->As<cTMapf>()) return m;
+            if(GeoMapf * m = it->As<GeoMapf>()) return m;
         }
         return nullptr;
     };
@@ -3100,7 +3100,7 @@ void FFUIWindow::setupScriptHost()
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
         bool del_r = false;
-        if(cTMapf * m = extractRaster(l, del_r))
+        if(GeoMapf * m = extractRaster(l, del_r))
         {
             std::string drv = fmt_in;
             if(drv.empty())
@@ -3168,13 +3168,13 @@ void FFUIWindow::setupScriptHost()
     {
         bool del_s = false;
         std::shared_ptr<UILayer> l = GetLayerByName(layer_name);
-        cTMapf * src = extractRaster(l, del_s);
+        GeoMapf * src = extractRaster(l, del_s);
         if(!src) return "";
-        cTMapf * out = nullptr;
+        GeoMapf * out = nullptr;
         bool del_t = false;
         if(std::shared_ptr<UILayer> tl = GetLayerByName(target_str))
         {
-            if(cTMapf * tm = extractRaster(tl, del_t))
+            if(GeoMapf * tm = extractRaster(tl, del_t))
             {
                 out = RasterWarpGetCopy(tm, src, interp.empty() ? "bilinear" : interp);
                 if(del_t) delete tm;
@@ -3190,13 +3190,13 @@ void FFUIWindow::setupScriptHost()
             BoundingBox db = tr ? tr->Transform(sb) : sb;
             double dx = (db.GetMaxX() - db.GetMinX()) / std::max(1, src->nrCols());
             double dy = -(db.GetMaxY() - db.GetMinY()) / std::max(1, src->nrRows());
-            cTMapf grid(nullptr, src->nrCols(), src->nrRows(), (float)db.GetMaxY(), (float)db.GetMinX(), (float)dx, (float)dy, dst_crs.GetWKT());
+            GeoMapf grid(nullptr, src->nrCols(), src->nrRows(), (float)db.GetMaxY(), (float)db.GetMinX(), (float)dx, (float)dy, dst_crs.GetWKT());
             out = RasterWarpGetCopy(&grid, src, interp.empty() ? "bilinear" : interp);
         }
         if(del_s) delete src;
         if(!out) return "";
         std::string nm = GetDataCatalog().UniqueName(out_name.empty() ? (layer_name + "_warped") : out_name);
-        std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(out, nm, "Processing", "Warped from " + layer_name);
+        std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(out, nm, "Processing", "Warped from " + layer_name);
         ShowData(it, false);
         return nm;
     };
@@ -3204,7 +3204,7 @@ void FFUIWindow::setupScriptHost()
     {
         bool del_s = false;
         std::shared_ptr<UILayer> l = GetLayerByName(layer_name);
-        cTMapf * src = extractRaster(l, del_s);
+        GeoMapf * src = extractRaster(l, del_s);
         if(!src) return "";
         GeoProjection src_crs = GeoProjection::FromString(src->projectionstring());
         std::shared_ptr<GeoCoordTransformer> tr = GeoCoordTransformer::GetCoordTransformerSP(GeoProjection::GetFromEPSG(4326), src_crs);
@@ -3214,12 +3214,12 @@ void FFUIWindow::setupScriptHost()
         double dy = src->cellSizeY();
         int cols = std::max(1, (int)std::round(std::abs(cb.GetMaxX() - cb.GetMinX()) / std::abs(dx)));
         int rows = std::max(1, (int)std::round(std::abs(cb.GetMaxY() - cb.GetMinY()) / std::abs(dy)));
-        cTMapf grid(nullptr, cols, rows, (float)cb.GetMaxY(), (float)cb.GetMinX(), (float)dx, (float)dy, src->projectionstring());
-        cTMapf * out = RasterWarpGetCopy(&grid, src, "nearest");
+        GeoMapf grid(nullptr, cols, rows, (float)cb.GetMaxY(), (float)cb.GetMinX(), (float)dx, (float)dy, src->projectionstring());
+        GeoMapf * out = RasterWarpGetCopy(&grid, src, "nearest");
         if(del_s) delete src;
         if(!out) return "";
         std::string nm = GetDataCatalog().UniqueName(out_name.empty() ? (layer_name + "_clipped") : out_name);
-        std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(out, nm, "Processing", "Clipped from " + layer_name);
+        std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(out, nm, "Processing", "Clipped from " + layer_name);
         ShowData(it, false);
         return nm;
     };
@@ -3228,18 +3228,18 @@ void FFUIWindow::setupScriptHost()
         if(!(scale > 0.0)) return "";
         bool del_s = false;
         std::shared_ptr<UILayer> l = GetLayerByName(layer_name);
-        cTMapf * src = extractRaster(l, del_s);
+        GeoMapf * src = extractRaster(l, del_s);
         if(!src) return "";
         std::string m = method;
         std::transform(m.begin(), m.end(), m.begin(), ::tolower);
-        cTMapf * out = nullptr;
+        GeoMapf * out = nullptr;
         if(m == "nearest") out = ReSampleNearest(src, (float)scale);
         else if(m == "cubic") out = ReSampleCubic(src, (float)scale);
         else out = ReSampleLinear(src, (float)scale);
         if(del_s) delete src;
         if(!out) return "";
         std::string nm = GetDataCatalog().UniqueName(out_name.empty() ? (layer_name + "_resampled") : out_name);
-        std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(out, nm, "Processing", "Resampled from " + layer_name);
+        std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(out, nm, "Processing", "Resampled from " + layer_name);
         ShowData(it, false);
         return nm;
     };
@@ -3247,19 +3247,19 @@ void FFUIWindow::setupScriptHost()
     {
         bool del_v = false, del_r = false;
         ShapeFile * sf = extractVector(GetLayerByName(vlayer), del_v);
-        cTMapf * grid = extractRaster(GetLayerByName(rlayer), del_r);
+        GeoMapf * grid = extractRaster(GetLayerByName(rlayer), del_r);
         if(!sf || !grid)
         {
             if(del_v) delete sf;
             if(del_r) delete grid;
             return "";
         }
-        cTMapf * out = RasterizeGetCopy(grid, sf, attr, burn, (float)burn_val, false, false, false);
+        GeoMapf * out = RasterizeGetCopy(grid, sf, attr, burn, (float)burn_val, false, false, false);
         if(del_v) delete sf;
         if(del_r) delete grid;
         if(!out) return "";
         std::string nm = GetDataCatalog().UniqueName(out_name.empty() ? (vlayer + "_rasterized") : out_name);
-        std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(out, nm, "Processing", "Rasterized from " + vlayer);
+        std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(out, nm, "Processing", "Rasterized from " + vlayer);
         ShowData(it, false);
         return nm;
     };
@@ -3366,12 +3366,12 @@ static bool UIScriptField3DShow(CScriptArray * maps, CScriptArray * heights, con
     UIInvoke([&]()
     {
         std::vector<std::shared_ptr<DataItem>> keep;
-        std::vector<const cTMapf *> ms;
+        std::vector<const GeoMapf *> ms;
         for(const std::string & n : names)
         {
             std::shared_ptr<DataItem> it = GetDataCatalog().Find(n);
             if(!it) it = GetDataCatalog().Load(n);
-            cTMapf * m = it? it->As<cTMapf>() : nullptr;
+            GeoMapf * m = it? it->As<GeoMapf>() : nullptr;
             if(m == nullptr)
             {
                 err = "No map '" + n + "'";
@@ -3380,12 +3380,12 @@ static bool UIScriptField3DShow(CScriptArray * maps, CScriptArray * heights, con
             keep.push_back(it);
             ms.push_back(m);
         }
-        const cTMapf * g = nullptr;
+        const GeoMapf * g = nullptr;
         if(!ground.empty())
         {
             std::shared_ptr<DataItem> it = GetDataCatalog().Find(ground);
             if(!it) it = GetDataCatalog().Load(ground);
-            g = it? it->As<cTMapf>() : nullptr;
+            g = it? it->As<GeoMapf>() : nullptr;
             if(g == nullptr)
             {
                 err = "No ground map '" + ground + "'";
@@ -3432,25 +3432,25 @@ static bool UIScriptField3DShowVectors(CScriptArray * u, CScriptArray * v, CScri
     UIInvoke([&]()
     {
         std::vector<std::shared_ptr<DataItem>> keep;
-        auto maps = [&](const std::vector<std::string> & ns, std::vector<const cTMapf *> & out) -> bool
+        auto maps = [&](const std::vector<std::string> & ns, std::vector<const GeoMapf *> & out) -> bool
         {
             for(const std::string & n : ns)
             {
                 std::shared_ptr<DataItem> it = GetDataCatalog().Find(n);
                 if(!it) it = GetDataCatalog().Load(n);
-                cTMapf * m = it? it->As<cTMapf>() : nullptr;
+                GeoMapf * m = it? it->As<GeoMapf>() : nullptr;
                 if(m == nullptr) { err = "No map '" + n + "'"; return false; }
                 keep.push_back(it);
                 out.push_back(m);
             }
             return true;
         };
-        std::vector<const cTMapf *> um, vm, wm;
+        std::vector<const GeoMapf *> um, vm, wm;
         if(!maps(un,um) || !maps(vn,vm) || !maps(wn,wm)) return;
-        const cTMapf * g = nullptr;
+        const GeoMapf * g = nullptr;
         if(!ground.empty())
         {
-            std::vector<const cTMapf *> gm;
+            std::vector<const GeoMapf *> gm;
             if(!maps({ground},gm)) return;
             g = gm[0];
         }
@@ -3467,7 +3467,7 @@ static bool UIScriptField3DShowVectors(CScriptArray * u, CScriptArray * v, CScri
     return ok;
 }
 
-cTMapf * FHCompareComputeMap(const std::shared_ptr<cTMapf> & ca, const std::shared_ptr<cTMapf> & cb, const FHCompareState & st, const FHExpr * ex,
+GeoMapf * FHCompareComputeMap(const std::shared_ptr<GeoMapf> & ca, const std::shared_ptr<GeoMapf> & cb, const FHCompareState & st, const FHExpr * ex,
                              size_t * cat, size_t & n, double & sum, double & mx);
 
 static int UIScriptCompareMode(const std::string & m)
@@ -3580,8 +3580,8 @@ static std::string UIScriptLayerExpression(const std::string & expr, const std::
         std::shared_ptr<DataItem> da = GetDataCatalog().Find(a), db = GetDataCatalog().Find(b.empty()? a : b);
         if(!da) da = GetDataCatalog().Load(a);
         if(!db) db = GetDataCatalog().Load(b.empty()? a : b);
-        cTMapf * ma = da? da->As<cTMapf>() : nullptr;
-        cTMapf * mb = db? db->As<cTMapf>() : nullptr;
+        GeoMapf * ma = da? da->As<GeoMapf>() : nullptr;
+        GeoMapf * mb = db? db->As<GeoMapf>() : nullptr;
         if(ma == nullptr || mb == nullptr) { err = "no raster '" + (ma == nullptr? a : b) + "'"; return; }
         FHCompareState st;
         st.diff = FHCMPD_EXPR;
@@ -3589,8 +3589,8 @@ static std::string UIScriptLayerExpression(const std::string & expr, const std::
         size_t cat[5];
         size_t n = 0;
         double sum = 0.0, mx = 0.0;
-        std::shared_ptr<cTMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
-        cTMapf * out = FHCompareComputeMap(ca,cb,st,&ex,cat,n,sum,mx);
+        std::shared_ptr<GeoMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
+        GeoMapf * out = FHCompareComputeMap(ca,cb,st,&ex,cat,n,sum,mx);
         std::string base = name.empty()? std::string("Expression ") + expr : name;
         made = base;
         for(int k = 2; GetDataCatalog().Find(made); k++) made = base + " " + std::to_string(k);

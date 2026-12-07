@@ -34,7 +34,7 @@ struct SimulationMap
 {
     std::string name;          // Water height, Velocity, ...
     std::string unit;
-    cTMapf * map = nullptr;    // owned by the simulation, only read while the simulation is not stepping
+    GeoMapf * map = nullptr;    // owned by the simulation, only read while the simulation is not stepping
 };
 
 class Simulation
@@ -98,7 +98,7 @@ struct SimulationSnapshot
     double end_time = 0.0;
     std::vector<std::string> names;
     std::vector<std::string> units;
-    std::vector<std::shared_ptr<cTMapf>> maps;
+    std::vector<std::shared_ptr<GeoMapf>> maps;
     std::vector<std::pair<std::string,std::string>> stats;
     std::vector<std::pair<std::string,double>> balance;
 };
@@ -145,7 +145,7 @@ private:
     std::mutex m_HistMutex;
     std::vector<std::string> m_HistoryNames;                       // maps that are kept (empty: the first live map)
     std::vector<double> m_HistoryTimes;
-    std::vector<std::vector<std::shared_ptr<cTMapf>>> m_HistoryFrames;   // [frame][map]
+    std::vector<std::vector<std::shared_ptr<GeoMapf>>> m_HistoryFrames;   // [frame][map]
     double m_HistoryInterval = 0.0;                                // seconds of simulation time (0: every step)
     double m_HistoryBudgetMB = 1500.0;
     double m_LastHistoryTime = -1e30;
@@ -159,7 +159,7 @@ private:
         }
         m_Sim->Sync();
         std::vector<SimulationMap> live = m_Sim->LiveMaps();
-        std::vector<std::shared_ptr<cTMapf>> frame;
+        std::vector<std::shared_ptr<GeoMapf>> frame;
         std::lock_guard<std::mutex> lock(m_HistMutex);
         if(m_HistoryNames.empty() && !live.empty())
         {
@@ -168,12 +168,12 @@ private:
         double bytes = 0.0;
         for(const std::string & n : m_HistoryNames)
         {
-            std::shared_ptr<cTMapf> m;
+            std::shared_ptr<GeoMapf> m;
             for(const SimulationMap & l : live)
             {
                 if(l.name == n && l.map != nullptr)
                 {
-                    m = std::shared_ptr<cTMapf>(l.map->GetCopy());
+                    m = std::shared_ptr<GeoMapf>(l.map->GetCopy());
                     bytes += (double)(m->nrRows()) * (double)(m->nrCols()) * 4.0;
                 }
             }
@@ -186,7 +186,7 @@ private:
         if(bytes * (double)(m_HistoryFrames.size()) > m_HistoryBudgetMB * 1024.0 * 1024.0 && m_HistoryFrames.size() > 4)
         {
             std::vector<double> times;
-            std::vector<std::vector<std::shared_ptr<cTMapf>>> frames;
+            std::vector<std::vector<std::shared_ptr<GeoMapf>>> frames;
             for(size_t i = 0; i < m_HistoryFrames.size(); i++)
             {
                 if(i % 2 == 0 || i + 1 == m_HistoryFrames.size())
@@ -235,7 +235,7 @@ private:
             }
             s.names.push_back(m.name);
             s.units.push_back(m.unit);
-            s.maps.push_back(std::shared_ptr<cTMapf>(m.map->GetCopy()));
+            s.maps.push_back(std::shared_ptr<GeoMapf>(m.map->GetCopy()));
         }
         std::lock_guard<std::mutex> lock(m_SnapMutex);
         s.version = m_Snapshot.version + 1;
@@ -484,7 +484,7 @@ public:
         return m_HistoryTimes;
     }
     // the frame closest to a time (seconds), nullptr when there is none
-    inline std::shared_ptr<cTMapf> HistoryFrame(const std::string & name, double time, double * frame_time = nullptr)
+    inline std::shared_ptr<GeoMapf> HistoryFrame(const std::string & name, double time, double * frame_time = nullptr)
     {
         std::lock_guard<std::mutex> lock(m_HistMutex);
         int mi = -1;
@@ -532,7 +532,7 @@ public:
         }
         for(size_t f = 0; f < m_HistoryFrames.size(); f++)
         {
-            const std::shared_ptr<cTMapf> & m = m_HistoryFrames[f][mi];
+            const std::shared_ptr<GeoMapf> & m = m_HistoryFrames[f][mi];
             double v = std::numeric_limits<double>::quiet_NaN();
             if(m)
             {

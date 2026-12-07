@@ -17,11 +17,11 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
     FF::coutI << "Run FastWind Model " << std::endl;
 
     //define variables in which output is going to be stored in 3d
-    std::vector<std::shared_ptr<cTMapf>>  out_velx;
-    std::vector<std::shared_ptr<cTMapf>>  out_vely;
-    std::vector<std::shared_ptr<cTMapf>>  out_velz;
-    std::vector<std::shared_ptr<cTMapf>>  out_gust;
-    std::vector<std::shared_ptr<cTMapf>>  out_p;
+    std::vector<std::shared_ptr<GeoMapf>>  out_velx;
+    std::vector<std::shared_ptr<GeoMapf>>  out_vely;
+    std::vector<std::shared_ptr<GeoMapf>>  out_velz;
+    std::vector<std::shared_ptr<GeoMapf>>  out_gust;
+    std::vector<std::shared_ptr<GeoMapf>>  out_p;
 
     if(!input.VX || !input.VY)
     {
@@ -75,9 +75,9 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
     }
 
     // roughness multiplier (-mult_man): applied to a copy so repeated scenario runs do not compound
-    std::shared_ptr<cTMapf> man_use = input.MANNING;
+    std::shared_ptr<GeoMapf> man_use = input.MANNING;
     if (std::fabs(input.mult_man - 1.0) > 1e-9) {
-        man_use = std::shared_ptr<cTMapf>(input.MANNING->GetCopy());
+        man_use = std::shared_ptr<GeoMapf>(input.MANNING->GetCopy());
         for (int r = 0; r < man_use->nrRows(); r++) for (int c = 0; c < man_use->nrCols(); c++) {
             if (!pcr::isMV(man_use->data[r][c])) man_use->data[r][c] = static_cast<float>(man_use->data[r][c] * input.mult_man);
         }
@@ -85,9 +85,9 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
     }
     // the roughness length of every cell (the multiplier applies to it as well); without one the model takes it from
     // Manning's n
-    std::shared_ptr<cTMapf> z0_use = input.Z0;
+    std::shared_ptr<GeoMapf> z0_use = input.Z0;
     if (z0_use && std::fabs(input.mult_man - 1.0) > 1e-9) {
-        z0_use = std::shared_ptr<cTMapf>(input.Z0->GetCopy());
+        z0_use = std::shared_ptr<GeoMapf>(input.Z0->GetCopy());
         for (int r = 0; r < z0_use->nrRows(); r++) for (int c = 0; c < z0_use->nrCols(); c++) {
             if (!pcr::isMV(z0_use->data[r][c])) z0_use->data[r][c] = static_cast<float>(z0_use->data[r][c] * input.mult_man);
         }
@@ -133,9 +133,9 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
         }
         if (nb > 0) FF::coutI << "[FastWind] Urban canopy: " << nb << " cells, mean building height " << sh / nb << " m, mean plan fraction " << sp / nb << std::endl;
     }
-    cTMapf * bh_model = bsplit.obstacles ? bsplit.obstacles.get() : input.BH.get();
+    GeoMapf * bh_model = bsplit.obstacles ? bsplit.obstacles.get() : input.BH.get();
     // the obstacles whose gaps the grid does not resolve: porous (fwbuildings.h)
-    std::shared_ptr<cTMapf> porosity = FWBuildingPorosity(bh_model, 2.0f, input.urban_porosity_cells, input.urban_porosity);
+    std::shared_ptr<GeoMapf> porosity = FWBuildingPorosity(bh_model, 2.0f, input.urban_porosity_cells, input.urban_porosity);
     if (porosity) {
         size_t np = 0, nb = 0;
         double sum = 0.0;
@@ -185,7 +185,7 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
     // WINDMILLS: hub-height wind (2 rotor diameters upstream, so it includes the wakes of other turbines
     // but not the own rotor) and an actuator-disk power estimate, written to windmills_power.csv
     if (ret >= 0 && !input.turbines.empty() && !out_velx.empty()) {
-        auto sample = [&](const std::shared_ptr<cTMapf>& m, double x, double y) -> float {
+        auto sample = [&](const std::shared_ptr<GeoMapf>& m, double x, double y) -> float {
             int r = static_cast<int>((y - m->north()) / m->cellSizeY()), c = static_cast<int>((x - m->west()) / m->cellSizeX());
             if (r < 0 || c < 0 || r >= m->nrRows() || c >= m->nrCols()) return NAN;
             float v = m->data[r][c]; return pcr::isMV(v) ? NAN : v;

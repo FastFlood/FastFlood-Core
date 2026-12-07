@@ -33,10 +33,10 @@ struct ToolResult
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const
+    GeoMapf * Map(size_t i = 0) const
     {
         auto o = ctx->Outputs();
-        return i < o.size()? o[i]->As<cTMapf>() : nullptr;
+        return i < o.size()? o[i]->As<GeoMapf>() : nullptr;
     }
     std::string Log() const
     {
@@ -65,7 +65,7 @@ ToolResult RunTool(const std::string & id, std::map<std::string,std::any> args)
 
 TEST(ToolsSuite, TerrainDerivatives)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(80,100,10.0));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(80,100,10.0));
     {
         ToolResult r = RunTool("TerrainSlope",{{"dem",dem.get()},{"units",std::string("percent")}});
         ASSERT_TRUE(r.Map());
@@ -88,7 +88,7 @@ TEST(ToolsSuite, TerrainDerivatives)
 
 TEST(ToolsSuite, HillshadeLitFromTheNorthWest)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(80,100,10.0));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(80,100,10.0));
     ToolResult r = RunTool("TerrainHillshade",{{"dem",dem.get()},{"azimuth",315.0},{"altitude",45.0}});
     ASSERT_TRUE(r.Map());
     //the slope facing north (south side of the valley) is lighter than the one facing south
@@ -98,7 +98,7 @@ TEST(ToolsSuite, HillshadeLitFromTheNorthWest)
 
 TEST(ToolsSuite, HydrologyFillLddAccumulation)
 {
-    std::unique_ptr<cTMapf> dem(FHTestBowl(40,40,10.0));
+    std::unique_ptr<GeoMapf> dem(FHTestBowl(40,40,10.0));
     ToolResult fill = RunTool("HydroFill",{{"dem",dem.get()}});
     ASSERT_TRUE(fill.Map(0) && fill.Map(1));
     //the bowl is filled up to its lowest edge
@@ -109,9 +109,9 @@ TEST(ToolsSuite, HydrologyFillLddAccumulation)
 
 TEST(ToolsSuite, InterpolationMethods)
 {
-    std::unique_ptr<cTMapf> ref(FHTestValley(50,50,10.0));
+    std::unique_ptr<GeoMapf> ref(FHTestValley(50,50,10.0));
     //a grid with 4 values, all other cells missing: a plane z = x/10 (column)
-    std::unique_ptr<cTMapf> pts(ref->GetCopy0());
+    std::unique_ptr<GeoMapf> pts(ref->GetCopy0());
     for(int r = 0; r < 50; r++) for(int c = 0; c < 50; c++) pcr::setMV(pts->data[r][c]);
     for(auto rc : std::vector<std::pair<int,int>>{{5,5},{5,45},{45,5},{45,45},{25,25}}) pts->data[rc.first][rc.second] = (float)(rc.second);
     for(const char * m : {"inverse distance","nearest","linear","moving average"})
@@ -137,7 +137,7 @@ TEST(ToolsSuite, InterpolationMethods)
 TEST(ToolsSuite, InterpolationFromPoints)
 {
     std::string dir = FHTestDir("tools_points");
-    std::unique_ptr<cTMapf> ref(FHTestValley(40,40,10.0));
+    std::unique_ptr<GeoMapf> ref(FHTestValley(40,40,10.0));
     std::unique_ptr<ShapeFile> sf(LoadVector(FHTestPoints(dir + "/p.geojson",{{150050.0,449950.0},{150350.0,449950.0},{150050.0,449650.0},{150350.0,449650.0}},{1.0,2.0,3.0,4.0})));
     ASSERT_TRUE(sf != nullptr);
     ToolResult r = RunTool("Interpolate",{{"points",sf.get()},{"attribute",std::string("value")},{"reference",ref.get()},{"method",std::string("inverse distance")},{"radius",0.0}});
@@ -150,7 +150,7 @@ TEST(ToolsSuite, InterpolationFromPoints)
 
 TEST(ToolsSuite, FillMissing)
 {
-    std::unique_ptr<cTMapf> m(FHTestValley(40,40,10.0));
+    std::unique_ptr<GeoMapf> m(FHTestValley(40,40,10.0));
     for(int r = 15; r < 25; r++) for(int c = 15; c < 25; c++) pcr::setMV(m->data[r][c]);
     ToolResult g = RunTool("FillMissing",{{"map",m.get()},{"distance",200.0}});
     ASSERT_TRUE(g.Map());
@@ -163,11 +163,11 @@ TEST(ToolsSuite, FillMissing)
 
 TEST(ToolsSuite, StatisticsAndCorrelation)
 {
-    std::unique_ptr<cTMapf> a(FHTestValley(40,40,10.0));
+    std::unique_ptr<GeoMapf> a(FHTestValley(40,40,10.0));
     ToolResult st = RunTool("Statistics",{{"map",a.get()},{"bins",10.0}});
     EXPECT_NE(st.Log().find("percentiles"),std::string::npos);
     //b = 2 a + 1: r = 1, the regression found again
-    std::unique_ptr<cTMapf> b(a->GetCopy());
+    std::unique_ptr<GeoMapf> b(a->GetCopy());
     for(int r = 0; r < 40; r++) for(int c = 0; c < 40; c++) b->data[r][c] = 2.0f * a->data[r][c] + 1.0f;
     ToolResult co = RunTool("Correlation",{{"a",a.get()},{"b",b.get()}});
     ASSERT_TRUE(co.Map());
@@ -182,8 +182,8 @@ TEST(ToolsSuite, StatisticsAndCorrelation)
 
 TEST(ToolsSuite, ZonalStatistics)
 {
-    std::unique_ptr<cTMapf> v(FHTestValley(20,20,10.0));
-    std::unique_ptr<cTMapf> z(v->GetCopy0());
+    std::unique_ptr<GeoMapf> v(FHTestValley(20,20,10.0));
+    std::unique_ptr<GeoMapf> z(v->GetCopy0());
     for(int r = 0; r < 20; r++) for(int c = 0; c < 20; c++) { v->data[r][c] = (float)(c < 10? 1.0 : 3.0); z->data[r][c] = (float)(c < 10? 1 : 2); }
     ToolResult r = RunTool("ZonalStatistics",{{"map",v.get()},{"zones",z.get()},{"statistic",std::string("mean")}});
     ASSERT_TRUE(r.Map());
@@ -206,9 +206,9 @@ TEST(ToolsSuite, ValidationRejectsBadArguments)
 // the lee of a building than beside it, and the layers are where they were asked
 TEST(ToolsSuite, WindFieldAroundABuilding)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(60,60,5.0));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(60,60,5.0));
     for(int r = 0; r < 60; r++) for(int c = 0; c < 60; c++) dem->data[r][c] = 10.0f;
-    std::unique_ptr<cTMapf> bh(dem->GetCopy0());
+    std::unique_ptr<GeoMapf> bh(dem->GetCopy0());
     for(int r = 0; r < 60; r++) for(int c = 0; c < 60; c++) bh->data[r][c] = (r >= 25 && r < 35 && c >= 25 && c < 35)? 20.0f : 0.0f;
     ToolResult w = RunTool("WindField",{{"dem",dem.get()},{"buildings",bh.get()},{"speed",10.0},{"angle",0.0},
                                         {"layers",std::string("2,10")},{"layer_scales",std::string("1,1")},{"flow_iterations",60.0},{"multigrid_levels",1.0}});
@@ -217,7 +217,7 @@ TEST(ToolsSuite, WindFieldAroundABuilding)
     ASSERT_EQ(o.size(),10u);
     EXPECT_EQ(o[0]->Name(),"u_2m");
     EXPECT_EQ(o[5]->Name(),"u_10m");
-    cTMapf * u = w.Map(5), * v = w.Map(6);
+    GeoMapf * u = w.Map(5), * v = w.Map(6);
     ASSERT_TRUE(u && v);
     double finite = 0;
     for(int r = 0; r < u->nrRows(); r++) for(int c = 0; c < u->nrCols(); c++) if(std::isfinite(u->data[r][c]) && std::isfinite(v->data[r][c])) finite++;

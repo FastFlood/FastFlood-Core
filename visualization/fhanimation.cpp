@@ -14,7 +14,7 @@
 
 namespace fs = std::filesystem;
 
-bool FHAnimation::Add(double t, const std::string & layer, const cTMapf * map)
+bool FHAnimation::Add(double t, const std::string & layer, const GeoMapf * map)
 {
     if(map == nullptr) { error = "No map for " + layer; return false; }
     if(folder.empty()) { error = "The animation has no folder"; return false; }
@@ -86,14 +86,14 @@ void SetLayers(const std::string & names, FHAnimation * a)
     for(char ch : names + ",") { if(ch == ',' || ch == ';') { cur = fhgistools::Trim(cur); if(!cur.empty()) a->layers.push_back(cur); cur.clear(); } else cur.push_back(ch); }
 }
 std::string LayerName(FHAnimation * a, size_t i) { return i < a->layers.size()? a->layers[i] : "map" + std::to_string(i + 1); }
-bool AddMap(double t, const std::string & layer, const cTMapf & m, FHAnimation * a)
+bool AddMap(double t, const std::string & layer, const GeoMapf & m, FHAnimation * a)
 {
     if(!a->Add(t,layer,&m)) { ScriptSetException("Animation.AddMap: " + a->error); return false; }
     return true;
 }
 bool AddFrame(double t, const CScriptArray * maps, FHAnimation * a)
 {
-    std::vector<const cTMapf *> m = fhgisapi::Maps(maps);
+    std::vector<const GeoMapf *> m = fhgisapi::Maps(maps);
     for(size_t i = 0; i < m.size(); i++) if(!a->Add(t,LayerName(a,i),m[i])) { ScriptSetException("Animation.AddFrame: " + a->error); return false; }
     return true;
 }
@@ -109,7 +109,7 @@ int Render(asIScriptFunction * fn, int threads, FHAnimation * a)
                          {
                              CScriptArray * r = (CScriptArray *)(c->GetReturnObject());
                              if(r == nullptr) return;
-                             std::vector<const cTMapf *> m = fhgisapi::Maps(r);
+                             std::vector<const GeoMapf *> m = fhgisapi::Maps(r);
                              bool all = true;
                              for(size_t k = 0; k < m.size(); k++) all = a->Add(times[(size_t)(i)],LayerName(a,k),m[k]) && all;
                              if(all && !m.empty()) written++;
@@ -173,7 +173,7 @@ void FHRegisterAnimationTools()
         {ToolOutput("shading","Map","The frame in the middle")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double lon, lat;
             int y, mo, d;
@@ -181,7 +181,7 @@ void FHRegisterAnimationTools()
             fhsun::Surface s;
             std::string err;
             std::string mode = ctx.args.GetText("mode","both");
-            if(!fhsun::MakeSurface(dem,ctx.args.GetData<cTMapf>("buildings"),nullptr,0.1,s,err)) { ctx.error = err; return false; }
+            if(!fhsun::MakeSurface(dem,ctx.args.GetData<GeoMapf>("buildings"),nullptr,0.1,s,err)) { ctx.error = err; return false; }
             std::vector<float> slope, aspect;
             fhsun::SlopeAspect(s.dem.get(),slope,aspect);
             double off = fhsun::Offset(ctx.args.GetNumber("utc_offset",-99.0),lon);
@@ -194,7 +194,7 @@ void FHRegisterAnimationTools()
             double ambient = ctx.args.GetNumber("ambient",0.15), hour = ctx.args.GetNumber("hour",12.0);
             int R = s.dem->nrRows(), C = s.dem->nrCols();
             int mid = anim.timeline.frames / 2;
-            cTMapf * middle = nullptr;
+            GeoMapf * middle = nullptr;
             for(int f = 0; f < anim.timeline.frames; f++)
             {
                 if(ctx.Cancelled()) break;
@@ -204,9 +204,9 @@ void FHRegisterAnimationTools()
                 if(year) { yy = y; mm = 1; dd = 1; fhsun::AddDays(yy,mm,dd,(int)(std::floor(t)) - 1); h = hour; }
                 SolarShadow::SolarPosition p = fhsun::Sun(lon,lat,yy,mm,dd,h - off);
                 double az = p.azimuthDeg * 3.14159265358979 / 180.0, el = p.elevationDeg * 3.14159265358979 / 180.0;
-                std::shared_ptr<cTMapf> beam;
+                std::shared_ptr<GeoMapf> beam;
                 if(mode != "hillshade") beam = fhsun::BeamAt(s,p.azimuthDeg,p.elevationDeg);
-                std::unique_ptr<cTMapf> out(s.dem->GetCopy0());
+                std::unique_ptr<GeoMapf> out(s.dem->GetCopy0());
                 for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
                 {
                     if(IsMV(s.dem->data[r][c])) { pcr::setMV(out->data[r][c]); continue; }
@@ -216,7 +216,7 @@ void FHRegisterAnimationTools()
                     if(beam && el > 0) lit *= std::clamp((double)(beam->data[r][c]),0.0,1.0);
                     out->data[r][c] = (float)(ambient + (1.0 - ambient) * lit);
                 }
-                cTMapf * frame = fhsun::Back(dem,out.get());
+                GeoMapf * frame = fhsun::Back(dem,out.get());
                 if(!anim.Add(t,"shading",frame)) { delete frame; ctx.error = anim.error; return false; }
                 if(f == mid) middle = frame; else delete frame;
                 ctx.Progress((double)(f + 1) / anim.timeline.frames,"Frame " + std::to_string(f + 1));

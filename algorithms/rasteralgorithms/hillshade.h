@@ -1,7 +1,7 @@
 #ifndef HILLSHADE_H
 #define HILLSHADE_H
 
-class cTMapfFV
+class GeoMapfFV
 {
 	float * m_datav;
 	int m_width;
@@ -13,7 +13,7 @@ class cTMapfFV
 	
 	public:
 	
-	inline cTMapfFV(float * data, int w, int h, double dx, double north, double west, std::string CRS)
+	inline GeoMapfFV(float * data, int w, int h, double dx, double north, double west, std::string CRS)
 	{
 		m_datav = data;
 		m_width = w;
@@ -69,8 +69,8 @@ inline bool isfnormal(float val)
 #define RC_INDEX(r,c) ((r)*(w) + (c))
 inline void EMSCRIPTEN_KEEPALIVE do_algo_hillshade(float*ret,float*data, int w, int h, float dx, float scale)
 {
-	cTMapfFV RES(ret,w,h,dx,0.0,0.0,"");
-	cTMapfFV DEM(data,w,h,dx,0.0,0.0,"");
+	GeoMapfFV RES(ret,w,h,dx,0.0,0.0,"");
+	GeoMapfFV DEM(data,w,h,dx,0.0,0.0,"");
 	
 	
     float _dx =dx;

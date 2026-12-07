@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../geospatial/genericcrs.h"
 
 #if FF_HAS_VISUAL
 
@@ -768,7 +769,7 @@ void FHShell::FrameContents()
         if(terr.source == FHTerrain::Layer)
         {
             std::shared_ptr<DataItem> di = GetDataCatalog().Find(terr.layer);
-            const void * p = di? (const void *)(di->As<cTMapf>()) : nullptr;
+            const void * p = di? (const void *)(di->As<GeoMapf>()) : nullptr;
             if(p != m_TerrainLayerData)
             {
                 m_TerrainLayerData = p;
@@ -2047,7 +2048,7 @@ void FHShell::DrawStatusBar()
                     if(g == nullptr || ls[i - 1] == m_Window->m_BaseLayer || ls[i - 1]->GetTypeName() == "webrasterlayer" || ls[i - 1]->GetTypeName().find("tile") != std::string::npos) continue;
                     GeoProjection p = g->GetProjection();
                     std::string w = p.GetWKT();
-                    if(w.empty() || w == "LISEM_GENERIC") continue;
+                    if(IsGenericCRSName(w)) continue;
                     m_MapCrsEdit = w;
                     m_Window->Command("MapSetCrs(" + ScriptQuote(w) + ")");
                     break;
@@ -3394,14 +3395,14 @@ void FHShell::UpdateSimulation()
         if(std::fabs(m_SimSeek - m_SimSeekShown) > 1e-9)
         {
             double t = 0.0;
-            std::shared_ptr<cTMapf> f = m_Sim->HistoryFrame(m_SimShow,m_SimSeek * 3600.0,&t);
+            std::shared_ptr<GeoMapf> f = m_Sim->HistoryFrame(m_SimShow,m_SimSeek * 3600.0,&t);
             if(f)
             {
                 m_Window->ShowLiveMap(f.get(),m_SimShow,m_SimNewLayer);
                 if(m_SimShowVectors && m_SimShow != "Velocity X" && m_SimShow != "Velocity Y")
                 {
-                    std::shared_ptr<cTMapf> vx = m_Sim->HistoryFrame("Velocity X",m_SimSeek * 3600.0);
-                    std::shared_ptr<cTMapf> vy = m_Sim->HistoryFrame("Velocity Y",m_SimSeek * 3600.0);
+                    std::shared_ptr<GeoMapf> vx = m_Sim->HistoryFrame("Velocity X",m_SimSeek * 3600.0);
+                    std::shared_ptr<GeoMapf> vy = m_Sim->HistoryFrame("Velocity Y",m_SimSeek * 3600.0);
                     if(vx && vy)
                     {
                         m_Window->ShowLiveVectorField(vx.get(),vy.get(),"Flow velocity",m_SimNewLayer);
@@ -3420,7 +3421,7 @@ void FHShell::UpdateSimulation()
     {
         return;
     }
-    cTMapf * live_vx = nullptr, * live_vy = nullptr;
+    GeoMapf * live_vx = nullptr, * live_vy = nullptr;
     for(size_t i = 0; i < m_SimSnap.names.size() && i < m_SimSnap.maps.size(); i++)
     {
         if(m_SimSnap.names[i] == "Velocity X") live_vx = m_SimSnap.maps[i].get();
@@ -3827,7 +3828,7 @@ void FHShell::DrawLegend()
     //the range of the colors: as set, as found by the layer, or of the data
     double mn = st->m_Intervalb1.m_min, mx = st->m_Intervalb1.m_max;
     std::shared_ptr<DataItem> di = GetDataCatalog().Find(name);
-    cTMapf * dm = di? di->As<cTMapf>() : nullptr;
+    GeoMapf * dm = di? di->As<GeoMapf>() : nullptr;
     if(!(mx > mn) && dm != nullptr)
     {
         auto it = m_LegendRanges.find(name);

@@ -20,7 +20,7 @@ namespace fhgis
 {
 
 // a map to a grid (cell sizes in meters) and back
-inline fhalg::Grid GridOf(const cTMapf * m)
+inline fhalg::Grid GridOf(const GeoMapf * m)
 {
     fhalg::Grid g;
     g.rows = m->nrRows(); g.cols = m->nrCols();
@@ -30,9 +30,9 @@ inline fhalg::Grid GridOf(const cTMapf * m)
     return g;
 }
 
-inline cTMapf * MapOf(const fhalg::Grid & g, const cTMapf * like)
+inline GeoMapf * MapOf(const fhalg::Grid & g, const GeoMapf * like)
 {
-    cTMapf * m = NewMV(like);
+    GeoMapf * m = NewMV(like);
     for(int r = 0; r < g.rows; r++) for(int c = 0; c < g.cols; c++) { float v = g.at(r,c); if(std::isfinite(v)) m->data[r][c] = v; }
     return m;
 }

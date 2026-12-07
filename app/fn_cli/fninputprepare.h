@@ -291,7 +291,7 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
         FF::coutI << "Downloading DEM (" << dem_source << ", resolution=" << resolution 
                   << ") for extent: [" << ulx << ", " << uly << "] to [" << brx << ", " << bry << "]..." << std::endl;
 
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(
             dem_source,
             resolution,
             ulx, uly, brx, bry,
@@ -340,7 +340,7 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
                 }
                 if (!found) continue;
 
-                std::vector<cTMapf*> dem_national = GetAndWarpRTMap(input.DEM.get(), demtry.name, demtry.available_levels, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+                std::vector<GeoMapf*> dem_national = GetAndWarpRTMap(input.DEM.get(), demtry.name, demtry.available_levels, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
                 if (!dem_national.empty())
                 {
                     if (dem_national[0] != nullptr)
@@ -354,8 +354,8 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
 
         if (parser.IsArgSet("dfhydrocut"))
         {
-            cTMapf* res = DEMFilterHydroCut(input.DEM.get());
-            input.DEM = std::shared_ptr<cTMapf>(res);
+            GeoMapf* res = DEMFilterHydroCut(input.DEM.get());
+            input.DEM = std::shared_ptr<GeoMapf>(res);
         }
 
         if (parser.IsArgSet("fillgaps"))
@@ -383,7 +383,7 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
             {15},
             input.ff_input_token, 1.0, 1.0);
 
-        std::vector<cTMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+        std::vector<GeoMapf*> bands_nbh = GetAndWarpRTMap(input.DEM.get(), "lu_bh", {10, 9}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
 
         auto bh_map = input.DEM->GetCopySP(0.0f);
         if (data_build)
@@ -438,26 +438,26 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
     if (parser.IsArgSet("d_lu") || parser.IsArgSet("autohazard") || (!input.CH && !input.LU))
     {
         FF::coutI << "Downloading Land Use and Canopy Height datasets..." << std::endl;
-        std::vector<cTMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
-        std::vector<cTMapf*> bands_ch = GetAndWarpRTMap(input.DEM.get(), "lu_ch", {9, 10, 12, 13}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
+        std::vector<GeoMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
+        std::vector<GeoMapf*> bands_ch = GetAndWarpRTMap(input.DEM.get(), "lu_ch", {9, 10, 12, 13}, input.ff_input_token, "bicubic", false, 1e-30, customurl, false);
 
         if (!bands_lu.empty() && bands_lu[0])
         {
-            input.LU = std::shared_ptr<cTMapf>(bands_lu[0]);
+            input.LU = std::shared_ptr<GeoMapf>(bands_lu[0]);
             bands_lu[0] = nullptr;
         }
         Safe_Delete_MapVector(bands_lu);
 
         if (!bands_ch.empty() && bands_ch[0])
         {
-            input.CH = std::shared_ptr<cTMapf>(bands_ch[0]);
+            input.CH = std::shared_ptr<GeoMapf>(bands_ch[0]);
             bands_ch[0] = nullptr;
         }
         Safe_Delete_MapVector(bands_ch);
 
         if (input.CH)
         {
-            cTMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
+            GeoMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
             for (int r = 0; r < input.CH->nrRows(); ++r)
             {
                 for (int c = 0; c < input.CH->nrCols(); ++c)
@@ -514,8 +514,8 @@ inline int FNInputPrepare(ArgParser &parser, FNInputs &input)
     {
         FF::coutI << "Deriving acoustic ground absorption (0.0 to 1.0) from land use and canopy height..." << std::endl;
         auto ga_map = input.DEM->GetCopySP0();
-        cTMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
-        cTMapf* ch_raw = input.CH ? input.CH.get() : nullptr;
+        GeoMapf* lu_raw = input.LU ? input.LU.get() : nullptr;
+        GeoMapf* ch_raw = input.CH ? input.CH.get() : nullptr;
 
         for (int r = 0; r < ga_map->nrRows(); ++r)
         {

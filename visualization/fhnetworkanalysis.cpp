@@ -23,7 +23,7 @@ void FHRegisterNetworkAnalysisTools()
         if(net == nullptr) return false;
         std::string err;
         int blocked = 0;
-        if(!fhnet::Build(net,ctx.args.GetText("mode","drive"),ctx.args.GetData<cTMapf>("hazard"),ctx.args.GetNumber("threshold",0.3),g,err,blocked)) { ctx.error = err; return false; }
+        if(!fhnet::Build(net,ctx.args.GetText("mode","drive"),ctx.args.GetData<GeoMapf>("hazard"),ctx.args.GetNumber("threshold",0.3),g,err,blocked)) { ctx.error = err; return false; }
         if(blocked > 0) ctx.Log(std::to_string(blocked) + " road segments blocked by the hazard");
         return true;
     };

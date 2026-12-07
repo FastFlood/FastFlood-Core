@@ -25,7 +25,7 @@ void FHRegisterStreamTools()
         {ToolOutput("accumulation","Map","Upstream area (m²)"),ToolOutput("ldd","Map","Drain directions"),ToolOutput("streams","Map","Stream segments"),ToolOutput("basins","Map","Basins of the segments"),ToolOutput("half_basins","Map","Half basins"),ToolOutput("ls","Map","RUSLE LS factor"),ToolOutput("s","Map","RUSLE S factor")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             ctx.Progress(0.05,"Network");
             Network n = fhflow::FromDem(dem,ctx.args.GetText("method","mfd"),ctx.args.GetNumber("convergence",1.1));
@@ -81,9 +81,9 @@ void FHRegisterStreamTools()
         [](ToolContext & ctx)
         {
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
-            cTMapf * mat = ctx.args.GetData<cTMapf>("material");
+            GeoMapf * mat = ctx.args.GetData<GeoMapf>("material");
             if(mat && !SameGrid(mat,like)) { ctx.error = "The material needs the rows and columns of the network"; return false; }
             std::string st = ctx.args.GetText("statistic","sum");
             std::vector<double> m = mat? fhflow::Values(mat) : std::vector<double>();
@@ -99,7 +99,7 @@ void FHRegisterStreamTools()
         [](ToolContext & ctx)
         {
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
             std::vector<double> area = fhstream::AreaOf(n);
             std::vector<int> target;
@@ -126,7 +126,7 @@ void FHRegisterStreamTools()
         [](ToolContext & ctx)
         {
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
             std::vector<double> area = fhstream::AreaOf(n);
             std::vector<char> st = fhstream::StreamsOf(n,nullptr,area,ctx.args.GetNumber("threshold",1e6));
@@ -155,13 +155,13 @@ void FHRegisterStreamTools()
         {ToolOutput("height","Map","Height above the stream (m)"),ToolOutput("distance","Map","Distance to the stream along the flow (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
             if(!SameGrid(dem,like)) { ctx.error = "The elevation needs the rows and columns of the network"; return false; }
-            cTMapf * sm = ctx.args.GetData<cTMapf>("streams");
+            GeoMapf * sm = ctx.args.GetData<GeoMapf>("streams");
             if(sm && !SameGrid(sm,like)) { ctx.error = "The streams need the rows and columns of the network"; return false; }
             std::vector<double> area = sm? std::vector<double>() : fhstream::AreaOf(n);
             std::vector<char> st = fhstream::StreamsOf(n,sm,area,ctx.args.GetNumber("threshold",1e6));
@@ -181,9 +181,9 @@ void FHRegisterStreamTools()
         [](ToolContext & ctx)
         {
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
-            cTMapf * sm = ctx.args.GetData<cTMapf>("streams");
+            GeoMapf * sm = ctx.args.GetData<GeoMapf>("streams");
             if(sm && !SameGrid(sm,like)) { ctx.error = "The streams need the rows and columns of the network"; return false; }
             std::vector<double> area = sm? std::vector<double>() : fhstream::AreaOf(n);
             std::vector<char> st = fhstream::StreamsOf(n,sm,area,ctx.args.GetNumber("threshold",1e6));
@@ -199,11 +199,11 @@ void FHRegisterStreamTools()
         {
             ShapeFile * pts = NeedShapes(ctx,"points","points");
             if(pts == nullptr) return false;
-            cTMapf * acc = ctx.args.GetData<cTMapf>("accumulation");
-            std::unique_ptr<cTMapf> own;
+            GeoMapf * acc = ctx.args.GetData<GeoMapf>("accumulation");
+            std::unique_ptr<GeoMapf> own;
             if(acc == nullptr)
             {
-                cTMapf * dem = NeedMap(ctx,"dem","accumulation or elevation");
+                GeoMapf * dem = NeedMap(ctx,"dem","accumulation or elevation");
                 if(dem == nullptr) return false;
                 Network n = fhflow::FromDem(dem,"d8");
                 own.reset(fhflow::ToMap(n,dem,fhstream::AreaOf(n)));
@@ -257,9 +257,9 @@ void FHRegisterStreamTools()
             ShapeFile * pts = NeedShapes(ctx,"points","start points");
             if(pts == nullptr) return false;
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             bool w = false;
             ShapeFile * p = LikeMap(pts,like,w);
             std::vector<XY> xy = FeaturePoints(p);
@@ -267,7 +267,7 @@ void FHRegisterStreamTools()
             double maxl = ctx.args.GetNumber("max_length",0.0);
             ShapeLayer * l = nullptr;
             ShapeFile * out = NewLayer(like->projectionstring(),{"point","length_m","drop_m"},l);
-            cTMapf * cells = NewMV(like);
+            GeoMapf * cells = NewMV(like);
             for(size_t k = 0; k < xy.size(); k++)
             {
                 int r, c;
@@ -301,7 +301,7 @@ void FHRegisterStreamTools()
         [](ToolContext & ctx)
         {
             Network n;
-            const cTMapf * like = nullptr;
+            const GeoMapf * like = nullptr;
             if(!fhflow::NetworkOf(ctx,n,like)) return false;
             std::vector<double> area = fhstream::AreaOf(n);
             std::vector<int> target;
@@ -339,7 +339,7 @@ void FHRegisterStreamTools()
         {ToolOutput("basins","Shapes","Outlets with the statistics"),ToolOutput("catchment","Map","The catchments")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             Network n = fhflow::FromDem(dem,"d8");
             std::vector<double> area = fhstream::AreaOf(n);
@@ -433,7 +433,7 @@ void FHRegisterStreamTools()
         {ToolOutput("lake","Map","Water depth (m)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             std::vector<std::pair<int,int>> seeds;
             ShapeFile * sp = ctx.args.GetData<ShapeFile>("seeds");
@@ -462,12 +462,12 @@ void FHRegisterStreamTools()
         {ToolOutput("safety","Map","Factor of safety"),ToolOutput("wetness","Map","Wetness (0 to 1)"),ToolOutput("critical_recharge","Map","Critical recharge (mm/day)"),ToolOutput("stability","Map","Stability class")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
-            cTMapf * cm = ctx.args.GetData<cTMapf>("cohesion_map");
-            cTMapf * fm = ctx.args.GetData<cTMapf>("friction_map");
-            cTMapf * dm = ctx.args.GetData<cTMapf>("depth_map");
-            for(cTMapf * m : {cm,fm,dm}) if(m && !SameGrid(m,dem)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
+            GeoMapf * cm = ctx.args.GetData<GeoMapf>("cohesion_map");
+            GeoMapf * fm = ctx.args.GetData<GeoMapf>("friction_map");
+            GeoMapf * dm = ctx.args.GetData<GeoMapf>("depth_map");
+            for(GeoMapf * m : {cm,fm,dm}) if(m && !SameGrid(m,dem)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
             Network n = fhflow::FromDem(dem,"mfd");
             std::vector<double> area = fhstream::AreaOf(n);
             std::vector<double> slope = fhstream::SlopeOf(dem);
@@ -479,7 +479,7 @@ void FHRegisterStreamTools()
             {
                 if(!n.valid[i] || !std::isfinite(slope[i])) continue;
                 int r = (int)(i) / n.C, c = (int)(i) % n.C;
-                auto pick = [&](cTMapf * m, double d) { if(!m) return d; float v = m->data[r][c]; return IsMV(v)? d : (double)(v); };
+                auto pick = [&](GeoMapf * m, double d) { if(!m) return d; float v = m->data[r][c]; return IsMV(v)? d : (double)(v); };
                 fhstream::Stability s = fhstream::InfiniteSlope(slope[i],area[i] / w,pick(cm,c0) * 1000.0,pick(fm,f0),std::max(0.01,pick(dm,d0)),rho,T,q);
                 fs[i] = std::min(s.fs,100.0); wet[i] = s.wetness; crit[i] = s.critical; cls[i] = s.cls;
             }
@@ -496,7 +496,7 @@ void FHRegisterStreamTools()
         {ToolOutput("units","Map","Slope units"),ToolOutput("aspect_variance","Map","Circular variance of the aspect per unit")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double t = ctx.args.GetNumber("threshold",0.0);
             if(t <= 0)

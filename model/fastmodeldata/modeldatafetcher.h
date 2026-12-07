@@ -28,7 +28,7 @@
      virtual bool is_ready() const = 0;
  };
  
- // Templated fetcher class to handle arbitrary types (e.g. cTMapf, ShapeFile, RainfallData)
+ // Templated fetcher class to handle arbitrary types (e.g. GeoMapf, ShapeFile, RainfallData)
  template <typename T>
  class ModelDataFetcher : public ModelDataFetcherBase {
  public:

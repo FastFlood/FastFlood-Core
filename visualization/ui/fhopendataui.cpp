@@ -656,7 +656,7 @@ void FHShell::DrawPortfolio()
     ImGui::Combo("##geo",&p.geocoder,geos,4);
     FHUI::SectionHeader("Hazard maps (with their return period)");
     std::vector<std::string> maps;
-    for(auto & it : GetDataCatalog().Items()) if(it->As<cTMapf>()) maps.push_back(it->Name());
+    for(auto & it : GetDataCatalog().Items()) if(it->As<GeoMapf>()) maps.push_back(it->Name());
     for(size_t i = 0; i < p.hazards.size(); i++)
     {
         ImGui::PushID((int)(i));

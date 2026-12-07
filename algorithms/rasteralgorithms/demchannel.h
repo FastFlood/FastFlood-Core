@@ -23,20 +23,20 @@ struct pl_vec2 {
 
 
 
-inline void ApplyConditionalLDD4Correction(cTMapf*DEM,
-        cTMapf* GradX1,
-        cTMapf* GradX2,
-        cTMapf* GradY1,
-        cTMapf* GradY2,
+inline void ApplyConditionalLDD4Correction(GeoMapf*DEM,
+        GeoMapf* GradX1,
+        GeoMapf* GradX2,
+        GeoMapf* GradY1,
+        GeoMapf* GradY2,
         int iters,
         float dx,
         float min_drainchancor = 0.0,
-        cTMapf*RAININ = 0)
+        GeoMapf*RAININ = 0)
 {
 
-    cTMapf * rtemp = RAININ? RAININ: GradX1->GetCopy1();
+    GeoMapf * rtemp = RAININ? RAININ: GradX1->GetCopy1();
     //do flow accumulation
-    cTMapf * qdrain;
+    GeoMapf * qdrain;
 
 
 
@@ -141,19 +141,19 @@ inline void ApplyConditionalLDD4Correction(cTMapf*DEM,
     SAFE_DELETE(qdrain);
 }
 
-inline void SweepSourcedThresholdDif(cTMapf* DEM,
-                                     cTMapf* MASK,
+inline void SweepSourcedThresholdDif(GeoMapf* DEM,
+                                     GeoMapf* MASK,
                                      float threshold_mask,
                                      float threshold_dif,
-                                     cTMapf * ret_source_r,
-                                     cTMapf* ret_source_c,
-                                     cTMapf* ret_source_d,
-                                     cTMapf* DEM_MON = nullptr,
+                                     GeoMapf * ret_source_r,
+                                     GeoMapf* ret_source_c,
+                                     GeoMapf* ret_source_d,
+                                     GeoMapf* DEM_MON = nullptr,
                                      float dx =1.0)
 {
 
 
-    auto slope_lambda = [&](cTMapf* demmap, int r, int c){
+    auto slope_lambda = [&](GeoMapf* demmap, int r, int c){
 
         float z = demmap->data[r][c];
         float zx1=z;float zx2=z;float zy1=z;float zy2=z;
@@ -446,9 +446,9 @@ inline void SweepSourcedThresholdDif(cTMapf* DEM,
 
 }
 
-    inline cTMapf* SubCatchmentIDS(cTMapf* DEM,cTMapf* GradX1, cTMapf*GradX2,cTMapf*GradY1, cTMapf * GradY2, cTMapf * Q,float threshold = 0.0)
+    inline GeoMapf* SubCatchmentIDS(GeoMapf* DEM,GeoMapf* GradX1, GeoMapf*GradX2,GeoMapf*GradY1, GeoMapf * GradY2, GeoMapf * Q,float threshold = 0.0)
 {
-    cTMapf* cid = GradX1->GetCopy();
+    GeoMapf* cid = GradX1->GetCopy();
     cid->setAllMV();
 
     //detect outflow points
@@ -530,9 +530,9 @@ inline void SweepSourcedThresholdDif(cTMapf* DEM,
 
     return cid;
 }
-inline cTMapf* CatchmentIDS(cTMapf* DEM,cTMapf* GradX1, cTMapf*GradX2,cTMapf*GradY1, cTMapf * GradY2)
+inline GeoMapf* CatchmentIDS(GeoMapf* DEM,GeoMapf* GradX1, GeoMapf*GradX2,GeoMapf*GradY1, GeoMapf * GradY2)
 {
-    cTMapf* cid = GradX1->GetCopy();
+    GeoMapf* cid = GradX1->GetCopy();
     cid->setAllMV();
 
     //detect outflow points
@@ -613,7 +613,7 @@ struct PairHash {
 };
 
 
-inline float GetWindowMaximumCascaded3(cTMapf*DEM,
+inline float GetWindowMaximumCascaded3(GeoMapf*DEM,
                               int r,
                               int c,
                               int windowsize, // must be multiple of 3,
@@ -649,7 +649,7 @@ inline float GetWindowMaximumCascaded3(cTMapf*DEM,
 
 
 }
-inline float GetRiverWidth(cTMapf*DEM,
+inline float GetRiverWidth(GeoMapf*DEM,
                           int r,
                           int c,
                           float h,
@@ -765,7 +765,7 @@ inline float GetRiverWidth(cTMapf*DEM,
 //topological sort of the flow network before and after).
 //===========================================================================================================================
 inline int g_ff_riversplit = 1;                       //(-riversplit 0: off)
-inline cTMapf * g_ff_riversplit_mask = nullptr;       //(permanent water > 0 on the routing grid: the bathymetry depth)
+inline GeoMapf * g_ff_riversplit_mask = nullptr;       //(permanent water > 0 on the routing grid: the bathymetry depth)
 inline float g_ff_riversplit_minarea_km2 = 500.0f;    //(the main river: at least this drainage area)
 struct FFRiverSplit
 {
@@ -794,7 +794,7 @@ static const int DR4[4] = {0,0,-1,1};
 static const int DC4[4] = {-1,1,0,0};
 struct Net
 {
-    cTMapf * DEM; cTMapf * X1; cTMapf * X2; cTMapf * Y1; cTMapf * Y2;
+    GeoMapf * DEM; GeoMapf * X1; GeoMapf * X2; GeoMapf * Y1; GeoMapf * Y2;
     int R, C;
     inline bool valid(int r, int c) const
     {
@@ -1356,13 +1356,13 @@ inline int FFRiverSplitApply(ffrs::Net & net, std::vector<FFRiverSplit> & splits
 
 //drop-in replacement of the former split search: finds the splits once per grid (the first routing given, normally the
 //one of the input preparation) and applies them to this routing. DEMORG, DEM_MON and iters are not used any more.
-inline void DoRiverSplitSearchAndPatch(cTMapf*DEM,
-                                       cTMapf*DEMORG,
-                                       cTMapf*DEM_MON,
-                                       cTMapf*GradX1,
-                                       cTMapf*GradX2,
-                                       cTMapf*GradY1,
-                                       cTMapf*GradY2,
+inline void DoRiverSplitSearchAndPatch(GeoMapf*DEM,
+                                       GeoMapf*DEMORG,
+                                       GeoMapf*DEM_MON,
+                                       GeoMapf*GradX1,
+                                       GeoMapf*GradX2,
+                                       GeoMapf*GradY1,
+                                       GeoMapf*GradY2,
                                        //drainage area sources
                                        int n_sources,
                                        float * val_sources,
@@ -1377,7 +1377,7 @@ inline void DoRiverSplitSearchAndPatch(cTMapf*DEM,
         return;
     }
     const int R = DEM->nrRows(), C = DEM->nrCols();
-    for(cTMapf * m : {GradX1,GradX2,GradY1,GradY2})
+    for(GeoMapf * m : {GradX1,GradX2,GradY1,GradY2})
     {
         if(m->nrRows() != R || m->nrCols() != C) return;
     }
@@ -1392,7 +1392,7 @@ inline void DoRiverSplitSearchAndPatch(cTMapf*DEM,
             g_ff_riversplit_have = true;
             g_ff_riversplit_rows = R;
             g_ff_riversplit_cols = C;
-            cTMapf * MK = g_ff_riversplit_mask;
+            GeoMapf * MK = g_ff_riversplit_mask;
             if(MK == nullptr || MK->nrRows() != R || MK->nrCols() != C)
             {
                 FF::coutI << "River splits: no permanent water on this grid (bathymetry estimate off or not available), no splits" << std::endl;
@@ -1463,12 +1463,12 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelshape(
 
     std::vector<std::vector<pl_vec2>> shape;
 
-	cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
-	cTMapf * GradX1 = DEM->GetCopy();
-	cTMapf * GradX2 = DEM->GetCopy();
-	cTMapf * GradY1 = DEM->GetCopy();
-	cTMapf * GradY2 = DEM->GetCopy();
+	GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+	GeoMapf * GradX1 = DEM->GetCopy();
+	GeoMapf * GradX2 = DEM->GetCopy();
+	GeoMapf * GradY1 = DEM->GetCopy();
+	GeoMapf * GradY2 = DEM->GetCopy();
 	
 	
 	
@@ -1502,7 +1502,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelshape(
 
     
         //MaskedRaster<float> raster_data4();
-        cTMapf *Rain = DEM->GetCopy1();
+        GeoMapf *Rain = DEM->GetCopy1();
  
         if(n_sources > 0)
         {
@@ -1524,10 +1524,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelshape(
         //now, we might have to do some editing based on the selection of channel correction
         if(do_chancor >=1 )
         {
-cTMapf * GradX12 = GradX1->GetCopy();
-	cTMapf * GradX22 = GradX2->GetCopy();
-	cTMapf * GradY12 = GradY1->GetCopy();
-	cTMapf * GradY22 = GradY2->GetCopy();
+GeoMapf * GradX12 = GradX1->GetCopy();
+	GeoMapf * GradX22 = GradX2->GetCopy();
+	GeoMapf * GradY12 = GradY1->GetCopy();
+	GeoMapf * GradY22 = GradY2->GetCopy();
 
              for (int r = 0; r < DEM->Rows(); r++) {
             for (int c = 0; c < DEM->Cols(); c++) {
@@ -1624,7 +1624,7 @@ cTMapf * GradX12 = GradX1->GetCopy();
 
 
             //do flow accumulation
-            cTMapf * qdrain;
+            GeoMapf * qdrain;
             qdrain = SpreadFlowMD2(Rain,GradX12,GradX22,GradY12,GradY22,iters);
             double cellareakm = (in_dx * in_dx)/1000000.0;    
             for (int r = 0; r < DEM->Rows(); r++) {
@@ -1727,7 +1727,7 @@ cTMapf * GradX12 = GradX1->GetCopy();
             }
             }
 
-            cTMapf *Mask = DEM->GetCopy0();
+            GeoMapf *Mask = DEM->GetCopy0();
             for (int r = 0; r < DEM->Rows(); r++) {
                         for (int c = 0; c < DEM->Cols(); c++) {
                             if (!pcr::isMV(DEM->data[r][c])) {
@@ -1991,12 +1991,12 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelda(
     //drainage area sources
     int n_sources,float * val_sources, float * row_sources, float * col_sources)
 {
-    cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
-    cTMapf * GradX1 = DEM->GetCopy();
-    cTMapf * GradX2 = DEM->GetCopy();
-    cTMapf * GradY1 = DEM->GetCopy();
-    cTMapf * GradY2 = DEM->GetCopy();
+    GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+    GeoMapf * GradX1 = DEM->GetCopy();
+    GeoMapf * GradX2 = DEM->GetCopy();
+    GeoMapf * GradY1 = DEM->GetCopy();
+    GeoMapf * GradY2 = DEM->GetCopy();
 
 
 
@@ -2033,7 +2033,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelda(
 
 
         //MaskedRaster<float> raster_data4();
-        cTMapf *Rain = DEM->GetCopy1();
+        GeoMapf *Rain = DEM->GetCopy1();
 
         if(n_sources > 0)
         {
@@ -2053,7 +2053,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelda(
         if(do_chancor >=1 )
         {
             //do flow accumulation
-            cTMapf * qdrain;
+            GeoMapf * qdrain;
             qdrain = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,iters);
             double cellareakm = (in_dx * in_dx)/1000000.0;
             for (int r = 0; r < DEM->Rows(); r++) {
@@ -2155,7 +2155,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelda(
 
 
         //do flow accumulation
-        cTMapf * q;
+        GeoMapf * q;
 
         q = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,iters);
 
@@ -2196,12 +2196,12 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channeldim(
     //drainage area sources
     int n_sources,float * val_sources, float * row_sources, float * col_sources)
 {
-	cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
-	cTMapf * GradX1 = DEM->GetCopy();
-	cTMapf * GradX2 = DEM->GetCopy();
-	cTMapf * GradY1 = DEM->GetCopy();
-	cTMapf * GradY2 = DEM->GetCopy();
+	GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+	GeoMapf * GradX1 = DEM->GetCopy();
+	GeoMapf * GradX2 = DEM->GetCopy();
+	GeoMapf * GradY1 = DEM->GetCopy();
+	GeoMapf * GradY2 = DEM->GetCopy();
 	
 	
 	//get new normalized flux network
@@ -2235,7 +2235,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channeldim(
 
 
         //MaskedRaster<float> raster_data4();
-        cTMapf *Rain = DEM->GetCopy1();
+        GeoMapf *Rain = DEM->GetCopy1();
 
         if(n_sources > 0)
         {
@@ -2255,7 +2255,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channeldim(
         if(do_chancor >=1 )
         {
             //do flow accumulation
-            cTMapf * qdrain;
+            GeoMapf * qdrain;
             qdrain = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,iters);
             double cellareakm = (in_dx * in_dx)/1000000.0;    
             for (int r = 0; r < DEM->Rows(); r++) {
@@ -2365,7 +2365,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channeldim(
 		
 		
         //do flow accumulation
-        cTMapf * q;
+        GeoMapf * q;
 	
         q = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,iters);
 			
@@ -2453,30 +2453,30 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_channelshape_grads(
     std::vector<float> shape_qb;
     double cellareakm = 1.0;//(in_dx * in_dx)/1000000.0;
 
-    cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * GradX1 = new cTMapf(d_gradx1,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * GradX2 = new cTMapf(d_gradx2,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * GradY1 = new cTMapf(d_grady1,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * GradY2 = new cTMapf(d_grady2,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * qdrain = new cTMapf(d_gradq,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * GradX1 = new GeoMapf(d_gradx1,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * GradX2 = new GeoMapf(d_gradx2,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * GradY1 = new GeoMapf(d_grady1,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * GradY2 = new GeoMapf(d_grady2,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * qdrain = new GeoMapf(d_gradq,w,h,0.0,0.0, in_dx,- in_dx);
 
 
     //writeRaster(*qdrain,"qdraintest.tif");
-    cTMapf * qp = 0;
-    cTMapf * qss = 0;
-    cTMapf * quv = 0;
-    cTMapf * qcl = 0;
-    cTMapf * qb = 0;
+    GeoMapf * qp = 0;
+    GeoMapf * qss = 0;
+    GeoMapf * quv = 0;
+    GeoMapf * qcl = 0;
+    GeoMapf * qb = 0;
     if (d_gradqp != nullptr)
     {
-        qp = new cTMapf(d_gradqp,w,h,0.0,0.0, in_dx,- in_dx);
-        qss = new cTMapf(d_gradss,w,h,0.0,0.0, in_dx,- in_dx);
-        quv = new cTMapf(d_gradquv,w,h,0.0,0.0, in_dx,- in_dx);
-        qcl = new cTMapf(d_gradqcl,w,h,0.0,0.0, in_dx,- in_dx);
-        qb = new cTMapf(d_gradqb,w,h,0.0,0.0, in_dx,- in_dx);
+        qp = new GeoMapf(d_gradqp,w,h,0.0,0.0, in_dx,- in_dx);
+        qss = new GeoMapf(d_gradss,w,h,0.0,0.0, in_dx,- in_dx);
+        quv = new GeoMapf(d_gradquv,w,h,0.0,0.0, in_dx,- in_dx);
+        qcl = new GeoMapf(d_gradqcl,w,h,0.0,0.0, in_dx,- in_dx);
+        qb = new GeoMapf(d_gradqb,w,h,0.0,0.0, in_dx,- in_dx);
     }
     //writeRaster(*qdrain,"draintest.tif");
-    cTMapf *Mask = DEM->GetCopy0();
+    GeoMapf *Mask = DEM->GetCopy0();
     for (int r = 0; r < DEM->Rows(); r++) {
                 for (int c = 0; c < DEM->Cols(); c++) {
                     if (!pcr::isMV(DEM->data[r][c])) {

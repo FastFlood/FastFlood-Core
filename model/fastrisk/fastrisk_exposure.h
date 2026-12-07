@@ -38,7 +38,7 @@ struct PopulationExposureResult {
 // 1. DATA DOWNLOADING / RETRIEVAL
 // ============================================================================
 
-inline ShapeFile* DownloadGlobalBuildings(cTMapf* ref, const std::string& token) {
+inline ShapeFile* DownloadGlobalBuildings(GeoMapf* ref, const std::string& token) {
     if (!ref) return nullptr;
     FF::coutI << "Downloading global building footprints from FastFlood PMTiles..." << std::endl;
     ShapeFile* data_build = DownloadAndParseGlobalPMTiles(
@@ -50,7 +50,7 @@ inline ShapeFile* DownloadGlobalBuildings(cTMapf* ref, const std::string& token)
     return data_build;
 }
 
-inline ShapeFile* DownloadGlobalOSM(cTMapf* ref, const std::string& token) {
+inline ShapeFile* DownloadGlobalOSM(GeoMapf* ref, const std::string& token) {
     if (!ref) return nullptr;
     FF::coutI << "Downloading global OSM infrastructure from FastFlood PMTiles..." << std::endl;
     ShapeFile* data_osm = DownloadAndParseGlobalPMTiles(
@@ -62,7 +62,7 @@ inline ShapeFile* DownloadGlobalOSM(cTMapf* ref, const std::string& token) {
     return data_osm;
 }
 
-inline ShapeFile* DownloadGlobalRoads(cTMapf* ref, const std::string& token, ShapeFile** out_full_osm = nullptr) {
+inline ShapeFile* DownloadGlobalRoads(GeoMapf* ref, const std::string& token, ShapeFile** out_full_osm = nullptr) {
     ShapeFile* data_osm = DownloadGlobalOSM(ref, token);
     if (!data_osm) return nullptr;
 
@@ -75,7 +75,7 @@ inline ShapeFile* DownloadGlobalRoads(cTMapf* ref, const std::string& token, Sha
     return roads;
 }
 
-inline ShapeFile* DownloadGlobalAdmin(cTMapf* ref, const std::string& token) {
+inline ShapeFile* DownloadGlobalAdmin(GeoMapf* ref, const std::string& token) {
     if (!ref) return nullptr;
     FF::coutI << "Downloading administrative boundaries from FastFlood PMTiles..." << std::endl;
     ShapeFile* data_adm = DownloadAndParseGlobalPMTiles(
@@ -95,7 +95,7 @@ inline ShapeFile* DownloadGlobalAdmin(cTMapf* ref, const std::string& token) {
     return data_adm;
 }
 
-inline ShapeFile* DownloadGlobalAgriPlots(cTMapf* ref, const std::string& token) {
+inline ShapeFile* DownloadGlobalAgriPlots(GeoMapf* ref, const std::string& token) {
     if (!ref) return nullptr;
     FF::coutI << "Extracting agricultural plots from OSM and ESA WorldCover..." << std::endl;
 
@@ -139,9 +139,9 @@ inline ShapeFile* DownloadGlobalAgriPlots(cTMapf* ref, const std::string& token)
 
     // 2. Supplement with ESA WorldCover (class 40 = Cropland) if vector is sparse
     if (agri_layer->GetFeatureCount() == 0) {
-        std::vector<cTMapf*> bands_lu = GetAndWarpRTMap(ref, "lu", {12, 11, 10, 9, 8, 7, 6}, token, "nearest", false, 1e-30, "", true);
+        std::vector<GeoMapf*> bands_lu = GetAndWarpRTMap(ref, "lu", {12, 11, 10, 9, 8, 7, 6}, token, "nearest", false, 1e-30, "", true);
         if (!bands_lu.empty() && bands_lu[0]) {
-            cTMapf* lu = bands_lu[0];
+            GeoMapf* lu = bands_lu[0];
             int step = std::max(1, static_cast<int>(std::round(50.0 / std::abs(lu->cellSizeX()))));
             for (int r = 0; r < lu->Rows(); r += step) {
                 for (int c = 0; c < lu->Cols(); c += step) {
@@ -181,7 +181,7 @@ inline ShapeFile* DownloadGlobalAgriPlots(cTMapf* ref, const std::string& token)
 // ============================================================================
 
 inline PopulationExposureResult ComputePopulationExposure(
-    cTMapf* I1,
+    GeoMapf* I1,
     ShapeFile* adm_shape,
     double impact_threshold,
     const std::string& token,
@@ -219,10 +219,10 @@ inline PopulationExposureResult ComputePopulationExposure(
     res.grid_shape = sgrid;
 
     // Fetch WorldPop 2025 population data
-    std::vector<cTMapf*> bands_pop = GetAndWarpRTMap(I1, "wpop_2025", {7, 8, 9, 10, 11}, token, "bilinear", true, 1e-30);
+    std::vector<GeoMapf*> bands_pop = GetAndWarpRTMap(I1, "wpop_2025", {7, 8, 9, 10, 11}, token, "bilinear", true, 1e-30);
 
     float dx = static_cast<float>(I1->CellSizeXApproximateMeters());
-    std::shared_ptr<cTMapf> impop = I1->GetCopySP0();
+    std::shared_ptr<GeoMapf> impop = I1->GetCopySP0();
 
     res.depths = {
         static_cast<float>(1.0 * impact_threshold),
@@ -293,7 +293,7 @@ inline PopulationExposureResult ComputePopulationExposure(
 // 3. SHAPE PROP SAMPLING & VECTOR EXPORT
 // ============================================================================
 
-inline void SampleIntensityOnVectors(ShapeFile* sf, const std::string& attrib_name, cTMapf* intensity_map) {
+inline void SampleIntensityOnVectors(ShapeFile* sf, const std::string& attrib_name, GeoMapf* intensity_map) {
     if (sf && intensity_map) {
         RasterizeGetShapeProps(sf, attrib_name, intensity_map);
     }

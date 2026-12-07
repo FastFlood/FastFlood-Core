@@ -55,7 +55,7 @@ static LSMVector3 F_HLL2FL(float h_L,float u_L,float v_L,float h_R,float u_R,flo
 }
 */
 
-static inline float flow_saintvenantdt(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr)
+static inline float flow_saintvenantdt(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr)
 {
 
     int dim0 = DEM->nrCols();
@@ -95,7 +95,7 @@ static inline float flow_saintvenantdt(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf
 
 
 
-static inline void flow_saintvenant(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float dt = 0.1)
+static inline void flow_saintvenant(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float dt = 0.1)
 {
 
     int dim0 = DEM->nrCols();
@@ -308,7 +308,7 @@ static inline void flow_saintvenant(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * 
     return;
 }
 
-static inline void flow_saintvenantdtandflow(double _dt, cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0)
+static inline void flow_saintvenantdtandflow(double _dt, GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0)
 {
 
 
@@ -675,7 +675,7 @@ static inline void flow_saintvenantdtandflow(double _dt, cTMapf * DEM,cTMapf * N
 
 
 
-static inline void flow_saintvenant_rigid(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HN,cTMapf * VXN,cTMapf * VYN, cTMapf * BLOCKX, cTMapf * BLOCKY, cTMapf * BLOCKFX, cTMapf * BLOCKFY, cTMapf * BLOCKVELX, cTMapf * BLOCKVELY, cTMapf * HCorrect,cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float dt = 0.1)
+static inline void flow_saintvenant_rigid(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN, GeoMapf * BLOCKX, GeoMapf * BLOCKY, GeoMapf * BLOCKFX, GeoMapf * BLOCKFY, GeoMapf * BLOCKVELX, GeoMapf * BLOCKVELY, GeoMapf * HCorrect,GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float dt = 0.1)
 {
 
     int dim0 = DEM->nrCols();
@@ -989,7 +989,7 @@ static inline void flow_saintvenant_rigid(cTMapf * DEM,cTMapf * N,cTMapf * H,cTM
 
 
 
-static inline void flow_boussinesq(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * VX,cTMapf * VY, cTMapf * HN,cTMapf * VXN,cTMapf * VYN,cTMapf * HO, cTMapf * VXO,cTMapf * VYO, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float dt = 0.1)
+static inline void flow_boussinesq(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMapf * VX,GeoMapf * VY, GeoMapf * HN,GeoMapf * VXN,GeoMapf * VYN,GeoMapf * HO, GeoMapf * VXO,GeoMapf * VYO, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float dt = 0.1)
 {
 
     int dim0 = DEM->nrCols();
@@ -1219,7 +1219,7 @@ static inline void flow_boussinesq(cTMapf * DEM,cTMapf * N,cTMapf * H,cTMapf * V
 
 }
 
-inline std::vector<cTMapf*> DynamicWave(cTMapf * DEM,cTMapf * N,cTMapf * HI, cTMapf * VXI, cTMapf * VYI, float _dt, float courant, float dt_min)
+inline std::vector<GeoMapf*> DynamicWave(GeoMapf * DEM,GeoMapf * N,GeoMapf * HI, GeoMapf * VXI, GeoMapf * VYI, float _dt, float courant, float dt_min)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1243,13 +1243,13 @@ inline std::vector<cTMapf*> DynamicWave(cTMapf * DEM,cTMapf * N,cTMapf * HI, cTM
     }
 
 
-    cTMapf * H = HI->GetCopy();
-    cTMapf * VX = VXI->GetCopy();
-    cTMapf * VY = VYI->GetCopy();
+    GeoMapf * H = HI->GetCopy();
+    GeoMapf * VX = VXI->GetCopy();
+    GeoMapf * VY = VYI->GetCopy();
 
-    cTMapf * HN = H->GetCopy();
-    cTMapf * VXN = VX->GetCopy();
-    cTMapf * VYN = VY->GetCopy();
+    GeoMapf * HN = H->GetCopy();
+    GeoMapf * VXN = VX->GetCopy();
+    GeoMapf * VYN = VY->GetCopy();
 
     flow_saintvenantdtandflow(_dt,DEM,N,H,VX,VY,HN,VXN,VYN,nullptr,nullptr,nullptr,nullptr,courant, dt_min);
 
@@ -1367,9 +1367,9 @@ inline float GetTC2(float hf, float v, float d50, float d90, float slope)
      }
 }
 
-inline cTMapf * SplashErosion(cTMapf * Sed, cTMapf * H, cTMapf * Coh, cTMapf * vegcoverm, cTMapf * vegheight, cTMapf * rainintensity, float dt)
+inline GeoMapf * SplashErosion(GeoMapf * Sed, GeoMapf * H, GeoMapf * Coh, GeoMapf * vegcoverm, GeoMapf * vegheight, GeoMapf * rainintensity, float dt)
 {
-    cTMapf * res = Sed->GetCopy0();
+    GeoMapf * res = Sed->GetCopy0();
 
     for(int r = 0; r < Sed->nrRows(); r++)
     {
@@ -1456,10 +1456,10 @@ inline cTMapf * SplashErosion(cTMapf * Sed, cTMapf * H, cTMapf * Coh, cTMapf * v
     return res;
 
 }
-inline cTMapf * ErosionDeposition(cTMapf * Sed, cTMapf * H, cTMapf * Ux, cTMapf * Uy, cTMapf * Coh, cTMapf * d50, cTMapf * Slope, float dt)
+inline GeoMapf * ErosionDeposition(GeoMapf * Sed, GeoMapf * H, GeoMapf * Ux, GeoMapf * Uy, GeoMapf * Coh, GeoMapf * d50, GeoMapf * Slope, float dt)
 {
 
-    cTMapf * res = Sed->GetCopy0();
+    GeoMapf * res = Sed->GetCopy0();
 
     float MAXCONC = 865.0;
     float dx = std::fabs(Sed->cellSize());
@@ -1517,7 +1517,7 @@ inline cTMapf * ErosionDeposition(cTMapf * Sed, cTMapf * H, cTMapf * Ux, cTMapf 
 
 }
 
-inline cTMapf * DynamicWaveSuspendedTransport(cTMapf * SI, cTMapf * DEM,cTMapf * N,cTMapf * HI, cTMapf * VXI, cTMapf * VYI, float _dt, float courant)
+inline GeoMapf * DynamicWaveSuspendedTransport(GeoMapf * SI, GeoMapf * DEM,GeoMapf * N,GeoMapf * HI, GeoMapf * VXI, GeoMapf * VYI, float _dt, float courant)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1546,21 +1546,21 @@ inline cTMapf * DynamicWaveSuspendedTransport(cTMapf * SI, cTMapf * DEM,cTMapf *
     }
 
 
-    cTMapf * H = HI->GetCopy();
-    cTMapf * VX = VXI->GetCopy();
-    cTMapf * VY = VYI->GetCopy();
-    cTMapf * S = SI->GetCopy();
+    GeoMapf * H = HI->GetCopy();
+    GeoMapf * VX = VXI->GetCopy();
+    GeoMapf * VY = VYI->GetCopy();
+    GeoMapf * S = SI->GetCopy();
 
-    cTMapf * HN = H->GetCopy();
-    cTMapf * VXN = VX->GetCopy();
-    cTMapf * VYN = VY->GetCopy();
+    GeoMapf * HN = H->GetCopy();
+    GeoMapf * VXN = VX->GetCopy();
+    GeoMapf * VYN = VY->GetCopy();
 
-    cTMapf * QX1 = H->GetCopy();
-    cTMapf * QX2 = H->GetCopy();
-    cTMapf * QY1 = H->GetCopy();
-    cTMapf * QY2 = H->GetCopy();
+    GeoMapf * QX1 = H->GetCopy();
+    GeoMapf * QX2 = H->GetCopy();
+    GeoMapf * QY1 = H->GetCopy();
+    GeoMapf * QY2 = H->GetCopy();
 
-    cTMapf * SN = S->GetCopy();
+    GeoMapf * SN = S->GetCopy();
     double t = 0;
     double t_end = _dt;
 
@@ -1680,7 +1680,7 @@ inline cTMapf * DynamicWaveSuspendedTransport(cTMapf * SI, cTMapf * DEM,cTMapf *
 }
 
 
-inline std::vector<cTMapf*> DynamicWaveRigid(cTMapf * DEM,cTMapf * N,cTMapf * H, cTMapf * VX, cTMapf * VY, cTMapf * BlockX, cTMapf * BlockY, cTMapf * BlockFX, cTMapf * BlockFY, cTMapf * BlockVelX, cTMapf * BlockVelY, cTMapf * HCorrect, float _dt, float courant)
+inline std::vector<GeoMapf*> DynamicWaveRigid(GeoMapf * DEM,GeoMapf * N,GeoMapf * H, GeoMapf * VX, GeoMapf * VY, GeoMapf * BlockX, GeoMapf * BlockY, GeoMapf * BlockFX, GeoMapf * BlockFY, GeoMapf * BlockVelX, GeoMapf * BlockVelY, GeoMapf * HCorrect, float _dt, float courant)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1703,9 +1703,9 @@ inline std::vector<cTMapf*> DynamicWaveRigid(cTMapf * DEM,cTMapf * N,cTMapf * H,
        throw -1;
     }
 
-    cTMapf * HN = H->GetCopy();
-    cTMapf * VXN = VX->GetCopy();
-    cTMapf * VYN = VY->GetCopy();
+    GeoMapf * HN = H->GetCopy();
+    GeoMapf * VXN = VX->GetCopy();
+    GeoMapf * VYN = VY->GetCopy();
 
     double t = 0;
     double t_end = _dt;
@@ -1745,7 +1745,7 @@ inline std::vector<cTMapf*> DynamicWaveRigid(cTMapf * DEM,cTMapf * N,cTMapf * H,
 }
 
 
-inline std::vector<cTMapf*> BoussinesqWave(cTMapf * DEM,cTMapf * N,cTMapf * H, cTMapf * VX, cTMapf * VY, float _dt, float courant)
+inline std::vector<GeoMapf*> BoussinesqWave(GeoMapf * DEM,GeoMapf * N,GeoMapf * H, GeoMapf * VX, GeoMapf * VY, float _dt, float courant)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1768,12 +1768,12 @@ inline std::vector<cTMapf*> BoussinesqWave(cTMapf * DEM,cTMapf * N,cTMapf * H, c
        throw -1;
     }
 
-    cTMapf * HO = H->GetCopy();
-    cTMapf * HN = H->GetCopy();
-    cTMapf * VXN = VX->GetCopy();
-    cTMapf * VYN = VY->GetCopy();
-    cTMapf * VXO = VX->GetCopy();
-    cTMapf * VYO = VY->GetCopy();
+    GeoMapf * HO = H->GetCopy();
+    GeoMapf * HN = H->GetCopy();
+    GeoMapf * VXN = VX->GetCopy();
+    GeoMapf * VYN = VY->GetCopy();
+    GeoMapf * VXO = VX->GetCopy();
+    GeoMapf * VYO = VY->GetCopy();
 
     double t = 0;
     double t_end = _dt;
@@ -1826,14 +1826,14 @@ inline std::vector<cTMapf*> BoussinesqWave(cTMapf * DEM,cTMapf * N,cTMapf * H, c
 
 
 
-inline cTMapf * SuspendedTransport(cTMapf * H, cTMapf * mass,cTMapf * Qx,cTMapf * Qy)
+inline GeoMapf * SuspendedTransport(GeoMapf * H, GeoMapf * mass,GeoMapf * Qx,GeoMapf * Qy)
 {
 
 
     return nullptr;
 }
 
-inline cTMapf * SteadyStateDecayWave(cTMapf * DEM,cTMapf * N, cTMapf * Source,cTMapf * Decayf,cTMapf * Sink, int iter_max, float courant)
+inline GeoMapf * SteadyStateDecayWave(GeoMapf * DEM,GeoMapf * N, GeoMapf * Source,GeoMapf * Decayf,GeoMapf * Sink, int iter_max, float courant)
 {
 
 
@@ -1841,7 +1841,7 @@ inline cTMapf * SteadyStateDecayWave(cTMapf * DEM,cTMapf * N, cTMapf * Source,cT
     return nullptr;
 }
 
-inline cTMapf * SteadyStateWave(cTMapf * DEM,cTMapf * N, cTMapf * Source,cTMapf * Sink, int iter_max, float courant)
+inline GeoMapf * SteadyStateWave(GeoMapf * DEM,GeoMapf * N, GeoMapf * Source,GeoMapf * Sink, int iter_max, float courant)
 {
     if(!(DEM->data.nr_rows() == N->data.nr_rows() && DEM->data.nr_cols() == N->data.nr_cols()))
     {
@@ -1871,35 +1871,35 @@ inline cTMapf * SteadyStateWave(cTMapf * DEM,cTMapf * N, cTMapf * Source,cTMapf 
     }
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *H = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *H = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     //create temporary maps
 
 
 
     MaskedRaster<float> raster_data2(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *HN = new cTMapf(std::move(raster_data2),DEM->projectionstring(),"");
+    GeoMapf *HN = new GeoMapf(std::move(raster_data2),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX1 = new cTMapf(std::move(raster_data3),DEM->projectionstring(),"");
+    GeoMapf *QX1 = new GeoMapf(std::move(raster_data3),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data4(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX2 = new cTMapf(std::move(raster_data4),DEM->projectionstring(),"");
+    GeoMapf *QX2 = new GeoMapf(std::move(raster_data4),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY1 = new cTMapf(std::move(raster_data5),DEM->projectionstring(),"");
+    GeoMapf *QY1 = new GeoMapf(std::move(raster_data5),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data6(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY2 = new cTMapf(std::move(raster_data6),DEM->projectionstring(),"");
+    GeoMapf *QY2 = new GeoMapf(std::move(raster_data6),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data7(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SX = new cTMapf(std::move(raster_data7),DEM->projectionstring(),"");
+    GeoMapf *SX = new GeoMapf(std::move(raster_data7),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data8(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SY = new cTMapf(std::move(raster_data8),DEM->projectionstring(),"");
+    GeoMapf *SY = new GeoMapf(std::move(raster_data8),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data9(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *S = new cTMapf(std::move(raster_data9),DEM->projectionstring(),"");
+    GeoMapf *S = new GeoMapf(std::move(raster_data9),DEM->projectionstring(),"");
 
 
     double _dx = std::fabs(DEM->cellSizeX());
@@ -2073,7 +2073,7 @@ inline cTMapf * SteadyStateWave(cTMapf * DEM,cTMapf * N, cTMapf * Source,cTMapf 
 
 
 
-inline cTMapf * FlowSteadyDiffusive(cTMapf * DEM, cTMapf * FlowSource, int iter_max, float courant, float hscale = 1.0)
+inline GeoMapf * FlowSteadyDiffusive(GeoMapf * DEM, GeoMapf * FlowSource, int iter_max, float courant, float hscale = 1.0)
 {
 
 
@@ -2095,35 +2095,35 @@ inline cTMapf * FlowSteadyDiffusive(cTMapf * DEM, cTMapf * FlowSource, int iter_
     }
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *H = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *H = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     //create temporary maps
 
 
 
     MaskedRaster<float> raster_data2(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *HN = new cTMapf(std::move(raster_data2),DEM->projectionstring(),"");
+    GeoMapf *HN = new GeoMapf(std::move(raster_data2),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX1 = new cTMapf(std::move(raster_data3),DEM->projectionstring(),"");
+    GeoMapf *QX1 = new GeoMapf(std::move(raster_data3),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data4(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX2 = new cTMapf(std::move(raster_data4),DEM->projectionstring(),"");
+    GeoMapf *QX2 = new GeoMapf(std::move(raster_data4),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY1 = new cTMapf(std::move(raster_data5),DEM->projectionstring(),"");
+    GeoMapf *QY1 = new GeoMapf(std::move(raster_data5),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data6(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY2 = new cTMapf(std::move(raster_data6),DEM->projectionstring(),"");
+    GeoMapf *QY2 = new GeoMapf(std::move(raster_data6),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data7(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SX = new cTMapf(std::move(raster_data7),DEM->projectionstring(),"");
+    GeoMapf *SX = new GeoMapf(std::move(raster_data7),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data8(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SY = new cTMapf(std::move(raster_data8),DEM->projectionstring(),"");
+    GeoMapf *SY = new GeoMapf(std::move(raster_data8),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data9(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *S = new cTMapf(std::move(raster_data9),DEM->projectionstring(),"");
+    GeoMapf *S = new GeoMapf(std::move(raster_data9),DEM->projectionstring(),"");
 
 
 
@@ -2294,7 +2294,7 @@ inline cTMapf * FlowSteadyDiffusive(cTMapf * DEM, cTMapf * FlowSource, int iter_
 }
 
 
-inline cTMapf * SimilaritySpread(cTMapf * Val1, cTMapf * Val2, cTMapf * in_Prop, int iter_max, float wp, float wself, float coeff, bool w_original, bool only_larger)
+inline GeoMapf * SimilaritySpread(GeoMapf * Val1, GeoMapf * Val2, GeoMapf * in_Prop, int iter_max, float wp, float wself, float coeff, bool w_original, bool only_larger)
 {
 
     if(!(Val1->data.nr_rows() == Val2->data.nr_rows() && Val1->data.nr_cols() == Val2->data.nr_cols()))
@@ -2313,8 +2313,8 @@ inline cTMapf * SimilaritySpread(cTMapf * Val1, cTMapf * Val2, cTMapf * in_Prop,
         throw 1;
     }
 
-    cTMapf * Prop = in_Prop->GetCopy();
-    cTMapf * PropN = in_Prop->GetCopy();
+    GeoMapf * Prop = in_Prop->GetCopy();
+    GeoMapf * PropN = in_Prop->GetCopy();
 
 
     bool stop = false;
@@ -2486,7 +2486,7 @@ inline cTMapf * SimilaritySpread(cTMapf * Val1, cTMapf * Val2, cTMapf * in_Prop,
 
 //this approacht to 2d accuflux doesnt seem to work well, you need some kind of physical process to get the drainage right
 //the function AccuFluxDiffusive is used instead
-inline cTMapf * AccuFlux2D(cTMapf * DEM, cTMapf * Source, int iter_max, float height_scale)
+inline GeoMapf * AccuFlux2D(GeoMapf * DEM, GeoMapf * Source, int iter_max, float height_scale)
 {
 
     if(!(DEM->data.nr_rows() == Source->data.nr_rows() && DEM->data.nr_cols() == Source->data.nr_cols()))
@@ -2502,7 +2502,7 @@ inline cTMapf * AccuFlux2D(cTMapf * DEM, cTMapf * Source, int iter_max, float he
     }
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *H = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *H = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     //create temporary maps
 
@@ -2510,28 +2510,28 @@ inline cTMapf * AccuFlux2D(cTMapf * DEM, cTMapf * Source, int iter_max, float he
     float courant = 0.25;
 
     MaskedRaster<float> raster_data2(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *HN = new cTMapf(std::move(raster_data2),DEM->projectionstring(),"");
+    GeoMapf *HN = new GeoMapf(std::move(raster_data2),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX1 = new cTMapf(std::move(raster_data3),DEM->projectionstring(),"");
+    GeoMapf *QX1 = new GeoMapf(std::move(raster_data3),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data4(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX2 = new cTMapf(std::move(raster_data4),DEM->projectionstring(),"");
+    GeoMapf *QX2 = new GeoMapf(std::move(raster_data4),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY1 = new cTMapf(std::move(raster_data5),DEM->projectionstring(),"");
+    GeoMapf *QY1 = new GeoMapf(std::move(raster_data5),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data6(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY2 = new cTMapf(std::move(raster_data6),DEM->projectionstring(),"");
+    GeoMapf *QY2 = new GeoMapf(std::move(raster_data6),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data7(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SX = new cTMapf(std::move(raster_data7),DEM->projectionstring(),"");
+    GeoMapf *SX = new GeoMapf(std::move(raster_data7),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data8(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SY = new cTMapf(std::move(raster_data8),DEM->projectionstring(),"");
+    GeoMapf *SY = new GeoMapf(std::move(raster_data8),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data9(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *S = new cTMapf(std::move(raster_data9),DEM->projectionstring(),"");
+    GeoMapf *S = new GeoMapf(std::move(raster_data9),DEM->projectionstring(),"");
 
 
     float _dx = std::fabs(DEM->cellSizeX());
@@ -2726,7 +2726,7 @@ inline cTMapf * AccuFlux2D(cTMapf * DEM, cTMapf * Source, int iter_max, float he
 }
 
 
-inline cTMapf * AccufluxSoil(cTMapf * DEM, cTMapf * Accuflux, cTMapf * QS, float k, float power, int iter_max, float courant)
+inline GeoMapf * AccufluxSoil(GeoMapf * DEM, GeoMapf * Accuflux, GeoMapf * QS, float k, float power, int iter_max, float courant)
 {
     if(!(DEM->data.nr_rows() == QS->data.nr_rows() && DEM->data.nr_cols() == QS->data.nr_cols()))
     {
@@ -2746,39 +2746,39 @@ inline cTMapf * AccufluxSoil(cTMapf * DEM, cTMapf * Accuflux, cTMapf * QS, float
     }
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *H = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *H = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     //create temporary maps
 
 
     MaskedRaster<float> raster_data2(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *HN = new cTMapf(std::move(raster_data2),DEM->projectionstring(),"");
+    GeoMapf *HN = new GeoMapf(std::move(raster_data2),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX1 = new cTMapf(std::move(raster_data3),DEM->projectionstring(),"");
+    GeoMapf *QX1 = new GeoMapf(std::move(raster_data3),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data4(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX2 = new cTMapf(std::move(raster_data4),DEM->projectionstring(),"");
+    GeoMapf *QX2 = new GeoMapf(std::move(raster_data4),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY1 = new cTMapf(std::move(raster_data5),DEM->projectionstring(),"");
+    GeoMapf *QY1 = new GeoMapf(std::move(raster_data5),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data6(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY2 = new cTMapf(std::move(raster_data6),DEM->projectionstring(),"");
+    GeoMapf *QY2 = new GeoMapf(std::move(raster_data6),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data7(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SX = new cTMapf(std::move(raster_data7),DEM->projectionstring(),"");
+    GeoMapf *SX = new GeoMapf(std::move(raster_data7),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data8(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SY = new cTMapf(std::move(raster_data8),DEM->projectionstring(),"");
+    GeoMapf *SY = new GeoMapf(std::move(raster_data8),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data9(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *S = new cTMapf(std::move(raster_data9),DEM->projectionstring(),"");
+    GeoMapf *S = new GeoMapf(std::move(raster_data9),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data10(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SD = new cTMapf(std::move(raster_data10),DEM->projectionstring(),"");
+    GeoMapf *SD = new GeoMapf(std::move(raster_data10),DEM->projectionstring(),"");
     MaskedRaster<float> raster_data11(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SDN = new cTMapf(std::move(raster_data11),DEM->projectionstring(),"");
+    GeoMapf *SDN = new GeoMapf(std::move(raster_data11),DEM->projectionstring(),"");
 
     double _dx = std::fabs(DEM->cellSizeX());
     double hnmax = 0.0;
@@ -2953,7 +2953,7 @@ inline cTMapf * AccufluxSoil(cTMapf * DEM, cTMapf * Accuflux, cTMapf * QS, float
 
 
 
-inline cTMapf * SteadyStateSoil(cTMapf * DEM, cTMapf * Source, cTMapf * QS, int iter_max)
+inline GeoMapf * SteadyStateSoil(GeoMapf * DEM, GeoMapf * Source, GeoMapf * QS, int iter_max)
 {
     if(!(DEM->data.nr_rows() == QS->data.nr_rows() && DEM->data.nr_cols() == QS->data.nr_cols()))
     {
@@ -2973,7 +2973,7 @@ inline cTMapf * SteadyStateSoil(cTMapf * DEM, cTMapf * Source, cTMapf * QS, int 
     }
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *H = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *H = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     //create temporary maps
 
@@ -2981,33 +2981,33 @@ inline cTMapf * SteadyStateSoil(cTMapf * DEM, cTMapf * Source, cTMapf * QS, int 
     float courant = 0.25;
 
     MaskedRaster<float> raster_data2(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *HN = new cTMapf(std::move(raster_data2),DEM->projectionstring(),"");
+    GeoMapf *HN = new GeoMapf(std::move(raster_data2),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX1 = new cTMapf(std::move(raster_data3),DEM->projectionstring(),"");
+    GeoMapf *QX1 = new GeoMapf(std::move(raster_data3),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data4(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QX2 = new cTMapf(std::move(raster_data4),DEM->projectionstring(),"");
+    GeoMapf *QX2 = new GeoMapf(std::move(raster_data4),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY1 = new cTMapf(std::move(raster_data5),DEM->projectionstring(),"");
+    GeoMapf *QY1 = new GeoMapf(std::move(raster_data5),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data6(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *QY2 = new cTMapf(std::move(raster_data6),DEM->projectionstring(),"");
+    GeoMapf *QY2 = new GeoMapf(std::move(raster_data6),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data7(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SX = new cTMapf(std::move(raster_data7),DEM->projectionstring(),"");
+    GeoMapf *SX = new GeoMapf(std::move(raster_data7),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data8(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SY = new cTMapf(std::move(raster_data8),DEM->projectionstring(),"");
+    GeoMapf *SY = new GeoMapf(std::move(raster_data8),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data9(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *S = new cTMapf(std::move(raster_data9),DEM->projectionstring(),"");
+    GeoMapf *S = new GeoMapf(std::move(raster_data9),DEM->projectionstring(),"");
 
     MaskedRaster<float> raster_data10(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SD = new cTMapf(std::move(raster_data10),DEM->projectionstring(),"");
+    GeoMapf *SD = new GeoMapf(std::move(raster_data10),DEM->projectionstring(),"");
     MaskedRaster<float> raster_data11(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(), DEM->data.cell_sizeY());
-    cTMapf *SDN = new cTMapf(std::move(raster_data11),DEM->projectionstring(),"");
+    GeoMapf *SDN = new GeoMapf(std::move(raster_data11),DEM->projectionstring(),"");
 
     double _dx = std::fabs(DEM->cellSizeX());
     double hnmax = 0.0;
@@ -3302,7 +3302,7 @@ inline cTMapf * SteadyStateSoil(cTMapf * DEM, cTMapf * Source, cTMapf * QS, int 
 }
 
 
-inline cTMapf * TransientFlow(cTMapf * DEM, cTMapf * SD, cTMapf * KSat, cTMapf * Theta, cTMapf * HGW, float dt, bool inflowlimit)
+inline GeoMapf * TransientFlow(GeoMapf * DEM, GeoMapf * SD, GeoMapf * KSat, GeoMapf * Theta, GeoMapf * HGW, float dt, bool inflowlimit)
 {
     if(!(dt > 0.0))
     {
@@ -3334,7 +3334,7 @@ inline cTMapf * TransientFlow(cTMapf * DEM, cTMapf * SD, cTMapf * KSat, cTMapf *
 
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     float dx = DEM->cellSize();
     float sl;
@@ -3368,8 +3368,8 @@ inline cTMapf * TransientFlow(cTMapf * DEM, cTMapf * SD, cTMapf * KSat, cTMapf *
     }
 
 
-    cTMapf * QX = map->GetCopy0();
-    cTMapf * QY= map->GetCopy0();
+    GeoMapf * QX = map->GetCopy0();
+    GeoMapf * QY= map->GetCopy0();
 
     //example : 10 meter gridd cell * 0.05 / (100 mm/h)  = 5 hours
     double dt_act = 0.05 * dx / ksat_max;
@@ -3662,20 +3662,20 @@ inline cTMapf * TransientFlow(cTMapf * DEM, cTMapf * SD, cTMapf * KSat, cTMapf *
 
 
 
-inline cTMapf * MVMap(cTMapf * M)
+inline GeoMapf * MVMap(GeoMapf * M)
 {
 
-    cTMapf * m2 = M->GetCopy0();
+    GeoMapf * m2 = M->GetCopy0();
     m2->setAllMV();
     return m2;
 }
 
 
 
-inline cTMapf * Diffusion(cTMapf * VAL, float coeff, float dt, int iter = 1)
+inline GeoMapf * Diffusion(GeoMapf * VAL, float coeff, float dt, int iter = 1)
 {
-    cTMapf * DEM =VAL->GetCopy();
-    cTMapf * DEMN = DEM->GetCopy();
+    GeoMapf * DEM =VAL->GetCopy();
+    GeoMapf * DEMN = DEM->GetCopy();
 
     for(int i = 0; i < iter; i++)
     {
@@ -3736,9 +3736,9 @@ inline void Bresenham_Drawline(int x0, int y0, int x1, int y1, F f)
     if (e2 <= dx) { err += dx; y0 += sy; } /* e_xy+e_y < 0 */
   }
 }
-inline cTMapf * RasterizeLines(cTMapf * Mask, std::vector<LSMVector2> points)
+inline GeoMapf * RasterizeLines(GeoMapf * Mask, std::vector<LSMVector2> points)
 {
-    cTMapf * res = Mask->GetCopy0();
+    GeoMapf * res = Mask->GetCopy0();
     //we have to rasterize the line, and then for each pixel get the flux component that passes through the line
 
     //make a series of induvidual line segments
@@ -3870,7 +3870,7 @@ inline cTMapf * RasterizeLines(cTMapf * Mask, std::vector<LSMVector2> points)
     return res;
 }
 
-inline double RasterFlowThroughLines(cTMapf * Qx, cTMapf * Qy, std::vector<LSMVector2> points)
+inline double RasterFlowThroughLines(GeoMapf * Qx, GeoMapf * Qy, std::vector<LSMVector2> points)
 {
     //we have to rasterize the line, and then for each pixel get the flux component that passes through the line
 
@@ -3895,7 +3895,7 @@ inline double RasterFlowThroughLines(cTMapf * Qx, cTMapf * Qy, std::vector<LSMVe
 
 
 /*
-inline cTMapf * DiffusiveMaxWave(cTMapf * DEM,cTMapf * H, int iter, float courant)
+inline GeoMapf * DiffusiveMaxWave(GeoMapf * DEM,GeoMapf * H, int iter, float courant)
 {
 
     if(iter < 0)
@@ -3918,7 +3918,7 @@ inline cTMapf * DiffusiveMaxWave(cTMapf * DEM,cTMapf * H, int iter, float couran
 
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     float dx = 1.0;
     float sl;
@@ -4254,7 +4254,7 @@ inline cTMapf * DiffusiveMaxWave(cTMapf * DEM,cTMapf * H, int iter, float couran
 }*/
 
 
-inline cTMapf * DiffusiveMaxWaveCG(cTMapf * DEM,cTMapf * H,cTMapf * SLOPEDEM,float slope_factor, int iter, float courant)
+inline GeoMapf * DiffusiveMaxWaveCG(GeoMapf * DEM,GeoMapf * H,GeoMapf * SLOPEDEM,float slope_factor, int iter, float courant)
 {
 
     if(iter < 0)
@@ -4283,7 +4283,7 @@ inline cTMapf * DiffusiveMaxWaveCG(cTMapf * DEM,cTMapf * H,cTMapf * SLOPEDEM,flo
 
 
     MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),DEM->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),DEM->projectionstring(),"");
 
     float dx = DEM->cellSizeX();
     float sl;

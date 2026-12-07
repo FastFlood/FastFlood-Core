@@ -348,20 +348,20 @@ private:
     {
         switch(s->GetType())
         {
-            case LISEM_SHAPE_POLYGON:
+            case FH_SHAPE_POLYGON:
                 Polygon_((LSMPolygon *)(s),h,fc,to_merc);
                 break;
-            case LISEM_SHAPE_MULTIPOLYGON:
+            case FH_SHAPE_MULTIPOLYGON:
             {
                 LSMMultiPolygon * mp = (LSMMultiPolygon *)(s);
                 for(int i = 0; i < mp->GetPolygonCount(); i++) Polygon_(mp->GetPolygon(i),h,fc,to_merc);
                 break;
             }
-            case LISEM_SHAPE_LINE:
-            case LISEM_SHAPE_MULTILINE:
+            case FH_SHAPE_LINE:
+            case FH_SHAPE_MULTILINE:
             {
                 std::vector<LSMLine *> lines;
-                if(s->GetType() == LISEM_SHAPE_LINE) lines.push_back((LSMLine *)(s));
+                if(s->GetType() == FH_SHAPE_LINE) lines.push_back((LSMLine *)(s));
                 else for(int i = 0; i < ((LSMMultiLine *)(s))->GetLineCount(); i++) lines.push_back(((LSMMultiLine *)(s))->GetLine(i));
                 for(LSMLine * l : lines)
                 {
@@ -380,7 +380,7 @@ private:
                 }
                 break;
             }
-            case LISEM_SHAPE_POINT:
+            case FH_SHAPE_POINT:
             {
                 LSMPoint * p = (LSMPoint *)(s);
                 float x = 0.0f, y = 0.0f;
@@ -388,7 +388,7 @@ private:
                 Column(x,y,h,(float)(width),fc);
                 break;
             }
-            case LISEM_SHAPE_MULTIPOINT:
+            case FH_SHAPE_MULTIPOINT:
             {
                 LSMMultiPoint * mp = (LSMMultiPoint *)(s);
                 for(int i = 0; i < mp->GetPointCount(); i++)

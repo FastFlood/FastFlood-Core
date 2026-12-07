@@ -21,6 +21,12 @@ namespace fhalg
 {
 
 // the convergence index (degrees, -90 to 90) on a ring of radius cells (1: the eight neighbours)
+// (GCC 14 warns -Wfree-nonheap-object about the vectors of this function when it is inlined with optimisation, a false
+// positive of GCC's analysis of std::vector: switched off for this function only)
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfree-nonheap-object"
+#endif
 inline Grid ConvergenceIndex(const Grid & dem, int radius = 1, bool slope_weighted = false)
 {
     Grid out = dem.like();
@@ -63,6 +69,9 @@ inline Grid ConvergenceIndex(const Grid & dem, int radius = 1, bool slope_weight
     }
     return out;
 }
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 // the share of the cells within radius cells that are lower than the cell (0 lowest, 1 highest)
 inline Grid Lowness(const Grid & g, int radius)

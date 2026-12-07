@@ -34,7 +34,7 @@ void FHRegisterMLTools()
         {
             std::string err;
             std::vector<std::string> names;
-            std::vector<const cTMapf *> p = MapsByName(ctx.args.GetText("predictors",""),names,err);
+            std::vector<const GeoMapf *> p = MapsByName(ctx.args.GetText("predictors",""),names,err);
             if(p.empty()) { ctx.error = err.empty()? std::string("No predictors") : err; return false; }
             std::string opts = ctx.args.GetText("options","") + ";task=" + ctx.args.GetText("task","auto") + ";samples=" + std::to_string((int)(ctx.args.GetNumber("samples",50000))) +
                                ";folds=" + std::to_string((int)(ctx.args.GetNumber("folds",5))) + ";block=" + std::to_string((int)(ctx.args.GetNumber("block",50)));
@@ -43,8 +43,8 @@ void FHRegisterMLTools()
             opts += ";names=" + nm;
             std::shared_ptr<DataItem> li = GetDataCatalog().Find(ctx.args.GetText("labels",""));
             if(!li) { ctx.error = "No labels " + ctx.args.GetText("labels",""); return false; }
-            std::unique_ptr<cTMapf> own;
-            const cTMapf * lab = li->As<cTMapf>();
+            std::unique_ptr<GeoMapf> own;
+            const GeoMapf * lab = li->As<GeoMapf>();
             if(lab == nullptr)
             {
                 ShapeFile * s = li->As<ShapeFile>();
@@ -81,11 +81,11 @@ void FHRegisterMLTools()
             std::shared_ptr<fhml::Model> m = Find(ctx.args.GetText("name","model"),err);
             if(!m) { ctx.error = err; return false; }
             std::vector<std::string> names;
-            std::vector<const cTMapf *> p = MapsByName(ctx.args.GetText("predictors",""),names,err);
+            std::vector<const GeoMapf *> p = MapsByName(ctx.args.GetText("predictors",""),names,err);
             if(p.size() != m->features.size()) { ctx.error = err.empty()? "The model has " + std::to_string(m->features.size()) + " predictors" : err; return false; }
             if(!SameGrid(p,p[0],err)) { ctx.error = err; return false; }
             std::string out = ctx.args.GetText("output","auto");
-            cTMapf * r = fhml::PredictMaps(*m,p,out == "auto"? "" : out,(int)(ctx.args.GetNumber("class_index",0)));
+            GeoMapf * r = fhml::PredictMaps(*m,p,out == "auto"? "" : out,(int)(ctx.args.GetNumber("class_index",0)));
             std::string what = m->task == fhml::Task::Binary && out != "class"? "probability" : (m->task == fhml::Task::Classes && out != "probability"? "class" : "prediction");
             ctx.Output(r,ctx.args.GetText("name","model") + " " + what,"Prediction of the model " + ctx.args.GetText("name","model"),"PredictModel");
             return true;

@@ -28,7 +28,7 @@ using fhdocimg::RGB;
 // a raster in the picture
 struct RenderMap
 {
-    const cTMapf * map = nullptr;
+    const GeoMapf * map = nullptr;
     std::string cmap;                                  // a gradient of the application (empty: by the values)
     std::vector<std::array<float,4>> lut;              // or a table of colours (rgba 0 to 1, low to high)
     double vmin = std::nan(""), vmax = std::nan("");   // the range of the colours (NaN: 2 to 98 % of the values)
@@ -54,7 +54,7 @@ struct RenderOptions
     bool has_bounds = false;
     double bounds[4] = {0,0,0,0};                      // west, south, east, north in the coordinates of the view
     std::string crs;                                   // the coordinate system of the view (empty: of the first layer)
-    const cTMapf * relief = nullptr;                   // the elevation for the relief under everything
+    const GeoMapf * relief = nullptr;                   // the elevation for the relief under everything
     std::string font;                                  // a TrueType font for the texts
     std::string label;                                 // the text at the colour bar (a unit)
 };
@@ -94,7 +94,7 @@ inline bool ColorOf(const RenderMap & l, const ColorGradient * g, double t, RGB 
 }
 
 // the range of the values of a map: 2 to 98 % of a sample
-inline bool RangeOf(const cTMapf * m, double & lo, double & hi)
+inline bool RangeOf(const GeoMapf * m, double & lo, double & hi)
 {
     std::vector<float> v;
     int step = std::max(1,(int)(std::sqrt((double)(m->nrRows()) * m->nrCols()/250000.0)));
@@ -119,7 +119,7 @@ inline bool RangeOf(const cTMapf * m, double & lo, double & hi)
 }
 
 // the extent of a map in another coordinate system (its corners and edges transformed)
-inline bool ExtentIn(const cTMapf * m, const std::shared_ptr<GeoCoordTransformer> & tr, double & x0, double & y0, double & x1, double & y1)
+inline bool ExtentIn(const GeoMapf * m, const std::shared_ptr<GeoCoordTransformer> & tr, double & x0, double & y0, double & x1, double & y1)
 {
     fhdocimg::View v;
     if(!fhdocimg::ExtentOf(m,v)) return false;
@@ -197,7 +197,7 @@ inline Rendered Render(std::vector<RenderMap> maps, std::vector<RenderShapes> sh
         if(!has_view || !t.IsValid() || t.IsGeneric() || t.IsEqualTo(view)) return nullptr;
         return GeoCoordTransformer::GetCoordTransformerSP(view,t);
     };
-    auto map_proj = [](const cTMapf * m)
+    auto map_proj = [](const GeoMapf * m)
     {
         GeoProjection p;
         ProjOf(m->projectionstring(),p);

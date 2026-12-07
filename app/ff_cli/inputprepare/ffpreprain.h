@@ -55,7 +55,7 @@ inline int FFPrepRainInput(FFPrepContext &ctx)
 
     if(g_parser.IsArgSet("rain"))
     {
-        std::vector<cTMapf *> rainmap = {};
+        std::vector<GeoMapf *> rainmap = {};
         std::vector<float> times = {};
         std::vector<float> rainvals = {};
 
@@ -189,7 +189,7 @@ inline int FFPrepRainInput(FFPrepContext &ctx)
                             for(int i = 0; i < vals_rain_string.size(); i++)
                             {
                                 FF::coutI << "read " << vals_rain_string[i] << std::endl;
-                                cTMapf * rainband =load_map(vals_rain_string[i]);
+                                GeoMapf * rainband =load_map(vals_rain_string[i]);
                                 FF::coutI << "done reading" << std::endl;
                                 if(rainband == nullptr)
                                 {
@@ -285,7 +285,7 @@ inline int FFPrepRainInput(FFPrepContext &ctx)
                 {
                     //create averages
 
-                    //cTMapf * totalr = rainmap[0]->GetCopy0();
+                    //GeoMapf * totalr = rainmap[0]->GetCopy0();
                     for(int i = 0; i < rainmap.size(); i++)
                     {
                         float avg= MapAverageRedRP(rainmap[i]);
@@ -409,7 +409,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
 
 
         std::vector<float> list_time = {};
-        std::vector<std::shared_ptr<cTMapf>> list_rain = {};
+        std::vector<std::shared_ptr<GeoMapf>> list_rain = {};
         std::vector<float> list_avg = {};
 
         int time_max_avg = 0;
@@ -418,7 +418,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
         if (!do_era5) {
 
             bool do_p24h = g_parser.IsArgSet("p24h"); // Custom trigger for 24h deterministic forecast
-            std::vector<std::shared_ptr<cTMapf>> p24h_forecast_bands;
+            std::vector<std::shared_ptr<GeoMapf>> p24h_forecast_bands;
 
             if(do_p24h) {
                 // Build timestamp string using standard C++ UTC time functions
@@ -453,15 +453,15 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
                         double avg_prev = 0.0;
                         bool firstrainav = true;
                         float max_avg_track=0.0;
-                        std::shared_ptr<cTMapf> acc_prev;
+                        std::shared_ptr<GeoMapf> acc_prev;
                         int bands = cog.GetBands();
                         for (int b = 1; b <= 18; ++b) {
                             auto region = cog.GetRegion(ulx, uly, brx, bry, out_w, out_h, 0, b);
                             if (region) {
                                 //p24h_forecast_bands.push_back(region);
-                                std::shared_ptr<cTMapf> rainm = std::shared_ptr<cTMapf>(RasterWarpGetCopy(FFPrepGetDEM(ctx).get(),region.get(),"bilinear"));
+                                std::shared_ptr<GeoMapf> rainm = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(FFPrepGetDEM(ctx).get(),region.get(),"bilinear"));
                                 //rainfall (mm) since the previous band, the bands are accumulated rainfall in mm
-                                std::shared_ptr<cTMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1.0);
+                                std::shared_ptr<GeoMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1.0);
                                 acc_prev = rainm;
                                 double avg = MapAverageRed(region);
                                 double temp = std::max(0.0,(avg-avg_prev));
@@ -496,7 +496,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
 
 
             //download the forecast data
-            std::vector<cTMapf *> forecastdata = FFFetchGlobalTiledAlt("ECMWF",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl,
+            std::vector<GeoMapf *> forecastdata = FFFetchGlobalTiledAlt("ECMWF",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl,
                                                                          options_extra, vals_extra);
 
 
@@ -534,7 +534,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
 
             //get the relevant maps for our region/period
             //sm
-            std::shared_ptr<cTMapf> soilm = GetGlobalWGSTiledMapWarped(forecastdata[4],FFPrepGetDEM(ctx),0);
+            std::shared_ptr<GeoMapf> soilm = GetGlobalWGSTiledMapWarped(forecastdata[4],FFPrepGetDEM(ctx),0);
             g_input.SM = soilm;
 
 
@@ -542,7 +542,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
             double avg_prev = 0.0;
             bool firstrainav = true;
             float max_avg_track=0.0;
-            std::shared_ptr<cTMapf> acc_prev;
+            std::shared_ptr<GeoMapf> acc_prev;
             //rain
             for(int i = 6; i < forecastdata.size(); i++)
             {
@@ -553,11 +553,11 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
                 int hours = g_ecmwf_timesteps[i-6]-bias_fc;
                 if(hours >= start_time && hours <= end_time)
                 {
-                    std::shared_ptr<cTMapf> rainm = GetGlobalWGSTiledMapWarped(forecastdata[i],FFPrepGetDEM(ctx));
+                    std::shared_ptr<GeoMapf> rainm = GetGlobalWGSTiledMapWarped(forecastdata[i],FFPrepGetDEM(ctx));
                     if(rainm)
                     {
                         //rainfall (mm) since the previous time step, the forecast is accumulated rainfall in m
-                        std::shared_ptr<cTMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1000.0);
+                        std::shared_ptr<GeoMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1000.0);
                         acc_prev = rainm;
                         double avg = GetGlobalWGSTiledMapAverage(forecastdata[i],FFPrepGetDEM(ctx));
                         double temp = std::max(0.0,(avg-avg_prev)*1000.0);
@@ -605,7 +605,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
             //download and process era5, which is stored in different time intervals
             //and different target url
             //download the forecast data
-            std::vector<cTMapf *> forecastdata = FFFetchGlobalTiled("ECMWF_ERA5H",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl,
+            std::vector<GeoMapf *> forecastdata = FFFetchGlobalTiled("ECMWF_ERA5H",20,g_input.ff_ret_WH.get(),g_input.ff_input_token, 1.0, customurl,
                                                                          options_extra, vals_extra);
 
 
@@ -627,7 +627,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
             //historic-> use appropriate monthly average
 
             {
-                std::vector<cTMapf *> soilmdata = FFFetchGlobalTiled("SOILM",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+                std::vector<GeoMapf *> soilmdata = FFFetchGlobalTiled("SOILM",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
                 int m_index = 0; //month index
 
                 if(date.length() > 7)
@@ -645,7 +645,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
                 if(soilmdata.size() > 6)
                 {
 
-                    std::shared_ptr<cTMapf> temp = soilmdata[0]->GetCopySP0();
+                    std::shared_ptr<GeoMapf> temp = soilmdata[0]->GetCopySP0();
                     for(int r = 0; r < temp->nrRows(); r++)
                     {
                         for(int c = 0; c < temp->nrCols(); c++)
@@ -654,7 +654,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
                         }
                     }
 
-                    std::shared_ptr<cTMapf> soilm = GetGlobalWGSTiledMapWarped(temp.get(),FFPrepGetDEM(ctx),0);
+                    std::shared_ptr<GeoMapf> soilm = GetGlobalWGSTiledMapWarped(temp.get(),FFPrepGetDEM(ctx),0);
                     g_input.SM = soilm;
                     SafeDeleteList(soilmdata);
                 }
@@ -666,7 +666,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
             double avg_prev = 0.0;
             bool firstrainav = true;
             float max_avg_track=0.0;
-            std::shared_ptr<cTMapf> acc_prev;
+            std::shared_ptr<GeoMapf> acc_prev;
             //rain
             for(int i = 0; i < forecastdata.size(); i++)
             {
@@ -677,11 +677,11 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
                 int hours = g_ecmwf_era5h_timesteps[i]-bias_fc;
                 if(hours >= start_time && hours <= end_time)
                 {
-                    std::shared_ptr<cTMapf> rainm = GetGlobalWGSTiledMapWarped(forecastdata[i],FFPrepGetDEM(ctx),0.0);
+                    std::shared_ptr<GeoMapf> rainm = GetGlobalWGSTiledMapWarped(forecastdata[i],FFPrepGetDEM(ctx),0.0);
                     if(rainm)
                     {
                         //rainfall (mm) since the previous time step, the reanalysis is accumulated rainfall in mm
-                        std::shared_ptr<cTMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1.0);
+                        std::shared_ptr<GeoMapf> rain_incr = FFRainIncrementMap(rainm,acc_prev,1.0);
                         acc_prev = rainm;
                         double avg = GetGlobalWGSTiledMapAverage(forecastdata[i],FFPrepGetDEM(ctx));
                         double temp = (avg-avg_prev); //already in mm
@@ -854,7 +854,7 @@ inline int FFPrepDesignStorm(FFPrepContext &ctx)
         }
         int val_dur_closest = std::stoi(g_options_designstorm_dur[index_dur]);
 
-        std::vector<cTMapf *> idf = FFFetchGlobalTiled("RPGEVNEW",40,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+        std::vector<GeoMapf *> idf = FFFetchGlobalTiled("RPGEVNEW",40,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
 
         if(idf.size()== 0)
         {
@@ -919,7 +919,7 @@ inline int FFPrepDesignStorm(FFPrepContext &ctx)
                 FF::coutI << "Critical storm duration for a time of concentration of " << tc_h << " h: " << dur << " h" << std::endl;
             }
         }
-        cTMapf * target = idf[index_rp * g_options_designstorm_dur.size() + index_dur];
+        GeoMapf * target = idf[index_rp * g_options_designstorm_dur.size() + index_dur];
 
         FF::coutI << "dims of design data " << idf[0]->nrRows() << " " << idf[0]->nrCols() << std::endl;
         double target_sd = GetGlobalWGSTiledMapAverage(idf[index_rp * g_options_designstorm_dur.size() + 0],g_input.ff_ret_WH) / float(1.0);
@@ -977,7 +977,7 @@ inline int FFPrepDesignStorm(FFPrepContext &ctx)
 
         if(!g_parser.IsArgSet("rain"))
         {
-            cTMapf * low_res_rain = idf[0]->GetCopy0();
+            GeoMapf * low_res_rain = idf[0]->GetCopy0();
             int low_rows = idf[0]->nrRows();
             int low_cols = idf[0]->nrCols();
             int dur_stride = (int)g_options_designstorm_dur.size();
@@ -1101,7 +1101,7 @@ inline int FFPrepDesignSnowmelt(FFPrepContext &ctx)
             return -1;
         }
 
-        std::vector<cTMapf *> idf = FFFetchGlobalTiledAlt("RPGEVSNOW",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+        std::vector<GeoMapf *> idf = FFFetchGlobalTiledAlt("RPGEVSNOW",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
 
         //bands: snowmelt depth (mm) for each return period (g_options_designsnow_rp) and duration (g_options_designsnow_dur),
         //return period major as the design storm data: band index_rp * number of durations + index_dur
@@ -1204,7 +1204,7 @@ inline int FFPrepDesignStormScale(FFPrepContext &ctx)
             rain_worker_error = true;
             return -1;
         }
-        std::vector<cTMapf *> isf = FFFetchGlobalTiled("RPSPATIALSCALE",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
+        std::vector<GeoMapf *> isf = FFFetchGlobalTiled("RPSPATIALSCALE",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
         if(!(isf.size() == 16))
         {
             FF::coutE << "fatal download error for climate spatial scaling data, closing" << std::endl;
@@ -1345,10 +1345,10 @@ inline int FFPrepClimateChange(FFPrepContext &ctx)
             return 1;
         }
 
-        std::vector<cTMapf *> climdata;
-        //std::vector<cTMapf *> clim_q50 = FFFetchGlobalTiled("CMIP_q50",20,g_input.ff_ret_WH,g_input.ff_input_token);
-        //std::vector<cTMapf *> clim_q85 = FFFetchGlobalTiled("CMIP_q85",20,g_input.ff_ret_WH,g_input.ff_input_token);
-        //std::vector<cTMapf *> clim_q15 = FFFetchGlobalTiled("CMIP_q15",20,g_input.ff_ret_WH,g_input.ff_input_token);
+        std::vector<GeoMapf *> climdata;
+        //std::vector<GeoMapf *> clim_q50 = FFFetchGlobalTiled("CMIP_q50",20,g_input.ff_ret_WH,g_input.ff_input_token);
+        //std::vector<GeoMapf *> clim_q85 = FFFetchGlobalTiled("CMIP_q85",20,g_input.ff_ret_WH,g_input.ff_input_token);
+        //std::vector<GeoMapf *> clim_q15 = FFFetchGlobalTiled("CMIP_q15",20,g_input.ff_ret_WH,g_input.ff_input_token);
 
         if(quantile == "15")
         {
@@ -1477,7 +1477,7 @@ inline int FFPrepWorkerOcean(FFPrepContext &ctx)
     {
 
         //get the raster data of global
-        std::vector<cTMapf *> coastdata;
+        std::vector<GeoMapf *> coastdata;
         coastdata = FFFetchGlobalTiledAlt("COAST",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
 
         size_t n_coast = g_parser.IsArgSet("climate")? 18:10;
@@ -1597,7 +1597,7 @@ inline int FFPrepDesignIntensityReference(FFPrepContext &ctx)
     }
     int val_dur_closest = std::stoi(g_options_designstorm_dur[index_dur]);
 
-    std::vector<cTMapf *> idf = FFFetchGlobalTiled("RPGEVNEW",40,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,ctx.customurl);
+    std::vector<GeoMapf *> idf = FFFetchGlobalTiled("RPGEVNEW",40,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,ctx.customurl);
     size_t index_5 = 1 * g_options_designstorm_dur.size() + index_dur;
     if(idf.size() > index_5 && idf[index_5] != nullptr)
     {

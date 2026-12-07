@@ -25,7 +25,7 @@
 //based on autohazard and autoforecast
 //we want to model a larger area grid to captuer channel/ocean/dam
 //but keep all other things the same
-inline int GenerateProcessFeedingInput(ArgParser &g_parser,FFInputs &g_input, std::string process,FFInputs & g_inputmain, std::vector<cTMapf*> &data_lr_globals)
+inline int GenerateProcessFeedingInput(ArgParser &g_parser,FFInputs &g_input, std::string process,FFInputs & g_inputmain, std::vector<GeoMapf*> &data_lr_globals)
 {
 
     //get current domain based on g_inputmain.DEM

@@ -4,7 +4,7 @@
 #include "../geospatial/map/map.h"
 
 
-inline static cTMapf * ReSampleNearest(cTMapf * m , float scale)
+inline static GeoMapf * ReSampleNearest(GeoMapf * m , float scale)
 {
 
     if(!(scale > 0.0))
@@ -16,11 +16,11 @@ inline static cTMapf * ReSampleNearest(cTMapf * m , float scale)
     int colsn = std::max(1,(int)(scale * m->nrCols()));
     int rowsn = std::max(1,(int)(scale * m->nrRows()));
 
-    cTMapf * dup = m;
+    GeoMapf * dup = m;
     MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(rowsn, colsn, dup->north(),
         dup->west(), dup->cellSizeX() *(((double)(m->nrCols()))/(colsn)) ,dup->cellSizeY()*(((double)(m->nrRows()))/(rowsn)));
 
-    cTMapf * ret = new cTMapf(std::move(datac),m->projectionstring(),"",false);
+    GeoMapf * ret = new GeoMapf(std::move(datac),m->projectionstring(),"",false);
     ret->setcellSizeX(m->cellSizeX() *1.0/scale);
     ret->setcellSizeY(m->cellSizeY()*1.0/scale);
 
@@ -38,7 +38,7 @@ inline static cTMapf * ReSampleNearest(cTMapf * m , float scale)
     }else // averaging
     {
 
-        cTMapf * w = ret->GetCopy0();
+        GeoMapf * w = ret->GetCopy0();
 
         for(int r = 0; r < m->nrRows(); r++)
         {
@@ -80,7 +80,7 @@ inline static cTMapf * ReSampleNearest(cTMapf * m , float scale)
 
 
 
-inline static cTMapf * ReSampleLinear(cTMapf * m , float scale)
+inline static GeoMapf * ReSampleLinear(GeoMapf * m , float scale)
 {
 
     if(!(scale > 0.0))
@@ -92,11 +92,11 @@ inline static cTMapf * ReSampleLinear(cTMapf * m , float scale)
     int colsn = std::max(1,(int)(scale * m->nrCols()));
     int rowsn = std::max(1,(int)(scale * m->nrRows()));
 
-    cTMapf * dup = m;
+    GeoMapf * dup = m;
     MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(rowsn, colsn, dup->north(),
         dup->west(), dup->cellSizeX() *(((double)(m->nrCols()))/(colsn)) ,dup->cellSizeY()*(((double)(m->nrRows()))/(rowsn)));
 
-    cTMapf * ret = new cTMapf(std::move(datac),m->projectionstring(),"",false);
+    GeoMapf * ret = new GeoMapf(std::move(datac),m->projectionstring(),"",false);
     ret->setcellSizeX(m->cellSizeX() *1.0/scale);
     ret->setcellSizeY(m->cellSizeY()*1.0/scale);
 
@@ -114,7 +114,7 @@ inline static cTMapf * ReSampleLinear(cTMapf * m , float scale)
     }else // averaging
     {
 
-        cTMapf * w = ret->GetCopy0();
+        GeoMapf * w = ret->GetCopy0();
 
         for(int r = 0; r < m->nrRows(); r++)
         {
@@ -154,7 +154,7 @@ inline static cTMapf * ReSampleLinear(cTMapf * m , float scale)
 
 }
 
-inline static cTMapf * ReSampleCubic(cTMapf * m , float scale)
+inline static GeoMapf * ReSampleCubic(GeoMapf * m , float scale)
 {
 
     if(!(scale > 0.0))
@@ -166,11 +166,11 @@ inline static cTMapf * ReSampleCubic(cTMapf * m , float scale)
     int colsn = std::max(1,(int)(scale * m->nrCols()));
     int rowsn = std::max(1,(int)(scale * m->nrRows()));
 
-    cTMapf * dup = m;
+    GeoMapf * dup = m;
     MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(rowsn, colsn, dup->north(),
         dup->west(), dup->cellSizeX() *(((double)(m->nrCols()))/(colsn)) ,dup->cellSizeY()*(((double)(m->nrRows()))/(rowsn)));
 
-    cTMapf * ret = new cTMapf(std::move(datac),m->projectionstring(),"",false);
+    GeoMapf * ret = new GeoMapf(std::move(datac),m->projectionstring(),"",false);
     ret->setcellSizeX(m->cellSizeX() *1.0/scale);
     ret->setcellSizeY(m->cellSizeY()*1.0/scale);
 
@@ -188,7 +188,7 @@ inline static cTMapf * ReSampleCubic(cTMapf * m , float scale)
     }else // averaging
     {
 
-        cTMapf * w = ret->GetCopy0();
+        GeoMapf * w = ret->GetCopy0();
 
         for(int r = 0; r < m->nrRows(); r++)
         {
@@ -228,7 +228,7 @@ inline static cTMapf * ReSampleCubic(cTMapf * m , float scale)
 
 }
 
-inline static cTMapf * ReSampleSparse(cTMapf * m , float scale)
+inline static GeoMapf * ReSampleSparse(GeoMapf * m , float scale)
 {
     if(!(scale > 0.0))
     {
@@ -239,11 +239,11 @@ inline static cTMapf * ReSampleSparse(cTMapf * m , float scale)
     int colsn = std::max(1,(int)(scale * m->nrCols()));
     int rowsn = std::max(1,(int)(scale * m->nrRows()));
 
-    cTMapf * dup = m;
+    GeoMapf * dup = m;
     MaskedRaster<REAL4> datac = MaskedRaster<REAL4>(rowsn, colsn, dup->north(),
         dup->west(), dup->cellSizeX() *(((double)(m->nrCols()))/(colsn)) ,dup->cellSizeY()*(((double)(m->nrRows()))/(rowsn)));
 
-    cTMapf * ret = new cTMapf(std::move(datac),m->projectionstring(),"",false);
+    GeoMapf * ret = new GeoMapf(std::move(datac),m->projectionstring(),"",false);
     ret->setcellSizeX(m->cellSizeX() *1.0/scale);
     ret->setcellSizeY(m->cellSizeY()*1.0/scale);
 
@@ -271,7 +271,7 @@ inline static cTMapf * ReSampleSparse(cTMapf * m , float scale)
     }else // averaging
     {
 
-        cTMapf * w = ret->GetCopy0();
+        GeoMapf * w = ret->GetCopy0();
 
         for(int r = 0; r < m->nrRows(); r++)
         {
@@ -316,7 +316,7 @@ inline static cTMapf * ReSampleSparse(cTMapf * m , float scale)
 
 
 
-inline void CreateMap3CascadeMin(cTMapf * DEM, cTMapf * R3DEM)
+inline void CreateMap3CascadeMin(GeoMapf * DEM, GeoMapf * R3DEM)
 {
         for (int r = 0; r < R3DEM->Rows(); r++) {
             for (int c = 0; c < R3DEM->Cols(); c++) {
@@ -450,7 +450,7 @@ inline void CreateMap3CascadeMin(cTMapf * DEM, cTMapf * R3DEM)
             }
         }
 }
-inline void CreateMap3CascadeAv(cTMapf * DEM, cTMapf * R3DEM)
+inline void CreateMap3CascadeAv(GeoMapf * DEM, GeoMapf * R3DEM)
 {
         for (int r = 0; r < R3DEM->Rows(); r++) {
             for (int c = 0; c < R3DEM->Cols(); c++) {
@@ -590,7 +590,7 @@ inline void CreateMap3CascadeAv(cTMapf * DEM, cTMapf * R3DEM)
 }
 
 
-inline void CreateMapCascadeMin(cTMapf * DEM, cTMapf * R3DEM, int cs)
+inline void CreateMapCascadeMin(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
 {
 
     GetTPool().parallel_for(0,R3DEM->Rows(),[&](int r)
@@ -627,7 +627,7 @@ inline void CreateMapCascadeMin(cTMapf * DEM, cTMapf * R3DEM, int cs)
     });
     GetTPool().waitext();
 }
-inline void CreateMapCascadeMax(cTMapf * DEM, cTMapf * R3DEM, int cs)
+inline void CreateMapCascadeMax(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
 {
 
     GetTPool().parallel_for(0,R3DEM->Rows(),[&](int r)
@@ -665,7 +665,7 @@ inline void CreateMapCascadeMax(cTMapf * DEM, cTMapf * R3DEM, int cs)
     GetTPool().waitext();
 }
 
-inline void CreateMapCascadeAvg(cTMapf * DEM, cTMapf * R3DEM, int cs)
+inline void CreateMapCascadeAvg(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
 {
 
     GetTPool().parallel_for(0,R3DEM->Rows(),[&](int r)
@@ -713,30 +713,30 @@ inline void CreateMapCascadeAvg(cTMapf * DEM, cTMapf * R3DEM, int cs)
     });
     GetTPool().waitext();
 }
-inline cTMapf * MapResampleCascade(cTMapf * f, int c)
+inline GeoMapf * MapResampleCascade(GeoMapf * f, int c)
 {
     return f->GetCopy0Cascade(c);
 }
 
-inline cTMapf * MapResampleCascadeMin(cTMapf * f, int c)
+inline GeoMapf * MapResampleCascadeMin(GeoMapf * f, int c)
 {
-    cTMapf * ret = f->GetCopy0Cascade(c);
+    GeoMapf * ret = f->GetCopy0Cascade(c);
     CreateMapCascadeMin(f,ret,c);
     return ret;
 }
 
 
-inline cTMapf * MapResampleCascadeMax(cTMapf * f, int c)
+inline GeoMapf * MapResampleCascadeMax(GeoMapf * f, int c)
 {
-    cTMapf * ret = f->GetCopy0Cascade(c);
+    GeoMapf * ret = f->GetCopy0Cascade(c);
     CreateMapCascadeMax(f,ret,c);
     return ret;
 }
 
 
-inline cTMapf * MapResampleCascadeAvg(cTMapf * f, int c)
+inline GeoMapf * MapResampleCascadeAvg(GeoMapf * f, int c)
 {
-    cTMapf * ret = f->GetCopy0Cascade(c);
+    GeoMapf * ret = f->GetCopy0Cascade(c);
     CreateMapCascadeAvg(f,ret,c);
     return ret;
 }

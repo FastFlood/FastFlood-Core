@@ -218,7 +218,7 @@ inline std::vector<std::optional<std::string>> DownloadFileStringAndWait(const s
 
 }
 
-inline std::vector<cTMapf*> GetRasterListFromByteArray(const std::string &ba, std::string format= "GTiff", std::string ext = ".tif")
+inline std::vector<GeoMapf*> GetRasterListFromByteArray(const std::string &ba, std::string format= "GTiff", std::string ext = ".tif")
 {
 
     std::lock_guard<std::mutex> lock(vsimem_mutex);
@@ -232,7 +232,7 @@ inline std::vector<cTMapf*> GetRasterListFromByteArray(const std::string &ba, st
     VSIFCloseL(fpMem);
 
 
-    std::vector<cTMapf *> ret;
+    std::vector<GeoMapf *> ret;
 
 
     GDALDataset *dataset = (GDALDataset *) GDALOpen( std::string("/vsimem/temp" + ext).c_str(), GA_ReadOnly );
@@ -292,9 +292,9 @@ inline std::vector<cTMapf*> GetRasterListFromByteArray(const std::string &ba, st
         }
 
         //FF::cout << "map read from byte array " << nr_cols << " " << nr_rows << std::endl;
-        ret.push_back(new cTMapf(std::move(raster_data), projection, "Byte Array Memory",false));
+        ret.push_back(new GeoMapf(std::move(raster_data), projection, "Byte Array Memory",false));
 
-        //LISEM_DEBUG("Map found, create map from data.");
+        //FH_DEBUG_MSG("Map found, create map from data.");
     }
 
 
@@ -349,7 +349,7 @@ inline ShapeFile * GetPMShapeFileFromByteArray(std::string &vectorData, std::str
     return ret;
 }
 
-inline std::vector<std::shared_ptr<cTMapf>> GetRasterListFromByteArray(const std::vector<unsigned char> &ba, std::string format= "GTiff", std::string ext = ".tif")
+inline std::vector<std::shared_ptr<GeoMapf>> GetRasterListFromByteArray(const std::vector<unsigned char> &ba, std::string format= "GTiff", std::string ext = ".tif")
 {
 
     std::lock_guard<std::mutex> lock(vsimem_mutex);
@@ -363,7 +363,7 @@ inline std::vector<std::shared_ptr<cTMapf>> GetRasterListFromByteArray(const std
     VSIFCloseL(fpMem);
 
 
-    std::vector<std::shared_ptr<cTMapf>> ret;
+    std::vector<std::shared_ptr<GeoMapf>> ret;
 
 
     GDALDataset *dataset = (GDALDataset *) GDALOpen( std::string("/vsimem/temp" + ext).c_str(), GA_ReadOnly );
@@ -423,9 +423,9 @@ inline std::vector<std::shared_ptr<cTMapf>> GetRasterListFromByteArray(const std
         }
 
         //FF::cout << "map read from byte array " << nr_cols << " " << nr_rows << std::endl;
-        ret.push_back(std::shared_ptr<cTMapf>(new cTMapf(std::move(raster_data), projection, "Byte Array Memory",false)));
+        ret.push_back(std::shared_ptr<GeoMapf>(new GeoMapf(std::move(raster_data), projection, "Byte Array Memory",false)));
 
-        //LISEM_DEBUG("Map found, create map from data.");
+        //FH_DEBUG_MSG("Map found, create map from data.");
     }
 
 
@@ -450,11 +450,11 @@ inline std::size_t DownloadFilesGTIFFAndWait_InternalDatacallback(
 
 
 template<typename T>
-inline std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesGTIFFAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
+inline std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesGTIFFAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
 {
     //first attempt
 
-    std::vector<std::optional<std::vector<cTMapf*>>> ret = {};
+    std::vector<std::optional<std::vector<GeoMapf*>>> ret = {};
 
     int CHUNK_SIZE = 50;
     int length_all = furls.size();
@@ -649,7 +649,7 @@ inline std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesGTIFFAndWai
             }
 
             //get a byte pointer to the data
-            std::vector<cTMapf *> bands = GetRasterListFromByteArray(httpData[i]);
+            std::vector<GeoMapf *> bands = GetRasterListFromByteArray(httpData[i]);
 
             if(bands.size() == 0)
             {
@@ -657,7 +657,7 @@ inline std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesGTIFFAndWai
             }else
             {
 
-                std::vector<cTMapf*> append_data = {};
+                std::vector<GeoMapf*> append_data = {};
 
                 for(int k = 0; k < bands.size(); k++)
                 {
@@ -675,7 +675,7 @@ inline std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesGTIFFAndWai
 }
 
 template<typename T>
-std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesGTIFFAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
+std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesGTIFFAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
 {
 
     return DownloadFilesGTIFFAndWait(furls,json_post,f);
@@ -1165,7 +1165,7 @@ inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const
 }
 
 template<typename T>
-std::vector<std::optional<std::vector<cTMapf*>>> DownloadFilesPMShapesAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
+std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesPMShapesAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
 {
 
     return DownloadFilesPMShapesAndWait(furls,json_post,f);

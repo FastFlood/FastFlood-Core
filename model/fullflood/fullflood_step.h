@@ -22,7 +22,7 @@ struct FFLeafStats
  * Cached supercells hold their water in the supercell itself, their (frozen) subcells only count for resolution.
  * The cost is one visit per active cell, similar to the output loop.
  */
-inline void FullFloodLeafStats(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, double dx_l, bool in_cache, float h_cache, FFLeafStats &st)
+inline void FullFloodLeafStats(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, double dx_l, bool in_cache, float h_cache, FFLeafStats &st)
 {
     if(r < 0 || c < 0 || r >= flowstates[l][0]->nrRows() || c >= flowstates[l][0]->nrCols())
     {
@@ -71,7 +71,7 @@ inline void FullFloodLeafStats(std::vector<std::vector<cTMapf *>> &flowstates, i
 }
 
 //collect the leaf statistics over the whole domain
-inline FFLeafStats FullFloodDomainStats(std::vector<std::vector<cTMapf *>> &flowstates, double dx_r27)
+inline FFLeafStats FullFloodDomainStats(std::vector<std::vector<GeoMapf *>> &flowstates, double dx_r27)
 {
     FFLeafStats st;
     for(int r = 0; r < flowstates[0][0]->nrRows(); r++)
@@ -97,7 +97,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
         dt_min = 1.0 * dx/10.0;
     }
 
-  std::vector<std::vector<cTMapf*>> flowstates =
+  std::vector<std::vector<GeoMapf*>> flowstates =
   {
       //[0]->DEM
       //[1]->DEMM

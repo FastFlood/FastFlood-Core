@@ -12,6 +12,7 @@
 
 #include "geoprojectiondb.h"
 #include "serialization.h"
+#include "genericcrs.h"
 ////
 /// \brief The GeoProjection class
 ///
@@ -244,14 +245,14 @@ public:
             return m_GDALSpatialReference.GetName();
         }else
         {
-            return "LISEM_GENERIC";
+            return FH_GENERIC_CRS;
         }
     }
     inline std::string GetName() const
     {
         if(m_IsGeneric)
         {
-            return "LISEM_GENERIC";
+            return FH_GENERIC_CRS;
         }else if( !m_GDALSpatialReference.IsEmpty())
         {
             return std::string(m_GDALSpatialReference.GetName());
@@ -263,7 +264,7 @@ public:
     {
         if(m_IsGeneric)
         {
-            return "LISEM_GENERIC";
+            return FH_GENERIC_CRS;
         }else if( !m_GDALSpatialReference.IsEmpty())
         {
             char * refc;

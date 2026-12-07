@@ -238,7 +238,7 @@ void CScriptDictionary::EnumReferences(asIScriptEngine *inEngine)
 	//       protected so that it doesn't get lost during the iteration if the dictionary is modified
 
 	// Call the gc enum callback for each of the objects
-	dicTMapf_t::iterator it;
+	dictMap_t::iterator it;
 	for( it = dict.begin(); it != dict.end(); it++ )
 	{
 		if (it->second.m_typeId & asTYPEID_MASK_OBJECT)
@@ -272,7 +272,7 @@ CScriptDictionary &CScriptDictionary::operator =(const CScriptDictionary &other)
 	DeleteAll();
 
 	// Do a shallow copy of the dictionary
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	for( it = other.dict.begin(); it != other.dict.end(); it++ )
 	{
 		if( it->second.m_typeId & asTYPEID_OBJHANDLE )
@@ -295,7 +295,7 @@ CScriptDictValue *CScriptDictionary::operator[](const dictKey_t &key)
 const CScriptDictValue *CScriptDictionary::operator[](const dictKey_t &key) const
 {
 	// Return the existing value if it exists
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	it = dict.find(key);
 	if( it != dict.end() )
 		return &it->second;
@@ -310,10 +310,10 @@ const CScriptDictValue *CScriptDictionary::operator[](const dictKey_t &key) cons
 
 void CScriptDictionary::Set(const dictKey_t &key, void *value, int typeId)
 {
-	dicTMapf_t::iterator it;
+	dictMap_t::iterator it;
 	it = dict.find(key);
 	if( it == dict.end() )
-		it = dict.insert(dicTMapf_t::value_type(key, CScriptDictValue())).first;
+		it = dict.insert(dictMap_t::value_type(key, CScriptDictValue())).first;
 
 	it->second.Set(engine, value, typeId);
 }
@@ -340,7 +340,7 @@ void CScriptDictionary::Set(const dictKey_t &key, const double &value)
 // Returns true if the value was successfully retrieved
 bool CScriptDictionary::Get(const dictKey_t &key, void *value, int typeId) const
 {
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	it = dict.find(key);
 	if( it != dict.end() )
 		return it->second.Get(engine, value, typeId);
@@ -355,7 +355,7 @@ bool CScriptDictionary::Get(const dictKey_t &key, void *value, int typeId) const
 // Returns the type id of the stored value
 int CScriptDictionary::GetTypeId(const dictKey_t &key) const
 {
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	it = dict.find(key);
 	if( it != dict.end() )
 		return it->second.m_typeId;
@@ -375,7 +375,7 @@ bool CScriptDictionary::Get(const dictKey_t &key, double &value) const
 
 bool CScriptDictionary::Exists(const dictKey_t &key) const
 {
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	it = dict.find(key);
 	if( it != dict.end() )
 		return true;
@@ -398,7 +398,7 @@ asUINT CScriptDictionary::GetSize() const
 
 bool CScriptDictionary::Delete(const dictKey_t &key)
 {
-	dicTMapf_t::iterator it;
+	dictMap_t::iterator it;
 	it = dict.find(key);
 	if( it != dict.end() )
 	{
@@ -412,7 +412,7 @@ bool CScriptDictionary::Delete(const dictKey_t &key)
 
 void CScriptDictionary::DeleteAll()
 {
-	dicTMapf_t::iterator it;
+	dictMap_t::iterator it;
 	for( it = dict.begin(); it != dict.end(); it++ )
 		it->second.FreeValue(engine);
 
@@ -428,7 +428,7 @@ CScriptArray* CScriptDictionary::GetKeys() const
 	// Create the array object
 	CScriptArray *array = CScriptArray::Create(ti, asUINT(dict.size()));
 	long current = -1;
-	dicTMapf_t::const_iterator it;
+	dictMap_t::const_iterator it;
 	for( it = dict.begin(); it != dict.end(); it++ )
 	{
 		current++;
@@ -1233,7 +1233,7 @@ CScriptDictionary::CIterator CScriptDictionary::find(const dictKey_t &key) const
 
 CScriptDictionary::CIterator::CIterator(
 		const CScriptDictionary &dict,
-		dicTMapf_t::const_iterator it)
+		dictMap_t::const_iterator it)
 	: m_it(it), m_dict(dict)
 {}
 

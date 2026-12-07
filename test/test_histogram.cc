@@ -29,7 +29,7 @@ TEST(HistogramSuite, PercentilesOfALine)
 TEST(HistogramSuite, MissingValuesAndViews)
 {
     FHTestInit();
-    std::unique_ptr<cTMapf> m(FHTestValley(100,100,10.0));
+    std::unique_ptr<GeoMapf> m(FHTestValley(100,100,10.0));
     pcr::setMV(m->data[5][5]);
     m->data[6][6] = std::numeric_limits<float>::quiet_NaN();
     FHHistogram all = FHHistogramOfMap(m.get(),32);

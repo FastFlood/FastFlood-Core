@@ -17,32 +17,32 @@
 struct FWFInputs
 {
     // Input rasters
-    std::shared_ptr<cTMapf> DEM = nullptr;          // Digital Elevation Model [m]
-    std::shared_ptr<cTMapf> FUEL = nullptr;         // Fuel flammability layer F(x) in [0.01, 1.0]
-    std::shared_ptr<cTMapf> LU = nullptr;           // Land Use (ESA WorldCover)
-    std::shared_ptr<cTMapf> TEMP_EXT = nullptr;     // Extreme ambient temperature [deg C]
-    std::shared_ptr<cTMapf> TEMP_COMP = nullptr;    // Companion baseline temperature [deg C]
-    std::shared_ptr<cTMapf> DEWPOINT = nullptr;     // Warm-season dew point [deg C]
-    std::shared_ptr<cTMapf> RH_EXT = nullptr;       // Extreme relative humidity [%]
-    std::shared_ptr<cTMapf> RH_COMP = nullptr;      // Companion relative humidity [%]
-    std::shared_ptr<cTMapf> IGNITION = nullptr;     // Ignition source mask / points
-    std::shared_ptr<cTMapf> FUELCODES = nullptr;    // Scott and Burgan fuel models (101 .. 189)
-    std::shared_ptr<cTMapf> FUEL_PRECIP = nullptr, FUEL_TMEAN = nullptr, FUEL_DRY = nullptr; // WorldClim climate of the fuels
+    std::shared_ptr<GeoMapf> DEM = nullptr;          // Digital Elevation Model [m]
+    std::shared_ptr<GeoMapf> FUEL = nullptr;         // Fuel flammability layer F(x) in [0.01, 1.0]
+    std::shared_ptr<GeoMapf> LU = nullptr;           // Land Use (ESA WorldCover)
+    std::shared_ptr<GeoMapf> TEMP_EXT = nullptr;     // Extreme ambient temperature [deg C]
+    std::shared_ptr<GeoMapf> TEMP_COMP = nullptr;    // Companion baseline temperature [deg C]
+    std::shared_ptr<GeoMapf> DEWPOINT = nullptr;     // Warm-season dew point [deg C]
+    std::shared_ptr<GeoMapf> RH_EXT = nullptr;       // Extreme relative humidity [%]
+    std::shared_ptr<GeoMapf> RH_COMP = nullptr;      // Companion relative humidity [%]
+    std::shared_ptr<GeoMapf> IGNITION = nullptr;     // Ignition source mask / points
+    std::shared_ptr<GeoMapf> FUELCODES = nullptr;    // Scott and Burgan fuel models (101 .. 189)
+    std::shared_ptr<GeoMapf> FUEL_PRECIP = nullptr, FUEL_TMEAN = nullptr, FUEL_DRY = nullptr; // WorldClim climate of the fuels
     FFForecast::Run forecast_run;                   // -forecast (not valid: none)
     FFForecast::RegionReader forecast_reader;
     double forecast_hour = 0.0;
 
     // Soil moisture inputs [m3/m3]
-    std::shared_ptr<cTMapf> SOIL_MOISTURE = nullptr; // Target fire-season soil moisture [m3/m3]
-    std::shared_ptr<cTMapf> SM_MIN = nullptr;        // Annual minimum soil moisture [m3/m3]
-    std::shared_ptr<cTMapf> SM_MAX = nullptr;        // Annual maximum soil moisture [m3/m3]
-    std::shared_ptr<cTMapf> SM_MEAN = nullptr;       // Annual mean soil moisture [m3/m3]
-    std::shared_ptr<cTMapf> SM_VAR = nullptr;        // Seasonal range (max - min) [m3/m3]
+    std::shared_ptr<GeoMapf> SOIL_MOISTURE = nullptr; // Target fire-season soil moisture [m3/m3]
+    std::shared_ptr<GeoMapf> SM_MIN = nullptr;        // Annual minimum soil moisture [m3/m3]
+    std::shared_ptr<GeoMapf> SM_MAX = nullptr;        // Annual maximum soil moisture [m3/m3]
+    std::shared_ptr<GeoMapf> SM_MEAN = nullptr;       // Annual mean soil moisture [m3/m3]
+    std::shared_ptr<GeoMapf> SM_VAR = nullptr;        // Seasonal range (max - min) [m3/m3]
 
     // Directional wind rasters (12 sectors, km/h)
-    std::vector<std::shared_ptr<cTMapf>> WIND_EXT;
-    std::vector<std::shared_ptr<cTMapf>> WIND_COMP;
-    std::vector<std::shared_ptr<cTMapf>> FASTWIND;
+    std::vector<std::shared_ptr<GeoMapf>> WIND_EXT;
+    std::vector<std::shared_ptr<GeoMapf>> WIND_COMP;
+    std::vector<std::shared_ptr<GeoMapf>> FASTWIND;
 
     // Model parameters
     double return_period_ext = 50.0;    // Target extreme return period [years]
@@ -79,29 +79,29 @@ struct FWFInputs
 
     // Adaptation tracking
     bool has_adaptations = false;
-    std::shared_ptr<cTMapf> BASELINE_FUEL = nullptr;
+    std::shared_ptr<GeoMapf> BASELINE_FUEL = nullptr;
 
     // Model simulation return outputs
-    std::shared_ptr<cTMapf> fwf_ret_FFWI_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_FFDI_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_FFWI_met_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_FFDI_met_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_H_hyb_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_S_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_J_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_Regime_env = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_RH_ext = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_RH_comp = nullptr;
-    std::shared_ptr<cTMapf> fwf_ret_SM = nullptr;       // Soil moisture map
-    std::shared_ptr<cTMapf> fwf_ret_DF = nullptr;       // Realized McArthur Drought Factor DF map
-    std::shared_ptr<cTMapf> fwf_ret_SM_Damp = nullptr;  // Soil moisture spread damping factor map
-    std::shared_ptr<cTMapf> fwf_ret_Delta_J = nullptr; // J_baseline - J_adapted
-    std::shared_ptr<cTMapf> fwf_ret_Curing = nullptr;       // Degree of grass curing [%]
-    std::shared_ptr<cTMapf> fwf_ret_GFDI_met_env = nullptr; // Pure meteorological Grassland FDI envelope
-    std::shared_ptr<cTMapf> fwf_ret_Ember_env = nullptr;    // Downwind ember exposure [0, 1]
-    std::shared_ptr<cTMapf> fwf_ret_Radiant_env = nullptr;  // Radiant heat exposure [0, 1]
-    std::shared_ptr<cTMapf> fwf_ret_Exposure_env = nullptr; // Combined exposure incl. buildings [0, 1]
-    std::shared_ptr<cTMapf> fwf_ret_Arrival = nullptr, fwf_ret_ROS = nullptr, fwf_ret_Intensity = nullptr, fwf_ret_Flame = nullptr, fwf_ret_FuelModels = nullptr; // -spread
+    std::shared_ptr<GeoMapf> fwf_ret_FFWI_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_FFDI_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_FFWI_met_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_FFDI_met_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_H_hyb_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_S_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_J_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_Regime_env = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_RH_ext = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_RH_comp = nullptr;
+    std::shared_ptr<GeoMapf> fwf_ret_SM = nullptr;       // Soil moisture map
+    std::shared_ptr<GeoMapf> fwf_ret_DF = nullptr;       // Realized McArthur Drought Factor DF map
+    std::shared_ptr<GeoMapf> fwf_ret_SM_Damp = nullptr;  // Soil moisture spread damping factor map
+    std::shared_ptr<GeoMapf> fwf_ret_Delta_J = nullptr; // J_baseline - J_adapted
+    std::shared_ptr<GeoMapf> fwf_ret_Curing = nullptr;       // Degree of grass curing [%]
+    std::shared_ptr<GeoMapf> fwf_ret_GFDI_met_env = nullptr; // Pure meteorological Grassland FDI envelope
+    std::shared_ptr<GeoMapf> fwf_ret_Ember_env = nullptr;    // Downwind ember exposure [0, 1]
+    std::shared_ptr<GeoMapf> fwf_ret_Radiant_env = nullptr;  // Radiant heat exposure [0, 1]
+    std::shared_ptr<GeoMapf> fwf_ret_Exposure_env = nullptr; // Combined exposure incl. buildings [0, 1]
+    std::shared_ptr<GeoMapf> fwf_ret_Arrival = nullptr, fwf_ret_ROS = nullptr, fwf_ret_Intensity = nullptr, fwf_ret_Flame = nullptr, fwf_ret_FuelModels = nullptr; // -spread
 
     std::vector<FastWildfireModel::SectorResults> fwf_sectors;
 
@@ -121,41 +121,41 @@ struct FWFInputs
     {
         if (this == &other) return *this;
 
-        DEM = other.DEM ? std::make_shared<cTMapf>(*other.DEM) : nullptr;
-        FUEL = other.FUEL ? std::make_shared<cTMapf>(*other.FUEL) : nullptr;
-        LU = other.LU ? std::make_shared<cTMapf>(*other.LU) : nullptr;
-        TEMP_EXT = other.TEMP_EXT ? std::make_shared<cTMapf>(*other.TEMP_EXT) : nullptr;
-        TEMP_COMP = other.TEMP_COMP ? std::make_shared<cTMapf>(*other.TEMP_COMP) : nullptr;
-        DEWPOINT = other.DEWPOINT ? std::make_shared<cTMapf>(*other.DEWPOINT) : nullptr;
-        RH_EXT = other.RH_EXT ? std::make_shared<cTMapf>(*other.RH_EXT) : nullptr;
-        RH_COMP = other.RH_COMP ? std::make_shared<cTMapf>(*other.RH_COMP) : nullptr;
-        IGNITION = other.IGNITION ? std::make_shared<cTMapf>(*other.IGNITION) : nullptr;
-        BASELINE_FUEL = other.BASELINE_FUEL ? std::make_shared<cTMapf>(*other.BASELINE_FUEL) : nullptr;
-        SOIL_MOISTURE = other.SOIL_MOISTURE ? std::make_shared<cTMapf>(*other.SOIL_MOISTURE) : nullptr;
-        SM_MIN = other.SM_MIN ? std::make_shared<cTMapf>(*other.SM_MIN) : nullptr;
-        SM_MAX = other.SM_MAX ? std::make_shared<cTMapf>(*other.SM_MAX) : nullptr;
-        SM_MEAN = other.SM_MEAN ? std::make_shared<cTMapf>(*other.SM_MEAN) : nullptr;
-        SM_VAR = other.SM_VAR ? std::make_shared<cTMapf>(*other.SM_VAR) : nullptr;
-        fwf_ret_SM = other.fwf_ret_SM ? std::make_shared<cTMapf>(*other.fwf_ret_SM) : nullptr;
-        fwf_ret_DF = other.fwf_ret_DF ? std::make_shared<cTMapf>(*other.fwf_ret_DF) : nullptr;
-        fwf_ret_SM_Damp = other.fwf_ret_SM_Damp ? std::make_shared<cTMapf>(*other.fwf_ret_SM_Damp) : nullptr;
+        DEM = other.DEM ? std::make_shared<GeoMapf>(*other.DEM) : nullptr;
+        FUEL = other.FUEL ? std::make_shared<GeoMapf>(*other.FUEL) : nullptr;
+        LU = other.LU ? std::make_shared<GeoMapf>(*other.LU) : nullptr;
+        TEMP_EXT = other.TEMP_EXT ? std::make_shared<GeoMapf>(*other.TEMP_EXT) : nullptr;
+        TEMP_COMP = other.TEMP_COMP ? std::make_shared<GeoMapf>(*other.TEMP_COMP) : nullptr;
+        DEWPOINT = other.DEWPOINT ? std::make_shared<GeoMapf>(*other.DEWPOINT) : nullptr;
+        RH_EXT = other.RH_EXT ? std::make_shared<GeoMapf>(*other.RH_EXT) : nullptr;
+        RH_COMP = other.RH_COMP ? std::make_shared<GeoMapf>(*other.RH_COMP) : nullptr;
+        IGNITION = other.IGNITION ? std::make_shared<GeoMapf>(*other.IGNITION) : nullptr;
+        BASELINE_FUEL = other.BASELINE_FUEL ? std::make_shared<GeoMapf>(*other.BASELINE_FUEL) : nullptr;
+        SOIL_MOISTURE = other.SOIL_MOISTURE ? std::make_shared<GeoMapf>(*other.SOIL_MOISTURE) : nullptr;
+        SM_MIN = other.SM_MIN ? std::make_shared<GeoMapf>(*other.SM_MIN) : nullptr;
+        SM_MAX = other.SM_MAX ? std::make_shared<GeoMapf>(*other.SM_MAX) : nullptr;
+        SM_MEAN = other.SM_MEAN ? std::make_shared<GeoMapf>(*other.SM_MEAN) : nullptr;
+        SM_VAR = other.SM_VAR ? std::make_shared<GeoMapf>(*other.SM_VAR) : nullptr;
+        fwf_ret_SM = other.fwf_ret_SM ? std::make_shared<GeoMapf>(*other.fwf_ret_SM) : nullptr;
+        fwf_ret_DF = other.fwf_ret_DF ? std::make_shared<GeoMapf>(*other.fwf_ret_DF) : nullptr;
+        fwf_ret_SM_Damp = other.fwf_ret_SM_Damp ? std::make_shared<GeoMapf>(*other.fwf_ret_SM_Damp) : nullptr;
 
         WIND_EXT.resize(FastWildfireModel::NUM_SECTORS, nullptr);
         for (size_t i = 0; i < other.WIND_EXT.size() && i < WIND_EXT.size(); ++i)
         {
-            WIND_EXT[i] = other.WIND_EXT[i] ? std::make_shared<cTMapf>(*other.WIND_EXT[i]) : nullptr;
+            WIND_EXT[i] = other.WIND_EXT[i] ? std::make_shared<GeoMapf>(*other.WIND_EXT[i]) : nullptr;
         }
 
         WIND_COMP.resize(FastWildfireModel::NUM_SECTORS, nullptr);
         for (size_t i = 0; i < other.WIND_COMP.size() && i < WIND_COMP.size(); ++i)
         {
-            WIND_COMP[i] = other.WIND_COMP[i] ? std::make_shared<cTMapf>(*other.WIND_COMP[i]) : nullptr;
+            WIND_COMP[i] = other.WIND_COMP[i] ? std::make_shared<GeoMapf>(*other.WIND_COMP[i]) : nullptr;
         }
 
         FASTWIND.resize(FastWildfireModel::NUM_SECTORS, nullptr);
         for (size_t i = 0; i < other.FASTWIND.size() && i < FASTWIND.size(); ++i)
         {
-            FASTWIND[i] = other.FASTWIND[i] ? std::make_shared<cTMapf>(*other.FASTWIND[i]) : nullptr;
+            FASTWIND[i] = other.FASTWIND[i] ? std::make_shared<GeoMapf>(*other.FASTWIND[i]) : nullptr;
         }
 
         return_period_ext = other.return_period_ext;
@@ -184,22 +184,22 @@ struct FWFInputs
         ff_input_token = other.ff_input_token;
         ff_input_out_dir = other.ff_input_out_dir;
 
-        fwf_ret_FFWI_env = other.fwf_ret_FFWI_env ? std::make_shared<cTMapf>(*other.fwf_ret_FFWI_env) : nullptr;
-        fwf_ret_FFDI_env = other.fwf_ret_FFDI_env ? std::make_shared<cTMapf>(*other.fwf_ret_FFDI_env) : nullptr;
-        fwf_ret_FFWI_met_env = other.fwf_ret_FFWI_met_env ? std::make_shared<cTMapf>(*other.fwf_ret_FFWI_met_env) : nullptr;
-        fwf_ret_FFDI_met_env = other.fwf_ret_FFDI_met_env ? std::make_shared<cTMapf>(*other.fwf_ret_FFDI_met_env) : nullptr;
-        fwf_ret_H_hyb_env = other.fwf_ret_H_hyb_env ? std::make_shared<cTMapf>(*other.fwf_ret_H_hyb_env) : nullptr;
-        fwf_ret_S_env = other.fwf_ret_S_env ? std::make_shared<cTMapf>(*other.fwf_ret_S_env) : nullptr;
-        fwf_ret_J_env = other.fwf_ret_J_env ? std::make_shared<cTMapf>(*other.fwf_ret_J_env) : nullptr;
-        fwf_ret_Regime_env = other.fwf_ret_Regime_env ? std::make_shared<cTMapf>(*other.fwf_ret_Regime_env) : nullptr;
-        fwf_ret_RH_ext = other.fwf_ret_RH_ext ? std::make_shared<cTMapf>(*other.fwf_ret_RH_ext) : nullptr;
-        fwf_ret_RH_comp = other.fwf_ret_RH_comp ? std::make_shared<cTMapf>(*other.fwf_ret_RH_comp) : nullptr;
-        fwf_ret_Delta_J = other.fwf_ret_Delta_J ? std::make_shared<cTMapf>(*other.fwf_ret_Delta_J) : nullptr;
-        fwf_ret_Curing = other.fwf_ret_Curing ? std::make_shared<cTMapf>(*other.fwf_ret_Curing) : nullptr;
-        fwf_ret_GFDI_met_env = other.fwf_ret_GFDI_met_env ? std::make_shared<cTMapf>(*other.fwf_ret_GFDI_met_env) : nullptr;
-        fwf_ret_Ember_env = other.fwf_ret_Ember_env ? std::make_shared<cTMapf>(*other.fwf_ret_Ember_env) : nullptr;
-        fwf_ret_Radiant_env = other.fwf_ret_Radiant_env ? std::make_shared<cTMapf>(*other.fwf_ret_Radiant_env) : nullptr;
-        fwf_ret_Exposure_env = other.fwf_ret_Exposure_env ? std::make_shared<cTMapf>(*other.fwf_ret_Exposure_env) : nullptr;
+        fwf_ret_FFWI_env = other.fwf_ret_FFWI_env ? std::make_shared<GeoMapf>(*other.fwf_ret_FFWI_env) : nullptr;
+        fwf_ret_FFDI_env = other.fwf_ret_FFDI_env ? std::make_shared<GeoMapf>(*other.fwf_ret_FFDI_env) : nullptr;
+        fwf_ret_FFWI_met_env = other.fwf_ret_FFWI_met_env ? std::make_shared<GeoMapf>(*other.fwf_ret_FFWI_met_env) : nullptr;
+        fwf_ret_FFDI_met_env = other.fwf_ret_FFDI_met_env ? std::make_shared<GeoMapf>(*other.fwf_ret_FFDI_met_env) : nullptr;
+        fwf_ret_H_hyb_env = other.fwf_ret_H_hyb_env ? std::make_shared<GeoMapf>(*other.fwf_ret_H_hyb_env) : nullptr;
+        fwf_ret_S_env = other.fwf_ret_S_env ? std::make_shared<GeoMapf>(*other.fwf_ret_S_env) : nullptr;
+        fwf_ret_J_env = other.fwf_ret_J_env ? std::make_shared<GeoMapf>(*other.fwf_ret_J_env) : nullptr;
+        fwf_ret_Regime_env = other.fwf_ret_Regime_env ? std::make_shared<GeoMapf>(*other.fwf_ret_Regime_env) : nullptr;
+        fwf_ret_RH_ext = other.fwf_ret_RH_ext ? std::make_shared<GeoMapf>(*other.fwf_ret_RH_ext) : nullptr;
+        fwf_ret_RH_comp = other.fwf_ret_RH_comp ? std::make_shared<GeoMapf>(*other.fwf_ret_RH_comp) : nullptr;
+        fwf_ret_Delta_J = other.fwf_ret_Delta_J ? std::make_shared<GeoMapf>(*other.fwf_ret_Delta_J) : nullptr;
+        fwf_ret_Curing = other.fwf_ret_Curing ? std::make_shared<GeoMapf>(*other.fwf_ret_Curing) : nullptr;
+        fwf_ret_GFDI_met_env = other.fwf_ret_GFDI_met_env ? std::make_shared<GeoMapf>(*other.fwf_ret_GFDI_met_env) : nullptr;
+        fwf_ret_Ember_env = other.fwf_ret_Ember_env ? std::make_shared<GeoMapf>(*other.fwf_ret_Ember_env) : nullptr;
+        fwf_ret_Radiant_env = other.fwf_ret_Radiant_env ? std::make_shared<GeoMapf>(*other.fwf_ret_Radiant_env) : nullptr;
+        fwf_ret_Exposure_env = other.fwf_ret_Exposure_env ? std::make_shared<GeoMapf>(*other.fwf_ret_Exposure_env) : nullptr;
 
         fwf_sectors = other.fwf_sectors;
 

@@ -19,8 +19,8 @@ extern std::vector<std::weak_ptr<MapWidget*>> g_MapTargets;
 
 size_t AddFileLayer(std::string &name,std::string &file);
 size_t AddOrUpdateMapLayer(std::string &name, ShapeFile * data);
-size_t AddOrUpdateMapLayer(std::string &name, cTMapf * data);
-size_t AddOrUpdateMapLayer(size_t lin, cTMapf * data );
+size_t AddOrUpdateMapLayer(std::string &name, GeoMapf * data);
+size_t AddOrUpdateMapLayer(size_t lin, GeoMapf * data );
 
 std::map<std::string,std::string> GetLayerStyle(std::string l);
 std::map<std::string,std::string> GetLayerStyle(size_t l);
@@ -42,7 +42,7 @@ void MenuAddVariable(std::string name,
                      std::string def,
                      bool required);
 std::string GetMenuValues(std::string name);
-void SetMenuValue(std::string name, std::string var, cTMapf*value);
+void SetMenuValue(std::string name, std::string var, GeoMapf*value);
 void SetMenuValue(std::string name, std::string var, ShapeFile*value);
 void SetMenuValue(std::string name, std::string var, BoundingBox value);
 void SetMenuValue(std::string name, std::string var, GeoProjection*value);
@@ -50,7 +50,7 @@ void SetMenuValue(std::string name, std::string var, double value);
 void SetMenuValue(std::string name, std::string var, bool value);
 void SetMenuValue(std::string name, std::string var, std::string value);
 
-cTMapf* GetMenuValueMap(std::string name, std::string var);
+GeoMapf* GetMenuValueMap(std::string name, std::string var);
 ShapeFile* GetMenuValueShapes(std::string name, std::string var);
 BoundingBox GetMenuValueRegion(std::string name, std::string var);
 GeoProjection GetMenuValueProjection(std::string name, std::string var);

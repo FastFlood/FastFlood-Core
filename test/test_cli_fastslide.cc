@@ -29,7 +29,7 @@ TEST(FastslideCLISuite, UnknownOptionFails)
 TEST(FastslideCLISuite, LicenceIsRequired)
 {
     std::string dir = FHTestDir("fastslide_licence");
-    std::unique_ptr<cTMapf> dem(FHTestValley(40,60,10.0,true));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(40,60,10.0,true));
     std::string f = FHTestWrite(dem.get(),dir,"dem.tif");
     EXPECT_LT(RunProgram({"-dem",f,"-sim"}),0);
 }

@@ -34,7 +34,7 @@ size_t AddOrUpdateMapLayer(std::string name, ShapeFile * data)
     return 0;
 }
 
-size_t AddOrUpdateMapLayer(size_t lin, cTMapf * data )
+size_t AddOrUpdateMapLayer(size_t lin, GeoMapf * data )
 {
     if(g_App)
     {
@@ -77,7 +77,7 @@ size_t AddOrUpdateMapLayer(size_t lin, cTMapf * data )
     }
     return 0;
 }
-size_t AddOrUpdateMapLayer(std::string &name, cTMapf * data )
+size_t AddOrUpdateMapLayer(std::string &name, GeoMapf * data )
 {
     if(g_App)
     {
@@ -182,7 +182,7 @@ std::string GetMenuValues(std::string name)
 
     return "";
 }
-void SetMenuValue(std::string name, std::string var, cTMapf*value)
+void SetMenuValue(std::string name, std::string var, GeoMapf*value)
 {
 
 }
@@ -211,7 +211,7 @@ void SetMenuValue(std::string name, std::string var, std::string value)
 
 }
 
-cTMapf* GetMenuValueMap(std::string name, std::string var)
+GeoMapf* GetMenuValueMap(std::string name, std::string var)
 {
 
     return nullptr;
@@ -253,7 +253,7 @@ void RegisterUIToScriptEngine(ScriptEngine *engine)
 {
     //engine->RegisterGlobalFunction();
     int r = engine->RegisterGlobalFunction("uint64 ShowFile(const string &in layername,const string &in filepath)", asFUNCTION( AddFileLayer), asCALL_CDECL); assert(r >= 0);
-    r =engine->RegisterGlobalFunction("uint64 ShowMap(const string &in layername,const Map &in map)", asFUNCTIONPR( AddOrUpdateMapLayer,(std::string&,cTMapf*),size_t), asCALL_CDECL); assert(r >= 0);
+    r =engine->RegisterGlobalFunction("uint64 ShowMap(const string &in layername,const Map &in map)", asFUNCTIONPR( AddOrUpdateMapLayer,(std::string&,GeoMapf*),size_t), asCALL_CDECL); assert(r >= 0);
     r =engine->RegisterGlobalFunction("void SetMapRegion(Region extent)", asFUNCTION( SetMapRegion), asCALL_CDECL); assert(r >= 0);
     r =engine->RegisterGlobalFunction("void SetMapCRS(GeoProjection  &in p)", asFUNCTION( SetMapCRS), asCALL_CDECL); assert(r >= 0);
 

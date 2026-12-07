@@ -13,7 +13,7 @@ static const int UF_DERIVATIVE_LR = 0;
 static const int UF_DERIVATIVE_L = 1;
 static const int UF_DERIVATIVE_R = 2;
 
-static bool UF_OUTORMV(cTMapf * map, int r, int c)
+static bool UF_OUTORMV(GeoMapf * map, int r, int c)
 {
     if(r > -1 && c > -1 && r < map->nrRows() && c < map->nrCols())
     {
@@ -21,9 +21,9 @@ static bool UF_OUTORMV(cTMapf * map, int r, int c)
     }
     return true;
 }
-static double UF2D_Derivative(cTMapf * _dem, int r, int c, int direction,double scale, int calculationside)
+static double UF2D_Derivative(GeoMapf * _dem, int r, int c, int direction,double scale, int calculationside)
 {
-    cTMapf * _in = _dem;
+    GeoMapf * _in = _dem;
     float _dx = _dem->cellSizeX();
     if(UF_OUTORMV(_dem,r,c))
     {
@@ -67,9 +67,9 @@ static double UF2D_Derivative(cTMapf * _dem, int r, int c, int direction,double 
     }
     return 0;
 }
-static double UF2D_Derivative_scaled_filldelta(cTMapf * _dem, int r, int c, int direction,double scale, int calculationside, double delta = 0.01)
+static double UF2D_Derivative_scaled_filldelta(GeoMapf * _dem, int r, int c, int direction,double scale, int calculationside, double delta = 0.01)
 {
-    cTMapf * _in = _dem;
+    GeoMapf * _in = _dem;
     float _dx = _dem->cellSizeX();
     if(UF_OUTORMV(_dem,r,c))
     {
@@ -115,9 +115,9 @@ static double UF2D_Derivative_scaled_filldelta(cTMapf * _dem, int r, int c, int 
 
 }
 
-static double UF2D_Derivative_scaled(cTMapf * _dem, int r, int c, int direction,double scale, int calculationside)
+static double UF2D_Derivative_scaled(GeoMapf * _dem, int r, int c, int direction,double scale, int calculationside)
 {
-    cTMapf * _in = _dem;
+    GeoMapf * _in = _dem;
     float _dx = _dem->cellSizeX();
     if(UF_OUTORMV(_dem,r,c))
     {
@@ -163,9 +163,9 @@ static double UF2D_Derivative_scaled(cTMapf * _dem, int r, int c, int direction,
 
 }
 
-static double UF2D_Derivative2(cTMapf * _dem, int r, int c, int direction, int calculationside, double dx)
+static double UF2D_Derivative2(GeoMapf * _dem, int r, int c, int direction, int calculationside, double dx)
 {
-    cTMapf * _in = _dem;
+    GeoMapf * _in = _dem;
     if(dx == 0)
     {
         dx = _dem->cellSizeX();
@@ -208,9 +208,9 @@ static double UF2D_Derivative2(cTMapf * _dem, int r, int c, int direction, int c
 
 
 
-static double UF2D_Derivative3(cTMapf * _dem, int r, int c, int direction, int calculationside, double dx)
+static double UF2D_Derivative3(GeoMapf * _dem, int r, int c, int direction, int calculationside, double dx)
 {
-    cTMapf * _in = _dem;
+    GeoMapf * _in = _dem;
     if(dx == 0)
     {
         dx = _dem->cellSize();
@@ -245,7 +245,7 @@ static double UF2D_Derivative3(cTMapf * _dem, int r, int c, int direction, int c
 
 }
 
-inline float GetMapValue_OUTORMV3x3Av(cTMapf * map, int r, int c)
+inline float GetMapValue_OUTORMV3x3Av(GeoMapf * map, int r, int c)
 {
 
     int dx[LDD_DIR_LENGTH] = LDD_X_LIST;
@@ -325,7 +325,7 @@ inline float GetMapValue_OUTORMV3x3Av(cTMapf * map, int r, int c)
 
 }
 
-inline float GetMapValue_AvRepl(cTMapf * map, int r, int c)
+inline float GetMapValue_AvRepl(GeoMapf * map, int r, int c)
 {
     if(r > -1 && c > -1 && r < map->nrRows() && c < map->nrCols())
     {
@@ -340,10 +340,10 @@ inline float GetMapValue_AvRepl(cTMapf * map, int r, int c)
 }
 
 
-static inline cTMapf * Slope(cTMapf * Other, float dx = 0.0)
+static inline GeoMapf * Slope(GeoMapf * Other, float dx = 0.0)
 {
 
-    cTMapf * map = Other->GetCopy();
+    GeoMapf * map = Other->GetCopy();
 
     if(dx == 0.0)
     {
@@ -395,11 +395,11 @@ static inline cTMapf * Slope(cTMapf * Other, float dx = 0.0)
 
 
 
-/*static inline cTMapf * Slope(cTMapf * Other)
+/*static inline GeoMapf * Slope(GeoMapf * Other)
 {
 
     //MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, Other->data.nr_cols(), Other->data.nr_rows(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());//std::move(raster_data),"","");
+    GeoMapf *map = new GeoMapf(nullptr, Other->data.nr_cols(), Other->data.nr_rows(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());//std::move(raster_data),"","");
 
     float dx = Other->cellSize();
 
@@ -440,10 +440,10 @@ static inline cTMapf * Slope(cTMapf * Other, float dx = 0.0)
 }*/
 
 
-static cTMapf * Aspect(cTMapf * dem)
+static GeoMapf * Aspect(GeoMapf * dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr,  dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr,  dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
 
     float demVal; /* value in the dem.map */
@@ -494,7 +494,7 @@ static cTMapf * Aspect(cTMapf * dem)
 
     return map;
 }
-static void ZevenbergenGrid(float *Z, cTMapf *dem, int r, int c)
+static void ZevenbergenGrid(float *Z, GeoMapf *dem, int r, int c)
 {
     Z[1] = GetMapValue_AvRepl(dem, r - 1, c - 1);
     Z[2] = GetMapValue_AvRepl(dem, r - 1, c);
@@ -521,10 +521,10 @@ static void PCR_CurvStuff(float dx,float *D, float *E, float *F, float *G, float
 
 
 
-inline cTMapf * ProfileCurvature(cTMapf * dem)
+inline GeoMapf * ProfileCurvature(GeoMapf * dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
 
     float val;
@@ -565,10 +565,10 @@ inline cTMapf * ProfileCurvature(cTMapf * dem)
     return map;
 }
 
-inline cTMapf * PlanarCurvature(cTMapf * dem)
+inline GeoMapf * PlanarCurvature(GeoMapf * dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
 
     float val; /* value read in dem.map */
@@ -607,10 +607,10 @@ inline cTMapf * PlanarCurvature(cTMapf * dem)
         }
         return map;
 }
-inline cTMapf * SlopeX(cTMapf * dem)
+inline GeoMapf * SlopeX(GeoMapf * dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
 
     float demVal; /* value in the dem.map */
@@ -638,14 +638,14 @@ inline cTMapf * SlopeX(cTMapf * dem)
     return map;
 }
 
-inline cTMapf * SlopeX1(cTMapf * dem)
+inline GeoMapf * SlopeX1(GeoMapf * dem)
 {
 	
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
     //FF::cout << "raster_data " << &raster_data << " " << raster_data.nr_cols() << " " << raster_data.nr_rows() << std::endl;
 
 	
-	cTMapf *map = new cTMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+	GeoMapf *map = new GeoMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
     float demVal; /* value in the dem.map */
         int r, c, nrRows, nrCols;
@@ -675,10 +675,10 @@ inline cTMapf * SlopeX1(cTMapf * dem)
     return map;
 }
 
-inline cTMapf * SlopeX2(cTMapf * dem)
+inline GeoMapf * SlopeX2(GeoMapf * dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
 
     float demVal; /* value in the dem.map */
@@ -709,10 +709,10 @@ inline cTMapf * SlopeX2(cTMapf * dem)
 
 
 
-inline cTMapf * SlopeY(cTMapf *dem)
+inline GeoMapf * SlopeY(GeoMapf *dem)
 {
     //MaskedRaster<float> raster_data(dem->data.nr_rows(), dem->data.nr_cols(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, dem->data.nr_cols(), dem->data.nr_rows(),dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
     float demVal; /* value in the dem.map */
         int r, c, nrRows, nrCols;
@@ -742,9 +742,9 @@ inline cTMapf * SlopeY(cTMapf *dem)
 
 
 
-inline cTMapf * SlopeY1(cTMapf *dem)
+inline GeoMapf * SlopeY1(GeoMapf *dem)
 {
-    cTMapf *map = new cTMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
     float demVal; /* value in the dem.map */
         int r, c, nrRows, nrCols;
@@ -775,9 +775,9 @@ inline cTMapf * SlopeY1(cTMapf *dem)
 
 
 
-inline cTMapf * SlopeY2(cTMapf *dem)
+inline GeoMapf * SlopeY2(GeoMapf *dem)
 {
-    cTMapf *map = new cTMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
+    GeoMapf *map = new GeoMapf( nullptr, dem->data.nr_cols(),dem->data.nr_rows(), dem->data.north(), dem->data.west(), dem->data.cell_size(),dem->data.cell_sizeY());//std::move(raster_data),dem->projection(),"");
 
     float demVal; /* value in the dem.map */
         int r, c, nrRows, nrCols;

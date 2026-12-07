@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../geospatial/genericcrs.h"
 
 #if FF_HAS_VISUAL
 
@@ -53,7 +54,7 @@ struct FHEditPatch
     int r0 = 0, c0 = 0, r1 = -1, c1 = -1;      // rows and columns, inclusive (empty when r1 < r0)
     std::vector<float> before, after;
     std::vector<float> weight;                 // of the stroke that is drawn (the largest weight of the brush so far)
-    cTMapf * map = nullptr;                    // of the other bands of an image (extra): their map
+    GeoMapf * map = nullptr;                    // of the other bands of an image (extra): their map
     std::vector<FHEditPatch> extra;            // the same stroke in the other bands of an image
     int Rows() const { return r1 - r0 + 1; }
     int Cols() const { return c1 - c0 + 1; }
@@ -116,7 +117,7 @@ struct FHLayerTools
     // all the bands of an image (red, green, blue, alpha): the brushes on every band, a color as the value
     std::string edit_image;              // the image layer (empty: one band)
     std::shared_ptr<UILayer> edit_helper; // the band layer made to edit an image (hidden, removed when editing ends)
-    std::vector<cTMapf *> edit_bands;    // its bands in order; the edited map is band edit_band
+    std::vector<GeoMapf *> edit_bands;    // its bands in order; the edited map is band edit_band
     int edit_band = 0;
     bool all_bands = true;
     bool image_bytes = false;            // colors from 0 to 255
@@ -223,7 +224,7 @@ static std::string FHLengthText(double m)
 }
 
 // the value of a map at a point of its coordinates, between the centers of the cells (NaN outside and at no data)
-static double FHSampleMap(cTMapf * m, double x, double y)
+static double FHSampleMap(GeoMapf * m, double x, double y)
 {
     if(m == nullptr)
     {
@@ -381,7 +382,7 @@ void FHShell::DuplicateLayer(const std::shared_ptr<UILayer> & l)
     {
         if(r->m_RasterDataProvider->IsMemoryMap())
         {
-            std::vector<cTMapf *> maps = r->m_RasterDataProvider->CopyMapListAtTime(0);
+            std::vector<GeoMapf *> maps = r->m_RasterDataProvider->CopyMapListAtTime(0);
             if(maps.size() == 1 && maps[0] != nullptr)
             {
                 n = std::make_shared<MapRasterLayer>(*maps[0]);
@@ -389,7 +390,7 @@ void FHShell::DuplicateLayer(const std::shared_ptr<UILayer> & l)
             {
                 n = std::make_shared<MapRasterLayer>(*maps[0],*maps[1]);
             }
-            for(cTMapf * m : maps) delete m;
+            for(GeoMapf * m : maps) delete m;
         }else if(!r->m_RasterDataProvider->GetFiles().empty())
         {
             //the same file again: its own colors, nothing is copied
@@ -424,7 +425,7 @@ void FHShell::DuplicateLayer(const std::shared_ptr<UILayer> & l)
 }
 
 static std::vector<std::shared_ptr<DataItem>> FHImageBands(FFUIWindow * w, const std::string & layer);
-static bool FHWriteImage(std::vector<cTMapf *> bands, const std::string & file, std::string & err);
+static bool FHWriteImage(std::vector<GeoMapf *> bands, const std::string & file, std::string & err);
 
 void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
 {
@@ -636,8 +637,8 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
         if(ImGui::MenuItem(ICON_LC_SAVE "  Save the image as..."))
         {
             std::vector<std::shared_ptr<DataItem>> bands = FHImageBands(m_Window,name);
-            std::vector<cTMapf *> maps;
-            for(const auto & b : bands) maps.push_back(b->As<cTMapf>());
+            std::vector<GeoMapf *> maps;
+            for(const auto & b : bands) maps.push_back(b->As<GeoMapf>());
             std::vector<std::string> res = maps.size() >= 3? openFileDialog({{"png","PNG"},{"jpg","JPEG"},{"webp","WebP"},{"tif","GeoTIFF"}},true,false) : std::vector<std::string>();
             if(maps.size() < 3)
             {
@@ -833,7 +834,7 @@ void FHShell::DrawLayerInfo()
             FHInfoRow("Cell size",FHNum(std::fabs(rp->GetCellSizeX(0)),8) + " by " + FHNum(std::fabs(rp->GetCellSizeY(0)),8));
             FHInfoRow("Bands",std::to_string(rp->GetBandCount()));
             FHInfoRow("In memory",rp->IsMemoryMap()? "Yes" : "No, read from the file for the view");
-            if(cTMapf * m = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr)
+            if(GeoMapf * m = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr)
             {
                 //the values: of at most a million cells (a regular sample of larger maps)
                 double mn = 1e300, mx = -1e300, sum = 0.0;
@@ -919,7 +920,7 @@ void FHShell::DrawLayerInfo()
 // the bands of an image written as an image file, by its extension: PNG, JPEG, WebP, BMP (bytes, values outside 0 to
 // 255 clipped; JPEG without alpha) or GeoTIFF (the values as they are). A georeferenced image keeps its place (GeoTIFF
 // inside the file, the others with a world file); an image of pixels (no coordinate system) is written as pixels
-static bool FHWriteImage(std::vector<cTMapf *> bands, const std::string & file, std::string & err)
+static bool FHWriteImage(std::vector<GeoMapf *> bands, const std::string & file, std::string & err)
 {
     if(bands.empty() || bands[0] == nullptr)
     {
@@ -944,7 +945,7 @@ static bool FHWriteImage(std::vector<cTMapf *> bands, const std::string & file, 
     }
     bool bytes = drv != "GTiff";
     if(drv == "JPEG" && bands.size() > 3) bands.resize(3);
-    cTMapf * m0 = bands[0];
+    GeoMapf * m0 = bands[0];
     int w = m0->nrCols(), h = m0->nrRows(), nb = (int)(bands.size());
     GDALDataset * ds = mem->Create("",w,h,nb,bytes? GDT_Byte : GDT_Float32,nullptr);
     if(ds == nullptr)
@@ -974,12 +975,12 @@ static bool FHWriteImage(std::vector<cTMapf *> bands, const std::string & file, 
     }
     //(an image of pixels, as an image without a place was opened: no coordinates)
     std::string wkt = m0->projectionstring();
-    bool pixels = (wkt.empty() || wkt == "LISEM_GENERIC") && m0->west() == 0.0 && m0->cellSizeX() == 1.0 && std::fabs(m0->cellSizeY()) == 1.0;
+    bool pixels = IsGenericCRSName(wkt) && m0->west() == 0.0 && m0->cellSizeX() == 1.0 && std::fabs(m0->cellSizeY()) == 1.0;
     if(!pixels)
     {
         double gt[6] = {m0->west(),m0->cellSizeX(),0.0,m0->north(),0.0,m0->cellSizeY()};
         ds->SetGeoTransform(gt);
-        if(!wkt.empty() && wkt != "LISEM_GENERIC") ds->SetProjection(wkt.c_str());
+        if(!IsGenericCRSName(wkt)) ds->SetProjection(wkt.c_str());
     }
     std::vector<const char *> opts;
     if(drv == "JPEG") opts.push_back("QUALITY=95");
@@ -1006,11 +1007,11 @@ static std::vector<std::shared_ptr<DataItem>> FHImageBands(FFUIWindow * w, const
     std::shared_ptr<UILayer> l = w? FHLayerNamed(w,layer) : nullptr;
     if(FHImageLayer * im = l? dynamic_cast<FHImageLayer *>(l.get()) : nullptr)
     {
-        for(const cTMapf * src : im->Sources())
+        for(const GeoMapf * src : im->Sources())
         {
             for(const auto & it : GetDataCatalog().Items())
             {
-                if(it && it->As<cTMapf>() == src) { bands.push_back(it); break; }
+                if(it && it->As<GeoMapf>() == src) { bands.push_back(it); break; }
             }
         }
         if(bands.size() == im->Sources().size() && !bands.empty())
@@ -1019,7 +1020,7 @@ static std::vector<std::shared_ptr<DataItem>> FHImageBands(FFUIWindow * w, const
         }
         bands.clear();
     }
-    for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == layer && it->As<cTMapf>()) bands.push_back(it);
+    for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == layer && it->As<GeoMapf>()) bands.push_back(it);
     std::sort(bands.begin(),bands.end(),[](const auto & a, const auto & b) { return std::atoi(a->GetMeta("band","0").c_str()) < std::atoi(b->GetMeta("band","0").c_str()); });
     return bands;
 }
@@ -1132,9 +1133,9 @@ void FHShell::UpdateProfile()
         {
             return;
         }
-        std::shared_ptr<cTMapf> h = m_Sim->HistoryFrame("Water height",hours * 3600.0);
-        std::shared_ptr<cTMapf> vx = m_Sim->HistoryFrame("Velocity X",hours * 3600.0);
-        std::shared_ptr<cTMapf> vy = m_Sim->HistoryFrame("Velocity Y",hours * 3600.0);
+        std::shared_ptr<GeoMapf> h = m_Sim->HistoryFrame("Water height",hours * 3600.0);
+        std::shared_ptr<GeoMapf> vx = m_Sim->HistoryFrame("Velocity X",hours * 3600.0);
+        std::shared_ptr<GeoMapf> vy = m_Sim->HistoryFrame("Velocity Y",hours * 3600.0);
         if(!h)
         {
             t.profile_note = "No frames of the simulation yet";
@@ -1182,7 +1183,7 @@ void FHShell::UpdateProfile()
         double ds = total/(double)(n - 1);
         //the velocity of the maps: x to the east, y down the rows (to the south when the rows go south)
         double ysign = h->cellSizeY() < 0.0? -1.0 : 1.0;
-        auto through = [&](cTMapf * fh, cTMapf * fx, cTMapf * fy, std::vector<double> * q_along, std::vector<double> * h_along, std::vector<double> * v_along)
+        auto through = [&](GeoMapf * fh, GeoMapf * fx, GeoMapf * fy, std::vector<double> * q_along, std::vector<double> * h_along, std::vector<double> * v_along)
         {
             double Q = 0.0;
             for(int i = 0; i < n; i++)
@@ -1230,9 +1231,9 @@ void FHShell::UpdateProfile()
             bool first = true;
             for(double ts : times)
             {
-                std::shared_ptr<cTMapf> fh = m_Sim->HistoryFrame("Water height",ts);
-                std::shared_ptr<cTMapf> fx = m_Sim->HistoryFrame("Velocity X",ts);
-                std::shared_ptr<cTMapf> fy = m_Sim->HistoryFrame("Velocity Y",ts);
+                std::shared_ptr<GeoMapf> fh = m_Sim->HistoryFrame("Water height",ts);
+                std::shared_ptr<GeoMapf> fx = m_Sim->HistoryFrame("Velocity X",ts);
+                std::shared_ptr<GeoMapf> fy = m_Sim->HistoryFrame("Velocity Y",ts);
                 if(!fh)
                 {
                     continue;
@@ -1310,7 +1311,7 @@ void FHShell::UpdateProfile()
         size_t count = 0;
         if(!bands.empty())
         {
-            const cTMapf * b0 = bands[0]->As<cTMapf>();
+            const GeoMapf * b0 = bands[0]->As<GeoMapf>();
             double cell_m = 30.0, lon0, lat0, lon1, lat1;
             double w = b0->west(), e = b0->west() + b0->nrCols() * b0->cellSizeX(), y0 = b0->north();
             if(LayerToLonLat(l,w,y0,lon0,lat0) && LayerToLonLat(l,e,y0,lon1,lat1)) cell_m = std::max(0.001,FHGroundDistance(lon0,lat0,lon1,lat1)/std::max(1,b0->nrCols()));
@@ -1324,7 +1325,7 @@ void FHShell::UpdateProfile()
             bool named = bands.size() == 3 || bands.size() == 4;
             for(size_t b = 0; b < bands.size(); b++)
             {
-                cTMapf * m = const_cast<cTMapf *>(bands[b]->As<cTMapf>());
+                GeoMapf * m = const_cast<GeoMapf *>(bands[b]->As<GeoMapf>());
                 std::vector<double> dd, val;
                 for(size_t i = 0; i < xs.size(); i++)
                 {
@@ -1342,7 +1343,7 @@ void FHShell::UpdateProfile()
     }else if(ras != nullptr)
     {
         RasterDataProvider * rp = ras->m_RasterDataProvider.get();
-        cTMapf * mem = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr;
+        GeoMapf * mem = rp->IsMemoryMap()? rp->GetMemoryMap(0) : nullptr;
         double lon0,lat0,lon1,lat1;
         //the size of a cell on the ground, for the number of samples
         BoundingBox e = ras->GetExtent();
@@ -1367,7 +1368,7 @@ void FHShell::UpdateProfile()
                 BoundingBox ex = ras->GetExtent();
                 if(x >= ex.GetMinX() && x <= ex.GetMaxX() && y >= ex.GetMinY() && y <= ex.GetMaxY())
                 {
-                    v = rp->GetValueAtLocation(LSMVector2((float)(x),(float)(y)),LISEM_RASTER_SAMPLE_NEAREST,0);
+                    v = rp->GetValueAtLocation(LSMVector2((float)(x),(float)(y)),FH_RASTER_SAMPLE_NEAREST,0);
                     if(pcr::isMV((float)(v)) || std::fabs(v) > 1e30) v = std::nan("");
                 }
             }
@@ -1390,7 +1391,7 @@ void FHShell::UpdateProfile()
             std::string other = lname == cs.a? cs.b : cs.a;
             std::shared_ptr<UILayer> ol = FHLayerNamed(m_Window,other);
             MapRasterLayer * oras = ol? FHRasterOf(ol) : nullptr;
-            cTMapf * omem = (oras && oras->m_RasterDataProvider && oras->m_RasterDataProvider->IsMemoryMap())? oras->m_RasterDataProvider->GetMemoryMap(0) : nullptr;
+            GeoMapf * omem = (oras && oras->m_RasterDataProvider && oras->m_RasterDataProvider->IsMemoryMap())? oras->m_RasterDataProvider->GetMemoryMap(0) : nullptr;
             if(omem != nullptr)
             {
                 std::vector<double> od,ov,ddf,vdf;
@@ -1755,14 +1756,14 @@ void FHShell::StartRasterEdit(const std::string & layer)
         //the image, as the colors of a raster of several bands)
         if(t.edit_layer == bands[0]->Name())
         {
-            cTMapf * m0 = bands[0]->As<cTMapf>();
+            GeoMapf * m0 = bands[0]->As<GeoMapf>();
             bool same = bands.size() >= 2;
-            for(const auto & b : bands) if(b->As<cTMapf>()->nrRows() != m0->nrRows() || b->As<cTMapf>()->nrCols() != m0->nrCols()) same = false;
+            for(const auto & b : bands) if(b->As<GeoMapf>()->nrRows() != m0->nrRows() || b->As<GeoMapf>()->nrCols() != m0->nrCols()) same = false;
             if(same)
             {
                 t.edit_image = layer;
                 t.edit_bands.clear();
-                for(const auto & b : bands) t.edit_bands.push_back(b->As<cTMapf>());
+                for(const auto & b : bands) t.edit_bands.push_back(b->As<GeoMapf>());
                 t.edit_band = 0;
                 if(t.values.size() != t.edit_bands.size())
                 {
@@ -1821,18 +1822,18 @@ void FHShell::StartRasterEdit(const std::string & layer)
     {
         std::string img = di->GetMeta("image","");
         std::vector<std::shared_ptr<DataItem>> bands;
-        if(!img.empty()) for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == img && it->As<cTMapf>()) bands.push_back(it);
+        if(!img.empty()) for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == img && it->As<GeoMapf>()) bands.push_back(it);
         std::sort(bands.begin(),bands.end(),[](const auto & a, const auto & b) { return std::atoi(a->GetMeta("band","0").c_str()) < std::atoi(b->GetMeta("band","0").c_str()); });
-        cTMapf * m0 = rp->GetMemoryMap(0);
+        GeoMapf * m0 = rp->GetMemoryMap(0);
         bool same = bands.size() >= 2;
-        for(const auto & b : bands) if(b->As<cTMapf>()->nrRows() != m0->nrRows() || b->As<cTMapf>()->nrCols() != m0->nrCols()) same = false;
+        for(const auto & b : bands) if(b->As<GeoMapf>()->nrRows() != m0->nrRows() || b->As<GeoMapf>()->nrCols() != m0->nrCols()) same = false;
         if(same)
         {
             t.edit_image = img;
             t.image_bytes = di->GetMeta("range","") == "0 255";
             for(size_t b = 0; b < bands.size(); b++)
             {
-                t.edit_bands.push_back(bands[b]->As<cTMapf>());
+                t.edit_bands.push_back(bands[b]->As<GeoMapf>());
                 if(bands[b]->Name() == layer) t.edit_band = (int)(b);
             }
             t.values.assign(t.edit_bands.size(),t.image_bytes? 255.0f : 1.0f);
@@ -1851,7 +1852,7 @@ void FHShell::StartRasterEdit(const std::string & layer)
 }
 
 // the patch covers the rectangle (grown with a margin, the cells before the stroke are kept)
-static void FHPatchCover(FHEditPatch & p, cTMapf * m, int r0, int c0, int r1, int c1)
+static void FHPatchCover(FHEditPatch & p, GeoMapf * m, int r0, int c0, int r1, int c1)
 {
     r0 = std::max(0,r0); c0 = std::max(0,c0);
     r1 = std::min(m->nrRows() - 1,r1); c1 = std::min(m->nrCols() - 1,c1);
@@ -1915,7 +1916,7 @@ static double FHBrushCellDistance(int r, int c, double cr, double cc, double R)
 }
 
 // one stamp of the brush at a cell position (fractions of cells), (dr,dc): the movement since the last stamp
-static void FHBrushStamp(FHLayerTools & t, cTMapf * m, double cr, double cc, double dr, double dc)
+static void FHBrushStamp(FHLayerTools & t, GeoMapf * m, double cr, double cc, double dr, double dc)
 {
     double R = std::max(0.5,(double)(t.radius));
     int r0 = (int)(std::floor(cr - R)), r1 = (int)(std::ceil(cr + R));
@@ -2107,7 +2108,7 @@ static void FHBrushStamp(FHLayerTools & t, cTMapf * m, double cr, double cc, dou
     }
 }
 
-static void FHPatchApply(cTMapf * m, const FHEditPatch & p, bool after)
+static void FHPatchApply(GeoMapf * m, const FHEditPatch & p, bool after)
 {
     //(the other bands of an image first)
     for(const FHEditPatch & e : p.extra)
@@ -2126,7 +2127,7 @@ static void FHPatchApply(cTMapf * m, const FHEditPatch & p, bool after)
 }
 
 // one stamp of the brush on the edited map, and on the other bands of its image (with the value of each band)
-static void FHStampAll(FHLayerTools & t, cTMapf * m, double cr, double cc, double dr, double dc)
+static void FHStampAll(FHLayerTools & t, GeoMapf * m, double cr, double cc, double dr, double dc)
 {
     bool multi = !t.edit_image.empty() && t.all_bands && t.edit_bands.size() > 1;
     float keep = t.value;
@@ -2148,19 +2149,19 @@ static void FHStampAll(FHLayerTools & t, cTMapf * m, double cr, double cc, doubl
 }
 
 // the bands that magic select and the image use: the edited map (as it is now) in the place of its band
-static std::vector<cTMapf *> FHEditBands(FHLayerTools & t, cTMapf * m)
+static std::vector<GeoMapf *> FHEditBands(FHLayerTools & t, GeoMapf * m)
 {
     if(t.edit_image.empty() || !t.all_bands || t.edit_bands.size() < 2) return {m};
-    std::vector<cTMapf *> b = t.edit_bands;
+    std::vector<GeoMapf *> b = t.edit_bands;
     if(t.edit_band >= 0 && t.edit_band < (int)(b.size())) b[(size_t)(t.edit_band)] = m;
     return b;
 }
 
 // magic select: the cells within the tolerance of the value (of the color: the distance over the bands) of the cell
 // (r, c), connected to it or anywhere; in a window of 1025 x 1025 cells around it, or (global) the whole grid
-static void FHMagicSelect(FHLayerTools & t, cTMapf * m, int r, int c, bool global)
+static void FHMagicSelect(FHLayerTools & t, GeoMapf * m, int r, int c, bool global)
 {
-    std::vector<cTMapf *> bands = FHEditBands(t,m);
+    std::vector<GeoMapf *> bands = FHEditBands(t,m);
     int R = m->nrRows(), C = m->nrCols();
     const int L = 512;
     t.sel_r0 = global? 0 : std::max(0,r - L); t.sel_r1 = global? R - 1 : std::min(R - 1,r + L);
@@ -2227,7 +2228,7 @@ void FHShell::DrawRasterEdit()
     }
     std::shared_ptr<UILayer> l = FHLayerNamed(m_Window,t.edit_layer);
     MapRasterLayer * ras = FHRasterOf(l);
-    cTMapf * m = ras != nullptr && ras->m_RasterDataProvider->IsMemoryMap()? ras->m_RasterDataProvider->GetMemoryMap(0) : nullptr;
+    GeoMapf * m = ras != nullptr && ras->m_RasterDataProvider->IsMemoryMap()? ras->m_RasterDataProvider->GetMemoryMap(0) : nullptr;
     if(m == nullptr)
     {
         //the layer was removed
@@ -2251,7 +2252,7 @@ void FHShell::DrawRasterEdit()
         {
             if(FHImageLayer * im = dynamic_cast<FHImageLayer *>(il.get()))
             {
-                std::vector<cTMapf *> b = t.edit_bands;
+                std::vector<GeoMapf *> b = t.edit_bands;
                 if(t.edit_band >= 0 && t.edit_band < (int)(b.size())) b[(size_t)(t.edit_band)] = m;
                 im->Update(b);
             }
@@ -2504,7 +2505,7 @@ void FHShell::DrawRasterEdit()
                     t.value = m->data[ir][ic];
                     if(multi)
                     {
-                        std::vector<cTMapf *> b = FHEditBands(t,m);
+                        std::vector<GeoMapf *> b = FHEditBands(t,m);
                         t.values.resize(b.size());
                         for(size_t k2 = 0; k2 < b.size(); k2++) if(!pcr::isMV(b[k2]->data[ir][ic])) t.values[k2] = b[k2]->data[ir][ic];
                     }
@@ -2677,7 +2678,7 @@ void FHShell::DrawRasterEdit()
             //(the selected cells as one step back)
             auto apply = [&](bool to_mv)
             {
-                std::vector<cTMapf *> bands = FHEditBands(t,m);
+                std::vector<GeoMapf *> bands = FHEditBands(t,m);
                 int nc = t.sel_c1 - t.sel_c0 + 1;
                 FHEditPatch u;
                 for(size_t b = 0; b < bands.size(); b++)
@@ -2719,11 +2720,11 @@ void FHShell::DrawRasterEdit()
             if(FHUI::SecondaryButton(ICON_LC_LAYERS "  As a mask map",ImVec2(hw2,0)))
             {
                 //the selection as a map of 1 (selected) and 0, in the data
-                cTMapf * mk = m->GetCopy0();
+                GeoMapf * mk = m->GetCopy0();
                 int nc = t.sel_c1 - t.sel_c0 + 1;
                 for(int r = t.sel_r0; r <= t.sel_r1; r++) for(int cc = t.sel_c0; cc <= t.sel_c1; cc++) if(t.sel[(size_t)(r - t.sel_r0) * nc + (cc - t.sel_c0)]) mk->data[r][cc] = 1.0f;
                 std::string n = GetDataCatalog().UniqueName(t.edit_layer + " selection");
-                if(std::shared_ptr<DataItem> it = GetDataCatalog().Add<cTMapf>(mk,n,"Selections","The cells of a magic selection of " + t.edit_layer,""))
+                if(std::shared_ptr<DataItem> it = GetDataCatalog().Add<GeoMapf>(mk,n,"Selections","The cells of a magic selection of " + t.edit_layer,""))
                 {
                     m_Window->ShowData(it,false);
                 }
@@ -2811,7 +2812,7 @@ void FHShell::DrawRasterEdit()
         //the data of the catalog with this name gets the edited values (tools and scripts use that)
         if(std::shared_ptr<DataItem> di = GetDataCatalog().Find(t.edit_layer))
         {
-            cTMapf * cm = di->As<cTMapf>();
+            GeoMapf * cm = di->As<GeoMapf>();
             if(cm != nullptr && cm != m && cm->nrRows() == m->nrRows() && cm->nrCols() == m->nrCols())
             {
                 for(int r = 0; r < m->nrRows(); r++)
@@ -2835,7 +2836,7 @@ void FHShell::DrawRasterEdit()
     bool editing_image = !t.edit_image.empty() && t.edit_bands.size() >= 3;
     auto image_bands = [&]()
     {
-        std::vector<cTMapf *> b = t.edit_bands;
+        std::vector<GeoMapf *> b = t.edit_bands;
         if(t.edit_band >= 0 && t.edit_band < (int)(b.size())) b[(size_t)(t.edit_band)] = m;
         return b;
     };

@@ -18,8 +18,8 @@
 #include <functional>
 #include "../algorithms/animation/animation.h"
 
-template<typename T> class cTMap;
-using cTMapf = cTMap<float>;
+template<typename T> class GeoMap;
+using GeoMapf = GeoMap<float>;
 class asIScriptEngine;
 struct asSFuncPtr;
 using FHScriptReg = std::function<void(const char *, const asSFuncPtr &, const char *, const char *)>;
@@ -36,7 +36,7 @@ public:
     explicit FHAnimation(const std::string & dir = "") : folder(dir) {}
 
     // writes a map as the layer of the frame at a time (thread safe); false: error
-    bool Add(double t, const std::string & layer, const cTMapf * map);
+    bool Add(double t, const std::string & layer, const GeoMapf * map);
     // writes history.json; its path, or "" with error
     std::string Save();
     size_t Frames() const { return history.times.size(); }

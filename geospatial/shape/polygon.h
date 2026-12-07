@@ -18,11 +18,11 @@ class LSMPolygon: public LSMShape
     BoundingBox m_BoundingBox;
 
 public:
-    inline LSMPolygon() : LSMShape(LISEM_SHAPE_POLYGON)
+    inline LSMPolygon() : LSMShape(FH_SHAPE_POLYGON)
     {
     }
 
-    inline LSMPolygon(double x1, double y1, double x2, double y2, double x3, double y3) : LSMShape(LISEM_SHAPE_POLYGON)
+    inline LSMPolygon(double x1, double y1, double x2, double y2, double x3, double y3) : LSMShape(FH_SHAPE_POLYGON)
     {
         m_Ext_Ring = new Ring();
         m_Ext_Ring->AddVertex(x1,y1);

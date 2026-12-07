@@ -36,17 +36,17 @@ struct CellSize
     bool geographic = false;
     double csx = 1.0, csy = 1.0, north = 0.0;
 
-    explicit CellSize(const cTMapf * m)
+    explicit CellSize(const GeoMapf * m)
     {
         csx = std::fabs(m->cellSizeX());
         csy = std::fabs(m->cellSizeY());
         north = m->north();
-        GeoProjection p = const_cast<cTMapf *>(m)->GetProjection();
+        GeoProjection p = const_cast<GeoMapf *>(m)->GetProjection();
         //(degrees: a valid projection that is not projected, or no projection with cells and extent that look like degrees)
         geographic = (p.IsValid() && !p.IsGeneric() && !p.IsProjected()) || (!p.IsValid() && csx < 0.5 && std::fabs(north) <= 90.0);
     }
 
-    void Row(int r, const cTMapf * m, double & dx, double & dy) const
+    void Row(int r, const GeoMapf * m, double & dx, double & dy) const
     {
         if(!geographic)
         {
@@ -61,7 +61,7 @@ struct CellSize
     }
 };
 
-inline void SameSize(const cTMapf * a, const cTMapf * b, const char * what)
+inline void SameSize(const GeoMapf * a, const GeoMapf * b, const char * what)
 {
     if(a->nrRows() != b->nrRows() || a->nrCols() != b->nrCols())
     {
@@ -70,9 +70,9 @@ inline void SameSize(const cTMapf * a, const cTMapf * b, const char * what)
 }
 
 // a new map on the grid of another, every cell a missing value
-inline cTMapf * NewMV(const cTMapf * like)
+inline GeoMapf * NewMV(const GeoMapf * like)
 {
-    cTMapf * m = like->GetCopy();
+    GeoMapf * m = like->GetCopy();
     for(int r = 0; r < m->nrRows(); r++)
     {
         for(int c = 0; c < m->nrCols(); c++) pcr::setMV(m->data[r][c]);
@@ -81,9 +81,9 @@ inline cTMapf * NewMV(const cTMapf * like)
 }
 
 // drain directions by steepest descent (d4: only the 4 sides); cells without a lower neighbour are pits (5)
-inline cTMapf * Ldd(const cTMapf * dem, bool d4)
+inline GeoMapf * Ldd(const GeoMapf * dem, bool d4)
 {
-    cTMapf * ldd = NewMV(dem);
+    GeoMapf * ldd = NewMV(dem);
     CellSize cs(dem);
     const int rows = dem->nrRows(), cols = dem->nrCols();
     const int * dr = LddDR();
@@ -132,7 +132,7 @@ struct Network
     size_t loops = 0;           // cells in loops (not in the order)
 };
 
-inline Network BuildNetwork(const cTMapf * ldd)
+inline Network BuildNetwork(const GeoMapf * ldd)
 {
     Network n;
     n.rows = ldd->nrRows();
@@ -184,18 +184,18 @@ inline Network BuildNetwork(const cTMapf * ldd)
     return n;
 }
 
-inline float At(const cTMapf * m, int i, int cols)
+inline float At(const GeoMapf * m, int i, int cols)
 {
     return m->data[i / cols][i % cols];
 }
 
-inline void Set(cTMapf * m, int i, int cols, float v)
+inline void Set(GeoMapf * m, int i, int cols, float v)
 {
     m->data[i / cols][i % cols] = v;
 }
 
 // the sum of the material of every cell upstream, the cell itself included (missing material counts as 0)
-inline cTMapf * Accuflux(const cTMapf * ldd, const cTMapf * material, size_t * loops = nullptr)
+inline GeoMapf * Accuflux(const GeoMapf * ldd, const GeoMapf * material, size_t * loops = nullptr)
 {
     SameSize(ldd,material,"Accuflux");
     Network n = BuildNetwork(ldd);
@@ -208,15 +208,15 @@ inline cTMapf * Accuflux(const cTMapf * ldd, const cTMapf * material, size_t * l
         int d = n.down[(size_t)(i)];
         if(d >= 0) acc[(size_t)(d)] += acc[(size_t)(i)];
     }
-    cTMapf * out = NewMV(ldd);
+    GeoMapf * out = NewMV(ldd);
     for(int i : n.order) Set(out,i,n.cols,(float)(acc[(size_t)(i)]));
     return out;
 }
 
 // the area (m²) that drains through every cell, the cell included
-inline cTMapf * UpstreamArea(const cTMapf * ldd, size_t * loops = nullptr)
+inline GeoMapf * UpstreamArea(const GeoMapf * ldd, size_t * loops = nullptr)
 {
-    cTMapf * area = ldd->GetCopy();
+    GeoMapf * area = ldd->GetCopy();
     CellSize cs(ldd);
     for(int r = 0; r < area->nrRows(); r++)
     {
@@ -224,16 +224,16 @@ inline cTMapf * UpstreamArea(const cTMapf * ldd, size_t * loops = nullptr)
         cs.Row(r,ldd,dx,dy);
         for(int c = 0; c < area->nrCols(); c++) area->data[r][c] = (float)(dx * dy);
     }
-    cTMapf * out = Accuflux(ldd,area,loops);
+    GeoMapf * out = Accuflux(ldd,area,loops);
     delete area;
     return out;
 }
 
 // pits (and cells that drain off the grid) numbered 1, 2, ... row by row; 0 elsewhere
-inline cTMapf * Pit(const cTMapf * ldd)
+inline GeoMapf * Pit(const GeoMapf * ldd)
 {
     Network n = BuildNetwork(ldd);
-    cTMapf * out = NewMV(ldd);
+    GeoMapf * out = NewMV(ldd);
     int id = 0;
     for(size_t i = 0; i < n.down.size(); i++)
     {
@@ -245,12 +245,12 @@ inline cTMapf * Pit(const cTMapf * ldd)
 
 // every cell gets the value of the first cell with a value (not 0) it drains to: the catchments of those cells; 0 when it
 // drains to none
-inline cTMapf * Catchment(const cTMapf * ldd, const cTMapf * points, size_t * loops = nullptr)
+inline GeoMapf * Catchment(const GeoMapf * ldd, const GeoMapf * points, size_t * loops = nullptr)
 {
     SameSize(ldd,points,"Catchment");
     Network n = BuildNetwork(ldd);
     if(loops) *loops = n.loops;
-    cTMapf * out = NewMV(ldd);
+    GeoMapf * out = NewMV(ldd);
     for(auto it = n.order.rbegin(); it != n.order.rend(); ++it)
     {
         int i = *it;
@@ -268,16 +268,16 @@ inline cTMapf * Catchment(const cTMapf * ldd, const cTMapf * points, size_t * lo
 }
 
 // the catchment of every pit or outlet, numbered as by Pit
-inline cTMapf * Subcatchments(const cTMapf * ldd, size_t * loops = nullptr)
+inline GeoMapf * Subcatchments(const GeoMapf * ldd, size_t * loops = nullptr)
 {
-    cTMapf * pits = Pit(ldd);
-    cTMapf * out = Catchment(ldd,pits,loops);
+    GeoMapf * pits = Pit(ldd);
+    GeoMapf * out = Catchment(ldd,pits,loops);
     delete pits;
     return out;
 }
 
 // Strahler stream order: 1 at the sources, one higher where two streams of the same order meet
-inline cTMapf * StreamOrder(const cTMapf * ldd, size_t * loops = nullptr)
+inline GeoMapf * StreamOrder(const GeoMapf * ldd, size_t * loops = nullptr)
 {
     Network n = BuildNetwork(ldd);
     if(loops) *loops = n.loops;
@@ -295,13 +295,13 @@ inline cTMapf * StreamOrder(const cTMapf * ldd, size_t * loops = nullptr)
             else if(ord[u] == maxin[dv]) nmax[dv]++;
         }
     }
-    cTMapf * out = NewMV(ldd);
+    GeoMapf * out = NewMV(ldd);
     for(int i : n.order) Set(out,i,n.cols,(float)(ord[(size_t)(i)]));
     return out;
 }
 
 // the distance along the drain directions to the outlet (m)
-inline cTMapf * FlowLength(const cTMapf * ldd, size_t * loops = nullptr)
+inline GeoMapf * FlowLength(const GeoMapf * ldd, size_t * loops = nullptr)
 {
     Network n = BuildNetwork(ldd);
     if(loops) *loops = n.loops;
@@ -319,14 +319,14 @@ inline cTMapf * FlowLength(const cTMapf * ldd, size_t * loops = nullptr)
         double step = std::sqrt((double)((rd - r) * (rd - r)) * dy * dy + (double)((cd - c) * (cd - c)) * dx * dx);
         dist[i] = dist[(size_t)(d)] + step;
     }
-    cTMapf * out = NewMV(ldd);
+    GeoMapf * out = NewMV(ldd);
     for(int i : n.order) Set(out,i,n.cols,(float)(dist[(size_t)(i)]));
     return out;
 }
 
 // the least accumulated cost from the source cells (points not 0), moving over 8 neighbours with the friction (cost per
 // meter, the mean of the two cells); start: the cost at the sources. Missing friction blocks the way.
-inline cTMapf * Spread(const cTMapf * points, const cTMapf * friction, double start)
+inline GeoMapf * Spread(const GeoMapf * points, const GeoMapf * friction, double start)
 {
     SameSize(points,friction,"Spread");
     const int rows = points->nrRows(), cols = points->nrCols();
@@ -382,7 +382,7 @@ inline cTMapf * Spread(const cTMapf * points, const cTMapf * friction, double st
             }
         }
     }
-    cTMapf * out = NewMV(points);
+    GeoMapf * out = NewMV(points);
     for(size_t i = 0; i < N; i++)
     {
         if(std::isfinite(cost[i])) Set(out,(int)(i),cols,(float)(cost[i]));
@@ -391,9 +391,9 @@ inline cTMapf * Spread(const cTMapf * points, const cTMapf * friction, double st
 }
 
 // slope as a fraction (rise over run) or in degrees, from the 3 x 3 neighbourhood (Horn), in meters also for degrees grids
-inline cTMapf * SlopeMap(const cTMapf * dem, bool degrees)
+inline GeoMapf * SlopeMap(const GeoMapf * dem, bool degrees)
 {
-    cTMapf * out = NewMV(dem);
+    GeoMapf * out = NewMV(dem);
     CellSize cs(dem);
     const int rows = dem->nrRows(), cols = dem->nrCols();
     auto z = [&](int r, int c, float self) -> float

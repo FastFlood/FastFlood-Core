@@ -27,7 +27,7 @@ inline float FFPrecalibChannelManningMean(FFInputs & g_input)
     {
         return 1.0f;
     }
-    cTMapf * PM = g_input.ff_precalib_MAN.get();
+    GeoMapf * PM = g_input.ff_precalib_MAN.get();
     double sl = 0.0;
     long long n = 0;
     for(int r = 0; r < PM->nrRows() && r < g_input.ff_ret_CHW->nrRows(); r++)
@@ -245,7 +245,7 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
     //the river beds. The other conditioning of the steady model (burned waterways, hydrocut, channel shapes) only steers
     //its flow directions; in 2D it would add conveyance next to the 1D channels, and culverts are modeled explicitly.
     //Depressions are not filled: the 2D model stores water in them, as the depression compensation of the steady model.
-    std::shared_ptr<cTMapf> dem_dyn = g_input.DEM->GetCopySP();
+    std::shared_ptr<GeoMapf> dem_dyn = g_input.DEM->GetCopySP();
     if(g_input.DEMRIVERDELTA && g_input.DEMRIVERDELTA->nrRows() == dem_dyn->nrRows() && g_input.DEMRIVERDELTA->nrCols() == dem_dyn->nrCols())
     {
         for(int r = 0; r < dem_dyn->nrRows(); r++)
@@ -510,10 +510,10 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
 inline bool CLIRunModelRefine(FFInputs & g_input)
 {
     //get high-res elevation model
-    cTMapf * dem_hr = g_input.DEMREFINE.get();
+    GeoMapf * dem_hr = g_input.DEMREFINE.get();
 
     //get low-res water height
-    cTMapf * wh_lr = nullptr;
+    GeoMapf * wh_lr = nullptr;
     if(g_input.WHREFINE == nullptr)//wh_lrs != "<whout>")
     {
         if(g_input.dynamic)
@@ -548,18 +548,18 @@ inline bool CLIRunModelRefine(FFInputs & g_input)
     bool has_ocean = g_input.do_ocean_boundary || g_input.do_wave;
     float oceanlevel = g_input.ocean_boundary_value ;
 
-    cTMapf * manning_hr = g_input.MANNINGREFINE ? g_input.MANNINGREFINE.get() : g_input.MANNING.get();
+    GeoMapf * manning_hr = g_input.MANNINGREFINE ? g_input.MANNINGREFINE.get() : g_input.MANNING.get();
 
     //writeRaster(*dem_hr,"dem_hr.tif");
     //writeRaster(*wh_lr,"wh_lr.tif");
 
 
     if (g_input.culvert_qmax.size() == 0) {
-        g_input.ff_ret_WHREF = std::shared_ptr<cTMapf>(CascadeRefine(wh_lr,dem_hr,g_input.accuracy_setting,has_ocean,
+        g_input.ff_ret_WHREF = std::shared_ptr<GeoMapf>(CascadeRefine(wh_lr,dem_hr,g_input.accuracy_setting,has_ocean,
             oceanlevel, g_input.do_wave, (float)g_input.wave_h, (float)g_input.wave_freq, manning_hr));
     }else
     {
-        g_input.ff_ret_WHREF = std::shared_ptr<cTMapf>(CascadeRefineCulverts(wh_lr,dem_hr,g_input.accuracy_setting,has_ocean,
+        g_input.ff_ret_WHREF = std::shared_ptr<GeoMapf>(CascadeRefineCulverts(wh_lr,dem_hr,g_input.accuracy_setting,has_ocean,
                 oceanlevel,g_input.culvert_qmax.size(),
                 g_input.culvert_qmax.size() == 0? 0:g_input.culvert_qmax.data(),
                 g_input.culvert_qmax.size() == 0? 0:g_input.culvert_eff.data(),
@@ -573,8 +573,8 @@ inline bool CLIRunModelRefine(FFInputs & g_input)
     FF::coutI << "final result size " << g_input.ff_ret_WHREF->Cols() << " " << g_input.ff_ret_WHREF->Rows()<<std::endl;
 
 
-    /*cTMapf *wh_hr = dem_hr->GetCopy0();
-    cTMapf *wh_hr2 = dem_hr->GetCopy0();
+    /*GeoMapf *wh_hr = dem_hr->GetCopy0();
+    GeoMapf *wh_hr2 = dem_hr->GetCopy0();
 
     FF::coutI << "flood_lr : " << MapAverageRedRP(wh_lr ) << std::endl;
     //warp the water heights using nearest
@@ -612,7 +612,7 @@ inline bool CLIRunModelRefine(FFInputs & g_input)
     delete wh_hr2;
     delete dem_hr;
     delete wh_lr;
-    g_input.ff_ret_WHREF = std::shared_ptr<cTMapf>(new cTMapf(std::move(*wh_hr)));*/
+    g_input.ff_ret_WHREF = std::shared_ptr<GeoMapf>(new GeoMapf(std::move(*wh_hr)));*/
 
 
     return true;
@@ -627,8 +627,8 @@ inline int CLIRunModelCalibrate(FFInputs & g_input)
     //Do an error minimization
     //with our own error function
 
-    std::vector<std::shared_ptr<cTMapf>> results_floodmaps = {};
-    std::vector<std::shared_ptr<cTMapf>> results_dischargemaps = {};
+    std::vector<std::shared_ptr<GeoMapf>> results_floodmaps = {};
+    std::vector<std::shared_ptr<GeoMapf>> results_dischargemaps = {};
 
     double frac_calib_floodextent = 1.0;
     size_t n_calib_floodextent = 0;

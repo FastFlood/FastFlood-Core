@@ -164,12 +164,12 @@ public:
     void ZoomToLayer(std::shared_ptr<UILayer> l);
     void ZoomToWGS84(const BoundingBox & b);
     void ZoomToData();
-    void ShowLiveMap(cTMapf * map, const std::string & name, bool new_layer);
-    void ShowLiveVectorField(cTMapf * vx, cTMapf * vy, const std::string & name, bool new_layer);
+    void ShowLiveMap(GeoMapf * map, const std::string & name, bool new_layer);
+    void ShowLiveVectorField(GeoMapf * vx, GeoMapf * vy, const std::string & name, bool new_layer);
     void RemoveLiveVectorField();
     void RemoveLiveMap();
     void AddVectorFieldLayer(const std::string & vx_file, const std::string & vy_file, const std::string & name);
-    void AddVectorFieldLayer(cTMapf * vx, cTMapf * vy, const std::string & name);
+    void AddVectorFieldLayer(GeoMapf * vx, GeoMapf * vy, const std::string & name);
     bool AddPMTilesLayer(const std::string & path_or_url, const std::string & name = "", const std::string & height_attr = "");
     // a layer of map tiles (XYZ, TMS with {-y}, WMS with {bbox-epsg-3857}, Bing with {q}) above the background
     size_t AddTileLayer(const std::string & url, const std::string & name, int max_zoom = 19);

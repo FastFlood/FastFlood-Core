@@ -135,7 +135,7 @@ inline double FloodUpstreamArea(double lon, double lat)
 {
     float data[9] = {0,0,0,0,0,0,0,0,0};
     float d = 0.01f;
-    cTMapf ref(data,3,3,(float)(lat + 1.5 * d),(float)(lon - 1.5 * d),d,-d,GeoProjection::GetFromEPSG(4326).GetWKT());
+    GeoMapf ref(data,3,3,(float)(lat + 1.5 * d),(float)(lon - 1.5 * d),d,-d,GeoProjection::GetFromEPSG(4326).GetWKT());
     std::string token = GetCommandLineSettings().token;
     if(token.empty()) token = CLIDataTokenFromKey(GetCommandLineSettings().key.empty()? GetSessionManager().Key() : GetCommandLineSettings().key);
     if(token.empty()) token = GetSessionManager().Current().token;

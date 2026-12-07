@@ -2,10 +2,10 @@
 #define GLBDOWNLOAD_H
 
 
-inline std::vector<cTMapf*> DownloadAndParseGlobalTiledAlt(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0, bool debug =false)
+inline std::vector<GeoMapf*> DownloadAndParseGlobalTiledAlt(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area =1.0, std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={}, float min_km_size = 0.0, bool debug =false)
 {
 
-    std::vector<cTMapf *> res = {};
+    std::vector<GeoMapf *> res = {};
 
     //convert to lat/long
 
@@ -167,7 +167,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiledAlt(const std::string &na
 
 
     //now try and wait for all of them to download
-    std::vector<std::optional<std::vector<cTMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
+    std::vector<std::optional<std::vector<GeoMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
 
     int band_count = 0;
     int width_tile_pix = 0;
@@ -239,7 +239,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiledAlt(const std::string &na
 
     for(int i = 0; i < band_count; i++)
     {
-        cTMapf * res_i = new cTMapf(0,size_raindata_x,size_raindata_y,y_degr_min,x_degr_min,degr_per_pix_x,degr_per_pix_y,"GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]");
+        GeoMapf * res_i = new GeoMapf(0,size_raindata_x,size_raindata_y,y_degr_min,x_degr_min,degr_per_pix_x,degr_per_pix_y,"GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]");
         res.push_back(res_i);
     }
     //FF::cout << " do stitch " << std::endl;
@@ -318,7 +318,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiledAlt(const std::string &na
     {
         if(data[i])
         {
-            std::vector<cTMapf *> l = data[i].value();
+            std::vector<GeoMapf *> l = data[i].value();
             //FF::cout << l.size() << std::endl;
 
             for(int j = 0; j < l.size();j++)
@@ -340,10 +340,10 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiledAlt(const std::string &na
 
 }
 
-inline std::vector<cTMapf*> DownloadAndParseGlobalTiled(const std::string &name, int n_tiles_global, cTMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
+inline std::vector<GeoMapf*> DownloadAndParseGlobalTiled(const std::string &name, int n_tiles_global, GeoMapf * ref, std::string ff_input_token, double ratio_area = 1.0,std::string customurl = "", std::vector<std::string> add_props = {}, std::vector<std::string> add_vals={})
 {
 
-    std::vector<cTMapf *> res = {};
+    std::vector<GeoMapf *> res = {};
 
     //convert to lat/long
 
@@ -458,7 +458,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiled(const std::string &name,
 
 
     //now try and wait for all of them to download
-    std::vector<std::optional<std::vector<cTMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
+    std::vector<std::optional<std::vector<GeoMapf*>>> data = DownloadFilesGTIFFAndWait(furls,f_json_post,[](){});
 
     int band_count = 0;
     int width_tile_pix = 0;
@@ -514,7 +514,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiled(const std::string &name,
 
     for(int i = 0; i < band_count; i++)
     {
-        cTMapf * res_i = new cTMapf(0,size_raindata_x,size_raindata_y,y_degr_max,x_degr_min,degr_per_pix_x,-degr_per_pix_y,"GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]");
+        GeoMapf * res_i = new GeoMapf(0,size_raindata_x,size_raindata_y,y_degr_max,x_degr_min,degr_per_pix_x,-degr_per_pix_y,"GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]");
         res.push_back(res_i);
     }
     //FF::cout << " do stitch " << std::endl;
@@ -593,7 +593,7 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiled(const std::string &name,
     {
         if(data[i])
         {
-            std::vector<cTMapf *> l = data[i].value();
+            std::vector<GeoMapf *> l = data[i].value();
             //FF::cout << l.size() << std::endl;
 
             for(int j = 0; j < l.size();j++)
@@ -615,9 +615,9 @@ inline std::vector<cTMapf*> DownloadAndParseGlobalTiled(const std::string &name,
 
 }
 
-inline std::shared_ptr<cTMapf> GetGlobalWGSTiledMapWarped(cTMapf * GlobalTile, std::shared_ptr<cTMapf> ref, float backupval = 0.0)
+inline std::shared_ptr<GeoMapf> GetGlobalWGSTiledMapWarped(GeoMapf * GlobalTile, std::shared_ptr<GeoMapf> ref, float backupval = 0.0)
 {
-    std::shared_ptr<cTMapf> ret = ref->GetCopySP0();
+    std::shared_ptr<GeoMapf> ret = ref->GetCopySP0();
 
     //input should be lat/lon
     GeoProjection p2 = GeoProjection::GetFromEPSG(4326);
@@ -665,7 +665,7 @@ inline std::shared_ptr<cTMapf> GetGlobalWGSTiledMapWarped(cTMapf * GlobalTile, s
 }
 
 
-inline double GetGlobalWGSTiledMapAverage(cTMapf * GlobalTile, std::shared_ptr<cTMapf> ref)
+inline double GetGlobalWGSTiledMapAverage(GeoMapf * GlobalTile, std::shared_ptr<GeoMapf> ref)
 {
     //input should be lat/lon
     GeoProjection p2 = GeoProjection::GetFromEPSG(4326);

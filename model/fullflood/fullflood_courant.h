@@ -16,7 +16,7 @@ struct FFDtLimit
 //(an explicit 2D scheme is stable up to about 0.5, the minimum timestep used to override the courant condition completely)
 static const double FF_MAX_COURANT = 0.5;
 
-inline void SetMinDT3Casc(double tglob, double dttot, double _dt,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, double dtmin, double dtleft, float * ref_sp = nullptr)
+inline void SetMinDT3Casc(double tglob, double dttot, double _dt,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, double dtmin, double dtleft, float * ref_sp = nullptr)
 {
     //FF::cout << "MinDT  " << r << " " << c << " " << l <<std::endl;
 
@@ -132,7 +132,7 @@ inline void SetMinDT3Casc(double tglob, double dttot, double _dt,std::vector<std
  * In stream mode the depth of an edge subcell responds to the volume V of the supercell as dh = h dV/V, so there
  * dt = courant * 4 * V / sum(s * w * h)
  */
-inline double GetCachedSuperCellDT(double tglob,double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c)
+inline double GetCachedSuperCellDT(double tglob,double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c)
 {
     FFCacheBlockState bs = GetCacheBlockState(flowstates,r,c,tglob,false);
     double a_wet = ((double)(bs.fw)) * flowstates[0][18]->data[r][c];
@@ -217,7 +217,7 @@ inline double GetCachedSuperCellDT(double tglob,double courant, double _dt,float
     return std::min((double)(_dt),courant * 4.0 * a_wet/sum_sw);
 }
 
-inline double GetMinDT3Casc(double tglob,double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, double dtmin, double dtleft, float * ref_tnextmin, FFDtLimit * lim = nullptr)
+inline double GetMinDT3Casc(double tglob,double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, double dtmin, double dtleft, float * ref_tnextmin, FFDtLimit * lim = nullptr)
 {
   //FF::cout << "MinDT  " << r << " " << c << " " << l <<std::endl;
     if(!(r > -1 && c > -1 && r < flowstates[l][0]->nrRows() && c < flowstates[l][0]->nrCols()))

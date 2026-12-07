@@ -278,9 +278,9 @@ inline std::string FHClassNameOf(const std::string & names, double v)
 }
 
 // maps of values from a map of classes; the rules apply in order (the first match)
-inline std::vector<cTMapf *> FHReclassify(const cTMapf * m, const std::vector<FHClassRule> & rules, size_t nvalues, double def, int & unmatched)
+inline std::vector<GeoMapf *> FHReclassify(const GeoMapf * m, const std::vector<FHClassRule> & rules, size_t nvalues, double def, int & unmatched)
 {
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     for(size_t k = 0; k < nvalues; k++) out.push_back(m->GetCopy());
     unmatched = 0;
     //(exact keys through a lookup, ranges in order)

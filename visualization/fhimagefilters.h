@@ -59,7 +59,7 @@ struct Grid
     size_t N() const { return v.size(); }
 };
 
-inline Grid FromMap(const cTMapf * m)
+inline Grid FromMap(const GeoMapf * m)
 {
     Grid g(m->nrCols(),m->nrRows());
     for(int r = 0; r < g.h; r++)
@@ -69,9 +69,9 @@ inline Grid FromMap(const cTMapf * m)
     }
     return g;
 }
-inline cTMapf * ToMap(const Grid & g, const cTMapf * like)
+inline GeoMapf * ToMap(const Grid & g, const GeoMapf * like)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(int r = 0; r < g.h; r++)
     {
         const float * i = g.Row(r);
@@ -88,8 +88,8 @@ inline void KeepMissing(Grid & out, const Grid & in)
 inline void Rows(int h, const std::function<void(int)> & f) { fhgis::ParallelRows(h,f); }
 
 // the cell size in meters (east, north)
-inline double CellX(const cTMapf * m) { double dx = 1, dy = 1; fhgis::CellMeters(m,dx,dy); return dx; }
-inline double CellY(const cTMapf * m) { double dx = 1, dy = 1; fhgis::CellMeters(m,dx,dy); return dy; }
+inline double CellX(const GeoMapf * m) { double dx = 1, dy = 1; fhgis::CellMeters(m,dx,dy); return dx; }
+inline double CellY(const GeoMapf * m) { double dx = 1, dy = 1; fhgis::CellMeters(m,dx,dy); return dy; }
 
 // the noise of an image (Immerkaer 1996): the response to a 3 x 3 mask that removes all smooth variation; the median
 // of the response (not the mean) so that edges and lines do not count as noise
@@ -1765,15 +1765,15 @@ namespace fhfilt
 // (missing cells are left out of the weights as on the CPU; at the edges of the map the kernel repeats the edge cells)
 
 inline std::string KernelNum(double v) { char b[48]; std::snprintf(b,sizeof(b),"%.9g",v); return b; }
-inline cTMapf * RunKernelMap(const std::string & code, const cTMapf * m, const std::string & gpu, std::string & err, int iterations = 0)
+inline GeoMapf * RunKernelMap(const std::string & code, const GeoMapf * m, const std::string & gpu, std::string & err, int iterations = 0)
 {
     std::map<std::string,std::string> o = {{"gpu",gpu}};
     if(iterations > 0) o["iterations"] = std::to_string(iterations);
     FHKernelResult r = FHRunKernel(code,{m},{"a"},o);
-    if(!r.error.empty()) { err = r.error; for(cTMapf * x : r.maps) delete x; return nullptr; }
-    cTMapf * out = nullptr;
+    if(!r.error.empty()) { err = r.error; for(GeoMapf * x : r.maps) delete x; return nullptr; }
+    GeoMapf * out = nullptr;
     for(size_t i = 0; i < r.names.size(); i++) { if(r.names[i] == "out" || (r.names[i] == "a" && out == nullptr)) { if(out) delete out; out = r.maps[i]; r.maps[i] = nullptr; } }
-    for(cTMapf * x : r.maps) delete x;
+    for(GeoMapf * x : r.maps) delete x;
     if(out == nullptr) err = "the kernel made no map";
     return out;
 }
@@ -1790,26 +1790,26 @@ inline std::string KernelPass(const std::vector<double> & w, int r, bool horizon
     }
     return "(" + sv + ") / max(" + sw + ",1e-30)";
 }
-inline cTMapf * KernelSeparable(const cTMapf * m, const std::vector<double> & w, int r, const std::string & gpu, std::string & err)
+inline GeoMapf * KernelSeparable(const GeoMapf * m, const std::vector<double> & w, int r, const std::string & gpu, std::string & err)
 {
-    cTMapf * h = RunKernelMap("out = ismv(a) ? mv : " + KernelPass(w,r,true,"a"),m,gpu,err);
+    GeoMapf * h = RunKernelMap("out = ismv(a) ? mv : " + KernelPass(w,r,true,"a"),m,gpu,err);
     if(h == nullptr) return nullptr;
-    cTMapf * v = RunKernelMap("out = ismv(a) ? mv : " + KernelPass(w,r,false,"a"),h,gpu,err);
+    GeoMapf * v = RunKernelMap("out = ismv(a) ? mv : " + KernelPass(w,r,false,"a"),h,gpu,err);
     delete h;
     return v;
 }
-inline cTMapf * KernelGaussian(const cTMapf * m, double sigma, const std::string & gpu, std::string & err)
+inline GeoMapf * KernelGaussian(const GeoMapf * m, double sigma, const std::string & gpu, std::string & err)
 {
     int r = std::max(1,(int)(std::ceil(3.0 * sigma)));
     std::vector<double> w;
     for(int k = -r; k <= r; k++) w.push_back(std::exp(-0.5 * k * k / (sigma * sigma)));
     return KernelSeparable(m,w,r,gpu,err);
 }
-inline cTMapf * KernelBox(const cTMapf * m, int r, const std::string & gpu, std::string & err)
+inline GeoMapf * KernelBox(const GeoMapf * m, int r, const std::string & gpu, std::string & err)
 {
     return KernelSeparable(m,std::vector<double>((size_t)(2 * r + 1),1.0),r,gpu,err);
 }
-inline cTMapf * KernelBilateral(const cTMapf * m, double ss, double sr, int r, const std::string & gpu, std::string & err)
+inline GeoMapf * KernelBilateral(const GeoMapf * m, double ss, double sr, int r, const std::string & gpu, std::string & err)
 {
     std::string sv, sw;
     for(int dy = -r; dy <= r; dy++) for(int dx = -r; dx <= r; dx++)
@@ -1823,7 +1823,7 @@ inline cTMapf * KernelBilateral(const cTMapf * m, double ss, double sr, int r, c
     }
     return RunKernelMap("out = ismv(a) ? mv : (" + sv + ") / max(" + sw + ",1e-30)",m,gpu,err);
 }
-inline cTMapf * KernelDiffusion(const cTMapf * m, int iterations, double kappa, double lambda, bool exponential, const std::string & gpu, std::string & err)
+inline GeoMapf * KernelDiffusion(const GeoMapf * m, int iterations, double kappa, double lambda, bool exponential, const std::string & gpu, std::string & err)
 {
     //(Perona-Malik with 4 neighbours; a missing neighbour has no flux)
     std::string k = KernelNum(std::max(1e-12,kappa));
@@ -1846,33 +1846,33 @@ namespace fhfilt
 {
 
 // the bands of a tool: map (and map2, map3), or the names in bands
-inline std::vector<const cTMapf *> BandsOf(ToolContext & ctx, std::string & err)
+inline std::vector<const GeoMapf *> BandsOf(ToolContext & ctx, std::string & err)
 {
-    std::vector<const cTMapf *> b;
-    if(cTMapf * m = ctx.args.GetData<cTMapf>("map"))
+    std::vector<const GeoMapf *> b;
+    if(GeoMapf * m = ctx.args.GetData<GeoMapf>("map"))
     {
         b.push_back(m);
-        for(const char * n : {"map2","map3"}) if(cTMapf * x = ctx.args.GetData<cTMapf>(n)) b.push_back(x);
+        for(const char * n : {"map2","map3"}) if(GeoMapf * x = ctx.args.GetData<GeoMapf>(n)) b.push_back(x);
     }else
     {
         b = fhgis::MapsOfNames(ctx.args.GetText("bands",""),err);
     }
     if(b.empty() && err.empty()) err = "Give a map or bands";
-    for(const cTMapf * m : b) if(m != nullptr && !fhgis::SameGrid(m,b[0])) { err = "The bands need the same rows and columns"; break; }
+    for(const GeoMapf * m : b) if(m != nullptr && !fhgis::SameGrid(m,b[0])) { err = "The bands need the same rows and columns"; break; }
     return b;
 }
-inline std::vector<Grid> GridsOf(const std::vector<const cTMapf *> & b) { std::vector<Grid> g; for(const cTMapf * m : b) g.push_back(FromMap(m)); return g; }
+inline std::vector<Grid> GridsOf(const std::vector<const GeoMapf *> & b) { std::vector<Grid> g; for(const GeoMapf * m : b) g.push_back(FromMap(m)); return g; }
 inline std::vector<const Grid *> Ptrs(const std::vector<Grid> & g) { std::vector<const Grid *> p; for(const Grid & x : g) p.push_back(&x); return p; }
 
-inline cTMapf * LabelMap(const std::vector<int> & label, const cTMapf * like)
+inline GeoMapf * LabelMap(const std::vector<int> & label, const GeoMapf * like)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     int w = like->nrCols();
     for(size_t i = 0; i < label.size(); i++) if(label[i] > 0) m->data[(int)(i / w)][(int)(i % w)] = (float)(label[i]);
     return m;
 }
 // a point of a grid (column, row) in the coordinates of the map
-inline fhgis::XY MapXY(const cTMapf * m, const Pt & p) { return {m->west() + p.first * m->cellSizeX(),m->north() + p.second * m->cellSizeY()}; }
+inline fhgis::XY MapXY(const GeoMapf * m, const Pt & p) { return {m->west() + p.first * m->cellSizeX(),m->north() + p.second * m->cellSizeY()}; }
 // a binary map: only 0 and 1 (and missing)
 inline bool IsBinary(const Grid & g)
 {

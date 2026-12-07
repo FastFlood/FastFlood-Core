@@ -95,7 +95,7 @@ TEST(ScriptingSuite, CompileErrorsAreReported)
 TEST(ScriptingSuite, MapFunctions)
 {
     std::string dir = FHTestDir("script_maps");
-    std::unique_ptr<cTMapf> v(FHTestValley(40,50,10.0));
+    std::unique_ptr<GeoMapf> v(FHTestValley(40,50,10.0));
     ASSERT_EQ(writeRaster(*v,dir + "/valley.tif"),0);
     FHTestStats st = FHTestStatsOf(v.get());
     std::string code =
@@ -120,11 +120,11 @@ TEST(ScriptingSuite, MapFunctions)
     EXPECT_NEAR(NumberAfter(r.printed,"minimum "),st.mn,1e-3);
     EXPECT_NEAR(NumberAfter(r.printed,"diff "),0.0,1e-4);
     ASSERT_TRUE(std::filesystem::exists(dir + "/plus.tif"));
-    std::unique_ptr<cTMapf> plus(readRaster(dir + "/plus.tif"));
+    std::unique_ptr<GeoMapf> plus(readRaster(dir + "/plus.tif"));
     ASSERT_TRUE(plus != nullptr);
     EXPECT_NEAR(plus->data[10][10],v->data[10][10] + 1.0f,1e-4);
     ASSERT_TRUE(std::filesystem::exists(dir + "/coarse.tif"));
-    std::unique_ptr<cTMapf> coarse(readRaster(dir + "/coarse.tif"));
+    std::unique_ptr<GeoMapf> coarse(readRaster(dir + "/coarse.tif"));
     ASSERT_TRUE(coarse != nullptr);
     EXPECT_NE(coarse->nrRows(),v->nrRows());
 }
@@ -157,7 +157,7 @@ TEST(ScriptingSuite, ToolsFromScripts)
     std::string dir = FHTestDir("script_tools");
     FHTestInit();
     FHRegisterTerrainAnalysisTools();
-    std::unique_ptr<cTMapf> v(FHTestValley(40,50,10.0));
+    std::unique_ptr<GeoMapf> v(FHTestValley(40,50,10.0));
     ASSERT_EQ(writeRaster(*v,dir + "/valley.tif"),0);
     std::string code =
         "void main()\n{\n"
@@ -358,7 +358,7 @@ TEST(ScriptingSuite, StatisticsLibrary)
 TEST(ScriptingSuite, DataCatalogFromScripts)
 {
     std::string dir = FHTestDir("script_catalog");
-    std::unique_ptr<cTMapf> v(FHTestValley(30,40,10.0));
+    std::unique_ptr<GeoMapf> v(FHTestValley(30,40,10.0));
     ASSERT_EQ(writeRaster(*v,dir + "/valley.tif"),0);
     std::string code =
         "void main()\n{\n"
@@ -379,7 +379,7 @@ TEST(ScriptingSuite, DataCatalogFromScripts)
     ScriptRun r = RunCode(code,dir);
     ASSERT_TRUE(r.compiled) << r.errors;
     EXPECT_TRUE(r.ok) << r.printed;
-    std::unique_ptr<cTMapf> d(readRaster(dir + "/double.tif"));
+    std::unique_ptr<GeoMapf> d(readRaster(dir + "/double.tif"));
     ASSERT_TRUE(d != nullptr);
     EXPECT_NEAR(d->data[3][4],2.0f * v->data[3][4],1e-3);
 }

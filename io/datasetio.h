@@ -30,7 +30,7 @@ struct TextData
     std::string text;
 };
 
-template<> struct DataTypeDefaultName<cTMapf> { static const char * Name() { return "Map"; } static DataKind Kind() { return DataKind::Raster; } };
+template<> struct DataTypeDefaultName<GeoMapf> { static const char * Name() { return "Map"; } static DataKind Kind() { return DataKind::Raster; } };
 template<> struct DataTypeDefaultName<ShapeFile> { static const char * Name() { return "Shapes"; } static DataKind Kind() { return DataKind::Vector; } };
 template<> struct DataTypeDefaultName<fhvec::LargeShapes> { static const char * Name() { return "LargeShapes"; } static DataKind Kind() { return DataKind::Vector; } };
 template<> struct DataTypeDefaultName<Table> { static const char * Name() { return "Table"; } static DataKind Kind() { return DataKind::Table; } };
@@ -140,7 +140,7 @@ inline bool GDALCanOpen(const std::string & path, bool raster)
 
 // --- descriptions ------------------------------------------------------------------------------------------------------
 
-inline std::string DescribeMap(cTMapf * m)
+inline std::string DescribeMap(GeoMapf * m)
 {
     if(m == nullptr)
     {
@@ -244,31 +244,31 @@ inline void RegisterDefaultDataTypes()
     };
     DataTypeRegistry::Get().Register(table);
 
-    DataTypeInfo map = MakeDataTypeInfo<cTMapf>("Map",DataKind::Raster);
+    DataTypeInfo map = MakeDataTypeInfo<GeoMapf>("Map",DataKind::Raster);
     map.formats = [](){ return GetGDALFormats(true); };
     map.load = [](const std::string & path) -> std::shared_ptr<DataItem> {
         if(!GDALCanOpen(path,true))
         {
             return nullptr;
         }
-        cTMapf * m = readRaster(path,0);
+        GeoMapf * m = readRaster(path,0);
         if(m == nullptr)
         {
             return nullptr;
         }
-        auto item = std::make_shared<TypedDataItem<cTMapf>>(DataHolder<cTMapf>(m),"Map",DataKind::Raster);
+        auto item = std::make_shared<TypedDataItem<GeoMapf>>(DataHolder<GeoMapf>(m),"Map",DataKind::Raster);
         item->SetName(std::filesystem::path(path).stem().string());
         return item;
     };
     map.save = [](const DataItem & item, const std::string & path, const std::string & driver){
-        cTMapf * m = item.As<cTMapf>();
+        GeoMapf * m = item.As<GeoMapf>();
         if(m == nullptr)
         {
             return false;
         }
         return writeRaster(*m,path,driver.empty()? GDALDriverForPath(path,true,"GTiff") : driver) >= 0;
     };
-    map.describe = [](const DataItem & item){ return DescribeMap(item.As<cTMapf>()); };
+    map.describe = [](const DataItem & item){ return DescribeMap(item.As<GeoMapf>()); };
     DataTypeRegistry::Get().Register(map);
 
     //large vector files before the others: they stay on disk and are drawn from a display cache (fhlargevector.h); the

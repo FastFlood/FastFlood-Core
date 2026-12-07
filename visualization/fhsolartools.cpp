@@ -28,7 +28,7 @@ void FHRegisterSolarTools()
         {ToolOutput("shadow","Map","1 sun, 0 shadow")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double lon, lat;
             int y, m, d;
@@ -38,9 +38,9 @@ void FHRegisterSolarTools()
             double utc = hour - fhsun::Offset(ctx.args.GetNumber("utc_offset",-99.0),lon);
             fhsun::Surface s;
             std::string err;
-            if(!fhsun::MakeSurface(dem,ctx.args.GetData<cTMapf>("buildings"),ctx.args.GetData<cTMapf>("vegetation"),ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
+            if(!fhsun::MakeSurface(dem,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("vegetation"),ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
             SolarShadow::SolarPosition p = fhsun::Sun(lon,lat,y,m,d,utc);
-            std::shared_ptr<cTMapf> b = fhsun::BeamAt(s,p.azimuthDeg,p.elevationDeg);
+            std::shared_ptr<GeoMapf> b = fhsun::BeamAt(s,p.azimuthDeg,p.elevationDeg);
             ctx.Output(fhsun::Back(dem,b.get()),"shadow","Sun (1) and shadow (0) at " + ctx.args.GetText("date","") + " " + ctx.args.GetText("time",""),"Shadow");
             std::ostringstream o;
             o << "Sun at azimuth " << p.azimuthDeg << ", elevation " << p.elevationDeg << " degrees";
@@ -54,17 +54,17 @@ void FHRegisterSolarTools()
         {ToolOutput("sun_hours","Map","Hours of direct sun")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double lon, lat;
             int y, m, d;
             if(!fhsun::Place(ctx,dem,lon,lat) || !fhsun::DateOf(ctx,y,m,d)) return false;
             fhsun::Surface s;
             std::string err;
-            if(!fhsun::MakeSurface(dem,ctx.args.GetData<cTMapf>("buildings"),ctx.args.GetData<cTMapf>("vegetation"),ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
+            if(!fhsun::MakeSurface(dem,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("vegetation"),ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
             int days = (int)(ctx.args.GetNumber("days",1)), step = std::max(1,(int)(ctx.args.GetNumber("day_step",1)));
             int steps = (int)(ctx.args.GetNumber("steps",24));
-            std::unique_ptr<cTMapf> h(s.dem->GetCopy0());
+            std::unique_ptr<GeoMapf> h(s.dem->GetCopy0());
             for(int r = 0; r < h->nrRows(); r++) for(int c = 0; c < h->nrCols(); c++) if(IsMV(s.dem->data[r][c])) pcr::setMV(h->data[r][c]);
             int done = 0;
             for(int k = 0; k < days; k += step)
@@ -88,31 +88,31 @@ void FHRegisterSolarTools()
         {ToolOutput("global","Map","Global radiation (kWh/m²)"),ToolOutput("beam","Map","Direct beam (kWh/m²)"),ToolOutput("diffuse","Map","Diffuse (kWh/m²)"),ToolOutput("reflected","Map","Reflected (kWh/m²)"),ToolOutput("sun_hours","Map","Hours of direct sun on the slope")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             double lon, lat;
             int y, m, d;
             if(!fhsun::Place(ctx,dem,lon,lat) || !fhsun::DateOf(ctx,y,m,d)) return false;
             fhsun::Surface s;
             std::string err;
-            cTMapf * bh = ctx.args.GetData<cTMapf>("buildings");
-            cTMapf * ch = ctx.args.GetData<cTMapf>("vegetation");
+            GeoMapf * bh = ctx.args.GetData<GeoMapf>("buildings");
+            GeoMapf * ch = ctx.args.GetData<GeoMapf>("vegetation");
             if(!fhsun::MakeSurface(dem,bh,ch,ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
             //(the slope of the surface the light falls on: with the buildings)
-            std::unique_ptr<cTMapf> top(s.dem->GetCopy());
+            std::unique_ptr<GeoMapf> top(s.dem->GetCopy());
             if(s.bh) for(int r = 0; r < top->nrRows(); r++) for(int c = 0; c < top->nrCols(); c++) if(!IsMV(s.bh->data[r][c]) && !IsMV(top->data[r][c])) top->data[r][c] += std::max(0.0f,s.bh->data[r][c]);
             std::vector<float> slope, aspect, svf;
             fhsun::SlopeAspect(top.get(),slope,aspect);
             if(ctx.args.GetBool("sky_view",true))
             {
                 ctx.Progress(0.05,"Sky view");
-                std::unique_ptr<cTMapf> sv(top->GetCopy0());
+                std::unique_ptr<GeoMapf> sv(top->GetCopy0());
                 fhvis::SkyView(top.get(),ctx.args.GetNumber("radius",200.0),16,sv.get(),nullptr,nullptr);
                 svf.resize((size_t)(top->nrRows()) * top->nrCols());
                 for(int r = 0; r < top->nrRows(); r++) for(int c = 0; c < top->nrCols(); c++) { float v = sv->data[r][c]; svf[(size_t)(r) * top->nrCols() + c] = IsMV(v)? 1.0f : v; }
             }
             fhsun::Radiation out;
-            std::unique_ptr<cTMapf> g(NewValue(s.dem.get(),0.0f)), b(NewValue(s.dem.get(),0.0f)), df(NewValue(s.dem.get(),0.0f)), rf(NewValue(s.dem.get(),0.0f)), hr(NewValue(s.dem.get(),0.0f));
+            std::unique_ptr<GeoMapf> g(NewValue(s.dem.get(),0.0f)), b(NewValue(s.dem.get(),0.0f)), df(NewValue(s.dem.get(),0.0f)), rf(NewValue(s.dem.get(),0.0f)), hr(NewValue(s.dem.get(),0.0f));
             out.global = g.get(); out.beam = b.get(); out.diffuse = df.get(); out.reflected = rf.get(); out.hours = hr.get();
             //(the elevation of the place for the air mass)
             double zsum = 0; size_t zn = 0;
@@ -129,8 +129,8 @@ void FHRegisterSolarTools()
                 ctx.Progress(0.1 + 0.9 * (k + 1) / days,"Day " + std::to_string(k + 1));
             }
             double scale = done > 0? (double)(days) / done : 1.0;
-            std::vector<cTMapf *> all = {g.get(),b.get(),df.get(),rf.get(),hr.get()};
-            for(cTMapf * x : all) for(int r = 0; r < x->nrRows(); r++) for(int c = 0; c < x->nrCols(); c++) { if(IsMV(dem->data[r][c])) pcr::setMV(x->data[r][c]); else x->data[r][c] *= (float)(scale); }
+            std::vector<GeoMapf *> all = {g.get(),b.get(),df.get(),rf.get(),hr.get()};
+            for(GeoMapf * x : all) for(int r = 0; r < x->nrRows(); r++) for(int c = 0; c < x->nrCols(); c++) { if(IsMV(dem->data[r][c])) pcr::setMV(x->data[r][c]); else x->data[r][c] *= (float)(scale); }
             ctx.Output(fhsun::Back(dem,g.get()),"global","Global radiation (kWh/m²)","SolarRadiation");
             ctx.Output(fhsun::Back(dem,b.get()),"beam","Direct beam radiation (kWh/m²)","SolarRadiation");
             ctx.Output(fhsun::Back(dem,df.get()),"diffuse","Diffuse radiation (kWh/m²)","SolarRadiation");
@@ -146,7 +146,7 @@ void FHRegisterSolarTools()
         {
             double lon, lat;
             int y, m, d;
-            if(!fhsun::Place(ctx,ctx.args.GetData<cTMapf>("map"),lon,lat) || !fhsun::DateOf(ctx,y,m,d)) return false;
+            if(!fhsun::Place(ctx,ctx.args.GetData<GeoMapf>("map"),lon,lat) || !fhsun::DateOf(ctx,y,m,d)) return false;
             double off = fhsun::Offset(ctx.args.GetNumber("utc_offset",-99.0),lon);
             double hour = ParseHour(ctx.args.GetText("time","12:00"));
             if(std::isnan(hour)) { ctx.error = "The time as hh:mm"; return false; }

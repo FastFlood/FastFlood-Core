@@ -53,7 +53,7 @@ inline void GetFluxStoreSlots(int ca, int side, int &i_m, int &i_y, int &i_z, in
 }
 
 //clear the stored edge fluxes of one side of a cell, before the cell computes that side again
-inline void ResetFluxStoreSide(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, int ca, int side)
+inline void ResetFluxStoreSide(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, int ca, int side)
 {
     int i_m, i_y, i_z, i_s;
     GetFluxStoreSlots(ca,side,i_m,i_y,i_z,i_s);
@@ -66,7 +66,7 @@ inline void ResetFluxStoreSide(std::vector<std::vector<cTMapf *>> &flowstates, i
 //open boundary, normal depth: the slope of the terrain inwards from an edge cell, a least-squares fit of the lowest
 //elevation (the cell and its two neighbours across the transect) along a transect of max(500 m, 20 cells), at most 2 km,
 //17 samples. (dro, dco): the direction out of the domain. Range 1e-5 to 0.1; 1e-3 when the transect is too short.
-inline float FFOpenEdgeSlope(cTMapf * Z, int r, int c, int dro, int dco, float dx)
+inline float FFOpenEdgeSlope(GeoMapf * Z, int r, int c, int dro, int dco, float dx)
 {
     const float adx = std::max(1e-3f,std::fabs(dx));
     const float L = std::min(2000.0f,std::max(500.0f,20.0f * adx));
@@ -124,7 +124,7 @@ inline float FFOpenEdgeSlope(cTMapf * Z, int r, int c, int dro, int dco, float d
     return (float)std::max(1e-5,std::min(0.1,sl));
 }
 
-inline void MomentumFluxGet(double tglob, int l, int r, int c, float _dt, float dx, std::vector<std::vector<cTMapf *>> &flowstates,
+inline void MomentumFluxGet(double tglob, int l, int r, int c, float _dt, float dx, std::vector<std::vector<GeoMapf *>> &flowstates,
                             bool do_ocean, float ocean_level,float h,float vx,float vy,float z,float n,
                             float &fx_center /*out*/,float &fy_center /*out*/,
                             float &h_add/*out*/, LSMVector3 & hll_x1 /*out*/, LSMVector3 & hll_x2 /*out*/, LSMVector3 & hll_y1 /*out*/, LSMVector3 & hll_y2 /*out*/,
@@ -692,7 +692,7 @@ inline LSMVector2 GetDUDT(float n, float h, float hn, float dx, double _dt, floa
 
 
 //mass and momentum update of a single active cell
-inline void DoMassMomentum3CascCalcCached(double tglob, double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l,
+inline void DoMassMomentum3CascCalcCached(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l,
                                    bool do_ocean, float ocean_level, float rain_fac, float src_fac = 1.0f, float kinematic_frac = 0.0f)
 {
     if(!(r < flowstates[l][0]->nrRows() && c < flowstates[l][0]->nrCols()))
@@ -803,7 +803,7 @@ inline void DoMassMomentum3CascCalcCached(double tglob, double courant, double _
  * in steady, friction-dominated flow, so no momentum equation is needed: the supercell behaves as a non-linear reservoir
  * whose outflow grows with its storage, with the spatial detail of the fine solution.
  */
-inline void DoMassCachedSuperCellStream(double tglob, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c,
+inline void DoMassCachedSuperCellStream(double tglob, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c,
                                         bool do_ocean, float ocean_level, float rain_fac, float src_fac, float dt_frac_r, const FFCacheBlockState &bs)
 {
     bool sdt = flowstates[0][21] != nullptr;
@@ -815,7 +815,7 @@ inline void DoMassCachedSuperCellStream(double tglob, double _dt,float dx,std::v
     double src = 0.0;
     double vol_frozen = 0.0;
     double S = 0.0;
-    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
         {
             return;
@@ -923,7 +923,7 @@ static const double FF_CACHE_LIM_THETA = 0.8;
  * otherwise the current state with the part of its last timestep beyond tglob undone (as in MomentumFluxGet).
  * returns false outside the grid or for missing values
  */
-inline bool GetLeafStateAtTime(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, double tglob, float &h, float &vx, float &vy)
+inline bool GetLeafStateAtTime(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, double tglob, float &h, float &vx, float &vy)
 {
     if(!(r > -1 && c > -1 && r < flowstates[l][0]->nrRows() && c < flowstates[l][0]->nrCols()))
     {
@@ -984,7 +984,7 @@ inline bool GetLeafStateAtTime(std::vector<std::vector<cTMapf *>> &flowstates, i
  *   scheme has no numerical diffusion, and in deep water with little friction neighboring supercells (each a single
  *   large cell for the momentum) oscillated against each other, a checkerboard in the discharge.
  */
-inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c,
+inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c,
                                           bool do_ocean, float ocean_level, float rain_fac, float src_fac, bool limited_momentum = false)
 {
     bool sdt = flowstates[0][21] != nullptr;
@@ -1021,7 +1021,7 @@ inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _
     double a_wet = 0.0;
     double vol_frozen = 0.0;
     int k_sub = 0;
-    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
 
         const int ks = k_sub++;
         float z = flowstates[l2][0]->data[r2][c2];
@@ -1324,7 +1324,7 @@ inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _
     double px0 = 0.0;
     double py0 = 0.0;
     double a_wet_new = 0.0;
-    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
 
         if(pcr::isMV(flowstates[l2][0]->data[r2][c2]))
         {
@@ -1397,7 +1397,7 @@ inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _
 }
 
 
-inline void DoMassMomentum3CascCalc(double tglob,double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l,
+inline void DoMassMomentum3CascCalc(double tglob,double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l,
                              bool do_ocean, float ocean_level, float rain_fac, float kinematic_frac = 0.0f)
 {
     LSMVector3 hll_x1;
@@ -1470,7 +1470,7 @@ inline void DoMassMomentum3CascCalc(double tglob,double courant, double _dt,floa
  *
  */
 
-inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, bool do_ocean, float ocean_level, float rain_fac, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
+inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, bool do_ocean, float ocean_level, float rain_fac, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
 {
 
   if(!(r>-1 && c > -1 && r < flowstates[l][0]->Rows() && c < flowstates[l][0]->Cols()))

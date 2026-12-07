@@ -79,12 +79,12 @@ inline void AddDays(int & y, int & m, int & d, int n)
 // the surface: the elevation in meters (a copy with the cells in meters), buildings and vegetation (heights above it)
 struct Surface
 {
-    std::shared_ptr<cTMapf> dem, bh, ch;
+    std::shared_ptr<GeoMapf> dem, bh, ch;
     bool canopy = false;
     float tau = 0.1f;
 };
 
-inline bool MakeSurface(const cTMapf * dem, const cTMapf * buildings, const cTMapf * vegetation, double tau, Surface & s, std::string & err)
+inline bool MakeSurface(const GeoMapf * dem, const GeoMapf * buildings, const GeoMapf * vegetation, double tau, Surface & s, std::string & err)
 {
     if((buildings && !fhgis::SameGrid(dem,buildings)) || (vegetation && !fhgis::SameGrid(dem,vegetation)))
     {
@@ -100,11 +100,11 @@ inline bool MakeSurface(const cTMapf * dem, const cTMapf * buildings, const cTMa
 }
 
 // the direct sun (1: sun, 0: shadow, between: under or behind vegetation) for a position of the sun, on the grid
-inline std::shared_ptr<cTMapf> BeamAt(const Surface & s, double az, double el)
+inline std::shared_ptr<GeoMapf> BeamAt(const Surface & s, double az, double el)
 {
     if(el <= 0.0)
     {
-        std::shared_ptr<cTMapf> z(s.dem->GetCopy0());
+        std::shared_ptr<GeoMapf> z(s.dem->GetCopy0());
         for(int r = 0; r < z->nrRows(); r++) for(int c = 0; c < z->nrCols(); c++) if(fhgis::IsMV(s.dem->data[r][c])) pcr::setMV(z->data[r][c]);
         return z;
     }
@@ -113,15 +113,15 @@ inline std::shared_ptr<cTMapf> BeamAt(const Surface & s, double az, double el)
 }
 
 // a result with the georeference of the input
-inline cTMapf * Back(const cTMapf * like, const cTMapf * metric)
+inline GeoMapf * Back(const GeoMapf * like, const GeoMapf * metric)
 {
-    cTMapf * o = like->GetCopy0();
+    GeoMapf * o = like->GetCopy0();
     for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++) o->data[r][c] = metric->data[r][c];
     return o;
 }
 
 // the hours of direct sun of a day (steps between sunrise and sunset)
-inline void AddSunHours(const Surface & s, double lon, double lat, int y, int m, int d, int steps, cTMapf * hours)
+inline void AddSunHours(const Surface & s, double lon, double lat, int y, int m, int d, int steps, GeoMapf * hours)
 {
     double rise, set, noon;
     RiseSet(lon,lat,y,m,d,rise,set,noon);
@@ -132,7 +132,7 @@ inline void AddSunHours(const Surface & s, double lon, double lat, int y, int m,
         double h = rise + (k + 0.5) * dt;
         SolarShadow::SolarPosition p = Sun(lon,lat,y,m,d,h);
         if(p.elevationDeg <= 0.0) continue;
-        std::shared_ptr<cTMapf> b = BeamAt(s,p.azimuthDeg,p.elevationDeg);
+        std::shared_ptr<GeoMapf> b = BeamAt(s,p.azimuthDeg,p.elevationDeg);
         for(int r = 0; r < hours->nrRows(); r++) for(int c = 0; c < hours->nrCols(); c++)
         {
             float v = b->data[r][c];
@@ -142,7 +142,7 @@ inline void AddSunHours(const Surface & s, double lon, double lat, int y, int m,
 }
 
 // slope and aspect (radians; aspect clockwise from the north, the direction the slope faces) with the kernel of Horn
-inline void SlopeAspect(const cTMapf * m, std::vector<float> & slope, std::vector<float> & aspect)
+inline void SlopeAspect(const GeoMapf * m, std::vector<float> & slope, std::vector<float> & aspect)
 {
     int R = m->nrRows(), C = m->nrCols();
     double dx, dy;
@@ -169,7 +169,7 @@ inline void SlopeAspect(const cTMapf * m, std::vector<float> & slope, std::vecto
     });
 }
 
-struct Radiation { cTMapf * global = nullptr, * beam = nullptr, * diffuse = nullptr, * reflected = nullptr, * hours = nullptr; };
+struct Radiation { GeoMapf * global = nullptr, * beam = nullptr, * diffuse = nullptr, * reflected = nullptr, * hours = nullptr; };
 
 // the clear sky radiation (kWh/m²) on the sloping surface over a day, steps of step_min minutes
 inline void AddRadiation(const Surface & s, const std::vector<float> & slope, const std::vector<float> & aspect, const std::vector<float> & svf,
@@ -185,7 +185,7 @@ inline void AddRadiation(const Surface & s, const std::vector<float> & slope, co
         double w = std::min(dt,set - (h - 0.5 * dt));
         SolarShadow::ClearSkyRadiation cs = SolarShadow::clearSkySolarRadiation(lat,lon,y,m,d,h,elevation);
         if(cs.elevationDeg <= 0.0) continue;
-        std::shared_ptr<cTMapf> b = BeamAt(s,cs.azimuthDeg,cs.elevationDeg);
+        std::shared_ptr<GeoMapf> b = BeamAt(s,cs.azimuthDeg,cs.elevationDeg);
         double el = cs.elevationDeg * 3.14159265358979 / 180.0, az = cs.azimuthDeg * 3.14159265358979 / 180.0;
         for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
         {
@@ -219,7 +219,7 @@ inline std::string Clock(double h)
 }
 
 // the place of a tool: lon/lat, else the middle of the map
-inline bool Place(ToolContext & ctx, const cTMapf * map, double & lon, double & lat)
+inline bool Place(ToolContext & ctx, const GeoMapf * map, double & lon, double & lat)
 {
     lon = ctx.args.GetNumber("lon",-999.0);
     lat = ctx.args.GetNumber("lat",-999.0);

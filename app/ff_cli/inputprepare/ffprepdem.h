@@ -23,12 +23,12 @@ inline int FFPrepDownloadDEM(FFPrepContext &ctx)
     //is there a DEM? or otherwise a usable runfile?
     if(g_parser.IsArgSet("d_dem"))
     {
-        FF::coutI << "Downloa9\d dem from server "<< std::endl;
+        FF::coutI << "Download dem from server "<< std::endl;
         FF::coutI << "Fetch elevation data for: " << "Copernicus30 with FastFlood Filter " << " , resolution: " << "20m" << " meter " << std::endl;
 
-        //if succesfull, sets in_maps[0] to the cTMapf from combined download tiles
+        //if succesfull, sets in_maps[0] to the GeoMapf from combined download tiles
         //the numeric input has been checked before while parsing the command line arguments using is_number()
-        std::shared_ptr<cTMapf> demh = FFFetchDEM(g_parser.GetValue("d_dem",0),g_parser.GetValue("d_dem",1),
+        std::shared_ptr<GeoMapf> demh = FFFetchDEM(g_parser.GetValue("d_dem",0),g_parser.GetValue("d_dem",1),
                             std::stod(g_parser.GetValue("d_dem",2)),
                             std::stod(g_parser.GetValue("d_dem",3)),
                             std::stod(g_parser.GetValue("d_dem",4)),
@@ -161,14 +161,14 @@ inline int FFPrepDEMFilters(FFPrepContext &ctx)
         double space_range = g_parser.GetValueD("dfnoise",1);
         double val_range = g_parser.GetValueD("dfnoise",2);
 
-        cTMapf * demf =  BilateralFilter(g_input.DEM.get(),size,space_range,val_range);
+        GeoMapf * demf =  BilateralFilter(g_input.DEM.get(),size,space_range,val_range);
 
         if(demf == nullptr)
         {
             FF::coutE << "Could not apply bilateral filter, fatal crash " << std::endl;
             return -1;
         }
-        g_input.DEM = std::shared_ptr<cTMapf>(demf);
+        g_input.DEM = std::shared_ptr<GeoMapf>(demf);
     }
 #endif
     return FF_PREP_CONTINUE;
@@ -206,7 +206,7 @@ inline int FFPrepDEMFill(FFPrepContext &ctx)
             return -1;
         }
 
-        std::shared_ptr<cTMapf> demfill_raw = LoadFFInputMap(demfill_path);
+        std::shared_ptr<GeoMapf> demfill_raw = LoadFFInputMap(demfill_path);
         if(!demfill_raw)
         {
             FF::coutE << "Error while reading demfill raster: " << demfill_path << std::endl;
@@ -214,7 +214,7 @@ inline int FFPrepDEMFill(FFPrepContext &ctx)
         }
 
         // Warp demfill to match the model domain (DEM)
-        std::shared_ptr<cTMapf> demfill_warped = g_input.DEM->GetCopySP0();
+        std::shared_ptr<GeoMapf> demfill_warped = g_input.DEM->GetCopySP0();
         demfill_warped->setAllMV();
 
         {
@@ -325,9 +325,9 @@ inline int FFPrepAutoRefine(FFPrepContext &ctx)
                 {
                     size_target = g_parser.GetValueI("maxlrres",0);
                 }
-                cTMapf * DEM_lr = GetFastFloodPrimaryModelOptimizedDEM(g_input.DEM.get(),size_target);
+                GeoMapf * DEM_lr = GetFastFloodPrimaryModelOptimizedDEM(g_input.DEM.get(),size_target);
                 g_input.DEMREFINE = g_input.DEM;
-                g_input.DEM = std::shared_ptr<cTMapf>(DEM_lr);
+                g_input.DEM = std::shared_ptr<GeoMapf>(DEM_lr);
                 std::cout << "DEM res: " << g_input.DEMREFINE->Cols() << " " << g_input.DEMREFINE->Rows() << std::endl;
                 std::cout << "DEM lr res: "<< g_input.DEM->Cols() << "  " << g_input.DEM->Rows() << std::endl;
             }
@@ -393,7 +393,7 @@ inline int FFPrepDEMShapes(FFPrepContext &ctx)
         //the routing without storing water in them first, see g_ff_user_depr
         if(g_input.DEMNOSHAPES)
         {
-            std::shared_ptr<cTMapf> lowered = g_input.DEM->GetCopySP0();
+            std::shared_ptr<GeoMapf> lowered = g_input.DEM->GetCopySP0();
             size_t n_lowered = 0;
             for(int r = 0; r < g_input.DEM->nrRows(); r++)
             {
@@ -432,7 +432,7 @@ inline int FFPrepDEMShapes(FFPrepContext &ctx)
 //start is clearly lower than its end is taken in reverse. Cells changed by the user (elevation shapes, barriers: the
 //elevation differs from the one without shapes) are never lowered, and the running minimum restarts after them, so a
 //barrier of the user still blocks.
-inline int FFBurnWaterwayLines(cTMapf * chdem, cTMapf * dem, cTMapf * dem_noshapes, ShapeFile * lines)
+inline int FFBurnWaterwayLines(GeoMapf * chdem, GeoMapf * dem, GeoMapf * dem_noshapes, ShapeFile * lines)
 {
     if(chdem == nullptr || lines == nullptr) return 0;
     const int R = chdem->nrRows(), C = chdem->nrCols();
@@ -530,9 +530,9 @@ inline int FFPrepWaterwayMask(FFPrepContext &ctx)
 {
     FFInputs &g_input = ctx.g_input;
     if(!g_input.DEM) return FF_PREP_CONTINUE;
-    cTMapf * dem = g_input.DEM.get();
+    GeoMapf * dem = g_input.DEM.get();
     const int R = dem->nrRows(), C = dem->nrCols();
-    cTMapf * mask = dem->GetCopy0();
+    GeoMapf * mask = dem->GetCopy0();
     size_t nline = 0, nwater = 0;
     if(ctx.data_globalriver_osm != nullptr)
     {
@@ -546,7 +546,7 @@ inline int FFPrepWaterwayMask(FFPrepContext &ctx)
             if(mask->data[r][c] < 0.5f) { mask->data[r][c] = 1.0f; nline++; }
         },false,false,false);
     }
-    cTMapf * bath = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
+    GeoMapf * bath = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
     if(bath != nullptr && bath->nrRows() == R && bath->nrCols() == C)
     {
         for(int r = 0; r < R; r++)
@@ -563,7 +563,7 @@ inline int FFPrepWaterwayMask(FFPrepContext &ctx)
         delete mask;
         return FF_PREP_CONTINUE;
     }
-    g_input.WATERWAY = std::shared_ptr<cTMapf>(mask);
+    g_input.WATERWAY = std::shared_ptr<GeoMapf>(mask);
     FF_INFO("Mapped waterways for the water levels of the pre-distribution: " + std::to_string(nline) +
             " cells of OpenStreetMap rivers and canals, " + std::to_string(nwater) + " more of permanent water");
     return FF_PREP_CONTINUE;
@@ -619,7 +619,7 @@ inline int FFPrepRiverFilter(FFPrepContext &ctx)
         }
 
 
-        std::shared_ptr<cTMapf> demptr = g_input.DEM;
+        std::shared_ptr<GeoMapf> demptr = g_input.DEM;
         if (!g_input.CHDEM) {
             g_input.CHDEM = g_input.DEM->GetCopySP();
         }
@@ -633,7 +633,7 @@ inline int FFPrepRiverFilter(FFPrepContext &ctx)
 
         //the river profile filter below removes bridges and other obstacles from the river beds; that change is also
         //applied to the dem of the dynamic model, so keep the dem before it
-        std::shared_ptr<cTMapf> dem_preriver = demptr->GetCopySP();
+        std::shared_ptr<GeoMapf> dem_preriver = demptr->GetCopySP();
         if (data_globalriver) {
             FF::coutI << "Enforcing monotonic river profiles for detailed rivers..." << std::endl;
             FFEnforceMonotonicRiverProfiles(demptr.get(), g_input.DEM.get(), data_globalriver, 3);
@@ -770,14 +770,14 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
     {
         return FF_PREP_CONTINUE;
     }
-    std::vector<cTMapf *> also;
+    std::vector<GeoMapf *> also;
     if(g_input.CHDEM && g_input.CHDEM.get() != g_input.DEM.get())
     {
         also.push_back(g_input.CHDEM.get());
     }
     //(the cells the user changed: elevation shapes and building heights differ from the elevation without them; the
     //estimated bed is never cut into them)
-    std::unique_ptr<cTMapf> user_edits;
+    std::unique_ptr<GeoMapf> user_edits;
     if(g_input.DEMNOSHAPES && g_input.DEMNOSHAPES->nrRows() == g_input.DEM->nrRows() && g_input.DEMNOSHAPES->nrCols() == g_input.DEM->nrCols())
     {
         user_edits.reset(g_input.DEM->GetCopy0());
@@ -796,12 +796,12 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
     }
     try
     {
-        cTMapf * area = nullptr;
-        cTMapf * depth = FFEstimateBathymetry(g_input.DEM.get(),o,also,nullptr,&area);
+        GeoMapf * area = nullptr;
+        GeoMapf * depth = FFEstimateBathymetry(g_input.DEM.get(),o,also,nullptr,&area);
         if(depth != nullptr)
         {
-            g_input.BATHDEPTH = std::shared_ptr<cTMapf>(depth);
-            g_input.BATHAREA = std::shared_ptr<cTMapf>(area);
+            g_input.BATHDEPTH = std::shared_ptr<GeoMapf>(depth);
+            g_input.BATHAREA = std::shared_ptr<GeoMapf>(area);
             if(g_parser.IsArgSet("bathout"))
             {
                 writeRaster(*depth,g_input.ff_input_out_dir + g_parser.GetValue("bathout",0));
@@ -810,7 +810,7 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
         //the fine elevation of the refinement (and of the dynamic model) on its own grid
         if(g_input.DEMREFINE && g_input.DEMREFINE.get() != g_input.DEM.get())
         {
-            cTMapf * depth_hr = FFEstimateBathymetry(g_input.DEMREFINE.get(),o);
+            GeoMapf * depth_hr = FFEstimateBathymetry(g_input.DEMREFINE.get(),o);
             if(depth_hr != nullptr) delete depth_hr;
         }
     }catch(std::exception & e)
@@ -832,19 +832,19 @@ inline int FFPrepHydroCut(FFPrepContext &ctx)
     if(g_parser.IsArgSet("dfhydrocut"))
     {
         if (!g_input.CHDEM) {
-            cTMapf * res = DEMFilterHydroCut(g_input.DEM.get());
+            GeoMapf * res = DEMFilterHydroCut(g_input.DEM.get());
 
-            //g_input.DEM = std::shared_ptr<cTMapf>(res);
+            //g_input.DEM = std::shared_ptr<GeoMapf>(res);
 
-            g_input.CHDEM = std::shared_ptr<cTMapf>(res);
+            g_input.CHDEM = std::shared_ptr<GeoMapf>(res);
         }else {
 
             //writeRaster(*g_input.CHDEM,"DEM_prehydrocut.tif");
-            cTMapf * res = DEMFilterHydroCut(g_input.CHDEM.get());
+            GeoMapf * res = DEMFilterHydroCut(g_input.CHDEM.get());
 
-            //g_input.DEM = std::shared_ptr<cTMapf>(res);
+            //g_input.DEM = std::shared_ptr<GeoMapf>(res);
 
-            g_input.CHDEM = std::shared_ptr<cTMapf>(res);
+            g_input.CHDEM = std::shared_ptr<GeoMapf>(res);
             //writeRaster(*g_input.CHDEM,"DEM_posthydrocut.tif");
 
         }
@@ -903,11 +903,11 @@ inline int FFPrepDomainCheck(FFPrepContext &ctx)
             clear_maps();
             return -1;
         }
-        g_input.RAIN = std::shared_ptr<cTMapf>(warp_res.map);
+        g_input.RAIN = std::shared_ptr<GeoMapf>(warp_res.map);
     }
 
     {
-        std::vector<std::shared_ptr<cTMapf>> templist = {g_input.DEM,g_input.RAIN,g_input.MANNING,g_input.INFILTRATION,g_input.LU,g_input.CHDEM,g_input.SM,g_input.CHDMULT};
+        std::vector<std::shared_ptr<GeoMapf>> templist = {g_input.DEM,g_input.RAIN,g_input.MANNING,g_input.INFILTRATION,g_input.LU,g_input.CHDEM,g_input.SM,g_input.CHDMULT};
         for(int i = 0; i < templist.size(); i++)
         {
             if(templist[i] != nullptr)
@@ -1103,7 +1103,7 @@ inline int FFPrepBarriers(FFPrepContext &ctx)
         }
 
         //(the elevation before the barriers, to find the barrier cells below)
-        std::unique_ptr<cTMapf> before(g_input.DEM->GetCopy());
+        std::unique_ptr<GeoMapf> before(g_input.DEM->GetCopy());
         if (has_height) {
             Rasterize(g_input.DEM.get(), s, "height", false, 0.0, false, false, true);
             if(g_input.DEMREFINE)
@@ -1134,7 +1134,7 @@ inline int FFPrepBarriers(FFPrepContext &ctx)
                 const float a = g_input.DEM->data[r][c], b = before->data[r][c];
                 if(pcr::isMV(a) || pcr::isMV(b) || !(std::fabs(a - b) > 1e-3f)) continue;
                 n_barrier++;
-                for(cTMapf * m : {g_input.BATHDEPTH.get(),g_input.BATHAREA.get(),g_input.WATERWAY.get(),g_input.DEMRIVERDELTA.get()})
+                for(GeoMapf * m : {g_input.BATHDEPTH.get(),g_input.BATHAREA.get(),g_input.WATERWAY.get(),g_input.DEMRIVERDELTA.get()})
                 {
                     if(m != nullptr && m->nrRows() == g_input.DEM->nrRows() && m->nrCols() == g_input.DEM->nrCols()) m->data[r][c] = 0.0f;
                 }
@@ -1166,7 +1166,7 @@ inline int FFPrepBarriers(FFPrepContext &ctx)
         //now rasterize it, first just a mask to aply to the DEM for routing
 
         //create the mask
-        std::shared_ptr<cTMapf> INCAP = g_input.INFILTRATION->GetCopySP0();
+        std::shared_ptr<GeoMapf> INCAP = g_input.INFILTRATION->GetCopySP0();
 
         Rasterize(INCAP.get(),s, "incap",true,1.0,false,false,true);
         for(int r = 0; r < INCAP->nrRows();r++)
@@ -1209,12 +1209,12 @@ inline int FFPrepChannelShapes(FFPrepContext &ctx)
         //make a special channel DEM
         if(g_input.CHDEM)
         {
-            cTMapf * CHDEM2 = ChannelizeMinDEM(g_input.CHDEM.get(),s);
-            g_input.CHDEM = std::shared_ptr<cTMapf>(CHDEM2);
+            GeoMapf * CHDEM2 = ChannelizeMinDEM(g_input.CHDEM.get(),s);
+            g_input.CHDEM = std::shared_ptr<GeoMapf>(CHDEM2);
         }else
         {
-            cTMapf * CHDEM2 = ChannelizeMinDEM(g_input.DEM.get(),s);
-            g_input.CHDEM = std::shared_ptr<cTMapf>(CHDEM2);
+            GeoMapf * CHDEM2 = ChannelizeMinDEM(g_input.DEM.get(),s);
+            g_input.CHDEM = std::shared_ptr<GeoMapf>(CHDEM2);
         }
 
         delete s;

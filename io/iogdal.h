@@ -2,6 +2,7 @@
 #define IOGDAL_H
 
 #include "../common/defines.h"
+#include "../geospatial/genericcrs.h"
 #include "filesystem"
 
 #if FF_HAS_GDAL
@@ -36,7 +37,7 @@ inline static bool PreInitializeGDAL(std::string working_path)
     //perhaps because the PROJ_LIB is not dynamically linked? idk..
 
     /*std::string projlibdir = qEnvironmentVariable("PROJ_LIB");
-    LISEM_DEBUG("environment variable PROJ_LIB " + projlibdir);
+    FH_DEBUG_MSG("environment variable PROJ_LIB " + projlibdir);
 
     bool found  = false;
     if(!projlibdir.isEmpty())
@@ -49,7 +50,7 @@ inline static bool PreInitializeGDAL(std::string working_path)
                 QFileInfo f = QFileInfo(projlibdir + "/proj.db");
                 if(f.exists() == true)
                 {
-                    LISEM_DEBUG("Found proj.db");
+                    FH_DEBUG_MSG("Found proj.db");
                     found = true;
                 }
             }
@@ -107,8 +108,8 @@ inline static bool InitializeGDAL()
     return true;
 }
 
-//Read the cTMapf raster structure using GDAL
-inline cTMapf *readRaster(
+//Read the GeoMapf raster structure using GDAL
+inline GeoMapf *readRaster(
     std::string const& pathName, int bandn = 0)
 {
 
@@ -230,15 +231,15 @@ inline cTMapf *readRaster(
 
     GDALClose((GDALDatasetH) dataset);
 
-    cTMapf ret1 = cTMapf(std::move(raster_data), projection,pathName,false);
+    GeoMapf ret1 = GeoMapf(std::move(raster_data), projection,pathName,false);
 
-    cTMapf * ret = new cTMapf(std::move(ret1));
+    GeoMapf * ret = new GeoMapf(std::move(ret1));
     return ret;
 }
 
 
 inline int writeGDALRaster(
-    cTMapf const& raster,
+    GeoMapf const& raster,
     std::string const& pathName,
     GDALDriver& driver,
     int bandn = -1, bool compress = false)
@@ -329,7 +330,7 @@ inline int writeGDALRaster(
         d->SetGeoTransform(transformation);
 
 
-        if(!(raster.projectionstring() == "LISEM_GENERIC" || raster.projectionstring() == ""))
+        if(!IsGenericCRSName(raster.projectionstring()))
         {
             d->SetProjection(raster.projectionstring().data());
         }
@@ -368,7 +369,7 @@ inline int writeGDALRaster(
             if(band->RasterIO(GF_Write, 0, 0, nrCols, nrRows,
                     const_cast<int32_t*>(&data.cell(0)),
                     nrCols, nrRows, GDT_Int32, 0, 0) != CE_None) {
-                LISEM_ERROR(std::string("Raster band %1 cannot be written.").arg(pathName));
+                FH_ERROR_MSG(std::string("Raster band %1 cannot be written.").arg(pathName));
                 throw 1;
             }
         }else*/
@@ -425,7 +426,7 @@ inline int writeGDALRaster(
 
 
 
-            if(!(raster.projectionstring() == "LISEM_GENERIC" || raster.projectionstring() == ""))
+            if(!IsGenericCRSName(raster.projectionstring()))
             {
                 d->SetProjection(raster.projectionstring().data());
             }
@@ -525,7 +526,7 @@ std::cout << "Error during writing of georaster: " << "unkown" <<std::endl;
 // NOTE: this assumes GDAL ≥ 2.1 (BuildOverviews is available in C++ API).
 // -----------------------------------------------------------------------------
 inline int writeRasterCOG(
-    cTMapf const& raster,
+    GeoMapf const& raster,
     std::string const& pathName,
     int bandn = -1)
 {
@@ -607,8 +608,7 @@ inline int writeRasterCOG(
         };
         ds->SetGeoTransform(gt);
 
-        if (!(raster.projectionstring() == "LISEM_GENERIC" ||
-              raster.projectionstring().empty()))
+        if (!IsGenericCRSName(raster.projectionstring()))
         {
             ds->SetProjection(raster.projectionstring().c_str());
         }
@@ -726,8 +726,7 @@ inline int writeRasterCOG(
                 raster_data.cell_sizeY()
             };
             newDs->SetGeoTransform(gt);
-            if (!(raster.projectionstring() == "LISEM_GENERIC" ||
-                  raster.projectionstring().empty()))
+            if (!IsGenericCRSName(raster.projectionstring()))
             {
                 newDs->SetProjection(raster.projectionstring().c_str());
             }
@@ -862,7 +861,7 @@ inline int writeRasterCOG(
 
 
 inline int writeRaster(
-    cTMapf const& raster,
+    GeoMapf const& raster,
     std::string const& pathName,
     std::string format = "GTIFF",
     int bandn = -1,
@@ -882,7 +881,7 @@ inline int writeRaster(
     {
         return writeRasterCOG(raster,pathName,bandn);
     }
-    //LISEM_DEBUG(std::string("report file ") + pathName);
+    //FH_DEBUG_MSG(std::string("report file ") + pathName);
 
 
     GDALDriver* driver = GetGDALDriverManager()->GetDriverByName(
@@ -915,16 +914,16 @@ inline int writeRaster(
 }
 
 
-inline cTMapf *load_map(std::string file)
+inline GeoMapf *load_map(std::string file)
 {
-    cTMapf * m = readRaster(file,0);
+    GeoMapf * m = readRaster(file,0);
 
     return m;
 }
 
 
 
-inline GDALDataset * ToGDALDataset(GDALDataset * to, cTMapf * raster, int bandn = 1)
+inline GDALDataset * ToGDALDataset(GDALDataset * to, GeoMapf * raster, int bandn = 1)
 {
     //return new ShapeFile();
 
@@ -962,7 +961,7 @@ inline GDALDataset * ToGDALDataset(GDALDataset * to, cTMapf * raster, int bandn 
 }
 
 
-inline std::vector<cTMapf*> readRasterList(
+inline std::vector<GeoMapf*> readRasterList(
     std::string const& pathName)
 {
 
@@ -1006,7 +1005,7 @@ inline std::vector<cTMapf*> readRasterList(
         throw 1;
     }
 
-    std::vector<cTMapf*> ret;
+    std::vector<GeoMapf*> ret;
 
 
     for(int i = 0; i < nr_bands; i++)
@@ -1042,7 +1041,7 @@ inline std::vector<cTMapf*> readRasterList(
         //(NaN and Inf are missing values too, whatever the nodata value of the file)
         raster_data.replace_nonfinite_with_mv();
 
-        cTMapf * add = new cTMapf(std::move(raster_data), projection, pathName);
+        GeoMapf * add = new GeoMapf(std::move(raster_data), projection, pathName);
         ret.push_back(add);
     }
     return ret;
@@ -1173,11 +1172,11 @@ inline RasterBandStats readRasterStats(
 
 }
 
-inline cTMapProps readRasterProps(
+inline GeoMapProps readRasterProps(
     std::string const& pathName, int band = 0)
 {
 
-    cTMapProps props;
+    GeoMapProps props;
 
 
     //MAP *pcrm = Mopen(pathName.toStdString().c_str(),M_READ);
@@ -1390,10 +1389,10 @@ inline std::vector<RasterBandStats> readRasterListStats(
     return ret;
 }
 
-inline std::vector<cTMapProps> readRasterListProps(
+inline std::vector<GeoMapProps> readRasterListProps(
     std::string const& pathName)
 {
-    //LISEM_DEBUG("load map from data " + pathName);
+    //FH_DEBUG_MSG("load map from data " + pathName);
 
     //MAP *pcrm = Mopen(pathName.toStdString().c_str(),M_READ);
     bool ldd = false;
@@ -1435,7 +1434,7 @@ inline std::vector<cTMapProps> readRasterListProps(
         throw 1;
     }
 
-    std::vector<cTMapProps> ret;
+    std::vector<GeoMapProps> ret;
 
     for(int i = 0; i < nr_bands; i++)
     {
@@ -1493,7 +1492,7 @@ inline std::vector<cTMapProps> readRasterListProps(
         double const cell_size{transformation[1]};
         double const cell_sizeY{transformation[5]};
 
-        cTMapProps props;
+        GeoMapProps props;
         props.can_be_read = true;
         props.file_path = pathName;
         props.ulx = west;
@@ -1513,7 +1512,7 @@ inline std::vector<cTMapProps> readRasterListProps(
     return ret;
 }
 
-inline void readRasterPixelsMem(cTMapf * mapsource, std::shared_ptr<cTMapf> map,int px0, int py0, int sizex, int sizey )
+inline void readRasterPixelsMem(GeoMapf * mapsource, std::shared_ptr<GeoMapf> map,int px0, int py0, int sizex, int sizey )
 {
     double dx = mapsource->cellSizeX() *((double)(sizex))/((double)(std::max(1,map->nrCols())));
     double dy = mapsource->cellSizeY() *((double)(sizey))/((double)(std::max(1,map->nrRows())));
@@ -1537,9 +1536,9 @@ inline void readRasterPixelsMem(cTMapf * mapsource, std::shared_ptr<cTMapf> map,
 }
 
 
-inline void readRasterPixels(std::string const& pathName, std::shared_ptr<cTMapf> map,int px0, int py0, int sizex, int sizey, int band = 0)
+inline void readRasterPixels(std::string const& pathName, std::shared_ptr<GeoMapf> map,int px0, int py0, int sizex, int sizey, int band = 0)
 {
-    //LISEM_DEBUG("load map from data " + pathName);
+    //FH_DEBUG_MSG("load map from data " + pathName);
 
     //MAP *pcrm = Mopen(pathName.toStdString().c_str(),M_READ);
     bool ldd = false;
@@ -1681,14 +1680,14 @@ inline bool rasterCanBeOpenedForReading(
 }
 
 
-inline bool CheckAllRastersInListSameSize(std::vector<cTMapf*> const& rasters)
+inline bool CheckAllRastersInListSameSize(std::vector<GeoMapf*> const& rasters)
 {
     if(rasters.size() == 0)
     {
         return true;
     }
 
-    cTMapf * ref = rasters.at(0);
+    GeoMapf * ref = rasters.at(0);
     for (int i = 1; i < rasters.size();i++) {
 
         if(!(ref->nrCols() == rasters.at(i)->nrCols() && ref->nrRows() == rasters.at(i)->nrRows()))

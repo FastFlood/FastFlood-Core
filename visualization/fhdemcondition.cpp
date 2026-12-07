@@ -26,7 +26,7 @@ void FHRegisterDEMConditioningTools()
         t.outputs.push_back(ToolOutput("dem_burned","Map","The conditioned elevation"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr) { ctx.error = "No elevation model"; return false; }
             ShapeFile * s = ctx.args.GetData<ShapeFile>("streams");
             double depth = ctx.args.GetNumber("depth",1.0);
@@ -34,13 +34,13 @@ void FHRegisterDEMConditioningTools()
             {
                 //the global river network, made to fall monotonically, then lowered
                 ctx.Progress(0.1,"Downloading the river network");
-                std::shared_ptr<cTMapf> d(dem->GetCopy());
+                std::shared_ptr<GeoMapf> d(dem->GetCopy());
                 if(!FFElevationEnforceRivers(d,3,FHDataToken()))
                 {
                     ctx.error = "Could not download the river network (sign in, or set the key), or give your own lines";
                     return false;
                 }
-                cTMapf * res = d->GetCopy();
+                GeoMapf * res = d->GetCopy();
                 if(depth > 0.0)
                 {
                     for(int r = 0; r < res->nrRows(); r++) for(int c = 0; c < res->nrCols(); c++)
@@ -60,7 +60,7 @@ void FHRegisterDEMConditioningTools()
                 w = VectorWarp(s,GeoProjection::GetFromWKT(dem->projectionstring()));
                 warped = true;
             }
-            cTMapf * res = dem->GetCopy();
+            GeoMapf * res = dem->GetCopy();
             int n = fhdem::Burn(res,fhdem::Lines(w),depth,ctx.args.GetNumber("width",0.0),ctx.args.GetText("shape","flat"),ctx.args.GetText("direction","auto"));
             if(warped) { w->Destroy(); delete w; }
             ctx.Log(std::to_string(n) + " cells lowered");
@@ -89,7 +89,7 @@ void FHRegisterDEMConditioningTools()
         t.outputs.push_back(ToolOutput("building_height","Map","The building heights"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr) { ctx.error = "No elevation model"; return false; }
             ShapeFile * s = ctx.args.GetData<ShapeFile>("buildings");
             std::string token = FHDataToken();
@@ -105,9 +105,9 @@ void FHRegisterDEMConditioningTools()
             double minh = ctx.args.GetNumber("height",3.0);
             bool all = ctx.args.GetBool("all_touched",false);
             //the footprints (1), and their heights where an attribute has them
-            cTMapf * foot = dem->GetCopy0();
+            GeoMapf * foot = dem->GetCopy0();
             Rasterize(foot,s,"",true,1.0f,false,all,false,true);
-            cTMapf * hatt = dem->GetCopy0();
+            GeoMapf * hatt = dem->GetCopy0();
             std::string attr = ctx.args.GetText("attribute","");
             ShapeLayer * lay = s->GetLayerCount() > 0? s->GetLayer(0) : nullptr;
             float mult = 1.0f;
@@ -121,20 +121,20 @@ void FHRegisterDEMConditioningTools()
             if(attr == "building:levels" || attr == "levels") mult = 3.0f;
             bool has_attr = !attr.empty() && lay != nullptr && lay->GetAttributeIndex(attr) >= 0;
             if(has_attr) Rasterize(hatt,s,attr,false,1.0f,false,all,false,true);
-            cTMapf * grid = nullptr;
+            GeoMapf * grid = nullptr;
             if(ctx.args.GetText("heights","gridded") == "gridded")
             {
                 ctx.Progress(0.4,"Downloading the gridded building heights");
-                std::vector<cTMapf *> bh = GetAndWarpRTMap(dem,"lu_bh",{10,9},token,"bicubic",false,1e-30,"",false);
+                std::vector<GeoMapf *> bh = GetAndWarpRTMap(dem,"lu_bh",{10,9},token,"bicubic",false,1e-30,"",false);
                 if(bh.size() == 1) grid = bh[0];
                 else
                 {
-                    for(cTMapf * m : bh) delete m;
+                    for(GeoMapf * m : bh) delete m;
                     ctx.Log("The gridded building heights could not be downloaded, the fixed height is used");
                 }
             }
-            cTMapf * bhm = dem->GetCopy0();
-            cTMapf * res = dem->GetCopy();
+            GeoMapf * bhm = dem->GetCopy0();
+            GeoMapf * res = dem->GetCopy();
             int n = 0;
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++)
             {

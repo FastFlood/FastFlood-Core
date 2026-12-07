@@ -26,14 +26,14 @@ inline std::string AS_FileNamePath(const std::string & name)
     return name;
 }
 
-inline cTMapf * AS_SaveThisMap(const std::string & name)
+inline GeoMapf * AS_SaveThisMap(const std::string & name)
 {
     std::string path = AS_FileNamePath(name);
     AS_Map * m = new AS_Map();
     m->AS_FileName = path;
     m->AS_writeonassign = true;
     m->AS_BandFilePath = path;
-    m->AS_writefunc = [](cTMapf * map, std::string p)
+    m->AS_writefunc = [](GeoMapf * map, std::string p)
     {
         std::error_code ec;
         std::filesystem::path parent = std::filesystem::path(p).parent_path();

@@ -563,7 +563,7 @@ void FHRegisterGISTools()
         [](ToolContext & ctx)
         {
             ShapeFile * s = NeedShapes(ctx,"shapes","shapes");
-            cTMapf * m = s? NeedMap(ctx,"map","map") : nullptr;
+            GeoMapf * m = s? NeedMap(ctx,"map","map") : nullptr;
             if(s == nullptr || m == nullptr) return false;
             bool all = ctx.args.GetText("where","middle") != "middle";
             std::string stat = ctx.args.GetText("statistic","mean");
@@ -879,7 +879,7 @@ void FHRegisterGISTools()
         {ToolOutput("contours","Shapes","The contour lines")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             double iv = ctx.args.GetNumber("interval",10.0);
             if(iv <= 0) { ctx.error = "The interval must be larger than 0"; return false; }
@@ -905,10 +905,10 @@ void FHRegisterGISTools()
         {ToolOutput("polygons","Shapes","The polygons")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             //(whole numbers in an integer band; missing values masked)
-            std::unique_ptr<cTMapf> r(m->GetCopy());
+            std::unique_ptr<GeoMapf> r(m->GetCopy());
             for(int a = 0; a < r->nrRows(); a++) for(int b = 0; b < r->nrCols(); b++) { float v = r->data[a][b]; if(!fhgis::IsMV(v)) r->data[a][b] = std::round(v); }
             GDALDataset * rd = RasterMemory(r.get(),GDT_Int32);
             OGRLayer * lay = nullptr;
@@ -935,7 +935,7 @@ void FHRegisterGISTools()
         {ToolOutput("sieved","Map","The cleaned map")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             ctx.Output(fhgistools::Sieve(m,(int)(ctx.args.GetNumber("cells",10)),ctx.args.GetBool("eight",true)),"sieved","Sieved map","Sieve");
             return true;
@@ -947,10 +947,10 @@ void FHRegisterGISTools()
         {ToolOutput("solution","Map","The solution u")},
         [](ToolContext & ctx)
         {
-            cTMapf * fx = fhgis::NeedMap(ctx,"fixed","known values");
+            GeoMapf * fx = fhgis::NeedMap(ctx,"fixed","known values");
             if(fx == nullptr) return false;
-            cTMapf * src = ctx.args.GetData<cTMapf>("source"), * dom = ctx.args.GetData<cTMapf>("domain");
-            for(cTMapf * m : {src,dom}) if(m && !fhgis::SameGrid(m,fx)) { ctx.error = "The maps need the rows and columns of the known values"; return false; }
+            GeoMapf * src = ctx.args.GetData<GeoMapf>("source"), * dom = ctx.args.GetData<GeoMapf>("domain");
+            for(GeoMapf * m : {src,dom}) if(m && !fhgis::SameGrid(m,fx)) { ctx.error = "The maps need the rows and columns of the known values"; return false; }
             PoissonProblem p;
             p.rows = fx->nrRows(); p.cols = fx->nrCols();
             fhgis::CellMeters(fx,p.dx,p.dy);
@@ -970,7 +970,7 @@ void FHRegisterGISTools()
             double mean = nf > 0? sum / nf : 0.0;
             for(size_t i = 0; i < N; i++) if(!p.fixed[i]) p.value[i] = mean;
             PoissonResult res = PoissonSolve(p,ctx.args.GetNumber("tolerance",1e-6),(int)(ctx.args.GetNumber("iterations",5000)),[&ctx](int it) { ctx.Progress(std::min(0.95,it / 2000.0)); return !ctx.Cancelled(); });
-            cTMapf * o = fhgis::NewMV(fx);
+            GeoMapf * o = fhgis::NewMV(fx);
             for(int r = 0; r < p.rows; r++) for(int c = 0; c < p.cols; c++) { size_t i = (size_t)(r) * p.cols + c; if(p.domain[i]) o->data[r][c] = (float)(res.u[i]); }
             char b[160];
             std::snprintf(b,sizeof(b),"%d iterations, relative residual %.2g%s",res.iterations,res.residual,nf == 0? " (no known values: the solution is known up to a constant)" : "");
@@ -987,7 +987,7 @@ void FHRegisterGISTools()
         {ToolOutput("distance","Map","The distance")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             std::vector<double> vals = fhgis::Numbers(ctx.args.GetText("values",""));
             int R = m->nrRows(), C = m->nrCols();
@@ -1021,7 +1021,7 @@ void FHRegisterGISTools()
                 //exact: GDAL (the target cells 1, the others 0), else our own exact transform
                 if(!GdalProximity(m,t,mx,d)) d = griddist::ExactDistance(t,R,C,dx,dy);
             }
-            cTMapf * o = m->GetCopy0();
+            GeoMapf * o = m->GetCopy0();
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
             {
                 float v = d[(size_t)(r) * C + c];
@@ -1038,7 +1038,7 @@ void FHRegisterGISTools()
         {ToolOutput("viewshed","Map","1 visible, 0 not visible")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             int r, c;
             if(!fhgis::CellOf(dem,ctx.args.GetNumber("x",0.0),ctx.args.GetNumber("y",0.0),r,c)) { ctx.error = "The observer is outside the elevation model"; return false; }
@@ -1048,7 +1048,7 @@ void FHRegisterGISTools()
             GDALDatasetH vh = GDALViewshedGenerate(GDALRasterBand::ToHandle(rd->GetRasterBand(1)),"MEM","",nullptr,ctx.args.GetNumber("x",0.0),ctx.args.GetNumber("y",0.0),
                                                    ctx.args.GetNumber("observer_height",1.7),ctx.args.GetNumber("target_height",0.0),1.0,0.0,0.0,0.0,0.85714,GVM_Edge,ctx.args.GetNumber("max_distance",0.0),
                                                    nullptr,nullptr,GVOT_NORMAL,nullptr);
-            cTMapf * v = dem->GetCopy0();
+            GeoMapf * v = dem->GetCopy0();
             if(vh)
             {
                 GDALDataset * vd = GDALDataset::FromHandle(vh);
@@ -1072,7 +1072,7 @@ void FHRegisterGISTools()
         {ToolOutput("classes","Map","The new values")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             std::vector<Range> rg;
             std::string err;
@@ -1080,7 +1080,7 @@ void FHRegisterGISTools()
             std::string ot = Trim(ctx.args.GetText("otherwise",""));
             bool hasot = !ot.empty();
             float otv = hasot? (float)(std::atof(ot.c_str())) : 0.0f;
-            cTMapf * o = m->GetCopy0();
+            GeoMapf * o = m->GetCopy0();
             for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
             {
                 float v = m->data[r][c];
@@ -1098,9 +1098,9 @@ void FHRegisterGISTools()
         {ToolOutput("mosaic","Map","The merged map")},
         [](ToolContext & ctx)
         {
-            std::vector<const cTMapf *> maps;
-            for(const char * n : {"map","map2","map3","map4"}) if(cTMapf * m = ctx.args.GetData<cTMapf>(n)) maps.push_back(m);
-            if(maps.size() < 2 || ctx.args.GetData<cTMapf>("map") == nullptr) { ctx.error = "Give at least two maps"; return false; }
+            std::vector<const GeoMapf *> maps;
+            for(const char * n : {"map","map2","map3","map4"}) if(GeoMapf * m = ctx.args.GetData<GeoMapf>(n)) maps.push_back(m);
+            if(maps.size() < 2 || ctx.args.GetData<GeoMapf>("map") == nullptr) { ctx.error = "Give at least two maps"; return false; }
             ctx.Output(fhgistools::Mosaic(maps),"mosaic","Mosaic","Mosaic");
             return true;
         });
@@ -1110,10 +1110,10 @@ void FHRegisterGISTools()
         {ToolOutput("clipped","Map","The clipped map")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             ShapeFile * p = m? NeedShapes(ctx,"polygons","polygons") : nullptr;
             if(m == nullptr || p == nullptr) return false;
-            std::unique_ptr<cTMapf> mask(m->GetCopy0());
+            std::unique_ptr<GeoMapf> mask(m->GetCopy0());
             Rasterize(mask.get(),p,"",true,1.0f,false,false,false,true);
             int r0 = m->nrRows(), r1 = -1, c0 = m->nrCols(), c1 = -1;
             for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
@@ -1126,7 +1126,7 @@ void FHRegisterGISTools()
             bool crop = ctx.args.GetBool("crop",true);
             if(!crop) { r0 = 0; c0 = 0; r1 = m->nrRows() - 1; c1 = m->nrCols() - 1; }
             int R = r1 - r0 + 1, C = c1 - c0 + 1;
-            cTMapf * o = new cTMapf(MaskedRaster<float>(R,C,m->north() + r0 * m->cellSizeY(),m->west() + c0 * m->cellSizeX(),m->cellSizeX(),m->cellSizeY()),m->projectionstring(),"");
+            GeoMapf * o = new GeoMapf(MaskedRaster<float>(R,C,m->north() + r0 * m->cellSizeY(),m->west() + c0 * m->cellSizeX(),m->cellSizeX(),m->cellSizeY()),m->projectionstring(),"");
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
             {
                 float v = mask->data[r + r0][c + c0];
@@ -1141,7 +1141,7 @@ void FHRegisterGISTools()
         {ToolOutput("points","Shapes","The points")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             std::string ab = Trim(ctx.args.GetText("above",""));
             bool has = !ab.empty();
@@ -1168,7 +1168,7 @@ void FHRegisterGISTools()
         [](ToolContext & ctx)
         {
             ShapeFile * s = NeedShapes(ctx,"points","points");
-            cTMapf * ref = s? NeedMap(ctx,"reference","grid of the output") : nullptr;
+            GeoMapf * ref = s? NeedMap(ctx,"reference","grid of the output") : nullptr;
             if(s == nullptr || ref == nullptr) return false;
             double rad = ctx.args.GetNumber("radius",100.0);
             if(rad <= 0) { ctx.error = "The radius must be larger than 0"; return false; }
@@ -1187,7 +1187,7 @@ void FHRegisterGISTools()
                 xy.push_back({cp.getX(),cp.getY()});
                 fid.push_back(fi);
             }
-            cTMapf * o = ref->GetCopy0();
+            GeoMapf * o = ref->GetCopy0();
             std::vector<double> acc((size_t)(o->nrRows()) * o->nrCols(),0.0);
             double cx = std::fabs(ref->cellSizeX()), cy = std::fabs(ref->cellSizeY());
             int rx = (int)(std::ceil(rad / cx)) + 1, ry = (int)(std::ceil(rad / cy)) + 1;

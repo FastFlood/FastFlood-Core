@@ -56,8 +56,8 @@ void FHRegisterInterpolationTools()
         add(t,[](ToolContext & ctx) -> bool
         {
             ShapeFile * sf = ctx.args.GetData<ShapeFile>("points");
-            cTMapf * grid = ctx.args.GetData<cTMapf>("grid");
-            cTMapf * ref = ctx.args.GetData<cTMapf>("reference");
+            GeoMapf * grid = ctx.args.GetData<GeoMapf>("grid");
+            GeoMapf * ref = ctx.args.GetData<GeoMapf>("reference");
             if(ref == nullptr) ref = grid;
             if(ref == nullptr)
             {
@@ -113,7 +113,7 @@ void FHRegisterInterpolationTools()
                 algo = buf;
             }
             ctx.Progress(0.1,"Interpolating " + std::to_string(z.size()) + " points (" + m + ")");
-            cTMapf * res = fhinterp::GridPoints(ref,x,y,z,algo,ctx.error);
+            GeoMapf * res = fhinterp::GridPoints(ref,x,y,z,algo,ctx.error);
             if(res == nullptr) return false;
             ctx.Output(res,"interpolated","Interpolated (" + m + ", " + std::to_string(z.size()) + " points)","Interpolate");
             return true;
@@ -133,13 +133,13 @@ void FHRegisterInterpolationTools()
         t.outputs.push_back(ToolOutput("filled","Map","The map with the gaps filled"));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
             if(m == nullptr)
             {
                 ctx.error = "No map";
                 return false;
             }
-            cTMapf * res = fhinterp::FillNodata(m,ctx.args.GetNumber("distance",100.0),(int)(ctx.args.GetNumber("smoothing",0)),ctx.error);
+            GeoMapf * res = fhinterp::FillNodata(m,ctx.args.GetNumber("distance",100.0),(int)(ctx.args.GetNumber("smoothing",0)),ctx.error);
             if(res == nullptr) return false;
             ctx.Output(res,"filled","Missing values filled","FillMissing");
             return true;
@@ -158,14 +158,14 @@ void FHRegisterInterpolationTools()
         t.outputs.push_back(ToolOutput("filled","Map","The map with the missing values set"));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
             if(m == nullptr)
             {
                 ctx.error = "No map";
                 return false;
             }
             float v = (float)(ctx.args.GetNumber("value",0.0));
-            cTMapf * res = m->GetCopy();
+            GeoMapf * res = m->GetCopy();
             size_t n = 0;
             for(int r = 0; r < res->nrRows(); r++)
             {

@@ -15,9 +15,9 @@ TEST(ImageBandsSuite, ApplyToBandsAndDataStructure)
     FHRegisterTileTools();
     for(int b = 0; b < 3; b++)
     {
-        cTMapf * m = new cTMapf(MaskedRaster<float>(40,50,40.0,0.0,1.0,-1.0),"","");
+        GeoMapf * m = new GeoMapf(MaskedRaster<float>(40,50,40.0,0.0,1.0,-1.0),"","");
         for(int r = 0; r < 40; r++) for(int c = 0; c < 50; c++) m->data[r][c] = (float)(((r / 10 + c / 10) % 2) * 200 + b * 20);
-        auto it = GetDataCatalog().Add<cTMapf>(m,"img band " + std::to_string(b + 1));
+        auto it = GetDataCatalog().Add<GeoMapf>(m,"img band " + std::to_string(b + 1));
         it->SetMeta("image","img"); it->SetMeta("band",std::to_string(b + 1)); it->SetMeta("range","0 255");
     }
     const ToolInfo * t = GetToolRegistry().Find("ApplyToBands");
@@ -35,7 +35,7 @@ TEST(ImageBandsSuite, ApplyToBandsAndDataStructure)
         EXPECT_EQ(outs[i]->GetMeta("image",""),"GaussianBlur of img");
         EXPECT_EQ(outs[i]->GetMeta("band",""),std::to_string(i + 1));
         EXPECT_EQ(outs[i]->GetMeta("range",""),"0 255");
-        cTMapf * o = outs[i]->As<cTMapf>();
+        GeoMapf * o = outs[i]->As<GeoMapf>();
         ASSERT_NE(o,nullptr);
         //(blurred: an edge cell between 0 and 200 is in between)
         float v = o->data[5][9];

@@ -5,12 +5,12 @@
 extern "C"
 {
     
-inline cTMapf * SlopeFlow(cTMapf * dem)
+inline GeoMapf * SlopeFlow(GeoMapf * dem)
 {
     float dx = dem->cellSizeX();
 
-    cTMapf * DEM = dem;
-    cTMapf * ret = dem->GetCopy0();
+    GeoMapf * DEM = dem;
+    GeoMapf * ret = dem->GetCopy0();
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < dem->nrRows(); r++) {
         for (int c = 0; c < dem->nrCols(); c++) {

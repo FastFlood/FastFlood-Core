@@ -26,9 +26,9 @@ void FHRegisterTerrainInpaintTools()
          ToolOutput("channels","Map","The cells of the channels carried through the gaps (1)")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"dem","elevation model");
+            GeoMapf * m = NeedMap(ctx,"dem","elevation model");
             if(m == nullptr) return false;
-            cTMapf * mk = ctx.args.GetData<cTMapf>("mask");
+            GeoMapf * mk = ctx.args.GetData<GeoMapf>("mask");
             if(mk && !SameGrid(mk,m)) { ctx.error = "The mask needs the grid of the elevation"; return false; }
             fhfilt::Grid z = fhfilt::FromMap(m);
             std::vector<char> gap(z.N(),0);
@@ -53,8 +53,8 @@ void FHRegisterTerrainInpaintTools()
             fhti::Result res;
             std::string err;
             if(!fhti::Fill(z,gap,s,res,err)) { ctx.error = err; return false; }
-            cTMapf * o = m->GetCopy();
-            cTMapf * ra = NewMV(m), * ch = NewMV(m);
+            GeoMapf * o = m->GetCopy();
+            GeoMapf * ra = NewMV(m), * ch = NewMV(m);
             for(int r = 0; r < z.h; r++) for(int c = 0; c < z.w; c++)
             {
                 size_t i = (size_t)(r) * z.w + c;

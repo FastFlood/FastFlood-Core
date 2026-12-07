@@ -41,14 +41,14 @@ inline float eikonal2d(float h, float v, float g)
 }
 
 
-inline std::shared_ptr<cTMapf> EikonalSolve(std::shared_ptr<cTMapf> mask, float dx, int iter_max)
+inline std::shared_ptr<GeoMapf> EikonalSolve(std::shared_ptr<GeoMapf> mask, float dx, int iter_max)
 {
     if(iter_max <= 0)
     {
         iter_max = std::max(mask->nrRows(),mask->nrCols());
     }
 
-    cTMapf * res = mask->GetCopy0();
+    GeoMapf * res = mask->GetCopy0();
 
     bool stop =false;
     int i = 0;
@@ -280,11 +280,11 @@ inline std::shared_ptr<cTMapf> EikonalSolve(std::shared_ptr<cTMapf> mask, float 
     }
 
 
-    return std::shared_ptr<cTMapf>(res);
+    return std::shared_ptr<GeoMapf>(res);
 }
 
 
-inline std::shared_ptr<cTMapf> MapSpreadM(std::shared_ptr<cTMapf>  points ,std::shared_ptr<cTMapf>  friction_start,std::shared_ptr<cTMapf>  friction)
+inline std::shared_ptr<GeoMapf> MapSpreadM(std::shared_ptr<GeoMapf>  points ,std::shared_ptr<GeoMapf>  friction_start,std::shared_ptr<GeoMapf>  friction)
 {
 
     if(!(friction_start->data.nr_rows() ==  points->data.nr_rows() && friction_start->data.nr_cols() ==  points->data.nr_cols()))
@@ -299,7 +299,7 @@ inline std::shared_ptr<cTMapf> MapSpreadM(std::shared_ptr<cTMapf>  points ,std::
         throw -1;
     }
 
-    std::shared_ptr<cTMapf> map = points->GetCopySP0();
+    std::shared_ptr<GeoMapf> map = points->GetCopySP0();
 
 
     //initialize the map with friction values
@@ -310,7 +310,7 @@ inline std::shared_ptr<cTMapf> MapSpreadM(std::shared_ptr<cTMapf>  points ,std::
             if(pcr::isMV(points->data[r][c]))
             {
                 pcr::setMV(map->data[r][c]);
-            }else if(LISEM_ASMAP_BOOLFROMFLOAT(points->data[r][c]))
+            }else if(FH_ASMAP_BOOLFROMFLOAT(points->data[r][c]))
             {
                 float v_fricstart = friction_start->data[r][c];
                 map->data[r][c] = v_fricstart;
@@ -443,10 +443,10 @@ inline std::shared_ptr<cTMapf> MapSpreadM(std::shared_ptr<cTMapf>  points ,std::
 }
 
 
-inline std::shared_ptr<cTMapf> MapSpread(std::shared_ptr<cTMapf> points ,std::shared_ptr<cTMapf> friction_start,float friction)
+inline std::shared_ptr<GeoMapf> MapSpread(std::shared_ptr<GeoMapf> points ,std::shared_ptr<GeoMapf> friction_start,float friction)
 {
     MaskedRaster<float> raster_data(points->data.nr_rows(), points->data.nr_cols(), points->data.north(), points->data.west(), points->data.cell_size(),points->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),points->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),points->projectionstring(),"");
 
 
     //initialize the map with friction values
@@ -584,7 +584,7 @@ inline std::shared_ptr<cTMapf> MapSpread(std::shared_ptr<cTMapf> points ,std::sh
 
     }
 
-    return std::shared_ptr<cTMapf>(map);
+    return std::shared_ptr<GeoMapf>(map);
 
 
 }

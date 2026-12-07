@@ -816,8 +816,8 @@ namespace FastHeatModel
     // 2. Fast 2D Integral Image (Prefix Sum) Neighborhood Averaging
     // Runs in O(rows * cols) time independent of window size.
     // Handles missing values (MV) and domain boundary padding cleanly.
-    inline std::shared_ptr<cTMapf> calculateNeighborhoodAverage(
-        const std::shared_ptr<cTMapf>& inputMap,
+    inline std::shared_ptr<GeoMapf> calculateNeighborhoodAverage(
+        const std::shared_ptr<GeoMapf>& inputMap,
         double windowMeters,
         double dx)
     {
@@ -1072,20 +1072,20 @@ namespace FastHeatModel
     // -------------------------------------------------------------------------
     struct HeatModelOutputs
     {
-        std::shared_ptr<cTMapf> UTCI;       // Peak UTCI [deg C]
-        std::shared_ptr<cTMapf> WBGT;       // Peak WBGT [deg C]
-        std::shared_ptr<cTMapf> SUNHOURS;   // Non-shaded daily sun hours [hours]
-        std::shared_ptr<cTMapf> WBGT_H38;   // Number of hours in day with heat stress >= 38 C
-        std::shared_ptr<cTMapf> SVF;        // Sky View Factor [-]
-        std::shared_ptr<cTMapf> TMRT;       // Peak Mean Radiant Temperature [deg C]
-        std::shared_ptr<cTMapf> TMRT_AVG;   // Daylight average Mean Radiant Temperature [deg C]
-        std::shared_ptr<cTMapf> UTCI_AVG;   // Daylight average UTCI [deg C]
-        std::shared_ptr<cTMapf> PET;        // Peak Physiological Equivalent Temperature (PET) [deg C]
-        std::shared_ptr<cTMapf> PET_AVG;    // Daylight average PET [deg C]
-        std::shared_ptr<cTMapf> UHI;        // Urban Heat Island effect UHI_max [deg C]
-        std::shared_ptr<cTMapf> TA;         // Peak Atmospheric Temperature (T_station + UHI*f_sun) [deg C]
-        std::shared_ptr<cTMapf> UTCI_H38;   // Daylight hours with UTCI >= 38 C (same raster as the legacy-named WBGT_H38)
-        std::shared_ptr<cTMapf> WBGT_HOURS; // Daylight hours with WBGT >= HeatModelOptions::wbgtThreshold [hours]
+        std::shared_ptr<GeoMapf> UTCI;       // Peak UTCI [deg C]
+        std::shared_ptr<GeoMapf> WBGT;       // Peak WBGT [deg C]
+        std::shared_ptr<GeoMapf> SUNHOURS;   // Non-shaded daily sun hours [hours]
+        std::shared_ptr<GeoMapf> WBGT_H38;   // Number of hours in day with heat stress >= 38 C
+        std::shared_ptr<GeoMapf> SVF;        // Sky View Factor [-]
+        std::shared_ptr<GeoMapf> TMRT;       // Peak Mean Radiant Temperature [deg C]
+        std::shared_ptr<GeoMapf> TMRT_AVG;   // Daylight average Mean Radiant Temperature [deg C]
+        std::shared_ptr<GeoMapf> UTCI_AVG;   // Daylight average UTCI [deg C]
+        std::shared_ptr<GeoMapf> PET;        // Peak Physiological Equivalent Temperature (PET) [deg C]
+        std::shared_ptr<GeoMapf> PET_AVG;    // Daylight average PET [deg C]
+        std::shared_ptr<GeoMapf> UHI;        // Urban Heat Island effect UHI_max [deg C]
+        std::shared_ptr<GeoMapf> TA;         // Peak Atmospheric Temperature (T_station + UHI*f_sun) [deg C]
+        std::shared_ptr<GeoMapf> UTCI_H38;   // Daylight hours with UTCI >= 38 C (same raster as the legacy-named WBGT_H38)
+        std::shared_ptr<GeoMapf> WBGT_HOURS; // Daylight hours with WBGT >= HeatModelOptions::wbgtThreshold [hours]
     };
 
     // Options for the extended radiation / terrain / WBGT treatment.
@@ -1103,11 +1103,11 @@ namespace FastHeatModel
     };
 
     inline int RunFastHeat(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
-        const std::shared_ptr<cTMapf>& TEMP,
-        const std::shared_ptr<cTMapf>& RH,
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
+        const std::shared_ptr<GeoMapf>& TEMP,
+        const std::shared_ptr<GeoMapf>& RH,
         double windSpeedV10,
         float canopyTransmissivity,
         double latitudeDeg,
@@ -1117,8 +1117,8 @@ namespace FastHeatModel
         int day,
         double peakHourUTC,
         HeatModelOutputs& outputs,
-        const std::shared_ptr<cTMapf>& LU = nullptr,
-        const std::shared_ptr<cTMapf>& ALBEDO = nullptr,
+        const std::shared_ptr<GeoMapf>& LU = nullptr,
+        const std::shared_ptr<GeoMapf>& ALBEDO = nullptr,
         const HeatModelOptions& opts = HeatModelOptions())
     {
         if (!DEM)
@@ -1217,14 +1217,14 @@ namespace FastHeatModel
         const bool useLapse = !opts.legacy && opts.lapseRateKPerKm > 0.0;
 
         // Sunlit fraction of the surroundings (facades) at peak
-        std::shared_ptr<cTMapf> peakEnvBeam = nullptr;
+        std::shared_ptr<GeoMapf> peakEnvBeam = nullptr;
         if (useStanding && peakBeamFactor)
         {
             peakEnvBeam = calculateNeighborhoodAverage(peakBeamFactor, opts.wallSunlitWindowM, dx);
         }
 
         // Terrain slope and aspect (bare-earth DEM) for sun incidence on the ground
-        std::shared_ptr<cTMapf> sinSlopeMap = nullptr, cosSlopeMap = nullptr, aspectMap = nullptr;
+        std::shared_ptr<GeoMapf> sinSlopeMap = nullptr, cosSlopeMap = nullptr, aspectMap = nullptr;
         if (useSlope)
         {
             sinSlopeMap = Solar::makeLike(DEM);
@@ -1289,8 +1289,8 @@ namespace FastHeatModel
             double hourUTC;
             double localHour;
             Solar::ClearSkyRadiation rad;
-            std::shared_ptr<cTMapf> beamFactor;
-            std::shared_ptr<cTMapf> envBeam; // sunlit fraction of the surroundings (standing Tmrt only)
+            std::shared_ptr<GeoMapf> beamFactor;
+            std::shared_ptr<GeoMapf> envBeam; // sunlit fraction of the surroundings (standing Tmrt only)
             double tempFactor; // Normalized diurnal temperature curve factor [0.0, 1.0]
         };
 

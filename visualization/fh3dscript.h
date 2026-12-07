@@ -172,7 +172,7 @@ public:
     void AddRef() { refs++; }
     void Release() { if(--refs == 0) delete this; }
     // the place of the model: set by the first part; later parts need its coordinate system
-    bool Place(const cTMapf * dem)
+    bool Place(const GeoMapf * dem)
     {
         if(!framed) { fr.Init(dem,ex); m.geo = fr.g; framed = true; return true; }
         GeoProjection a = GeoProjection::FromString(fr.g.crs), b = GeoProjection::FromString(dem->projectionstring());
@@ -183,7 +183,7 @@ public:
 
 inline Model3D * New(double ex) { Model3D * x = new Model3D(); x->ex = ex > 0? ex : 1.0; return x; }
 
-inline bool AddTerrain(const cTMapf * dem, const cTMapf * drape, const std::string & options, Model3D * x)
+inline bool AddTerrain(const GeoMapf * dem, const GeoMapf * drape, const std::string & options, Model3D * x)
 {
     if(dem == nullptr || !x->Place(dem)) return false;
     auto o = Opts(options);
@@ -196,9 +196,9 @@ inline bool AddTerrain(const cTMapf * dem, const cTMapf * drape, const std::stri
     x->m.meshes.push_back(std::move(t));
     return true;
 }
-inline bool MTerrain(const cTMapf * dem, const std::string & options, Model3D * x) { return AddTerrain(dem,nullptr,options,x); }
-inline bool MTerrainDraped(const cTMapf * dem, const cTMapf * drape, const std::string & options, Model3D * x) { return AddTerrain(dem,drape,options,x); }
-inline bool MWater(const cTMapf * dem, const cTMapf * w, const std::string & options, Model3D * x)
+inline bool MTerrain(const GeoMapf * dem, const std::string & options, Model3D * x) { return AddTerrain(dem,nullptr,options,x); }
+inline bool MTerrainDraped(const GeoMapf * dem, const GeoMapf * drape, const std::string & options, Model3D * x) { return AddTerrain(dem,drape,options,x); }
+inline bool MWater(const GeoMapf * dem, const GeoMapf * w, const std::string & options, Model3D * x)
 {
     if(dem == nullptr || w == nullptr || !x->Place(dem)) return false;
     auto o = Opts(options);
@@ -211,7 +211,7 @@ inline bool MWater(const cTMapf * dem, const cTMapf * w, const std::string & opt
     if(!m.index.empty()) x->m.meshes.push_back(std::move(m));
     return true;
 }
-inline bool MBuildings(const ShapeFile * b, const cTMapf * dem, const std::string & options, Model3D * x)
+inline bool MBuildings(const ShapeFile * b, const GeoMapf * dem, const std::string & options, Model3D * x)
 {
     if(b == nullptr || dem == nullptr || !x->Place(dem)) return false;
     auto o = Opts(options);
@@ -223,7 +223,7 @@ inline bool MBuildings(const ShapeFile * b, const cTMapf * dem, const std::strin
     if(!m.index.empty()) x->m.meshes.push_back(std::move(m));
     return n > 0;
 }
-inline bool MTrees(const ShapeFile * t, const cTMapf * dem, const std::string & options, Model3D * x)
+inline bool MTrees(const ShapeFile * t, const GeoMapf * dem, const std::string & options, Model3D * x)
 {
     if(t == nullptr || dem == nullptr || !x->Place(dem)) return false;
     auto o = Opts(options);
@@ -232,7 +232,7 @@ inline bool MTrees(const ShapeFile * t, const cTMapf * dem, const std::string & 
     if(!m.index.empty()) x->m.meshes.push_back(std::move(m));
     return n > 0;
 }
-inline bool MTreeCover(const cTMapf * cover, const cTMapf * dem, const std::string & options, Model3D * x)
+inline bool MTreeCover(const GeoMapf * cover, const GeoMapf * dem, const std::string & options, Model3D * x)
 {
     if(cover == nullptr || dem == nullptr || !x->Place(dem)) return false;
     if(cover->nrRows() != dem->nrRows() || cover->nrCols() != dem->nrCols()) { ScriptSetException("The tree cover needs the grid of the elevation"); return false; }
@@ -267,10 +267,10 @@ inline bool MSave(const std::string & file, Model3D * x)
 }
 inline int MMeshes(Model3D * x) { return (int)(x->m.meshes.size()); }
 inline int MTriangles(Model3D * x) { size_t n = 0; for(const FHMesh3D & m : x->m.meshes) n += m.index.size() / 3; return (int)(n); }
-inline cTMapf * Surface(Model3D * x, const cTMapf * ref, double cs, bool lowest)
+inline GeoMapf * Surface(Model3D * x, const GeoMapf * ref, double cs, bool lowest)
 {
     if(!x->framed) { ScriptSetException("The model is empty"); return nullptr; }
-    cTMapf * top = nullptr, * bot = nullptr;
+    GeoMapf * top = nullptr, * bot = nullptr;
     size_t hit = 0;
     std::string err;
     if(!fh3d::Surfaces(fh3d::Triangles(x->m),x->m.geo,ref,cs,top,bot,hit,err)) { ScriptSetException(err); return nullptr; }
@@ -278,9 +278,9 @@ inline cTMapf * Surface(Model3D * x, const cTMapf * ref, double cs, bool lowest)
     delete bot;
     return top;
 }
-inline cTMapf * MSurfaceRef(const cTMapf * ref, Model3D * x) { return Surface(x,ref,0,false); }
-inline cTMapf * MSurfaceCell(double cs, Model3D * x) { return Surface(x,nullptr,cs,false); }
-inline cTMapf * MBaseRef(const cTMapf * ref, Model3D * x) { return Surface(x,ref,0,true); }
+inline GeoMapf * MSurfaceRef(const GeoMapf * ref, Model3D * x) { return Surface(x,ref,0,false); }
+inline GeoMapf * MSurfaceCell(double cs, Model3D * x) { return Surface(x,nullptr,cs,false); }
+inline GeoMapf * MBaseRef(const GeoMapf * ref, Model3D * x) { return Surface(x,ref,0,true); }
 
 inline Model3D * Load(const std::string & file, const std::string & options)
 {

@@ -17,17 +17,17 @@ private:
 
 public:
 
-    inline SPHTriangle() : LSMShape(LISEM_SHAPE_TRIANGLE)
+    inline SPHTriangle() : LSMShape(FH_SHAPE_TRIANGLE)
     {
 
     }
 
-    inline SPHTriangle(LSMVector2 p1, LSMVector2 p2, LSMVector2 p3) : LSMShape(LISEM_SHAPE_TRIANGLE)
+    inline SPHTriangle(LSMVector2 p1, LSMVector2 p2, LSMVector2 p3) : LSMShape(FH_SHAPE_TRIANGLE)
     {
         Set(p1,p2,p3);
     }
 
-    inline SPHTriangle(float x1, float y1, float x2, float y2, float x3, float y3) : LSMShape(LISEM_SHAPE_TRIANGLE)
+    inline SPHTriangle(float x1, float y1, float x2, float y2, float x3, float y3) : LSMShape(FH_SHAPE_TRIANGLE)
     {
         Set(LSMVector2(x1,y1),LSMVector2(x2,y2),LSMVector2(x3,y3));
     }

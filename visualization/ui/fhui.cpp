@@ -124,7 +124,7 @@ static void LoadFonts(float scale)
         for(const std::string & c : candidates)
         {
             std::error_code fe;
-            std::filesystem::path p = std::filesystem::u8path(c);
+            std::filesystem::path p(std::u8string(c.begin(),c.end()));       //(the names are UTF-8)
             if(!std::filesystem::exists(p,fe) || std::filesystem::file_size(p,fe) > 64u * 1024u * 1024u) continue;
             std::ifstream in(p,std::ios::binary);
             std::vector<char> d((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());

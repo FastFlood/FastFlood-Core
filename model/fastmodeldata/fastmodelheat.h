@@ -28,10 +28,10 @@
 #include "fastmodelclimate.h"
 #include "../fastheat/fastheat.h"
 
-void LogDomainTemperatureStats(const std::shared_ptr<cTMapf>& temp_map, double return_period);
+void LogDomainTemperatureStats(const std::shared_ptr<GeoMapf>& temp_map, double return_period);
 
-std::shared_ptr<cTMapf> FetchERA5LGEVTemperature(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVTemperature(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     const std::string& token,
     const std::string& customurl = "");
@@ -188,8 +188,8 @@ inline double InterpolateTemperatureClimateDelta(double target_year, double v50,
     }
 }
 
-std::shared_ptr<cTMapf> FetchTemperatureClimateDeltaMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchTemperatureClimateDeltaMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& scenario_str,
     const std::string& period_str,
     const std::string& quantile_str,

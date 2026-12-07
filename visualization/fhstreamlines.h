@@ -130,7 +130,7 @@ namespace fhstream
 
 // streamlines of the field of two maps (x: towards the east, y: towards the north) on the same grid; the lines in the
 // coordinates of the maps
-inline std::vector<FHStreamline> FHStreamlines2D(const cTMapf * vx, const cTMapf * vy, const FHStreamOptions & o)
+inline std::vector<FHStreamline> FHStreamlines2D(const GeoMapf * vx, const GeoMapf * vy, const FHStreamOptions & o)
 {
     std::vector<FHStreamline> out;
     if(vx == nullptr || vy == nullptr || vx->nrRows() != vy->nrRows() || vx->nrCols() != vy->nrCols()) return out;
@@ -146,7 +146,7 @@ inline std::vector<FHStreamline> FHStreamlines2D(const cTMapf * vx, const cTMapf
     }
     const double cw = std::fabs(csx) * mx, ch = std::fabs(csy) * my;
     const double rsign = csy < 0.0? -1.0 : 1.0;   //(north up: the rows go south)
-    auto val = [](const cTMapf * m, int r, int c) -> double
+    auto val = [](const GeoMapf * m, int r, int c) -> double
     {
         float v = m->data[r][c];
         return (pcr::isMV(v) || !std::isfinite(v))? std::nan("") : (double)(v);

@@ -45,7 +45,7 @@ inline void ParallelRows(int rows, const std::function<void(int)> & f)
 }
 
 // the cell size in meters (grids in degrees: at the middle latitude)
-inline void CellMeters(const cTMapf * dem, double & dx, double & dy)
+inline void CellMeters(const GeoMapf * dem, double & dx, double & dy)
 {
     dx = std::fabs(dem->cellSizeX());
     dy = std::fabs(dem->cellSizeY());
@@ -58,7 +58,7 @@ inline void CellMeters(const cTMapf * dem, double & dx, double & dy)
 }
 
 // adds the cells visible from an observer at (r0, c0) to vis; the ray to every cell is sampled each half cell
-inline void Viewshed(const cTMapf * dem, int r0, int c0, double oh, double th, double maxd, cTMapf * vis)
+inline void Viewshed(const GeoMapf * dem, int r0, int c0, double oh, double th, double maxd, GeoMapf * vis)
 {
     double dx, dy;
     CellMeters(dem,dx,dy);
@@ -100,7 +100,7 @@ inline void Viewshed(const cTMapf * dem, int r0, int c0, double oh, double th, d
 }
 
 // the sky view factor, positive and negative openness: per cell the horizon in n directions within radius (m)
-inline void SkyView(const cTMapf * dem, double radius, int ndir, cTMapf * svf, cTMapf * pos, cTMapf * neg)
+inline void SkyView(const GeoMapf * dem, double radius, int ndir, GeoMapf * svf, GeoMapf * pos, GeoMapf * neg)
 {
     double dx, dy;
     CellMeters(dem,dx,dy);

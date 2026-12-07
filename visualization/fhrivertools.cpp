@@ -28,7 +28,7 @@ void FHRegisterRiverTools()
         t.outputs.push_back(ToolOutput("sections","Shapes","The cross sections"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             ShapeFile * rivers = ctx.args.GetData<ShapeFile>("rivers");
             if(dem == nullptr || rivers == nullptr)
             {
@@ -76,7 +76,7 @@ void FHRegisterRiverTools()
         t.outputs = {ToolOutput("dem_bathymetry","Map","The elevation with the river beds"),ToolOutput("river_depth","Map","The depth of the beds below the elevation (m)")};
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             ShapeFile * rivers = ctx.args.GetData<ShapeFile>("rivers");
             if(dem == nullptr || rivers == nullptr)
             {
@@ -90,8 +90,8 @@ void FHRegisterRiverTools()
             double wa = ctx.args.GetNumber("width_scale",2.25), wb = ctx.args.GetNumber("width_exponent",0.35);
             double da = ctx.args.GetNumber("depth_scale",1.25), db = ctx.args.GetNumber("depth_exponent",0.21);
             bool parabolic = ctx.args.GetText("shape","parabolic") != "rectangular";
-            cTMapf * out = dem->GetCopy();
-            cTMapf * depth = dem->GetCopy0();
+            GeoMapf * out = dem->GetCopy();
+            GeoMapf * depth = dem->GetCopy0();
             std::vector<Poly> lines = Lines(rivers,dem);
             double cw = std::fabs(dem->cellSizeX()) * kx, ch = std::fabs(dem->cellSizeY()) * ky;
             for(size_t li = 0; li < lines.size(); li++)
@@ -163,7 +163,7 @@ void FHRegisterRiverTools()
         t.outputs.push_back(ToolOutput("sections","Shapes","The cross sections written"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             ShapeFile * rivers = ctx.args.GetData<ShapeFile>("rivers");
             std::string path = ctx.args.GetText("file","");
             if(dem == nullptr || rivers == nullptr || path.empty())

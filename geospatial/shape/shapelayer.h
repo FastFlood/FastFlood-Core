@@ -21,7 +21,7 @@
 #define ATTRIBUTE_TYPE_BOOL 4
 #define ATTRIBUTE_TYPE_STRING 5
 
-#define LISEM_FIELD_PRECISION 50
+#define FH_FIELD_PRECISION 50
 
 //matches the Table Type definitions
 class  AttributeList
@@ -308,7 +308,7 @@ class ShapeLayer
 
 private:
     std::string m_Name;
-    int m_ShapeType = LISEM_SHAPE_UNKNOWN;     //(a layer without features keeps this: it was left unset)
+    int m_ShapeType = FH_SHAPE_UNKNOWN;     //(a layer without features keeps this: it was left unset)
     std::vector<Feature*> m_FeatureList;
 
     std::vector<AttributeList *> m_AttributeList;
@@ -737,7 +737,7 @@ public:
             this->m_AttributeList.push_back(AL);
         }else
         {
-            //LISEM_DEBUG("Could not load attribute type for: " + name + " Loaded instead as string");
+            //FH_DEBUG_MSG("Could not load attribute type for: " + name + " Loaded instead as string");
             AL->m_type = ATTRIBUTE_TYPE_STRING;
             for(int i =0; i < count; i++)
             {
@@ -1668,7 +1668,7 @@ inline std::string ShapeLayer::AS_GetAttributeValueAt(std::string name, LSMVecto
 
     if(j < 0)
     {
-        //LISEMS_WARNING("Attribute not found");
+        //FH_WARNING_MSG("Attribute not found");
         return "";
     }
 
@@ -1788,14 +1788,14 @@ inline void ShapeLayer::AS_SetFeatureAttribute(int i,std::string name, std::stri
 
     if(!founda)
     {
-        //LISEMS_WARNING("Can not alter attribute, name not found");
+        //FH_WARNING_MSG("Can not alter attribute, name not found");
     }
 
     if(i > -1 && i < m_FeatureList.size())
     {
         this->SetFeatureAttribute(i,name,val);
     }else {
-        //LISEMS_WARNING("Can not alter attribute, index out of bounds");
+        //FH_WARNING_MSG("Can not alter attribute, index out of bounds");
     }
 }
 inline void ShapeLayer::AS_SetFeatureAttribute(int i,std::string name, double val)
@@ -1814,14 +1814,14 @@ inline void ShapeLayer::AS_SetFeatureAttribute(int i,std::string name, double va
 
     if(!founda)
     {
-        //LISEMS_WARNING("Can not alter attribute, name not found");
+        //FH_WARNING_MSG("Can not alter attribute, name not found");
     }
 
     if(i > -1 && i < m_FeatureList.size())
     {
         this->SetFeatureAttribute(i,name,val);
     }else {
-        //LISEMS_WARNING("Can not alter attribute, index out of bounds");
+        //FH_WARNING_MSG("Can not alter attribute, index out of bounds");
     }
 }
 inline void ShapeLayer::AS_AddAttributeNumber(std::string name, double default_val)
@@ -1840,7 +1840,7 @@ inline void ShapeLayer::AS_AddAttributeNumber(std::string name, double default_v
 
     if(founda)
     {
-        //LISEMS_WARNING("Can not add attribute, name already found");
+        //FH_WARNING_MSG("Can not add attribute, name already found");
     }
 
 
@@ -1867,7 +1867,7 @@ inline void ShapeLayer::AS_AddAttributeString(std::string name, std::string defa
 
     if(founda)
     {
-        //LISEMS_WARNING("Can not add attribute, name already found");
+        //FH_WARNING_MSG("Can not add attribute, name already found");
     }
 
     this->AddAttribute(name,ATTRIBUTE_TYPE_STRING);
@@ -1899,7 +1899,7 @@ inline void ShapeLayer::AS_SetAttributeAsText(int i)
             }
         }
     }else {
-        //LISEMS_WARNING("Can not get attribute table from shape layer, index out of bounds");
+        //FH_WARNING_MSG("Can not get attribute table from shape layer, index out of bounds");
     }
     return;
 
@@ -1927,7 +1927,7 @@ inline void ShapeLayer::AS_SetAttributeAsNumber(int i)
             }
         }
     }else {
-        //LISEMS_WARNING("Can not get attribute table from shape layer, index out of bounds");
+        //FH_WARNING_MSG("Can not get attribute table from shape layer, index out of bounds");
     }
     return;
 
@@ -1940,7 +1940,7 @@ inline bool ShapeLayer::AS_IsAttributeText(int i)
         return !m_AttributeList.at(i)->isNumberType();
 
     }else {
-        ///LISEMS_WARNING("Can not get attribute table from shape layer, index out of bounds");
+        ///FH_WARNING_MSG("Can not get attribute table from shape layer, index out of bounds");
     }
     return false;
 }
@@ -1953,7 +1953,7 @@ inline bool ShapeLayer::AS_IsAttributeNumber(int i)
         return m_AttributeList.at(i)->isNumberType();
 
     }else {
-        //LISEMS_WARNING("Can not get attribute table from shape layer, index out of bounds");
+        //FH_WARNING_MSG("Can not get attribute table from shape layer, index out of bounds");
     }
     return false;
 }
@@ -1966,7 +1966,7 @@ inline std::string ShapeLayer::AS_GetAttributeName(int i)
         return m_AttributeList.at(i)->m_Name;
 
     }else {
-        //LISEMS_WARNING("Can not get attribute table from shape layer, index out of bounds");
+        //FH_WARNING_MSG("Can not get attribute table from shape layer, index out of bounds");
     }
     return "";
 }
@@ -1981,7 +1981,7 @@ inline void ShapeLayer::AS_RemoveFeature(int i)
     {
         RemoveFeature(i);
     }else {
-        //LISEMS_WARNING("Can not remove object from shape layer, index out of bounds");
+        //FH_WARNING_MSG("Can not remove object from shape layer, index out of bounds");
     }
 
 
@@ -1992,7 +1992,7 @@ inline Feature * ShapeLayer::AS_GetFeature(int index)
 {
     if(index < 0 || index >= m_FeatureList.size())
     {
-        //LISEMS_ERROR("ShapeLayer::GetFeature(int) out of bounds, index does not represent a valid layer");
+        //FH_ERROR_MSG("ShapeLayer::GetFeature(int) out of bounds, index does not represent a valid layer");
         throw 1;
     }
     return m_FeatureList.at(index);
@@ -2059,25 +2059,25 @@ inline ShapeLayer* FromGDALLayer(OGRLayer * d)
 
     if(layertype == wkbUnknown)
     {
-        l->SetType(LISEM_SHAPE_UNKNOWN);
+        l->SetType(FH_SHAPE_UNKNOWN);
     }else if(layertype == wkbPoint)
     {
-        l->SetType(LISEM_SHAPE_POINT);
+        l->SetType(FH_SHAPE_POINT);
     }else if(layertype == wkbLineString)
     {
-        l->SetType(LISEM_SHAPE_LINE);
+        l->SetType(FH_SHAPE_LINE);
     }else if(layertype == wkbPolygon)
     {
-        l->SetType(LISEM_SHAPE_POLYGON);
+        l->SetType(FH_SHAPE_POLYGON);
     }else if(layertype == wkbMultiPoint)
     {
-        l->SetType(LISEM_SHAPE_MULTIPOINT);
+        l->SetType(FH_SHAPE_MULTIPOINT);
     }else if(layertype == wkbMultiLineString)
     {
-        l->SetType(LISEM_SHAPE_MULTILINE);
+        l->SetType(FH_SHAPE_MULTILINE);
     }else if(layertype == wkbMultiPolygon)
     {
-        l->SetType(LISEM_SHAPE_MULTIPOLYGON);
+        l->SetType(FH_SHAPE_MULTIPOLYGON);
     }else {
         ff_error = ("Unsupported layer type (shape not implemented, can not be loaded)");
         return l;
@@ -2191,31 +2191,31 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
     int layertype = layer->GetType();
     OGRwkbGeometryType ogrtype;
 
-    if(layertype == LISEM_SHAPE_UNKNOWN)
+    if(layertype == FH_SHAPE_UNKNOWN)
     {
         ogrtype = wkbUnknown;
-    }else if(layertype == LISEM_SHAPE_POINT)
+    }else if(layertype == FH_SHAPE_POINT)
     {
         ogrtype = wkbPoint;
-    }else if(layertype ==LISEM_SHAPE_LINE )
+    }else if(layertype ==FH_SHAPE_LINE )
     {
         ogrtype =wkbLineString;
-    }else if(layertype == LISEM_SHAPE_POLYGON)
+    }else if(layertype == FH_SHAPE_POLYGON)
     {
         ogrtype = wkbPolygon;
-    }else if(layertype == LISEM_SHAPE_MULTIPOINT)
+    }else if(layertype == FH_SHAPE_MULTIPOINT)
     {
         ogrtype = wkbMultiPoint;
-    }else if(layertype == LISEM_SHAPE_MULTILINE)
+    }else if(layertype == FH_SHAPE_MULTILINE)
     {
         ogrtype = wkbMultiLineString;
-    }else if(layertype == LISEM_SHAPE_MULTIPOLYGON)
+    }else if(layertype == FH_SHAPE_MULTIPOLYGON)
     {
         ogrtype = wkbMultiPolygon;
-    }else if(layertype == LISEM_SHAPE_TRIANGLE)
+    }else if(layertype == FH_SHAPE_TRIANGLE)
     {
         ogrtype = wkbPolygon;
-    }else if(layertype == LISEM_SHAPE_MULTITRIANGLE)
+    }else if(layertype == FH_SHAPE_MULTITRIANGLE)
     {
         ogrtype = wkbMultiPolygon;
     }else
@@ -2277,7 +2277,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTString );
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION*2);
+            oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of to gdal layer: " + alname);
@@ -2286,8 +2286,8 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTInteger);
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION);
-            oField.SetPrecision(LISEM_FIELD_PRECISION);
+            oField.SetWidth(FH_FIELD_PRECISION);
+            oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of to gdal layer: " + alname);
@@ -2296,8 +2296,8 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTInteger);
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION);
-            oField.SetPrecision(LISEM_FIELD_PRECISION);
+            oField.SetWidth(FH_FIELD_PRECISION);
+            oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of to gdal layer: " + alname);
@@ -2306,8 +2306,8 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTInteger64 );
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION);
-            oField.SetPrecision(LISEM_FIELD_PRECISION);
+            oField.SetWidth(FH_FIELD_PRECISION);
+            oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of to gdal layer: " + alname);
@@ -2316,8 +2316,8 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTReal );
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION);
-            oField.SetPrecision(LISEM_FIELD_PRECISION);
+            oField.SetWidth(FH_FIELD_PRECISION);
+            oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of to gdal layer: " + alname);
@@ -2326,7 +2326,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         {
             OGRFieldDefn oField( alname.data(), OFTString );
             oField.Unseal();
-            oField.SetWidth(LISEM_FIELD_PRECISION*2);
+            oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
                 ff_error = ("Could not add attribute of unknown type to gdal layer");

@@ -7,7 +7,7 @@
 #include "../../common/threading/background.h"
 #include "../fhcompare.h"
 
-bool FHMapValueAt(cTMapf * m, double lon, double lat, double & v, FFUIWindow * w);
+bool FHMapValueAt(GeoMapf * m, double lon, double lat, double & v, FFUIWindow * w);
 
 namespace
 {
@@ -609,14 +609,14 @@ void FHShell::DrawCompareLayerChip(const std::shared_ptr<UILayer> & l, float siz
 
 // the comparison of two maps on the grid of A (B sampled at the centers of the cells of A, in its own projection):
 // the difference, change, ratio, categories or expression of the settings (the saved layer, LayerExpression)
-cTMapf * FHCompareComputeMap(const std::shared_ptr<cTMapf> & ca, const std::shared_ptr<cTMapf> & cb, const FHCompareState & st, const FHExpr * ex,
+GeoMapf * FHCompareComputeMap(const std::shared_ptr<GeoMapf> & ca, const std::shared_ptr<GeoMapf> & cb, const FHCompareState & st, const FHExpr * ex,
                              size_t * cat, size_t & n, double & sum, double & mx)
 {
     for(int k = 0; k < 5; k++) cat[k] = 0;
     n = 0;
     sum = 0.0;
     mx = 0.0;
-    cTMapf * out = ca->GetCopy0();
+    GeoMapf * out = ca->GetCopy0();
     int rows = ca->nrRows(), cols = ca->nrCols();
     GeoProjection pa = GeoProjection::FromString(ca->projectionstring()), pb = GeoProjection::FromString(cb->projectionstring());
     bool same_grid = rows == cb->nrRows() && cols == cb->nrCols() && std::fabs(ca->west() - cb->west()) < 1e-9 && std::fabs(ca->north() - cb->north()) < 1e-9 &&
@@ -689,8 +689,8 @@ bool FHShell::CompareSaveLayer(std::string & err, std::string * made)
     if(!mw) { err = "No map"; return false; }
     FHCompareState st = mw->m_Compare;
     std::shared_ptr<DataItem> da = GetDataCatalog().Find(st.a), db = GetDataCatalog().Find(st.b);
-    cTMapf * ma = da? da->As<cTMapf>() : nullptr;
-    cTMapf * mb = db? db->As<cTMapf>() : nullptr;
+    GeoMapf * ma = da? da->As<GeoMapf>() : nullptr;
+    GeoMapf * mb = db? db->As<GeoMapf>() : nullptr;
     if(ma == nullptr || mb == nullptr)
     {
         err = "The difference can be saved for two rasters of the data of this session (A and B)";
@@ -703,7 +703,7 @@ bool FHShell::CompareSaveLayer(std::string & err, std::string * made)
         if(!ex->Parse(st.expr,err)) { err = "The expression is not valid: " + err; return false; }
     }
     //(copies: the data may change or be removed while this runs)
-    std::shared_ptr<cTMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
+    std::shared_ptr<GeoMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
     std::string name;
     {
         static const char * what[] = {"Difference","Change (%)","Ratio","Change categories","Expression"};
@@ -721,7 +721,7 @@ bool FHShell::CompareSaveLayer(std::string & err, std::string * made)
         size_t cat[5];
         size_t n = 0;
         double sum = 0.0, mx = 0.0;
-        cTMapf * out = FHCompareComputeMap(ca,cb,st,ex.get(),cat,n,sum,mx);
+        GeoMapf * out = FHCompareComputeMap(ca,cb,st,ex.get(),cat,n,sum,mx);
         UIPost([w, shell, out, st, name, cat, n, sum, mx]()
         {
             std::string desc = "The comparison of " + st.b + " with " + st.a;
@@ -764,8 +764,8 @@ bool FHShell::CompareProbe(double lon, double lat, std::vector<std::pair<std::st
     if(!mw || !mw->m_Compare.active) return false;
     const FHCompareState & st = mw->m_Compare;
     std::shared_ptr<DataItem> da = GetDataCatalog().Find(st.a), db = GetDataCatalog().Find(st.b);
-    cTMapf * ma = da? da->As<cTMapf>() : nullptr;
-    cTMapf * mb = db? db->As<cTMapf>() : nullptr;
+    GeoMapf * ma = da? da->As<GeoMapf>() : nullptr;
+    GeoMapf * mb = db? db->As<GeoMapf>() : nullptr;
     if(ma == nullptr && mb == nullptr) return false;
     double a = std::nan(""), b = std::nan("");
     bool ha = ma != nullptr && FHMapValueAt(ma,lon,lat,a,m_Window);

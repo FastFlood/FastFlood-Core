@@ -299,7 +299,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     // -------------------------------------------------------------------------
     // 2. Setup DEM via autodem, d_dem, or dem file
     // -------------------------------------------------------------------------
-    std::shared_ptr<cTMapf> DEM;
+    std::shared_ptr<GeoMapf> DEM;
 
     if (parser.IsArgSet("autodem"))
     {
@@ -360,7 +360,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
 
     if (parser.IsArgSet("d_dem"))
     {
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(
             parser.GetValue("d_dem", 0),
             parser.GetValue("d_dem", 1),
             parser.GetValueD("d_dem", 2),
@@ -380,10 +380,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     {
         std::string dem_path = parser.GetValue("dem", 0);
         FF::coutI << "Loading DEM from: " << dem_path << std::endl;
-        cTMapf* raw_dem = readRaster(dem_path);
+        GeoMapf* raw_dem = readRaster(dem_path);
         if (raw_dem)
         {
-            DEM = std::shared_ptr<cTMapf>(raw_dem);
+            DEM = std::shared_ptr<GeoMapf>(raw_dem);
         }
         else
         {
@@ -418,7 +418,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         {
             if (data_land->GetFeatureCount() > 0)
             {
-                cTMapf* mask_land = DEM->GetCopy0();
+                GeoMapf* mask_land = DEM->GetCopy0();
                 Rasterize(mask_land, data_land, "", true, 1.0f, false, false, false);
 
                 for (int r = 0; r < DEM->nrRows(); r++)
@@ -445,10 +445,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     if (parser.IsArgSet("d_lu") || parser.IsArgSet("autohazard"))
     {
         FF::coutI << "[FastWildfire] Downloading Land Use (ESA WorldCover) dataset..." << std::endl;
-        std::vector<cTMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
+        std::vector<GeoMapf*> bands_lu = GetAndWarpRTMap(input.DEM.get(), "lu", {12, 11, 10, 9, 8, 7, 6}, input.ff_input_token, "nearest", false, 1e-30, customurl, true);
         if (!bands_lu.empty() && bands_lu[0])
         {
-            input.LU = std::shared_ptr<cTMapf>(bands_lu[0]);
+            input.LU = std::shared_ptr<GeoMapf>(bands_lu[0]);
             bands_lu[0] = nullptr;
         }
         Safe_Delete_MapVector(bands_lu);
@@ -458,10 +458,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     {
         std::string lu_path = parser.GetValue("lu", 0);
         FF::coutI << "[FastWildfire] Loading land cover (ESA WorldCover codes): " << lu_path << std::endl;
-        cTMapf* raw_lu = readRaster(lu_path);
+        GeoMapf* raw_lu = readRaster(lu_path);
         if (raw_lu)
         {
-            input.LU = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_lu, "nearest"));
+            input.LU = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_lu, "nearest"));
             delete raw_lu;
         }
         else
@@ -476,10 +476,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         std::string flag = parser.IsArgSet("fuel") ? "fuel" : "flammability";
         std::string fuel_path = parser.GetValue(flag, 0);
         FF::coutI << "[FastWildfire] Loading custom fuel flammability raster: " << fuel_path << std::endl;
-        cTMapf* raw_fuel = readRaster(fuel_path);
+        GeoMapf* raw_fuel = readRaster(fuel_path);
         if (raw_fuel)
         {
-            input.FUEL = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_fuel, "bilinear"));
+            input.FUEL = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_fuel, "bilinear"));
             delete raw_fuel;
         }
     }
@@ -539,7 +539,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     FWFApplyFuelMethod(parser,input,customurl);
 
     // Save baseline fuel before adaptations
-    input.BASELINE_FUEL = std::make_shared<cTMapf>(*input.FUEL);
+    input.BASELINE_FUEL = std::make_shared<GeoMapf>(*input.FUEL);
 
     // -------------------------------------------------------------------------
     // 4. Adaptations Support (-adaptations <geojson/url/file>)
@@ -621,10 +621,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_sm = readRaster(smStr);
+            GeoMapf* raw_sm = readRaster(smStr);
             if (raw_sm)
             {
-                input.SOIL_MOISTURE = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_sm, "bilinear"));
+                input.SOIL_MOISTURE = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_sm, "bilinear"));
                 input.SM_MIN = input.SOIL_MOISTURE;
                 input.SM_MAX = input.SOIL_MOISTURE;
                 input.SM_MEAN = input.SOIL_MOISTURE;
@@ -664,10 +664,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_t = readRaster(tempStr);
+            GeoMapf* raw_t = readRaster(tempStr);
             if (raw_t)
             {
-                input.TEMP_EXT = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_t, "bilinear"));
+                input.TEMP_EXT = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_t, "bilinear"));
                 delete raw_t;
             }
         }
@@ -683,10 +683,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_t = readRaster(tempCompStr);
+            GeoMapf* raw_t = readRaster(tempCompStr);
             if (raw_t)
             {
-                input.TEMP_COMP = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_t, "bilinear"));
+                input.TEMP_COMP = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_t, "bilinear"));
                 delete raw_t;
             }
         }
@@ -724,7 +724,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
 
     if (!input.TEMP_COMP && input.TEMP_EXT)
     {
-        input.TEMP_COMP = std::make_shared<cTMapf>(*input.TEMP_EXT);
+        input.TEMP_COMP = std::make_shared<GeoMapf>(*input.TEMP_EXT);
         for (int r = 0; r < input.TEMP_COMP->nrRows(); ++r)
         {
             for (int c = 0; c < input.TEMP_COMP->nrCols(); ++c)
@@ -751,10 +751,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_td = readRaster(tdStr);
+            GeoMapf* raw_td = readRaster(tdStr);
             if (raw_td)
             {
-                input.DEWPOINT = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_td, "bilinear"));
+                input.DEWPOINT = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_td, "bilinear"));
                 delete raw_td;
             }
         }
@@ -793,10 +793,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         std::string fwPath = parser.GetValue(flag, 0);
         FF::coutI << "[FastWildfire] Loading FastWind terrain-resolved wind field from: " << fwPath << std::endl;
 
-        cTMapf* raw_fw = readRaster(fwPath);
+        GeoMapf* raw_fw = readRaster(fwPath);
         if (raw_fw)
         {
-            auto warped_fw = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_fw, "bilinear"));
+            auto warped_fw = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_fw, "bilinear"));
             delete raw_fw;
             for (int k = 0; k < FastWildfireModel::NUM_SECTORS; ++k)
             {
@@ -806,8 +806,8 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     }
 
     // Scalar or GeoTIFF uniform wind override
-    std::shared_ptr<cTMapf> uniform_w_ext = nullptr;
-    std::shared_ptr<cTMapf> uniform_w_comp = nullptr;
+    std::shared_ptr<GeoMapf> uniform_w_ext = nullptr;
+    std::shared_ptr<GeoMapf> uniform_w_comp = nullptr;
 
     if (parser.IsArgSet("wind"))
     {
@@ -819,10 +819,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_w = readRaster(wStr);
+            GeoMapf* raw_w = readRaster(wStr);
             if (raw_w)
             {
-                uniform_w_ext = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_w, "bilinear"));
+                uniform_w_ext = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_w, "bilinear"));
                 delete raw_w;
             }
         }
@@ -838,10 +838,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         }
         catch (...)
         {
-            cTMapf* raw_w = readRaster(wCompStr);
+            GeoMapf* raw_w = readRaster(wCompStr);
             if (raw_w)
             {
-                uniform_w_comp = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_w, "bilinear"));
+                uniform_w_comp = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_w, "bilinear"));
                 delete raw_w;
             }
         }
@@ -855,7 +855,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
         FF::coutI << "[FastWildfire] Fetching ERA5-Land Directional Wind GEV quantiles (12 sectors)..." << std::endl;
         for (int k = 0; k < FastWildfireModel::NUM_SECTORS; ++k)
         {
-            std::shared_ptr<cTMapf> wExt, wComp;
+            std::shared_ptr<GeoMapf> wExt, wComp;
             bool ok = FWFPrep::FetchERA5LWindQuantilesForSector(
                 input.DEM,
                 k,
@@ -893,7 +893,7 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
             }
             else
             {
-                input.WIND_COMP[k] = std::make_shared<cTMapf>(*uniform_w_ext);
+                input.WIND_COMP[k] = std::make_shared<GeoMapf>(*uniform_w_ext);
                 for (int r = 0; r < input.WIND_COMP[k]->nrRows(); ++r)
                 {
                     for (int c = 0; c < input.WIND_COMP[k]->nrCols(); ++c)
@@ -915,10 +915,10 @@ inline int FWFInputPrepare(ArgParser &parser, FWFInputs &input)
     {
         std::string ignPath = parser.GetValue("ignition", 0);
         FF::coutI << "[FastWildfire] Loading ignition sources from: " << ignPath << std::endl;
-        cTMapf* raw_ign = readRaster(ignPath);
+        GeoMapf* raw_ign = readRaster(ignPath);
         if (raw_ign)
         {
-            input.IGNITION = std::shared_ptr<cTMapf>(RasterWarpGetCopy(input.DEM.get(), raw_ign, "nearest"));
+            input.IGNITION = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(), raw_ign, "nearest"));
             delete raw_ign;
         }
     }

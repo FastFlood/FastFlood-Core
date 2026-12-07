@@ -7,10 +7,10 @@
 #include "../geospatial/map/map.h"
 
 
-inline cTMapf * MapTotal(cTMapf * Other)
+inline GeoMapf * MapTotal(GeoMapf * Other)
 {
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     double total = 0.0;
 
@@ -50,7 +50,7 @@ inline cTMapf * MapTotal(cTMapf * Other)
 
 }
 
-inline float MapTotalRed(cTMapf * Other)
+inline float MapTotalRed(GeoMapf * Other)
 {
 
     double total = 0.0;
@@ -75,11 +75,11 @@ inline float MapTotalRed(cTMapf * Other)
 
 }
 
-inline cTMapf * MapAverage(cTMapf * Other)
+inline GeoMapf * MapAverage(GeoMapf * Other)
 {
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     double total = 0.0;
     double n = 0.0;
@@ -125,7 +125,7 @@ inline cTMapf * MapAverage(cTMapf * Other)
 
    return map;
 }
-inline float MapAverageRedRP(cTMapf* Other)
+inline float MapAverageRedRP(GeoMapf* Other)
 {
 
     double total = 0.0;
@@ -156,16 +156,16 @@ inline float MapAverageRedRP(cTMapf* Other)
 
 }
 
-inline float MapAverageRed(std::shared_ptr<cTMapf> Other)
+inline float MapAverageRed(std::shared_ptr<GeoMapf> Other)
 {
     return MapAverageRedRP(Other.get());
 
 }
 
-inline cTMapf * MapMaximum(cTMapf * Other)
+inline GeoMapf * MapMaximum(GeoMapf * Other)
 {
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     float maxv = -1e31;
     double n = 0.0;
@@ -211,7 +211,7 @@ inline cTMapf * MapMaximum(cTMapf * Other)
     return map;
 }
 
-inline float MapMaximumRed(cTMapf * Other)
+inline float MapMaximumRed(GeoMapf * Other)
 {
     float maxv = -1e31;
     double n = 0.0;
@@ -242,11 +242,11 @@ inline float MapMaximumRed(cTMapf * Other)
 
 }
 
-inline cTMapf * MapMinimum(cTMapf * Other)
+inline GeoMapf * MapMinimum(GeoMapf * Other)
 {
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     float minv = 1e31;
     double n = 0.0;
@@ -294,7 +294,7 @@ inline cTMapf * MapMinimum(cTMapf * Other)
     return map;
 }
 
-inline float MapMinimumRed(cTMapf * Other)
+inline float MapMinimumRed(GeoMapf * Other)
 {
     float minv = 1e31;
     double n = 0.0;

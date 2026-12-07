@@ -10,21 +10,21 @@
 
 #define ARTIFICIAL_FLOW_BASE_ITERS 5
 
-inline void UpscaleArtificialFlow(cTMapf * DEM,
-                            cTMapf * H,
+inline void UpscaleArtificialFlow(GeoMapf * DEM,
+                            GeoMapf * H,
                             int iter,
                             float couranti, bool do_stable = false)
 {
 
 
     //then the diffusive max wave
-    cTMapf *map = H;
-    cTMapf *map2 = DEM->GetCopy0();
+    GeoMapf *map = H;
+    GeoMapf *map2 = DEM->GetCopy0();
 
-    cTMapf *qxml = DEM->GetCopy0();
-    cTMapf *qyml = DEM->GetCopy0();
-    cTMapf *qxmr = DEM->GetCopy0();
-    cTMapf *qymr = DEM->GetCopy0();
+    GeoMapf *qxml = DEM->GetCopy0();
+    GeoMapf *qyml = DEM->GetCopy0();
+    GeoMapf *qxmr = DEM->GetCopy0();
+    GeoMapf *qymr = DEM->GetCopy0();
 
 
     const float coeff_boundary = 0.5;
@@ -231,7 +231,7 @@ inline void UpscaleArtificialFlow(cTMapf * DEM,
 
         }
 
-        cTMapf* temp = map2;
+        GeoMapf* temp = map2;
         map2 = map;
         map = temp;
         /*GetTPool().parallel_for(0,DEM->nrRows(),[&](int r)
@@ -265,11 +265,11 @@ inline void UpscaleArtificialFlow(cTMapf * DEM,
     delete qymr;
 }
 
-inline void UpscaleArtificialFlowCulverts(cTMapf * DEM,
-                            cTMapf * H,
+inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
+                            GeoMapf * H,
                             int iter,
                             float couranti, bool do_stable = false,
-                            cTMapf * culvid = nullptr,
+                            GeoMapf * culvid = nullptr,
                             const std::vector<float>& culvert_q = {},
                             const std::vector<float>& culvert_fraction = {},
                             const std::vector<float>& culverts_source_row = {},
@@ -280,15 +280,15 @@ inline void UpscaleArtificialFlowCulverts(cTMapf * DEM,
 
 
     //then the diffusive max wave
-    cTMapf *map = H;
-    cTMapf *map2 = DEM->GetCopy0();
+    GeoMapf *map = H;
+    GeoMapf *map2 = DEM->GetCopy0();
 
-    cTMapf *qxml = DEM->GetCopy0();
-    cTMapf *qyml = DEM->GetCopy0();
-    cTMapf *qxmr = DEM->GetCopy0();
-    cTMapf *qymr = DEM->GetCopy0();
-    cTMapf *qculv_map = DEM->GetCopy0();
-    cTMapf *qculv_target_map = DEM->GetCopy0();
+    GeoMapf *qxml = DEM->GetCopy0();
+    GeoMapf *qyml = DEM->GetCopy0();
+    GeoMapf *qxmr = DEM->GetCopy0();
+    GeoMapf *qymr = DEM->GetCopy0();
+    GeoMapf *qculv_map = DEM->GetCopy0();
+    GeoMapf *qculv_target_map = DEM->GetCopy0();
 
 
     const float coeff_boundary = 0.5;
@@ -638,7 +638,7 @@ inline void UpscaleArtificialFlowCulverts(cTMapf * DEM,
 
         }
 
-        cTMapf* temp = map2;
+        GeoMapf* temp = map2;
         map2 = map;
         map = temp;
         /*GetTPool().parallel_for(0,DEM->nrRows(),[&](int r)
@@ -676,15 +676,15 @@ inline void UpscaleArtificialFlowCulverts(cTMapf * DEM,
 #include "iogdal.h"
 
 
-inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
-                                cTMapf * dem_hr,
+inline GeoMapf * CascadeRefine(   GeoMapf * wh_lr,
+                                GeoMapf * dem_hr,
                                 int quality,
                                 bool has_ocean =false,
                                 float ocean_level = 0.0,
                                 bool do_wave = false,
                                 float wave_h = 0.0f,
                                 float wave_freq = 0.0f,
-                                cTMapf * manning_hr = nullptr
+                                GeoMapf * manning_hr = nullptr
 )
 {
     //writeRaster(*dem_hr,"whdem_hr.tif");
@@ -694,10 +694,10 @@ inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
 
     std::cout << "cascade refine " << wh_lr << " " << dem_hr << " " << dx << "  " << dx2 << std::endl;
     double ratio = dx/std::max(1e-6f,dx2);
-    std::vector<cTMapf *> dems;
-    std::vector<cTMapf *> whs;
+    std::vector<GeoMapf *> dems;
+    std::vector<GeoMapf *> whs;
 
-    cTMapf* dem_last = dem_hr;
+    GeoMapf* dem_last = dem_hr;
     dems.push_back(dem_hr);
     whs.push_back(dem_last->GetCopy0());
     if(ratio <= 2.0)
@@ -708,7 +708,7 @@ inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
         while(ratio > 3.0)
         {
 
-            cTMapf*dem_n =dem_last->GetCopy0Cascade(2);
+            GeoMapf*dem_n =dem_last->GetCopy0Cascade(2);
             CreateMapCascadeMin( dem_last,dem_n,2);
             //CreateMapCascadeAvg( dem_last,dem_n,2);
 
@@ -778,10 +778,10 @@ inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
 
     if(has_ocean || do_wave)
     {
-        cTMapf * WHO = nullptr;
+        GeoMapf * WHO = nullptr;
         if(do_wave)
         {
-            cTMapf * N = manning_hr;
+            GeoMapf * N = manning_hr;
             bool created_n = false;
             if(N == nullptr || N->nrRows() != dem_hr->nrRows() || N->nrCols() != dem_hr->nrCols())
             {
@@ -811,7 +811,7 @@ inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
 
         if(WHO != nullptr)
         {
-            cTMapf * map = whs[whs.size()-1];
+            GeoMapf * map = whs[whs.size()-1];
             GetTPool().parallel_for(0,map->nrRows(),[&](int r) {
                     for(int c = 0; c < map->Cols(); c++)
                     {
@@ -828,8 +828,8 @@ inline cTMapf * CascadeRefine(   cTMapf * wh_lr,
     return whs[whs.size()-1];
 }
 
-inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
-                                cTMapf * dem_hr,
+inline GeoMapf * CascadeRefineCulverts(   GeoMapf * wh_lr,
+                                GeoMapf * dem_hr,
                                 int quality,
                                 bool has_ocean =false,
                                 float ocean_level = 0.0,
@@ -843,7 +843,7 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
                                 bool do_wave = false,
                                 float wave_h = 0.0f,
                                 float wave_freq = 0.0f,
-                                cTMapf * manning_hr = nullptr
+                                GeoMapf * manning_hr = nullptr
 )
 {
     std::cout << "cascade refine " << wh_lr << " " << dem_hr << std::endl;
@@ -851,9 +851,9 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
     float dx2 = dem_hr->CellSizeXApproximateMeters();
 
     double ratio = dx/std::max(1e-6f,dx2);
-    std::vector<cTMapf *> dems;
-    std::vector<cTMapf *> whs;
-    std::vector<cTMapf *> culvids;
+    std::vector<GeoMapf *> dems;
+    std::vector<GeoMapf *> whs;
+    std::vector<GeoMapf *> culvids;
 
     std::vector<std::vector<float>> list_culverts_q;
     std::vector<std::vector<float>> list_culverts_fraction;
@@ -862,7 +862,7 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
     std::vector<std::vector<float>> list_culverts_target_row;
     std::vector<std::vector<float>> list_culverts_target_col;
 
-    cTMapf* dem_last = dem_hr;
+    GeoMapf* dem_last = dem_hr;
     dems.push_back(dem_hr);
     whs.push_back(dem_last->GetCopy0());
     if(ratio <= 2.0)
@@ -873,7 +873,7 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
         while(ratio > 3.0)
         {
 
-            cTMapf*dem_n =dem_last->GetCopy0Cascade(2);
+            GeoMapf*dem_n =dem_last->GetCopy0Cascade(2);
             CreateMapCascadeMin( dem_last,dem_n,2);
             //CreateMapCascadeAvg( dem_last,dem_n,2);
 
@@ -1061,10 +1061,10 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
 
     if(has_ocean || do_wave)
     {
-        cTMapf * WHO = nullptr;
+        GeoMapf * WHO = nullptr;
         if(do_wave)
         {
-            cTMapf * N = manning_hr;
+            GeoMapf * N = manning_hr;
             bool created_n = false;
             if(N == nullptr || N->nrRows() != dem_hr->nrRows() || N->nrCols() != dem_hr->nrCols())
             {
@@ -1094,7 +1094,7 @@ inline cTMapf * CascadeRefineCulverts(   cTMapf * wh_lr,
 
         if(WHO != nullptr)
         {
-            cTMapf * map = whs[whs.size()-1];
+            GeoMapf * map = whs[whs.size()-1];
             GetTPool().parallel_for(0,map->nrRows(),[&](int r) {
                     for(int c = 0; c < map->Cols(); c++)
                     {

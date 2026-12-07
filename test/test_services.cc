@@ -29,11 +29,11 @@
 namespace
 {
 
-using MapPtr = std::unique_ptr<cTMapf>;
+using MapPtr = std::unique_ptr<GeoMapf>;
 
 MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
-    MapPtr m(new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
+    MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
 }
@@ -41,7 +41,7 @@ struct TRes
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<cTMapf>() : nullptr; }
+    GeoMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<GeoMapf>() : nullptr; }
     ShapeFile * Shapes(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<ShapeFile>() : nullptr; }
 };
 TRes Tool(const std::string & id, std::map<std::string,std::any> args, bool expect_ok = true)
@@ -291,7 +291,7 @@ TEST(PatchMatch, TextureFillsGapsAndShiftsAreFound)
     for(int r = 24; r < 40; r++) for(int c = 24; c < 40; c++) pcr::setMV(img->data[r][c]);
     TRes t = Tool("InpaintPatches",{{"map",img.get()},{"patch",7.0},{"iterations",6.0}});
     ASSERT_TRUE(t.ok);
-    cTMapf * o = t.Map(0);
+    GeoMapf * o = t.Map(0);
     double err = 0, mean_err = 0;
     for(int r = 24; r < 40; r++) for(int c = 24; c < 40; c++)
     {
@@ -330,7 +330,7 @@ TEST(PatchMatch, TerrainGapsDrainAndChannelsContinue)
     for(int r = 30; r < 60; r++) for(int c = 30; c < 66; c++) pcr::setMV(dem->data[r][c]);
     TRes t = Tool("InpaintTerrain",{{"dem",dem.get()},{"channel_cells",200.0},{"seed",3.0}});
     ASSERT_TRUE(t.ok) << t.ctx->error;
-    cTMapf * o = t.Map(0);
+    GeoMapf * o = t.Map(0);
     //every cell of the gap has a neighbour that is not higher than it, down to the edge of the gap: no pits
     int pits = 0;
     for(int r = 30; r < 60; r++) for(int c = 30; c < 66; c++)
@@ -416,7 +416,7 @@ TEST(Model3D, IsosurfaceOfASphereAndScriptParts)
     fh3ds::Model3D * y = fh3ds::Load(file,"");
     ASSERT_TRUE(y != nullptr);
     EXPECT_EQ(fh3ds::MTriangles(y),fh3ds::MTriangles(&x));
-    cTMapf * s = fh3ds::MSurfaceRef(dem.get(),y);
+    GeoMapf * s = fh3ds::MSurfaceRef(dem.get(),y);
     ASSERT_TRUE(s != nullptr);
     EXPECT_NEAR(s->data[10][10],dem->data[10][10],0.05);
     delete s;
@@ -657,7 +657,7 @@ TEST(Onnx, MapsAreCheckedThenApplied)
     EXPECT_NE(err.find("resample the maps to about 10"),std::string::npos) << err;
     ASSERT_TRUE(fhonnx::Apply(OnnxModel("seg_deepness.onnx"),{b1.get(),b2.get(),b3.get()},{{"output","all"}},outs,report,err)) << err;
     ASSERT_EQ(outs.size(),3u);
-    cTMapf * cls = outs[0].map;
+    GeoMapf * cls = outs[0].map;
     int wrong = 0;
     for(int r = 0; r < 70; r++) for(int c = 0; c < 90; c++)
     {
@@ -674,7 +674,7 @@ TEST(Onnx, MapsAreCheckedThenApplied)
     MapPtr g = Make(37,41,[](int r, int c){ return (float)((r * 7 + c * 3) % 200); });
     ASSERT_TRUE(fhonnx::Apply(OnnxModel("sr_x2.onnx"),{g.get()},{},outs,report,err)) << err;
     ASSERT_EQ(outs.size(),1u);
-    cTMapf * sr = outs[0].map;
+    GeoMapf * sr = outs[0].map;
     ASSERT_EQ(sr->nrRows(),74);
     ASSERT_EQ(sr->nrCols(),82);
     EXPECT_NEAR(sr->cellSizeX(),5.0,1e-9);
@@ -883,7 +883,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
     std::thread service([&]{ StandIn(stop,t.west,t.dx,requests); });
     //(without an account: told how to get one)
     fhcop::Login("","");
-    std::vector<cTMapf *> maps;
+    std::vector<GeoMapf *> maps;
     std::vector<std::string> names;
 #ifdef _WIN32
     _putenv_s("FH_CDSE_CLIENT_ID",""); _putenv_s("FH_CDSE_CLIENT_SECRET","");
@@ -907,7 +907,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
     EXPECT_EQ(off,0);
     EXPECT_NEAR(maps[0]->west(),600000.0,1e-9);
     EXPECT_EQ(names[1],"s2-mosaic B03 2024-Q2");
-    for(cTMapf * m : maps) delete m;
+    for(GeoMapf * m : maps) delete m;
     maps.clear();
     EXPECT_FALSE(fhcop::Load("s2-mosaic",t,"2024-Q2",{{"bands","B05"}},maps,names,err));
     EXPECT_NE(err.find("has no band B05"),std::string::npos) << err;
@@ -923,7 +923,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
         ASSERT_FALSE(run.outs.empty());
         EXPECT_EQ(run.outs[0].map->data[10][20],0.0f);     // (red < green: dry)
         EXPECT_NE(run.report.find("s2-mosaic"),std::string::npos) << run.report;
-        for(cTMapf * m : run.bands) delete m;
+        for(GeoMapf * m : run.bands) delete m;
         for(auto & x : run.outs) delete x.map;
     }
     stop = true;

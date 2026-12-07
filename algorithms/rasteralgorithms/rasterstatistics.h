@@ -5,7 +5,7 @@
 #include <algorithm>
 #include "../geospatial/map/map.h"
 
-inline double RasterCohensKappa(cTMapf * Inventory,cTMapf * Model, float threshold)
+inline double RasterCohensKappa(GeoMapf * Inventory,GeoMapf * Model, float threshold)
 {
     if(!(Inventory->data.nr_rows() ==  Model->data.nr_rows() && Inventory->data.nr_cols() == Model->data.nr_cols()))
     {
@@ -60,7 +60,7 @@ inline double RasterCohensKappa(cTMapf * Inventory,cTMapf * Model, float thresho
 
 }
 
-inline double RasterContinuousCohensKappa(cTMapf * Inventory,cTMapf * Model, double threshold)
+inline double RasterContinuousCohensKappa(GeoMapf * Inventory,GeoMapf * Model, double threshold)
 {
 
     if(!(Inventory->data.nr_rows() ==  Model->data.nr_rows() && Inventory->data.nr_cols() == Model->data.nr_cols()))
@@ -121,7 +121,7 @@ inline double RasterContinuousCohensKappa(cTMapf * Inventory,cTMapf * Model, dou
     }
 }
 
-inline double GetAverageFractionalDeviation(cTMapf * q_obs, cTMapf * q_model)
+inline double GetAverageFractionalDeviation(GeoMapf * q_obs, GeoMapf * q_model)
 {
     if(!(q_obs->data.nr_rows() == q_model->data.nr_rows() && q_obs->data.nr_cols() == q_model->data.nr_cols()))
     {
@@ -152,7 +152,7 @@ inline double GetAverageFractionalDeviation(cTMapf * q_obs, cTMapf * q_model)
     return 0.0;
 }
 
-inline double RasterAccuracy(cTMapf * Inventory,cTMapf * Model, float threshold = 0.5)
+inline double RasterAccuracy(GeoMapf * Inventory,GeoMapf * Model, float threshold = 0.5)
 {
     if(!(Inventory->data.nr_rows() ==  Model->data.nr_rows() && Inventory->data.nr_cols() == Model->data.nr_cols()))
     {
@@ -204,7 +204,7 @@ inline double RasterAccuracy(cTMapf * Inventory,cTMapf * Model, float threshold 
 
 }
 
-inline double RasterPrecisionRecall(cTMapf * Inventory,cTMapf * Model)
+inline double RasterPrecisionRecall(GeoMapf * Inventory,GeoMapf * Model)
 {
     if(!(Inventory->data.nr_rows() ==  Model->data.nr_rows() && Inventory->data.nr_cols() == Model->data.nr_cols()))
     {
@@ -254,7 +254,7 @@ inline double RasterPrecisionRecall(cTMapf * Inventory,cTMapf * Model)
 }
 
 
-inline double RasterContinuousPrecisionRecall(cTMapf * Inventory,cTMapf * Model, double threshold)
+inline double RasterContinuousPrecisionRecall(GeoMapf * Inventory,GeoMapf * Model, double threshold)
 {
 
     if(!(Inventory->data.nr_rows() ==  Model->data.nr_rows() && Inventory->data.nr_cols() == Model->data.nr_cols()))

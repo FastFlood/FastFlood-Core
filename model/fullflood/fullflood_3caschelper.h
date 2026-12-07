@@ -3,7 +3,7 @@
 
 
 template<typename F>
-void ForEach3CascEdge(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2, int r0, int c0)
+void ForEach3CascEdge(double _dt,float _dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2, int r0, int c0)
 {
    //check
     //FF::cout << "for reach edge " << r2 << "  " << c2 << "  "<<  l2 << " " << std::endl;
@@ -64,7 +64,7 @@ void ForEach3CascEdge(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &f
 }
 
 template<typename F>
-void ForEach3CascEdgeP(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, bool include_edge, const F & lambda)
+void ForEach3CascEdgeP(double _dt,float _dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, bool include_edge, const F & lambda)
 {
     std::vector<int> dxi = {1,-1,0,0};
     std::vector<int> dyi = {0,0,1,-1};
@@ -122,7 +122,7 @@ void ForEach3CascEdgeP(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &
 
 
 template<typename F>
-void ForEach3CascNeighborCachedSuperCells(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
+void ForEach3CascNeighborCachedSuperCells(double _dt,float _dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
 {
    //check
    //FF::cout << "MinDTnb  " << r2 << " " << c2 << " " << l2 <<std::endl;
@@ -181,7 +181,7 @@ void ForEach3CascNeighborCachedSuperCells(double _dt,float _dx,std::vector<std::
 }
 
 template<typename F>
-void ForEach3CascNeighborCached(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
+void ForEach3CascNeighborCached(double _dt,float _dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
 {
    //check
    //FF::cout << "MinDTnb  " << r2 << " " << c2 << " " << l2 <<std::endl;
@@ -240,7 +240,7 @@ void ForEach3CascNeighborCached(double _dt,float _dx,std::vector<std::vector<cTM
 }
 
 template<typename F>
-void ForEach3CascNeighbor(double _dt,float _dx,std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
+void ForEach3CascNeighbor(double _dt,float _dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, int r2, int c2, int l2, int dx, int dy, bool include_edge, const F & lambda,int ca, int ca2)
 {
    //check
    //FF::cout << "MinDTnb  " << r2 << " " << c2 << " " << l2 <<std::endl;
@@ -281,7 +281,7 @@ void ForEach3CascNeighbor(double _dt,float _dx,std::vector<std::vector<cTMapf *>
 }
 
 template<typename F>
-void ForEachSubCell(int r, int c, int l, std::vector<std::vector<cTMapf *>> &flowstates,float dx, const F & lambda)
+void ForEachSubCell(int r, int c, int l, std::vector<std::vector<GeoMapf *>> &flowstates,float dx, const F & lambda)
 {
     if(!(r > -1 && c > -1 && r < flowstates[l][0]->nrRows() && c < flowstates[l][0]->nrCols()))
     {
@@ -364,13 +364,13 @@ static const float FF_CACHE_FROZEN = 1.0e30f;
 static const float FF_CACHE_STREAM_P = 0.6f;
 
 //is cached supercell (r,c) in stream mode
-inline bool IsCacheStreamMode(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c)
+inline bool IsCacheStreamMode(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c)
 {
     return flowstates[0][17]->data[r][c] > 1.5f;
 }
 
 //is subcell (l,r,c) of a cached supercell frozen (see above)
-inline bool IsCacheLeafFrozen(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c)
+inline bool IsCacheLeafFrozen(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c)
 {
     return flowstates[l][9]->data[r][c] > 0.5f * FF_CACHE_FROZEN;
 }
@@ -415,13 +415,13 @@ inline float GetCacheTiltAt(float tx, float ty, int l, int r, int c, int rb, int
 }
 
 //does this set of maps hold the tilt of cached supercells (and the count of edge steps, see FlowGridUnCachify)
-inline bool HasCacheTilt(std::vector<std::vector<cTMapf *>> &flowstates)
+inline bool HasCacheTilt(std::vector<std::vector<GeoMapf *>> &flowstates)
 {
     return flowstates[0].size() > 60 && flowstates[0][58] != nullptr && flowstates[0][59] != nullptr && flowstates[0][60] != nullptr;
 }
 
 //is the cell (l,r,c) inside a cached supercell, and which one (rb,cb at level 0)
-inline bool IsInCachedSuperCell(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, int &rb, int &cb)
+inline bool IsInCachedSuperCell(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, int &rb, int &cb)
 {
     if(flowstates[0][17] == nullptr || r < 0 || c < 0)
     {
@@ -447,7 +447,7 @@ inline bool IsInCachedSuperCell(std::vector<std::vector<cTMapf *>> &flowstates, 
  * With rollback (local timestepping), the part of its last timestep that lies beyond tglob is undone linearly,
  * in the same way as for normal cells. The level shift follows from the change in volume over the wet area.
  */
-inline FFCacheBlockState GetCacheBlockState(std::vector<std::vector<cTMapf *>> &flowstates, int rb, int cb, double tglob, bool rollback)
+inline FFCacheBlockState GetCacheBlockState(std::vector<std::vector<GeoMapf *>> &flowstates, int rb, int cb, double tglob, bool rollback)
 {
     FFCacheBlockState s;
     s.hbar = flowstates[0][4]->data[rb][cb];
@@ -487,7 +487,7 @@ inline FFCacheBlockState GetCacheBlockState(std::vector<std::vector<cTMapf *>> &
 }
 
 //rebuild water height and velocity of subcell (l,r,c) of a cached supercell with state s
-inline void GetCacheLeafState(std::vector<std::vector<cTMapf *>> &flowstates, int l, int r, int c, const FFCacheBlockState &s, float &h, float &vx, float &vy)
+inline void GetCacheLeafState(std::vector<std::vector<GeoMapf *>> &flowstates, int l, int r, int c, const FFCacheBlockState &s, float &h, float &vx, float &vy)
 {
     if(IsCacheLeafFrozen(flowstates,l,r,c))
     {
@@ -596,7 +596,7 @@ inline const FFCacheSCList * GetCacheSCList(int r, int c, float dx)
     return s.valid? &s : nullptr;
 }
 
-inline void FFCacheSCListBuild(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx, FFCacheSCList &s)
+inline void FFCacheSCListBuild(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, FFCacheSCList &s)
 {
     s.valid = false;
     s.sub.clear();
@@ -608,7 +608,7 @@ inline void FFCacheSCListBuild(std::vector<std::vector<cTMapf *>> &flowstates, i
         return;
     }
 
-    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+    ForEachSubCell(r,c,0,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
         FFCacheItem it = {r2,c2,l2,dy,0,0,(int)(s.faces.size()),0};
         float z = flowstates[l2][0]->data[r2][c2];
         if(!pcr::isMV(z))
@@ -666,7 +666,7 @@ inline void FFCacheSCListBuild(std::vector<std::vector<cTMapf *>> &flowstates, i
 
 //ForEachSubCell of a cached supercell, through its list when there is one
 template<typename F>
-inline void ForEachSubCellL(const FFCacheSCList * s, int r, int c, std::vector<std::vector<cTMapf *>> &flowstates, float dx, const F & lambda)
+inline void ForEachSubCellL(const FFCacheSCList * s, int r, int c, std::vector<std::vector<GeoMapf *>> &flowstates, float dx, const F & lambda)
 {
     if(s == nullptr)
     {
@@ -681,7 +681,7 @@ inline void ForEachSubCellL(const FFCacheSCList * s, int r, int c, std::vector<s
 
 //ForEach3CascEdgeP of a cached supercell, through its list when there is one (then only the edge subcells that are used)
 template<typename F>
-inline void ForEach3CascEdgePL(const FFCacheSCList * s, double _dt, float dx, std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, const F & lambda)
+inline void ForEach3CascEdgePL(const FFCacheSCList * s, double _dt, float dx, std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, const F & lambda)
 {
     if(s == nullptr)
     {
@@ -696,7 +696,7 @@ inline void ForEach3CascEdgePL(const FFCacheSCList * s, double _dt, float dx, st
 
 //neighbors of edge subcell k of a cached supercell (ForEach3CascNeighbor with include_edge), through its list when there is one
 template<typename F>
-inline void ForEachCacheEdgeTarget(const FFCacheSCList * s, int k, double _dt, float dye, std::vector<std::vector<cTMapf *>> &flowstates, int r2e, int c2e, int l2e, int ddx, int ddy, const F & lambda, int cae, int ca2e)
+inline void ForEachCacheEdgeTarget(const FFCacheSCList * s, int k, double _dt, float dye, std::vector<std::vector<GeoMapf *>> &flowstates, int r2e, int c2e, int l2e, int ddx, int ddy, const F & lambda, int cae, int ca2e)
 {
     if(s == nullptr)
     {
@@ -719,7 +719,7 @@ inline void ForEachCacheEdgeTarget(const FFCacheSCList * s, int k, double _dt, f
  * between wet and dry, and the result is then exact. s_min is the lowest shift threshold of the subcells.
  * With a tilt (tx,ty), the threshold of each subcell is lowered by its tilt (see GetCacheLeafState).
  */
-inline float SolveCacheLevelShift(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c, float dx, double vol, float dl_guess, double s_min, double a_valid, float tx = 0.0f, float ty = 0.0f)
+inline float SolveCacheLevelShift(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, double vol, float dl_guess, double s_min, double a_valid, float tx = 0.0f, float ty = 0.0f)
 {
     if(vol <= 0.0 || s_min > 0.5 * FF_CACHE_SBLOCKED)
     {
@@ -731,7 +731,7 @@ inline float SolveCacheLevelShift(std::vector<std::vector<cTMapf *>> &flowstates
     {
         //lowest threshold including the tilt
         double s_min_t = 1e30;
-        ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+        ForEachSubCellL(scl,r,c,flowstates,dx,[&](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
             if(!pcr::isMV(flowstates[l2][0]->data[r2][c2]))
             {
                 double s = flowstates[l2][7]->data[r2][c2];
@@ -752,7 +752,7 @@ inline float SolveCacheLevelShift(std::vector<std::vector<cTMapf *>> &flowstates
     {
         double v = 0.0;
         double a = 0.0;
-        ForEachSubCellL(scl,r,c,flowstates,dx,[&v,&a,dl,tilted,tx,ty,r,c](int r2, int c2, int l2, std::vector<std::vector<cTMapf *>> &flowstates,float dy){
+        ForEachSubCellL(scl,r,c,flowstates,dx,[&v,&a,dl,tilted,tx,ty,r,c](int r2, int c2, int l2, std::vector<std::vector<GeoMapf *>> &flowstates,float dy){
             if(!pcr::isMV(flowstates[l2][0]->data[r2][c2]))
             {
                 double s = flowstates[l2][7]->data[r2][c2];
@@ -785,7 +785,7 @@ inline float SolveCacheLevelShift(std::vector<std::vector<cTMapf *>> &flowstates
 }
 
 //copy the new state of a cached supercell to its current state (end of a solver sub-step)
-inline void CopyCacheBlockNewState(std::vector<std::vector<cTMapf *>> &flowstates, int r, int c)
+inline void CopyCacheBlockNewState(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c)
 {
     flowstates[0][53]->data[r][c] = flowstates[0][54]->data[r][c];
     flowstates[0][55]->data[r][c] = flowstates[0][56]->data[r][c];

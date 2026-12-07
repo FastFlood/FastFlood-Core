@@ -425,9 +425,9 @@ inline bool IsCog(const json & asset)
 
 // a region of a cloud optimized geotiff (url) for an area (longitude, latitude); res: the cell size in the coordinates
 // of the file (0: as the file, at most max_cells on the longest side)
-inline std::vector<cTMapf *> ReadCogArea(const std::string & url, const BoundingBox & lonlat, double res, int max_cells, std::string & err)
+inline std::vector<GeoMapf *> ReadCogArea(const std::string & url, const BoundingBox & lonlat, double res, int max_cells, std::string & err)
 {
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     auto cog = std::make_shared<COG::COGTiff>(url,"");
     if(!cog->Initialize()) { err = "Could not read " + url.substr(0,url.find('?')); return out; }
     double gt[6];
@@ -459,7 +459,7 @@ inline std::vector<cTMapf *> ReadCogArea(const std::string & url, const Bounding
     }
     for(int band = 1; band <= std::max(1,cog->GetBands()); band++)
     {
-        std::shared_ptr<cTMapf> m = cog->GetRegion(x0,y1,x1,y0,nx,ny,-1,band);
+        std::shared_ptr<GeoMapf> m = cog->GetRegion(x0,y1,x1,y0,nx,ny,-1,band);
         if(m) out.push_back(m->GetCopy());
     }
     if(out.empty()) err = "No data of the file for the area";
@@ -853,9 +853,9 @@ inline bool FetchStep(const ForecastRun & run, int step, const std::vector<std::
 }
 
 // the bands of a GRIB file cut to an area (longitude, latitude); names: a description of every band
-inline std::vector<cTMapf *> GribArea(const std::string & file, const BoundingBox & area, std::vector<std::string> & names, std::string & err)
+inline std::vector<GeoMapf *> GribArea(const std::string & file, const BoundingBox & area, std::vector<std::string> & names, std::string & err)
 {
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     //(global grids from 0 to 360 degrees are shifted to -180..180)
     CPLSetConfigOption("GRIB_ADJUST_LONGITUDE_RANGE","YES");
     GDALDatasetH src = GDALOpen(file.c_str(),GA_ReadOnly);
@@ -888,18 +888,24 @@ inline std::vector<cTMapf *> GribArea(const std::string & file, const BoundingBo
     GDALClose(w);
     for(int b = 1; b <= nb; b++)
     {
-        cTMapf * m = nullptr;
+        GeoMapf * m = nullptr;
         GDALDataset * d = (GDALDataset *)(GDALOpen(vrt.c_str(),GA_ReadOnly));
         if(d == nullptr) break;
         int W = d->GetRasterXSize(), H = d->GetRasterYSize();
         double gt[6];
         d->GetGeoTransform(gt);
         MaskedRaster<float> raster((size_t)(H),(size_t)(W),gt[3],gt[0],gt[1],gt[5]);
-        cTMapf tm(std::move(raster),d->GetProjectionRef()? d->GetProjectionRef() : "","",false);
-        m = new cTMapf(std::move(tm));
+        GeoMapf tm(std::move(raster),d->GetProjectionRef()? d->GetProjectionRef() : "","",false);
+        m = new GeoMapf(std::move(tm));
         GDALRasterBand * band = d->GetRasterBand(b);
         std::vector<float> buf((size_t)(W) * (size_t)(H));
-        band->RasterIO(GF_Read,0,0,W,H,buf.data(),W,H,GDT_Float32,0,0);
+        if(band->RasterIO(GF_Read,0,0,W,H,buf.data(),W,H,GDT_Float32,0,0) != CE_None)
+        {
+            err = std::string("The forecast band ") + std::to_string(b) + " could not be read: " + CPLGetLastErrorMsg();
+            delete m;
+            GDALClose(d);
+            break;
+        }
         int has = 0;
         double nd = band->GetNoDataValue(&has);
         for(int r = 0; r < H; r++) for(int c = 0; c < W; c++)

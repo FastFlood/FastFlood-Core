@@ -30,7 +30,7 @@ std::shared_ptr<DataItem> OutputNamed(const SimResult & r, const std::string & p
     return nullptr;
 }
 
-SimResult RunSim(cTMapf * dem, std::map<std::string,std::any> args, int max_steps = 100000)
+SimResult RunSim(GeoMapf * dem, std::map<std::string,std::any> args, int max_steps = 100000)
 {
     FHTestInit();
     static bool reg = false;
@@ -68,7 +68,7 @@ SimResult RunSim(cTMapf * dem, std::map<std::string,std::any> args, int max_step
 TEST(FullFloodSimulationSuite, RainInABowlStaysInTheBowl)
 {
     std::string dir = FHTestDir("sim_bowl");
-    std::unique_ptr<cTMapf> dem(FHTestBowl(40,40,10.0));
+    std::unique_ptr<GeoMapf> dem(FHTestBowl(40,40,10.0));
     SimResult r = RunSim(dem.get(),{{"rain_intensity",50.0},{"rain_duration",0.25},{"simulation_time",0.5},{"ksat_value",0.0},
                                     {"timestep",60.0},{"no_refine",true},{"output_folder",dir}});
     ASSERT_TRUE(r.init) << r.error;
@@ -81,7 +81,7 @@ TEST(FullFloodSimulationSuite, RainInABowlStaysInTheBowl)
     EXPECT_LE(surface,1.01 * rain) << r.log;
     auto hmax = OutputNamed(r,"height");
     ASSERT_TRUE(hmax != nullptr) << r.log;
-    cTMapf * h = hmax->As<cTMapf>();
+    GeoMapf * h = hmax->As<GeoMapf>();
     ASSERT_TRUE(h != nullptr);
     //the water collects in the middle
     EXPECT_GT(h->data[20][20],h->data[2][2]);
@@ -93,7 +93,7 @@ TEST(FullFloodSimulationSuite, RainInABowlStaysInTheBowl)
 // Enable this test with the fix.
 TEST(FullFloodSimulationSuite, DISABLED_InfiltrationTakesTheRain)
 {
-    std::unique_ptr<cTMapf> dem(FHTestBowl(30,30,10.0));
+    std::unique_ptr<GeoMapf> dem(FHTestBowl(30,30,10.0));
     SimResult r = RunSim(dem.get(),{{"rain_intensity",20.0},{"rain_duration",0.25},{"simulation_time",0.5},{"ksat_value",100.0},
                                     {"no_refine",true},{"output_folder",FHTestDir("sim_infil")}});
     ASSERT_TRUE(r.init) << r.error;
@@ -102,26 +102,26 @@ TEST(FullFloodSimulationSuite, DISABLED_InfiltrationTakesTheRain)
 
 TEST(FullFloodSimulationSuite, ValleyDrainsAndFloodsTheChannel)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(40,60,10.0,true));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(40,60,10.0,true));
     SimResult r = RunSim(dem.get(),{{"rain_intensity",80.0},{"rain_duration",0.25},{"simulation_time",0.5},{"ksat_value",0.0},
                                     {"output_folder",FHTestDir("sim_valley")}});
     ASSERT_TRUE(r.init) << r.error;
     auto hmax = OutputNamed(r,"height");
     ASSERT_TRUE(hmax != nullptr) << r.log;
-    cTMapf * h = hmax->As<cTMapf>();
+    GeoMapf * h = hmax->As<GeoMapf>();
     //deeper in the channel (row 20) than on the slopes
     EXPECT_GT(h->data[20][30],h->data[5][30]);
 }
 
 TEST(FullFloodSimulationSuite, ResolutionResamplesTheElevation)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(40,60,10.0,true));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(40,60,10.0,true));
     SimResult r = RunSim(dem.get(),{{"rain_intensity",50.0},{"rain_duration",0.1},{"simulation_time",0.2},{"resolution",std::string("20m")},
                                     {"no_refine",true},{"output_folder",FHTestDir("sim_resolution")}});
     ASSERT_TRUE(r.init) << r.error;
     auto hmax = OutputNamed(r,"height");
     ASSERT_TRUE(hmax != nullptr) << r.log;
-    cTMapf * h = hmax->As<cTMapf>();
+    GeoMapf * h = hmax->As<GeoMapf>();
     EXPECT_NEAR(std::fabs(h->cellSizeX()),20.0,1e-6);
     EXPECT_EQ(h->nrCols(),30);
 }

@@ -34,7 +34,7 @@ struct Poly
 };
 
 // meters per unit of x and y of a map (1 for projected maps; at the latitude of the map for longitude and latitude)
-inline void MetersPerUnit(cTMapf * m, double & kx, double & ky)
+inline void MetersPerUnit(GeoMapf * m, double & kx, double & ky)
 {
     kx = 1.0;
     ky = 1.0;
@@ -48,7 +48,7 @@ inline void MetersPerUnit(cTMapf * m, double & kx, double & ky)
 }
 
 // the lines of shapes in the coordinates of a map
-inline std::vector<Poly> Lines(ShapeFile * sf, cTMapf * m)
+inline std::vector<Poly> Lines(ShapeFile * sf, GeoMapf * m)
 {
     std::vector<Poly> out;
     if(sf == nullptr) return out;
@@ -86,8 +86,8 @@ inline std::vector<Poly> Lines(ShapeFile * sf, cTMapf * m)
             {
                 LSMShape * s = f->GetShape(si);
                 if(s == nullptr) continue;
-                if(s->GetType() == LISEM_SHAPE_LINE) add(static_cast<LSMLine *>(s));
-                else if(s->GetType() == LISEM_SHAPE_MULTILINE)
+                if(s->GetType() == FH_SHAPE_LINE) add(static_cast<LSMLine *>(s));
+                else if(s->GetType() == FH_SHAPE_MULTILINE)
                 {
                     LSMMultiLine * ml = static_cast<LSMMultiLine *>(s);
                     for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k));
@@ -99,7 +99,7 @@ inline std::vector<Poly> Lines(ShapeFile * sf, cTMapf * m)
 }
 
 // the value of a map at a place (bilinear, NaN outside or missing)
-inline double Sample(cTMapf * m, double x, double y)
+inline double Sample(GeoMapf * m, double x, double y)
 {
     double c = (x - m->west())/m->cellSizeX() - 0.5, r = (y - m->north())/m->cellSizeY() - 0.5;
     int c0 = (int)(std::floor(c)), r0 = (int)(std::floor(r));
@@ -147,7 +147,7 @@ struct Section
     std::vector<double> d, z;                  // distance from the left end (m), elevation
 };
 
-inline std::vector<Section> Sections(const Poly & pl, cTMapf * dem, double spacing, double half_width, int samples)
+inline std::vector<Section> Sections(const Poly & pl, GeoMapf * dem, double spacing, double half_width, int samples)
 {
     std::vector<Section> out;
     double kx, ky;
@@ -239,7 +239,7 @@ inline void Banks(const std::vector<double> & z, size_t & low, size_t & left, si
     for(size_t i = low + 1; i < z.size(); i++) if(z[i] >= lim) { right = i; break; }
 }
 
-inline ShapeFile * SectionShapes(const std::vector<Section> & secs, cTMapf * dem)
+inline ShapeFile * SectionShapes(const std::vector<Section> & secs, GeoMapf * dem)
 {
     ShapeFile * sf = new ShapeFile();
     sf->SetProjection(GeoProjection::FromString(dem->projectionstring()));
@@ -299,7 +299,7 @@ inline std::string Pad(const std::string & s, size_t n)
 
 // writes reaches (their center lines) and their cross sections as a HEC-RAS geometry file
 inline bool WriteHecRas(const std::string & path, const std::vector<Poly> & reaches, const std::vector<Section> & secs, double manning_channel,
-                        double manning_banks, cTMapf * dem, std::string & err)
+                        double manning_banks, GeoMapf * dem, std::string & err)
 {
     std::ofstream f(path);
     if(!f.good())

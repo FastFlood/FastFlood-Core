@@ -25,7 +25,7 @@ struct RiverGridMatchResult {
  * @brief Estimates the approximate pixel size in meters (dx and dy) for a raster.
  *        Accounts for non-projected (geographic WGS84 lat/lon degrees) as well as projected CRS.
  */
-inline void EstimateRasterPixelSizeMeters(cTMapf* raster, double sample_y, double &dx_m, double &dy_m)
+inline void EstimateRasterPixelSizeMeters(GeoMapf* raster, double sample_y, double &dx_m, double &dy_m)
 {
     if (!raster) {
         dx_m = 1.0;
@@ -82,8 +82,8 @@ inline double CorrectDischargeForDrainageArea(double q_val, double da_real, doub
  * @return RiverGridMatchResult containing match details
  */
 inline RiverGridMatchResult FindBestRiverGridMatch(
-    cTMapf* data_da,
-    cTMapf* data_q,
+    GeoMapf* data_da,
+    GeoMapf* data_q,
     double target_x,
     double target_y,
     double da_real,

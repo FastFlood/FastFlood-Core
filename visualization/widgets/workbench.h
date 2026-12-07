@@ -57,7 +57,7 @@ struct WorkbenchHost
     std::function<bool(BoundingBox &)> view_region;                  // current map view in longitude/latitude
     std::function<void()> request_layout;                            // layout of the window after widgets changed
     std::function<float()> ui_scale;
-    std::function<void(cTMapf *, const std::string &, bool)> show_live_map;   // (map, name, new layer) live simulation map
+    std::function<void(GeoMapf *, const std::string &, bool)> show_live_map;   // (map, name, new layer) live simulation map
     std::function<void()> remove_live_map;
     std::function<void(const std::string &)> open_in_editor;         // open a text in the script editor
 };

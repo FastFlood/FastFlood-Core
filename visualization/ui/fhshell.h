@@ -627,7 +627,7 @@ private:
     std::shared_ptr<struct FHSimArchive> m_Archive;
     int m_ArchiveFrame = -1, m_ArchiveMap = 0, m_ArchiveShownFrame = -1, m_ArchiveShownMap = -1;
     bool m_ArchiveOpen = false, m_ArchivePlay = false;
-    std::shared_ptr<cTMapf> m_ArchiveFrameMap;
+    std::shared_ptr<GeoMapf> m_ArchiveFrameMap;
     void DrawArchivePlayer();
 public:
     std::string SimulationMaxMap(const std::string & name);

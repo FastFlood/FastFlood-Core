@@ -3,7 +3,7 @@
 
 #include "map/map.h"
 
-inline void BlockNorth(std::shared_ptr<cTMapf> DEM, float val)
+inline void BlockNorth(std::shared_ptr<GeoMapf> DEM, float val)
 {
     for(int r = 0; r < DEM->Rows(); r++)
     {
@@ -16,7 +16,7 @@ inline void BlockNorth(std::shared_ptr<cTMapf> DEM, float val)
         }
     }
 }
-inline void BlockEast(std::shared_ptr<cTMapf> DEM, float val)
+inline void BlockEast(std::shared_ptr<GeoMapf> DEM, float val)
 {
     for(int r = 0; r < DEM->Rows(); r++)
     {
@@ -29,7 +29,7 @@ inline void BlockEast(std::shared_ptr<cTMapf> DEM, float val)
         }
     }
 }
-inline void BlockWest(std::shared_ptr<cTMapf> DEM, float val)
+inline void BlockWest(std::shared_ptr<GeoMapf> DEM, float val)
 {
     for(int r = 0; r < DEM->Rows(); r++)
     {
@@ -42,7 +42,7 @@ inline void BlockWest(std::shared_ptr<cTMapf> DEM, float val)
         }
     }
 }
-inline void BlockSouth(std::shared_ptr<cTMapf> DEM, float val)
+inline void BlockSouth(std::shared_ptr<GeoMapf> DEM, float val)
 {
     for(int r = 0; r < DEM->Rows(); r++)
     {

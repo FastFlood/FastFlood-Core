@@ -16,7 +16,7 @@ struct FSRunoutOptions
 {
     //apparent friction coefficient per cell (H/L, see GetRunoutApparentFriction). Where it is set (not missing value), it
     //replaces the friction from the basal friction angle, the solid content and the pore pressure
-    cTMapf * MU = nullptr;
+    GeoMapf * MU = nullptr;
 
     //multiplier of the friction coefficient (tangent of the basal friction angle, or the apparent friction)
     float mult_bfa = 1.0f;
@@ -38,14 +38,14 @@ struct FSRunoutOptions
  */
 struct FSRunoutErosion
 {
-    cTMapf * COH = nullptr;
-    cTMapf * IFAB = nullptr;
-    cTMapf * SD = nullptr;
-    std::vector<cTMapf *> CMAPS_AREA;
-    std::vector<cTMapf *> CMAPS_COH;
-    std::vector<cTMapf *> CMAPS_IFAB;
-    std::vector<cTMapf *> CMAPS_SD;
-    cTMapf * EROSION = nullptr;
+    GeoMapf * COH = nullptr;
+    GeoMapf * IFAB = nullptr;
+    GeoMapf * SD = nullptr;
+    std::vector<GeoMapf *> CMAPS_AREA;
+    std::vector<GeoMapf *> CMAPS_COH;
+    std::vector<GeoMapf *> CMAPS_IFAB;
+    std::vector<GeoMapf *> CMAPS_SD;
+    GeoMapf * EROSION = nullptr;
     float erosion_mult = 1.0f;
 };
 
@@ -79,13 +79,13 @@ struct FSRunoutErosion
  *  - the flow height divided by the length of the moving mass, which can be zero at the sources (now at least one cell, as
  *    for the flow height map)
  */
-inline void ls_runoutcellsolve(int r, int c, float dx, cTMapf * DEM, cTMapf * manning, cTMapf * momentum,
-                               cTMapf * fracx1,cTMapf * fracx2,cTMapf * fracy1, cTMapf * fracy2,
-                               cTMapf * gradx1,cTMapf * gradx2,cTMapf * grady1, cTMapf * grady2,
-                               cTMapf * materialf, cTMapf * materials, cTMapf * DEPRESSIONID,
-                               cTMapf * source_solid,cTMapf * source_fluid,cTMapf * ifamap, cTMapf * density, cTMapf * dist_variance,cTMapf * width_org,cTMapf * acc_org,
-                               cTMapf * velavg,cTMapf * velacc,cTMapf * slope, cTMapf * mueff,
-                               std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, cTMapf *deposition, cTMapf * HFLOOD,
+inline void ls_runoutcellsolve(int r, int c, float dx, GeoMapf * DEM, GeoMapf * manning, GeoMapf * momentum,
+                               GeoMapf * fracx1,GeoMapf * fracx2,GeoMapf * fracy1, GeoMapf * fracy2,
+                               GeoMapf * gradx1,GeoMapf * gradx2,GeoMapf * grady1, GeoMapf * grady2,
+                               GeoMapf * materialf, GeoMapf * materials, GeoMapf * DEPRESSIONID,
+                               GeoMapf * source_solid,GeoMapf * source_fluid,GeoMapf * ifamap, GeoMapf * density, GeoMapf * dist_variance,GeoMapf * width_org,GeoMapf * acc_org,
+                               GeoMapf * velavg,GeoMapf * velacc,GeoMapf * slope, GeoMapf * mueff,
+                               std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, GeoMapf *deposition, GeoMapf * HFLOOD,
                                const FSRunoutOptions &opt, FSRunoutErosion * ero)
 {
     float in_dx = dx;
@@ -534,26 +534,26 @@ inline void ls_runoutcellsolve(int r, int c, float dx, cTMapf * DEM, cTMapf * ma
  * Returns: water, solid (volumes leaving the cells, m3), velocity, acceleration, deposition (m3), momentum and the friction
  * coefficient used (see ls_runoutcellsolve)
  */
-inline std::vector<cTMapf *> DinfiniteLandslideRunoutSolve(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf * manning, cTMapf * source_solid, cTMapf * source_fluid, cTMapf * density, cTMapf * acc_org, cTMapf * width_org, cTMapf * ifamap, cTMapf * HFLOOD, cTMapf * dist_variance,cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, FSRunoutErosion * ero, const FSRunoutOptions &opt, int iter_max)
+inline std::vector<GeoMapf *> DinfiniteLandslideRunoutSolve(std::vector<GeoMapf*> dinf,GeoMapf * DEM, GeoMapf * manning, GeoMapf * source_solid, GeoMapf * source_fluid, GeoMapf * density, GeoMapf * acc_org, GeoMapf * width_org, GeoMapf * ifamap, GeoMapf * HFLOOD, GeoMapf * dist_variance,GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, FSRunoutErosion * ero, const FSRunoutOptions &opt, int iter_max)
 {
-    cTMapf * materialf = source_solid->GetCopy0();
-    cTMapf * materials = source_fluid->GetCopy0();
-    cTMapf * deposition = source_solid->GetCopy0();
-    cTMapf * momentum = DEM->GetCopy0();
-    cTMapf * velavg = DEM->GetCopy0();
-    cTMapf * velacc = DEM->GetCopy0();
-    cTMapf * mueff = DEM->GetCopy0();
+    GeoMapf * materialf = source_solid->GetCopy0();
+    GeoMapf * materials = source_fluid->GetCopy0();
+    GeoMapf * deposition = source_solid->GetCopy0();
+    GeoMapf * momentum = DEM->GetCopy0();
+    GeoMapf * velavg = DEM->GetCopy0();
+    GeoMapf * velacc = DEM->GetCopy0();
+    GeoMapf * mueff = DEM->GetCopy0();
 
     //outflow fractions of the cells, which change with the flow (see ls_runoutcellsolve), start from the terrain fractions
-    cTMapf * fracx1 = dinf[0]->GetCopy();
-    cTMapf * fracx2 = dinf[1]->GetCopy();
-    cTMapf * fracy1 = dinf[2]->GetCopy();
-    cTMapf * fracy2 = dinf[3]->GetCopy();
+    GeoMapf * fracx1 = dinf[0]->GetCopy();
+    GeoMapf * fracx2 = dinf[1]->GetCopy();
+    GeoMapf * fracy1 = dinf[2]->GetCopy();
+    GeoMapf * fracy2 = dinf[3]->GetCopy();
 
     float dx = DEM->cellSize();
 
     //slope (length of the gradient)
-    cTMapf * slope = DEM->GetCopy0();
+    GeoMapf * slope = DEM->GetCopy0();
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
         for (int c = 0; c < DEM->Cols(); c++) {
@@ -642,12 +642,12 @@ inline std::vector<cTMapf *> DinfiniteLandslideRunoutSolve(std::vector<cTMapf*> 
     return {materialf, materials, velavg,velacc,deposition,momentum,mueff};
 }
 
-inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionSolve2(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf * manning, cTMapf * source_solid, cTMapf * source_fluid, cTMapf * density, cTMapf * acc_org, cTMapf * width_org, cTMapf * ifamap,cTMapf * rocksizemap, cTMapf * HFLOOD, cTMapf * dist_variance,cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, int iter_max = 0, const FSRunoutOptions &opt = FSRunoutOptions())
+inline std::vector<GeoMapf *> DinfiniteLandslideMomentumDepositionSolve2(std::vector<GeoMapf*> dinf,GeoMapf * DEM, GeoMapf * manning, GeoMapf * source_solid, GeoMapf * source_fluid, GeoMapf * density, GeoMapf * acc_org, GeoMapf * width_org, GeoMapf * ifamap,GeoMapf * rocksizemap, GeoMapf * HFLOOD, GeoMapf * dist_variance,GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, int iter_max = 0, const FSRunoutOptions &opt = FSRunoutOptions())
 {
     return DinfiniteLandslideRunoutSolve(dinf,DEM,manning,source_solid,source_fluid,density,acc_org,width_org,ifamap,HFLOOD,dist_variance,DEPRESSIONID,DEPRESSIONVOLS,DEPRESSIONCVOLS,nullptr,opt,iter_max);
 }
 
-inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionErosionSolve2(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf * manning, cTMapf * source_solid, cTMapf * source_fluid, cTMapf * density, cTMapf * acc_org, cTMapf * width_org, cTMapf * ifamap,cTMapf * rocksizemap, cTMapf * HFLOOD, cTMapf * dist_variance,cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, cTMapf * COH, cTMapf * IFAB, cTMapf * SD, cTMapf * ERODE, float erosion_mult, int iter_max = 0, const FSRunoutOptions &opt = FSRunoutOptions())
+inline std::vector<GeoMapf *> DinfiniteLandslideMomentumDepositionErosionSolve2(std::vector<GeoMapf*> dinf,GeoMapf * DEM, GeoMapf * manning, GeoMapf * source_solid, GeoMapf * source_fluid, GeoMapf * density, GeoMapf * acc_org, GeoMapf * width_org, GeoMapf * ifamap,GeoMapf * rocksizemap, GeoMapf * HFLOOD, GeoMapf * dist_variance,GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, GeoMapf * COH, GeoMapf * IFAB, GeoMapf * SD, GeoMapf * ERODE, float erosion_mult, int iter_max = 0, const FSRunoutOptions &opt = FSRunoutOptions())
 {
     //for erosion, we want the exponentially-cascaded structure for soil properties
     FSRunoutErosion ero;
@@ -657,13 +657,13 @@ inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionErosionSolve2(s
     ero.EROSION = ERODE;
     ero.erosion_mult = erosion_mult;
 
-    std::vector<cTMapf*> maps_area_ifab;
-    std::vector<cTMapf*> maps_area_sd;
+    std::vector<GeoMapf*> maps_area_ifab;
+    std::vector<GeoMapf*> maps_area_sd;
     GetAvSoilPropsFromRiverVolume(DEM,COH,ero.CMAPS_COH,ero.CMAPS_AREA,5,true);
     GetAvSoilPropsFromRiverVolume(DEM,IFAB,ero.CMAPS_IFAB,ero.CMAPS_AREA,5,false);
     GetAvSoilPropsFromRiverVolume(DEM,SD,ero.CMAPS_SD,ero.CMAPS_AREA,5,false);
 
-    std::vector<cTMapf *> res = DinfiniteLandslideRunoutSolve(dinf,DEM,manning,source_solid,source_fluid,density,acc_org,width_org,ifamap,HFLOOD,dist_variance,DEPRESSIONID,DEPRESSIONVOLS,DEPRESSIONCVOLS,&ero,opt,iter_max);
+    std::vector<GeoMapf *> res = DinfiniteLandslideRunoutSolve(dinf,DEM,manning,source_solid,source_fluid,density,acc_org,width_org,ifamap,HFLOOD,dist_variance,DEPRESSIONID,DEPRESSIONVOLS,DEPRESSIONCVOLS,&ero,opt,iter_max);
 
     for(int i = 0; i < ero.CMAPS_AREA.size(); i++)
     {
@@ -691,13 +691,13 @@ inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionErosionSolve2(s
  * lidar elevation models, and on the DEM itself the runout material that reached one was lost (no downslope neighbor).
  * Returns the fractions to the west, east, north and south neighbor, and the monotonic DEM (in DEMMONO, if not null)
  */
-inline std::vector<cTMapf *> GetRunoutNetwork(cTMapf * DEM, cTMapf ** DEMMONO = nullptr)
+inline std::vector<GeoMapf *> GetRunoutNetwork(GeoMapf * DEM, GeoMapf ** DEMMONO = nullptr)
 {
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,0.0,0);
-    cTMapf * GradX1 = DEM->GetCopy0();
-    cTMapf * GradX2 = DEM->GetCopy0();
-    cTMapf * GradY1 = DEM->GetCopy0();
-    cTMapf * GradY2 = DEM->GetCopy0();
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,0.0,0);
+    GeoMapf * GradX1 = DEM->GetCopy0();
+    GeoMapf * GradX2 = DEM->GetCopy0();
+    GeoMapf * GradY1 = DEM->GetCopy0();
+    GeoMapf * GradY2 = DEM->GetCopy0();
 
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
@@ -747,9 +747,9 @@ inline std::vector<cTMapf *> GetRunoutNetwork(cTMapf * DEM, cTMapf ** DEMMONO = 
  * Limited to mu_min to mu_max, missing value where no material arrives.
  */
 //(the defaults give 80 % of the friction of the earlier 0.3, 0.02 and 0.4: the runouts were too short)
-inline cTMapf * GetRunoutApparentFriction(cTMapf * DEM, cTMapf * ACCV, cTMapf * ACCVZ, float coulomb_frac = 0.24f, float mu_min = 0.016f, float mu_max = 0.32f)
+inline GeoMapf * GetRunoutApparentFriction(GeoMapf * DEM, GeoMapf * ACCV, GeoMapf * ACCVZ, float coulomb_frac = 0.24f, float mu_min = 0.016f, float mu_max = 0.32f)
 {
-    cTMapf * MU = DEM->GetCopy0();
+    GeoMapf * MU = DEM->GetCopy0();
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
         for (int c = 0; c < DEM->Cols(); c++) {
@@ -790,7 +790,7 @@ inline float GetRunoutLobeThickness(float v, float h_min = 0.1f, float h_max = 5
  * (eight directions) that both carry flow (FH > h_min), of the difference in deposit per flow height. The volume is
  * conserved, the reach is about the square root of iters cells.
  */
-inline void RunoutDepositSpreadFlow(cTMapf * DEP, cTMapf * FH, float h_min, int iters)
+inline void RunoutDepositSpreadFlow(GeoMapf * DEP, GeoMapf * FH, float h_min, int iters)
 {
     int rows = DEP->Rows();
     int cols = DEP->Cols();
@@ -798,7 +798,7 @@ inline void RunoutDepositSpreadFlow(cTMapf * DEP, cTMapf * FH, float h_min, int 
     const int dc[8] = {0,0,-1,1,-1,1,-1,1};
     const float kd[8] = {0.1f,0.1f,0.1f,0.1f,0.07f,0.07f,0.07f,0.07f};
 
-    cTMapf * DN = DEP->GetCopy();
+    GeoMapf * DN = DEP->GetCopy();
     for(int iter = 0; iter < iters; iter++)
     {
         #pragma omp parallel for
@@ -889,7 +889,7 @@ inline void RunoutBoxBlur(std::vector<double> & a, int rows, int cols, int rad)
  * Each deposit stays near its own site (a small one spreads little, a large one more). Deposits outside the flow (in
  * depressions) stay where they are. The volume is kept.
  */
-inline void RunoutDepositSpreadArea(cTMapf * DEP, cTMapf * FH, cTMapf * DEM, float h_min, float path_share, float keep = 0.25f)
+inline void RunoutDepositSpreadArea(GeoMapf * DEP, GeoMapf * FH, GeoMapf * DEM, float h_min, float path_share, float keep = 0.25f)
 {
     int rows = DEP->Rows(), cols = DEP->Cols();
     size_t N = (size_t)(rows) * cols;
@@ -998,7 +998,7 @@ inline void RunoutDepositSpreadArea(cTMapf * DEP, cTMapf * FH, cTMapf * DEM, flo
  * A pile of material in a few cells (where the flow stopped) becomes a lobe, and on open terrain a fan, with the thickness of
  * debris flow deposits of that volume and the slope at which the material stops.
  */
-inline void RunoutDepositRelax(cTMapf * DEM, cTMapf * DEP, cTMapf * MU, float mu_def, float mu_min, int iter_max, double * lost = nullptr, cTMapf * HL = nullptr)
+inline void RunoutDepositRelax(GeoMapf * DEM, GeoMapf * DEP, GeoMapf * MU, float mu_def, float mu_min, int iter_max, double * lost = nullptr, GeoMapf * HL = nullptr)
 {
     int rows = DEM->Rows();
     int cols = DEM->Cols();

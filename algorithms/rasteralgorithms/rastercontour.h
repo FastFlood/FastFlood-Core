@@ -18,7 +18,7 @@
 #include "../geospatial/map/algorithms.h"
 
 
-inline ShapeFile* RasterContour(cTMapf * m,float interval,float start = 0.0, std::string attributename = "value")
+inline ShapeFile* RasterContour(GeoMapf * m,float interval,float start = 0.0, std::string attributename = "value")
 {
     GDALDriver *poDriver;
     const char *pszDriverName = "Memory";
@@ -86,7 +86,7 @@ inline ShapeFile* RasterContour(cTMapf * m,float interval,float start = 0.0, std
 
 }
 
-inline ShapeFile * RasterContour(cTMapf * m, float interval, std::string attributename = "value")
+inline ShapeFile * RasterContour(GeoMapf * m, float interval, std::string attributename = "value")
 {
 
     return RasterContour(m,interval,0.0,std::string(attributename.c_str()));
@@ -96,7 +96,7 @@ inline ShapeFile * RasterContour(cTMapf * m, float interval, std::string attribu
 
 
 
-inline ShapeFile * DrainageNetworkToShapes(cTMapf * ldd)
+inline ShapeFile * DrainageNetworkToShapes(GeoMapf * ldd)
 {
     if(ldd == nullptr)
     {

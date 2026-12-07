@@ -27,10 +27,10 @@ END_AS_NAMESPACE
 // TODO: memory: The map allocator should use the asAllocMem and asFreeMem
 #if AS_CAN_USE_CPP11
 #include <unordered_map>
-typedef std::unordered_map<dictKey_t, AS_NAMESPACE_QUALIFIER CScriptDictValue> dicTMapf_t;
+typedef std::unordered_map<dictKey_t, AS_NAMESPACE_QUALIFIER CScriptDictValue> dictMap_t;
 #else
 #include <map>
-typedef std::map<dictKey_t, AS_NAMESPACE_QUALIFIER CScriptDictValue> dicTMapf_t;
+typedef std::map<dictKey_t, AS_NAMESPACE_QUALIFIER CScriptDictValue> dictMap_t;
 #endif
 
 
@@ -184,11 +184,11 @@ public:
 
 		CIterator();
 		CIterator(const CScriptDictionary &dict,
-		          dicTMapf_t::const_iterator it);
+		          dictMap_t::const_iterator it);
 
 		CIterator &operator=(const CIterator &) {return *this;} // Not used
 
-		dicTMapf_t::const_iterator m_it;
+		dictMap_t::const_iterator m_it;
 		const CScriptDictionary &m_dict;
 	};
 
@@ -220,7 +220,7 @@ protected:
 	asIScriptEngine *engine;
 	mutable int      refCount;
 	mutable bool     gcFlag;
-	dicTMapf_t        dict;
+	dictMap_t        dict;
 };
 
 // This function will determine the configuration of the engine

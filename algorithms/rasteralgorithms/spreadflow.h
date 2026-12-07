@@ -25,25 +25,25 @@ inline double Combine_M2(double n_a,double avg_a, double M2_a, double n_b, doubl
 }
 
 
-inline cTMapf * SpreadFlowMD2VarianceSweep(cTMapf * source ,cTMapf * source_acc, cTMapf * prop_avg, cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max = 0)
+inline GeoMapf * SpreadFlowMD2VarianceSweep(GeoMapf * source ,GeoMapf * source_acc, GeoMapf * prop_avg, GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max = 0)
 {
     //source is the source material,
     //prop are the properties of which we want to get the variance
     //
     /*MaskedRaster<float> raster_data(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *mx1 = new cTMapf(std::move(raster_data),source->projection(),"");
+    GeoMapf *mx1 = new GeoMapf(std::move(raster_data),source->projection(),"");
     MaskedRaster<float> raster_data2(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(std::move(raster_data2),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(std::move(raster_data2),source->projection(),"");
     MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *mx2 = new cTMapf(std::move(raster_data3),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(std::move(raster_data3),source->projection(),"");
     MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(std::move(raster_data4),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(std::move(raster_data4),source->projection(),"");
     */
 
-    cTMapf *map = source->GetCopy0();
+    GeoMapf *map = source->GetCopy0();
 
 
-    cTMapf * M2 = source->GetCopy0();
+    GeoMapf * M2 = source->GetCopy0();
 
     //initialize the map with friction values
 
@@ -644,22 +644,22 @@ inline cTMapf * SpreadFlowMD2VarianceSweep(cTMapf * source ,cTMapf * source_acc,
 }
 
 
-inline cTMapf * SpreadFlowMD2CulvertSweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max ,cTMapf * CULVERTID, std::vector<float>  &CULVERTFRAC, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT)
+inline GeoMapf * SpreadFlowMD2CulvertSweep(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max ,GeoMapf * CULVERTID, std::vector<float>  &CULVERTFRAC, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT)
 {
     //printf("start spread flow md2 %f %f %f \n", source->cellSizeX(), source->cellSizeY(), source->cellSize());
     //MaskedRaster<float> raster_data(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
     //printf("start spread flow md22 \n");
     
-	cTMapf *mx1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+	GeoMapf *mx1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data2();
-    cTMapf *mx2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //MaskedRaster<float> raster_data5(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //printf("start spread flow md23\n");
     
@@ -1136,7 +1136,7 @@ struct FFFlowOrder
 };
 
 //the four flow fractions of a cell, missing values count as no flow
-inline void GetFlowFractions(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int r, int c, float &fx1, float &fx2, float &fy1, float &fy2)
+inline void GetFlowFractions(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int r, int c, float &fx1, float &fx2, float &fy1, float &fy2)
 {
     fx1 = fracx1->data[r][c];
     fx2 = fracx2->data[r][c];
@@ -1148,7 +1148,7 @@ inline void GetFlowFractions(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,c
     if(pcr::isMV(fy2)) fy2 = 0.0f;
 }
 
-inline std::shared_ptr<FFFlowOrder> BuildFlowOrder(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2)
+inline std::shared_ptr<FFFlowOrder> BuildFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     std::shared_ptr<FFFlowOrder> fo = std::make_shared<FFFlowOrder>();
     int rows = fracx1->data.nr_rows();
@@ -1198,7 +1198,7 @@ inline std::shared_ptr<FFFlowOrder> BuildFlowOrder(cTMapf * fracx1, cTMapf * fra
 struct FFFlowOrderRegistry
 {
     std::mutex m;
-    cTMapf * key[4] = {nullptr,nullptr,nullptr,nullptr};
+    GeoMapf * key[4] = {nullptr,nullptr,nullptr,nullptr};
     std::shared_ptr<FFFlowOrder> order;
     std::vector<int> link_key;            //culvert links of the linked order
     std::shared_ptr<FFFlowOrder> linked;  //the order with culvert links (see GetFlowOrderLinked)
@@ -1214,7 +1214,7 @@ inline FFFlowOrderRegistry & GetFlowOrderRegistry()
  * Build the processing order of a set of flow fractions once, for all following calls of SpreadFlowMD2 with exactly these
  * fraction maps. The fractions must not change until ReleaseFlowOrder is called (call it before changing or deleting them).
  */
-inline void RegisterFlowOrder(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2)
+inline void RegisterFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     std::shared_ptr<FFFlowOrder> fo = BuildFlowOrder(fracx1,fracx2,fracy1,fracy2);
     FFFlowOrderRegistry & reg = GetFlowOrderRegistry();
@@ -1238,7 +1238,7 @@ inline void ReleaseFlowOrder()
     reg.linked.reset();
 }
 //the registered order for these fractions, or a new one
-inline std::shared_ptr<FFFlowOrder> GetFlowOrder(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2)
+inline std::shared_ptr<FFFlowOrder> GetFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     {
         FFFlowOrderRegistry & reg = GetFlowOrderRegistry();
@@ -1253,22 +1253,22 @@ inline std::shared_ptr<FFFlowOrder> GetFlowOrder(cTMapf * fracx1, cTMapf * fracx
 }
 
 //accumulation by alternating sweeps until nothing changes (the original method, see SpreadFlowMD2)
-inline cTMapf * SpreadFlowMD2Sweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max = 0)
+inline GeoMapf * SpreadFlowMD2Sweep(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max = 0)
 {
     //printf("start spread flow md2 %f %f %f \n", source->cellSizeX(), source->cellSizeY(), source->cellSize());
     //MaskedRaster<float> raster_data(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
     //printf("start spread flow md22 \n");
     
-	cTMapf *mx1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+	GeoMapf *mx1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data2();
-    cTMapf *mx2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //MaskedRaster<float> raster_data5(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //printf("start spread flow md23\n");
     
@@ -1526,7 +1526,7 @@ inline cTMapf * SpreadFlowMD2Sweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fr
  * rounding (the order of the additions differs). iter_max is only used when the fractions contain a loop and the sweeps
  * are used instead.
  */
-inline cTMapf * SpreadFlowMD2(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max = 0)
+inline GeoMapf * SpreadFlowMD2(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max = 0)
 {
     std::shared_ptr<FFFlowOrder> fo = GetFlowOrder(fracx1,fracx2,fracy1,fracy2);
     if(!fo || !fo->complete || fo->rows != source->data.nr_rows() || fo->cols != source->data.nr_cols())
@@ -1536,7 +1536,7 @@ inline cTMapf * SpreadFlowMD2(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2,
 
     int rows = fo->rows;
     int cols = fo->cols;
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
 
     //water arriving in each cell
     std::vector<float> inflow(((size_t)(rows)) * ((size_t)(cols)),0.0f);
@@ -1598,7 +1598,7 @@ inline cTMapf * SpreadFlowMD2(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2,
 
 
 
-inline cTMapf * SpreadFlowMD2DepressionSweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, float scale_in, cTMapf* scale_adjust_mask, float scale_adjust_scale)
+inline GeoMapf * SpreadFlowMD2DepressionSweep(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, float scale_in, GeoMapf* scale_adjust_mask, float scale_adjust_scale)
 {
 
     //FF::cout << "spread with depression "<< DEPRESSIONVOLS.size() << " " << DEPRESSIONCVOLS.size() << " " << std::endl;
@@ -1619,16 +1619,16 @@ inline cTMapf * SpreadFlowMD2DepressionSweep(cTMapf * source ,cTMapf * fracx1, c
     //FF::cout << "spread with depression "<< DEPRESSIONVOLS.size() << " " << DEPRESSIONCVOLS.size() << " " << DEPRESSIONCVOLSH->size() << std::endl;
 
 
-    cTMapf *mx1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data2();
-    cTMapf *mx2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //MaskedRaster<float> raster_data5(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
 
     //initialize the map with friction values
@@ -2139,7 +2139,7 @@ inline cTMapf * SpreadFlowMD2DepressionSweep(cTMapf * source ,cTMapf * fracx1, c
 
 
 
-inline cTMapf * SpreadFlowMD2DepressionReservoirSweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, cTMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, float scale)
+inline GeoMapf * SpreadFlowMD2DepressionReservoirSweep(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, GeoMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, float scale)
 {
 
     FF::cout << "reservoirID map " << RESERVOIRID << " " <<  DEPRESSIONID <<  std::endl;
@@ -2176,16 +2176,16 @@ inline cTMapf * SpreadFlowMD2DepressionReservoirSweep(cTMapf * source ,cTMapf * 
         FF::cout << "capacity " << i << " " << RESERVOIRCAP.at(i) << " " << RESERVOIRCAPPASS.at(i) << std::endl;
     }
 
-    cTMapf *mx1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data2();
-    cTMapf *mx2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //MaskedRaster<float> raster_data5(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
 
     //initialize the map with friction values
@@ -2814,8 +2814,8 @@ inline cTMapf * SpreadFlowMD2DepressionReservoirSweep(cTMapf * source ,cTMapf * 
 
 
 
-inline cTMapf * SpreadFlowMD2DepressionReservoirCulvertSweep(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, cTMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, 
-    cTMapf * CULVERTID, std::vector<float>  &CULVERTQ, std::vector<float> &CULVERTF, std::vector<float>  &CULVERTFRAC,std::vector<float>  &CULVERTQTOT, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT,float scale, cTMapf * drainage, cTMapf * drainage_tot)
+inline GeoMapf * SpreadFlowMD2DepressionReservoirCulvertSweep(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, GeoMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, 
+    GeoMapf * CULVERTID, std::vector<float>  &CULVERTQ, std::vector<float> &CULVERTF, std::vector<float>  &CULVERTFRAC,std::vector<float>  &CULVERTQTOT, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT,float scale, GeoMapf * drainage, GeoMapf * drainage_tot)
 {
 
     FF::cout << "CukvertID map " << RESERVOIRID << " " <<  DEPRESSIONID <<  std::endl;
@@ -2852,16 +2852,16 @@ inline cTMapf * SpreadFlowMD2DepressionReservoirCulvertSweep(cTMapf * source ,cT
         DEPRESSIONCVOLSH = &DEPRESSIONCVOLS;
         RESERVOIRCVOLSH = &RESERVOIRCVOLS;
     }
-    cTMapf *mx1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data2();
-    cTMapf *mx2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *mx2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data3(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my1 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my1 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     //MaskedRaster<float> raster_data4(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *my2 = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *my2 = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
     //MaskedRaster<float> raster_data5(source->data.nr_rows(), source->data.nr_cols(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());//std::move(raster_data),source->projection(),"");
     
 
     //initialize the map with friction values
@@ -3927,7 +3927,7 @@ inline cTMapf * SpreadFlowMD2DepressionReservoirCulvertSweep(cTMapf * source ,cT
  */
 
 //the culvert links that the sweeps use: the first culvert in the list with an inlet on a cell with a culvert id, with an outlet inside the grid
-inline void GetCulvertLinks(cTMapf * source, cTMapf * CULVERTID, std::vector<int> &CULVERTRS, std::vector<int> &CULVERTCS, std::vector<int> &CULVERTRT, std::vector<int> &CULVERTCT, int n_ids, std::vector<int> &link_from, std::vector<int> &link_to, std::vector<int> &link_id)
+inline void GetCulvertLinks(GeoMapf * source, GeoMapf * CULVERTID, std::vector<int> &CULVERTRS, std::vector<int> &CULVERTCS, std::vector<int> &CULVERTRT, std::vector<int> &CULVERTCT, int n_ids, std::vector<int> &link_from, std::vector<int> &link_to, std::vector<int> &link_id)
 {
     int rows = source->data.nr_rows();
     int cols = source->data.nr_cols();
@@ -3967,7 +3967,7 @@ inline void GetCulvertLinks(cTMapf * source, cTMapf * CULVERTID, std::vector<int
 }
 
 //processing order with extra links (from -> to) next to the flow fractions
-inline std::shared_ptr<FFFlowOrder> BuildFlowOrderLinked(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, const std::vector<int> &link_from, const std::vector<int> &link_to)
+inline std::shared_ptr<FFFlowOrder> BuildFlowOrderLinked(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, const std::vector<int> &link_from, const std::vector<int> &link_to)
 {
     std::shared_ptr<FFFlowOrder> fo = std::make_shared<FFFlowOrder>();
     int rows = fracx1->data.nr_rows();
@@ -4031,7 +4031,7 @@ inline std::shared_ptr<FFFlowOrder> BuildFlowOrderLinked(cTMapf * fracx1, cTMapf
 }
 
 //the order with culvert links, kept next to the registered order while the links stay the same (see RegisterFlowOrder)
-inline std::shared_ptr<FFFlowOrder> GetFlowOrderLinked(cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, const std::vector<int> &link_from, const std::vector<int> &link_to)
+inline std::shared_ptr<FFFlowOrder> GetFlowOrderLinked(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, const std::vector<int> &link_from, const std::vector<int> &link_to)
 {
     if(link_from.size() == 0)
     {
@@ -4071,15 +4071,15 @@ inline std::shared_ptr<FFFlowOrder> GetFlowOrderLinked(cTMapf * fracx1, cTMapf *
  * CULVERTQ, CULVERTF, CULVERTQTOT: culvert capacity, without these the culvert takes CULVERTFRAC of the flow
  * scale_adjust_mask: per cell scale as SpreadFlowMD2Depression
  */
-inline cTMapf * SpreadFlowMD2OrderedStructures(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, FFFlowOrder * fo, bool count_edge,
+inline GeoMapf * SpreadFlowMD2OrderedStructures(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, FFFlowOrder * fo, bool count_edge,
     const std::vector<int> &link_from, const std::vector<int> &link_to, const std::vector<int> &link_id, std::vector<float> * CULVERTFRAC, std::vector<float> * CULVERTQ, std::vector<float> * CULVERTF, std::vector<float> * CULVERTQTOT,
-    cTMapf * DEPRESSIONID, std::vector<float> * DEPRESSIONVOLS, std::vector<float> * DEPRESSIONCVOLSH,
-    cTMapf * RESERVOIRID, std::vector<float> * RESERVOIRCVOLSH, std::vector<float> * RESERVOIRINFLOW, std::vector<float> * RESERVOIRCAPPASS, std::vector<float> * RESERVOIRCAP,
-    float scale_in, cTMapf * scale_adjust_mask, float scale_adjust_scale, cTMapf * drainage, cTMapf * drainage_tot)
+    GeoMapf * DEPRESSIONID, std::vector<float> * DEPRESSIONVOLS, std::vector<float> * DEPRESSIONCVOLSH,
+    GeoMapf * RESERVOIRID, std::vector<float> * RESERVOIRCVOLSH, std::vector<float> * RESERVOIRINFLOW, std::vector<float> * RESERVOIRCAPPASS, std::vector<float> * RESERVOIRCAP,
+    float scale_in, GeoMapf * scale_adjust_mask, float scale_adjust_scale, GeoMapf * drainage, GeoMapf * drainage_tot)
 {
     int rows = fo->rows;
     int cols = fo->cols;
-    cTMapf *map = new cTMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
+    GeoMapf *map = new GeoMapf(nullptr, source->data.nr_cols(),source->data.nr_rows(), source->data.north(), source->data.west(), source->data.cell_size(),source->data.cell_sizeY());
 
     //water arriving in each cell
     std::vector<float> inflow(((size_t)(rows)) * ((size_t)(cols)),0.0f);
@@ -4300,7 +4300,7 @@ inline cTMapf * SpreadFlowMD2OrderedStructures(cTMapf * source ,cTMapf * fracx1,
  * follows the fractions. Ordered version of SpreadFlowMD2CulvertSweep (same result as the converged sweeps up to rounding),
  * iter_max is only used when the sweeps are needed.
  */
-inline cTMapf * SpreadFlowMD2Culvert(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max ,cTMapf * CULVERTID, std::vector<float>  &CULVERTFRAC, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT)
+inline GeoMapf * SpreadFlowMD2Culvert(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max ,GeoMapf * CULVERTID, std::vector<float>  &CULVERTFRAC, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT)
 {
     std::vector<int> link_from;
     std::vector<int> link_to;
@@ -4323,7 +4323,7 @@ inline cTMapf * SpreadFlowMD2Culvert(cTMapf * source ,cTMapf * fracx1, cTMapf * 
  * Flow accumulation with depressions that store flow up to their volume. Ordered version of SpreadFlowMD2DepressionSweep,
  * iter_max is only used when the sweeps are needed.
  */
-inline cTMapf * SpreadFlowMD2Depression(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, float scale_in, cTMapf* scale_adjust_mask, float scale_adjust_scale)
+inline GeoMapf * SpreadFlowMD2Depression(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, float scale_in, GeoMapf* scale_adjust_mask, float scale_adjust_scale)
 {
     std::shared_ptr<FFFlowOrder> fo = GetFlowOrder(fracx1,fracx2,fracy1,fracy2);
     if(!fo || !fo->complete || fo->rows != source->data.nr_rows() || fo->cols != source->data.nr_cols())
@@ -4353,7 +4353,7 @@ inline cTMapf * SpreadFlowMD2Depression(cTMapf * source ,cTMapf * fracx1, cTMapf
  * Flow accumulation with depressions and reservoirs. Ordered version of SpreadFlowMD2DepressionReservoirSweep, iter_max
  * is only used when the sweeps are needed.
  */
-inline cTMapf * SpreadFlowMD2DepressionReservoir(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, cTMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, float scale)
+inline GeoMapf * SpreadFlowMD2DepressionReservoir(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, GeoMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP, float scale)
 {
     std::shared_ptr<FFFlowOrder> fo = GetFlowOrder(fracx1,fracx2,fracy1,fracy2);
     if(!fo || !fo->complete || fo->rows != source->data.nr_rows() || fo->cols != source->data.nr_cols())
@@ -4389,8 +4389,8 @@ inline cTMapf * SpreadFlowMD2DepressionReservoir(cTMapf * source ,cTMapf * fracx
  * total in drainage_tot). Ordered version of SpreadFlowMD2DepressionReservoirCulvertSweep, iter_max is only used when the
  * sweeps are needed.
  */
-inline cTMapf * SpreadFlowMD2DepressionReservoirCulvert(cTMapf * source ,cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max, cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, cTMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP,
-    cTMapf * CULVERTID, std::vector<float>  &CULVERTQ, std::vector<float> &CULVERTF, std::vector<float>  &CULVERTFRAC,std::vector<float>  &CULVERTQTOT, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT,float scale, cTMapf * drainage, cTMapf * drainage_tot)
+inline GeoMapf * SpreadFlowMD2DepressionReservoirCulvert(GeoMapf * source ,GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max, GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, bool store_depressionvol, GeoMapf * RESERVOIRID, std::vector<float> & RESERVOIRCVOLS, std::vector<float> & RESERVOIRINFLOW, std::vector<float> & RESERVOIRCAPPASS, std::vector<float> &RESERVOIRCAP,
+    GeoMapf * CULVERTID, std::vector<float>  &CULVERTQ, std::vector<float> &CULVERTF, std::vector<float>  &CULVERTFRAC,std::vector<float>  &CULVERTQTOT, std::vector<int>  CULVERTRS, std::vector<int>  CULVERTCS, std::vector<int>  CULVERTRT, std::vector<int> CULVERTCT,float scale, GeoMapf * drainage, GeoMapf * drainage_tot)
 {
     std::vector<int> link_from;
     std::vector<int> link_to;
@@ -4427,7 +4427,7 @@ inline cTMapf * SpreadFlowMD2DepressionReservoirCulvert(cTMapf * source ,cTMapf 
 }
 
 //the M2 of one cell from the M2 of its upstream neighbours (the update of SpreadFlowMD2VarianceSweep)
-inline void VarianceCellM2(cTMapf * source ,cTMapf * source_acc, cTMapf * prop_avg, cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, cTMapf * M2, int r, int c)
+inline void VarianceCellM2(GeoMapf * source ,GeoMapf * source_acc, GeoMapf * prop_avg, GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, GeoMapf * M2, int r, int c)
 {
     int rows = source->data.nr_rows();
     int cols = source->data.nr_cols();
@@ -4536,7 +4536,7 @@ inline void VarianceCellM2(cTMapf * source ,cTMapf * source_acc, cTMapf * prop_a
  * themselves, they run iter_max iterations, so this is the result for a large iter_max. iter_max is only used when the
  * sweeps are needed.
  */
-inline cTMapf * SpreadFlowMD2Variance(cTMapf * source ,cTMapf * source_acc, cTMapf * prop_avg, cTMapf * fracx1, cTMapf * fracx2, cTMapf * fracy1,cTMapf * fracy2, int iter_max = 0)
+inline GeoMapf * SpreadFlowMD2Variance(GeoMapf * source ,GeoMapf * source_acc, GeoMapf * prop_avg, GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2, int iter_max = 0)
 {
     std::shared_ptr<FFFlowOrder> fo = GetFlowOrder(fracx1,fracx2,fracy1,fracy2);
     if(!fo || !fo->complete || fo->rows != source->data.nr_rows() || fo->cols != source->data.nr_cols())
@@ -4544,8 +4544,8 @@ inline cTMapf * SpreadFlowMD2Variance(cTMapf * source ,cTMapf * source_acc, cTMa
         return SpreadFlowMD2VarianceSweep(source,source_acc,prop_avg,fracx1,fracx2,fracy1,fracy2,iter_max);
     }
     int cols = fo->cols;
-    cTMapf *map = source->GetCopy0();
-    cTMapf * M2 = source->GetCopy0();
+    GeoMapf *map = source->GetCopy0();
+    GeoMapf * M2 = source->GetCopy0();
     for(int i : fo->order)
     {
         int r = i / cols;

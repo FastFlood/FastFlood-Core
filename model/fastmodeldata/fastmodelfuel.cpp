@@ -17,8 +17,8 @@
 namespace FFFuel
 {
 
-bool FetchFuelClimate(const std::shared_ptr<cTMapf> & ref, const std::string & token, const std::string & customurl,
-                      std::shared_ptr<cTMapf> & precip, std::shared_ptr<cTMapf> & tmean, std::shared_ptr<cTMapf> & dry_summer, std::string & err)
+bool FetchFuelClimate(const std::shared_ptr<GeoMapf> & ref, const std::string & token, const std::string & customurl,
+                      std::shared_ptr<GeoMapf> & precip, std::shared_ptr<GeoMapf> & tmean, std::shared_ptr<GeoMapf> & dry_summer, std::string & err)
 {
     if(!ref) { err = "No grid"; return false; }
     //(after a failure the data is not asked again for some minutes: no waiting on every run without a connection)
@@ -34,11 +34,11 @@ bool FetchFuelClimate(const std::shared_ptr<cTMapf> & ref, const std::string & t
     FFLngLatBox b = MapLngLatBox(*ref,0.5);
     double m = 0.05, x0 = b.min_lng - m, x1 = b.max_lng + m, y0 = b.min_lat - m, y1 = b.max_lat + m;
     //(the 12 months of a file, warped to the grid)
-    auto months = [&](const std::string & rel, std::vector<std::shared_ptr<cTMapf>> & out) -> bool
+    auto months = [&](const std::string & rel, std::vector<std::shared_ptr<GeoMapf>> & out) -> bool
     {
         std::string url = FFCogUrl(g_cog_base_url,customurl,rel,token);
         //(one header, then the 12 bands: no connection fails at once)
-        std::vector<std::shared_ptr<cTMapf>> got;
+        std::vector<std::shared_ptr<GeoMapf>> got;
         try
         {
             COG::COGTiff cog(url,token);
@@ -50,7 +50,7 @@ bool FetchFuelClimate(const std::shared_ptr<cTMapf> & ref, const std::string & t
             double sc = std::max(1.0,std::max(w,h) / 1000.0);
             for(int band = 1; band <= 12; band++)
             {
-                std::shared_ptr<cTMapf> r = cog.GetRegion(x0,y1,x1,y0,std::max(2,(int)(w / sc)),std::max(2,(int)(h / sc)),-1,band);
+                std::shared_ptr<GeoMapf> r = cog.GetRegion(x0,y1,x1,y0,std::max(2,(int)(w / sc)),std::max(2,(int)(h / sc)),-1,band);
                 if(!r) return false;
                 if(r->projectionstring().empty()) r->SetProjection(GeoProjection::GetFromEPSG(4326));
                 got.push_back(r);
@@ -60,21 +60,21 @@ bool FetchFuelClimate(const std::shared_ptr<cTMapf> & ref, const std::string & t
         {
             for(int i = 0; i < r->nrRows(); i++) for(int j = 0; j < r->nrCols(); j++) { float v = r->data[i][j]; if(!std::isfinite(v) || v < -1e4f || v > 1e5f) pcr::setMV(r->data[i][j]); }
             MapDataFill(r.get(),std::max(r->nrRows(),r->nrCols()),10,false);
-            std::shared_ptr<cTMapf> w(RasterWarpGetCopy(ref.get(),r.get(),"bilinear"));
+            std::shared_ptr<GeoMapf> w(RasterWarpGetCopy(ref.get(),r.get(),"bilinear"));
             if(!w) return false;
             MapDataFill(w.get(),std::max(w->nrRows(),w->nrCols()),10,false);
             out.push_back(w);
         }
         return true;
     };
-    std::vector<std::shared_ptr<cTMapf>> p, t;
+    std::vector<std::shared_ptr<GeoMapf>> p, t;
     if(!months("worldclim/wc2.1_30s_prec_12m_cog.tif",p) || !months("worldclim/wc2.1_30s_tavg_12m_cog.tif",t))
     {
         return fail("Could not read the WorldClim monthly normals (check the connection and the data token)");
     }
-    precip = std::shared_ptr<cTMapf>(ref->GetCopy0());
-    tmean = std::shared_ptr<cTMapf>(ref->GetCopy0());
-    dry_summer = std::shared_ptr<cTMapf>(ref->GetCopy0());
+    precip = std::shared_ptr<GeoMapf>(ref->GetCopy0());
+    tmean = std::shared_ptr<GeoMapf>(ref->GetCopy0());
+    dry_summer = std::shared_ptr<GeoMapf>(ref->GetCopy0());
     for(int r = 0; r < ref->nrRows(); r++) for(int c = 0; c < ref->nrCols(); c++)
     {
         double pm[12], tm[12];
@@ -88,11 +88,11 @@ bool FetchFuelClimate(const std::shared_ptr<cTMapf> & ref, const std::string & t
     return true;
 }
 
-std::shared_ptr<cTMapf> FuelModelMap(const std::shared_ptr<cTMapf> & lu, const std::shared_ptr<cTMapf> & precip, const std::shared_ptr<cTMapf> & tmean, const std::shared_ptr<cTMapf> & dry)
+std::shared_ptr<GeoMapf> FuelModelMap(const std::shared_ptr<GeoMapf> & lu, const std::shared_ptr<GeoMapf> & precip, const std::shared_ptr<GeoMapf> & tmean, const std::shared_ptr<GeoMapf> & dry)
 {
     if(!lu) return nullptr;
-    std::shared_ptr<cTMapf> out(lu->GetCopy0());
-    auto at = [](const std::shared_ptr<cTMapf> & m, int r, int c) { if(!m || r >= m->nrRows() || c >= m->nrCols()) return (double)(NAN); float v = m->data[r][c]; return pcr::isMV(v)? (double)(NAN) : (double)(v); };
+    std::shared_ptr<GeoMapf> out(lu->GetCopy0());
+    auto at = [](const std::shared_ptr<GeoMapf> & m, int r, int c) { if(!m || r >= m->nrRows() || c >= m->nrCols()) return (double)(NAN); float v = m->data[r][c]; return pcr::isMV(v)? (double)(NAN) : (double)(v); };
     for(int r = 0; r < lu->nrRows(); r++) for(int c = 0; c < lu->nrCols(); c++)
     {
         float v = lu->data[r][c];
@@ -123,10 +123,10 @@ double FlammabilityOfFuel(int code, double curing)
     return std::clamp(std::log10(1.0 + i) / std::log10(1.0 + ref),0.01,1.0);
 }
 
-std::shared_ptr<cTMapf> FlammabilityOfFuelModels(const std::shared_ptr<cTMapf> & codes, const std::shared_ptr<cTMapf> & curing_pct)
+std::shared_ptr<GeoMapf> FlammabilityOfFuelModels(const std::shared_ptr<GeoMapf> & codes, const std::shared_ptr<GeoMapf> & curing_pct)
 {
     if(!codes) return nullptr;
-    std::shared_ptr<cTMapf> out(codes->GetCopy0());
+    std::shared_ptr<GeoMapf> out(codes->GetCopy0());
     for(int r = 0; r < codes->nrRows(); r++) for(int c = 0; c < codes->nrCols(); c++)
     {
         float v = codes->data[r][c];

@@ -7,7 +7,7 @@
 #include "../common/defines.h"
 //====================
 // Map Stats
-// Contains some simple cTMap
+// Contains some simple GeoMap
 // analysis functions
 // both for in-map placement and reduction functions
 // all multithreaded
@@ -59,7 +59,7 @@
 
 #else*/
 template <typename T, typename Callable, typename CallableAtomic>
-inline double MapReduceByOperatorMultiThreaded(const cTMap<T>* map, Callable && f, CallableAtomic && g, double init = 0.0)
+inline double MapReduceByOperatorMultiThreaded(const GeoMap<T>* map, Callable && f, CallableAtomic && g, double init = 0.0)
 {
 
     //every row starts at the neutral value init of the operator (0 for sums, +-infinity for a minimum or maximum),
@@ -95,7 +95,7 @@ inline double MapReduceByOperatorMultiThreaded(const cTMap<T>* map, Callable && 
 
 
 template <typename T, typename Callable, typename CallableAtomic>
-inline double MapReduceByOperatorMultiThreadedCounted(const cTMap<T> *map, Callable && f, CallableAtomic && g, size_t & count, double init = 0.0)
+inline double MapReduceByOperatorMultiThreadedCounted(const GeoMap<T> *map, Callable && f, CallableAtomic && g, size_t & count, double init = 0.0)
 {
 
     //(as MapReduceByOperatorMultiThreaded: every row starts at the neutral value init)
@@ -133,9 +133,9 @@ inline double MapReduceByOperatorMultiThreadedCounted(const cTMap<T> *map, Calla
 }
 
 template <typename T, typename Callable, typename CallableAtomic>
-inline cTMap<T>* MapWindowReduceByOperatorMultiThreadedCounted(const cTMap<T> *map, double windowsize, Callable && f, CallableAtomic && g, double init = 0.0)
+inline GeoMap<T>* MapWindowReduceByOperatorMultiThreadedCounted(const GeoMap<T> *map, double windowsize, Callable && f, CallableAtomic && g, double init = 0.0)
 {
-    cTMap<T>* res = map->GetCopy();
+    GeoMap<T>* res = map->GetCopy();
 
     GetTPool().parallel_for(0,map->nrRows(),[&](size_t j){
 
@@ -201,7 +201,7 @@ inline cTMap<T>* MapWindowReduceByOperatorMultiThreadedCounted(const cTMap<T> *m
     return res;
 
 }
-inline cTMapf * MapWindowAverage(const cTMapf * map, const double radius)
+inline GeoMapf * MapWindowAverage(const GeoMapf * map, const double radius)
 {
     return MapWindowReduceByOperatorMultiThreadedCounted(map,radius,
     [](const double &x, const double &y,  const double & w)
@@ -213,7 +213,7 @@ inline cTMapf * MapWindowAverage(const cTMapf * map, const double radius)
     });
 
 }
-inline cTMapf * MapWindowTotal(const cTMapf * map, const double radius)
+inline GeoMapf * MapWindowTotal(const GeoMapf * map, const double radius)
 {
     return MapWindowReduceByOperatorMultiThreadedCounted(map,radius,
     [](const double &x, const double &y,  const double & w)
@@ -224,7 +224,7 @@ inline cTMapf * MapWindowTotal(const cTMapf * map, const double radius)
         return x;
     });
 }
-inline cTMapf * MapWindowMinimum(const cTMapf * map, const double radius)
+inline GeoMapf * MapWindowMinimum(const GeoMapf * map, const double radius)
 {
     return MapWindowReduceByOperatorMultiThreadedCounted(map,radius,
     [](const double &x, const double &y,  const double & w)
@@ -235,7 +235,7 @@ inline cTMapf * MapWindowMinimum(const cTMapf * map, const double radius)
         return x;
     },std::numeric_limits<double>::infinity());
 }
-inline cTMapf * MapWindowMaximum(const cTMapf * map, const double radius)
+inline GeoMapf * MapWindowMaximum(const GeoMapf * map, const double radius)
 {
     return MapWindowReduceByOperatorMultiThreadedCounted(map,radius,
     [](const double &x, const double &y,  const double & w)
@@ -247,11 +247,11 @@ inline cTMapf * MapWindowMaximum(const cTMapf * map, const double radius)
     },-std::numeric_limits<double>::infinity());
 }
 
-inline cTMapf * MapWindowMajority(const cTMapf * Other,const double WindowSize)
+inline GeoMapf * MapWindowMajority(const GeoMapf * Other,const double WindowSize)
 {
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -372,11 +372,11 @@ inline cTMapf * MapWindowMajority(const cTMapf * Other,const double WindowSize)
 
 }
 
-inline cTMapf * MapWindowVariance(const cTMapf * Other,const double WindowSize)
+inline GeoMapf * MapWindowVariance(const GeoMapf * Other,const double WindowSize)
 {
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -464,12 +464,12 @@ inline cTMapf * MapWindowVariance(const cTMapf * Other,const double WindowSize)
 
 }
 
-inline cTMapf * MapWindowStandardDeviation(const cTMapf * Other,const double WindowSize)
+inline GeoMapf * MapWindowStandardDeviation(const GeoMapf * Other,const double WindowSize)
 {
 
 
     MaskedRaster<float> raster_data(Other->data.nr_rows(), Other->data.nr_cols(), Other->data.north(), Other->data.west(), Other->data.cell_size(),Other->data.cell_sizeY());
-    cTMapf *map = new cTMapf(std::move(raster_data),Other->projectionstring(),"");
+    GeoMapf *map = new GeoMapf(std::move(raster_data),Other->projectionstring(),"");
 
     for(int r = 0; r < Other->data.nr_rows();r++)
     {
@@ -557,7 +557,7 @@ inline cTMapf * MapWindowStandardDeviation(const cTMapf * Other,const double Win
 
 }
 
-inline double MapMinimumRed(const cTMapf * map)
+inline double MapMinimumRed(const GeoMapf * map)
 {
 
     size_t count = 0;
@@ -573,7 +573,7 @@ inline double MapMinimumRed(const cTMapf * map)
     }
     return min;
 }
-inline double MapMaximumRed(const cTMapf * map)
+inline double MapMaximumRed(const GeoMapf * map)
 {
     size_t count = 0;
     std::mutex l;
@@ -588,14 +588,14 @@ inline double MapMaximumRed(const cTMapf * map)
     }
     return min;
 }
-inline double MapTotalRed(const cTMapf * map)
+inline double MapTotalRed(const GeoMapf * map)
 {
     return MapReduceByOperatorMultiThreaded(map,
         [](const float &x, const float &y){return x+y;},
         [](std::atomic<double>&x, const double &y){ x += y;}
     );
 }
-inline double MapAverageRed(const cTMapf * map)
+inline double MapAverageRed(const GeoMapf * map)
 {
     size_t count = 0;
     double total = MapReduceByOperatorMultiThreadedCounted(map,
@@ -606,7 +606,7 @@ inline double MapAverageRed(const cTMapf * map)
     return total/((double)(std::max((size_t)1,count)));
 }
 
-inline double MapMajorityRed(const cTMapf * map)
+inline double MapMajorityRed(const GeoMapf * map)
 {
     double ret = 0.0;
     float val = 0.0f;
@@ -666,7 +666,7 @@ inline double MapMajorityRed(const cTMapf * map)
     }
     return ret;
 }
-inline double MapVarianceRed(const cTMapf * map)
+inline double MapVarianceRed(const GeoMapf * map)
 {
     double avg = MapAverageRed(map);
     size_t count = 0;
@@ -678,36 +678,36 @@ inline double MapVarianceRed(const cTMapf * map)
     return total/((double)(std::max((size_t)1,count)));
 }
 
-inline double MapStandardDeviationRed(const cTMapf * map)
+inline double MapStandardDeviationRed(const GeoMapf * map)
 {
     return std::sqrt(MapVarianceRed(map));
 }
 
-inline cTMapf * MapMinimum(const cTMapf * map)
+inline GeoMapf * MapMinimum(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapMinimumRed(map));
 }
-inline cTMapf * MapMaximum(const cTMapf * map)
+inline GeoMapf * MapMaximum(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapMaximumRed(map));
 }
-inline cTMapf * MapTotal(const cTMapf * map)
+inline GeoMapf * MapTotal(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapTotalRed(map));
 }
-inline cTMapf * MapAverage(const cTMapf * map)
+inline GeoMapf * MapAverage(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapAverageRed(map));
 }
-inline cTMapf * MapMajority(const cTMapf * map)
+inline GeoMapf * MapMajority(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapMajorityRed(map));
 }
-inline cTMapf * MapStandardDeviation(const cTMapf * map)
+inline GeoMapf * MapStandardDeviation(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapStandardDeviationRed(map));
 }
-inline cTMapf * MapVariance(const cTMapf * map)
+inline GeoMapf * MapVariance(const GeoMapf * map)
 {
     return MakeMapCopy(map,(float)MapVarianceRed(map));
 }

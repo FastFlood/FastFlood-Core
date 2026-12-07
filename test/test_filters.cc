@@ -22,12 +22,12 @@
 namespace
 {
 
-using MapPtr = std::unique_ptr<cTMapf>;
+using MapPtr = std::unique_ptr<GeoMapf>;
 using fhfilt::Grid;
 
 MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
-    MapPtr m(new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
+    MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
 }
@@ -54,7 +54,7 @@ struct TRes
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<cTMapf>() : nullptr; }
+    GeoMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<GeoMapf>() : nullptr; }
     ShapeFile * Shapes(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<ShapeFile>() : nullptr; }
 };
 void Register()
@@ -383,7 +383,7 @@ TEST(ImageFilters, ScriptBandsOfFiles)
 {
     //a file of three bands: one band read (1 is the first), one band written, the count
     std::string dir = FHTestDir("filters_bands");
-    std::vector<cTMapf *> bands;
+    std::vector<GeoMapf *> bands;
     for(int b = 0; b < 3; b++) bands.push_back(Make(10,12,[b](int r, int c){ return (float)(100 * (b + 1) + r * 12 + c); }).release());
     std::string file = dir + "/three.tif";
     {
@@ -395,16 +395,16 @@ TEST(ImageFilters, ScriptBandsOfFiles)
         GDALClose(d);
     }
     EXPECT_EQ(fhgisapi::MapBandCountS(file),3);
-    std::unique_ptr<cTMapf> b2(fhgisapi::LoadMapBandS(file,2));
+    std::unique_ptr<GeoMapf> b2(fhgisapi::LoadMapBandS(file,2));
     ASSERT_TRUE(b2 != nullptr);
     EXPECT_EQ(b2->data[1][2],200.0f + 14.0f);
     MapPtr nw = Make(10,12,[](int, int){ return -5.0f; });
     EXPECT_TRUE(fhgisapi::SaveMapBandS(nw.get(),file,3));
-    std::unique_ptr<cTMapf> b3(fhgisapi::LoadMapBandS(file,3));
+    std::unique_ptr<GeoMapf> b3(fhgisapi::LoadMapBandS(file,3));
     EXPECT_EQ(b3->data[4][4],-5.0f);
-    std::unique_ptr<cTMapf> b1(fhgisapi::LoadMapBandS(file,1));
+    std::unique_ptr<GeoMapf> b1(fhgisapi::LoadMapBandS(file,1));
     EXPECT_EQ(b1->data[4][4],100.0f + 52.0f);
-    for(cTMapf * m : bands) delete m;
+    for(GeoMapf * m : bands) delete m;
 }
 
 // --- streaming in blocks (fhstream.h) ----------------------------------------------------------------------------------
@@ -490,7 +490,7 @@ TEST(ImageFilters, StreamingBlendsWithoutSeams)
     WriteBands(dir + "/in.tif",{G(128,192,[](int, int){ return 0.0f; })});
     auto own = fhstream::ParallelBlocks([](fhstream::Block & b, std::string &) -> bool
     {
-        cTMapf * m = b.in[0]->GetCopy();
+        GeoMapf * m = b.in[0]->GetCopy();
         for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = (float)(b.index);
         b.out.push_back(m);
         return true;
@@ -522,7 +522,7 @@ TEST(ImageFilters, StreamingBandsInAndOut)
     std::vector<std::string> seen;
     auto two = fhstream::ParallelBlocks([](fhstream::Block & b, std::string &) -> bool
     {
-        cTMapf * d = b.in[0]->GetCopy(), * s = b.in[0]->GetCopy();
+        GeoMapf * d = b.in[0]->GetCopy(), * s = b.in[0]->GetCopy();
         for(int r = 0; r < d->nrRows(); r++) for(int c = 0; c < d->nrCols(); c++) { d->data[r][c] = b.in[0]->data[r][c] - b.in[1]->data[r][c]; s->data[r][c] = b.in[0]->data[r][c] + b.in[1]->data[r][c]; }
         b.out = {d,s};
         return true;
@@ -806,7 +806,7 @@ TEST(HazardTerrain, CulvertsUnderARoad)
     TRes t = Tool("BurnCulverts",{{"dem",dem.get()},{"roads",roads.get()},{"threshold",30000.0},{"width",30.0}});
     ASSERT_TRUE(t.ok);
     EXPECT_EQ(Features(t.Shapes(1)),1);
-    cTMapf * b = t.Map(0);
+    GeoMapf * b = t.Map(0);
     //(under the road the bed is between the beds above and below it)
     EXPECT_LT(b->data[20][40],dem->data[20][38]);
     EXPECT_GT(b->data[20][40],dem->data[20][42] - 0.01);
@@ -825,7 +825,7 @@ TEST(HazardTerrain, LandslideSusceptibility)
     MapPtr inv = Make(R,C,[&](int r, int c){ double s = sl[(size_t)(r) * C + c] * 180.0 / 3.14159265; return (float)(((s > 20.0 && u(rng) < 0.6) || u(rng) < 0.003)? 1.0 : 0.0); });
     MapPtr lith = Make(R,C,[](int r, int){ return (float)(r < 45? 1.0 : 2.0); });
     Register();
-    GetDataCatalog().Set<cTMapf>(lith->GetCopy(),"lith_test","");
+    GetDataCatalog().Set<GeoMapf>(lith->GetCopy(),"lith_test","");
     TRes t = Tool("LandslideSusceptibility",{{"dem",dem.get()},{"inventory",inv.get()},{"units",std::string("cells")},{"factors",std::string("lith_test")},{"model",std::string("forest")}});
     ASSERT_TRUE(t.ok);
     double auc = 0;
@@ -998,11 +998,11 @@ TEST(ImageCnn, ClassesFromTextureNotValues)
     int R = 60, C = 60;
     MapPtr img = Make(R,C,[&](int r, int c){ return c < 30? (float)((c % 4) < 2) : (float)((r % 4) < 2); });
     MapPtr train = Make(R,C,[&](int r, int c){ return r < 30 && c < 25? 1.0f : (r < 30 && c >= 35? 2.0f : 0.0f); });
-    GetDataCatalog().Set<cTMapf>(img->GetCopy(),"cnn_band","");
+    GetDataCatalog().Set<GeoMapf>(img->GetCopy(),"cnn_band","");
     TRes t = Tool("ClassifyCNN",{{"bands",std::string("cnn_band")},{"training",train.get()},{"patch",7.0},{"filters",4.0},{"hidden",16.0},{"epochs",12.0},{"rate",0.005}});
     GetDataCatalog().Remove("cnn_band");
     ASSERT_TRUE(t.ok);
-    cTMapf * cls = t.Map(0);
+    GeoMapf * cls = t.Map(0);
     double ok = 0, n = 0;
     for(int r = 35; r < R - 4; r++) for(int c = 4; c < C - 4; c++)
     {
@@ -1039,7 +1039,7 @@ TEST(Model3D, ExportAndImportAtItsPlace)
     //back onto the grid of the elevation: the roof 20 m above the lowest terrain under it, the terrain elsewhere
     TRes im = Tool("Import3DModel",{{"file",glb},{"reference",dem.get()}});
     ASSERT_TRUE(im.ok);
-    cTMapf * s = im.Map(0);
+    GeoMapf * s = im.Map(0);
     int r, c;
     ASSERT_TRUE(fhgis::CellOf(s,150280.0,449780.0,r,c));
     EXPECT_NEAR(s->data[r][c],100.0 + 0.5 * 25 + 20.0,0.6);
@@ -1174,7 +1174,7 @@ TEST(ImageFilters, KernelsGiveTheResultOfTheFilters)
     Grid clean = G(60,70,[](int r, int c){ return (float)(10.0 + 0.1 * r + ((c > 35)? 8.0 : 0.0)); });
     Grid nz = Noisy(clean,1.0,21);
     MapPtr m = Make(60,70,[&](int r, int c){ return nz.At(r,c); });
-    auto diff = [](cTMapf * a, cTMapf * b, int border, double & mx, double & mean)
+    auto diff = [](GeoMapf * a, GeoMapf * b, int border, double & mx, double & mean)
     {
         mx = 0; mean = 0; int n = 0;
         for(int r = border; r < a->nrRows() - border; r++) for(int c = border; c < a->nrCols() - border; c++) { double d = std::fabs(a->data[r][c] - b->data[r][c]); mx = std::max(mx,d); mean += d; n++; }
@@ -1203,7 +1203,7 @@ TEST(ImageFilters, SegmentStatisticsAndCancelling)
     MapPtr band = Make(20,20,[](int r, int c){ return (float)(10.0 * (1 + (r >= 10) * 2 + (c >= 10)) + 5.0 * ((r + c) % 2)); });
     Register();
     FHRegisterGISTools();   //(the polygons of the segments: Polygonize)
-    GetDataCatalog().Set<cTMapf>(band->GetCopy(),"seg_band","");
+    GetDataCatalog().Set<GeoMapf>(band->GetCopy(),"seg_band","");
     TRes t = Tool("SegmentStatistics",{{"segments",seg.get()},{"bands",std::string("seg_band")},{"stats",std::string("mean,max")}});
     ASSERT_TRUE(t.ok);
     ShapeFile * s = t.Shapes();

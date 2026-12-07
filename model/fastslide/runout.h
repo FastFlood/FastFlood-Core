@@ -1,6 +1,6 @@
 
 
-inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionSolve(std::vector<cTMapf*> dinf,cTMapf * DEM, cTMapf * manning, cTMapf * source_solid, cTMapf * source_fluid, cTMapf * density, cTMapf * acc_org, cTMapf * width_org, cTMapf * ifamap, cTMapf * dist_variance,cTMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, int iter_max = 0)
+inline std::vector<GeoMapf *> DinfiniteLandslideMomentumDepositionSolve(std::vector<GeoMapf*> dinf,GeoMapf * DEM, GeoMapf * manning, GeoMapf * source_solid, GeoMapf * source_fluid, GeoMapf * density, GeoMapf * acc_org, GeoMapf * width_org, GeoMapf * ifamap, GeoMapf * dist_variance,GeoMapf * DEPRESSIONID, std::vector<float> & DEPRESSIONVOLS, std::vector<float> & DEPRESSIONCVOLS, int iter_max = 0)
 {
 
     //for each pixel
@@ -16,24 +16,24 @@ inline std::vector<cTMapf *> DinfiniteLandslideMomentumDepositionSolve(std::vect
     //solve for slope to get a zero accaleration? or solve for slope to get accelaration so that dx *(1+0.5) is still travelled
     //deposit this material and propagate reduced material and momentum
 
-    cTMapf * map = DEM->GetCopy0();
-    cTMapf * materialf = source_solid->GetCopy0();
-    cTMapf * materials = source_fluid->GetCopy0();
-    cTMapf * deposition = source_solid->GetCopy0();
-    cTMapf * momentum = DEM->GetCopy0();
-    cTMapf * velavg = DEM->GetCopy0();
-    cTMapf * velacc = DEM->GetCopy0();
+    GeoMapf * map = DEM->GetCopy0();
+    GeoMapf * materialf = source_solid->GetCopy0();
+    GeoMapf * materials = source_fluid->GetCopy0();
+    GeoMapf * deposition = source_solid->GetCopy0();
+    GeoMapf * momentum = DEM->GetCopy0();
+    GeoMapf * velavg = DEM->GetCopy0();
+    GeoMapf * velacc = DEM->GetCopy0();
 
-    cTMapf * fracx1 = dinf[0];
-    cTMapf * fracx2 = dinf[1];
-    cTMapf * fracy1 = dinf[2];
-    cTMapf * fracy2 = dinf[3];
+    GeoMapf * fracx1 = dinf[0];
+    GeoMapf * fracx2 = dinf[1];
+    GeoMapf * fracy1 = dinf[2];
+    GeoMapf * fracy2 = dinf[3];
 
     float in_dx = DEM->cellSize();
 
  
     float dx = map->cellSize();
-    cTMapf * slope = DEM->GetCopy0();
+    GeoMapf * slope = DEM->GetCopy0();
     //get average distance, N and velocity
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {

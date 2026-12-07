@@ -11,7 +11,7 @@ void FHRegisterImageFilterTools()
     using namespace fhgis;
     using namespace fhfilt;
     const std::string cf = "Imagery/Filters", cm = "Imagery/Morphology", ce = "Imagery/Edges and detection", cs = "Imagery/Segmentation";
-    auto one = [](ToolContext & ctx, cTMapf *& m, Grid & g) { m = NeedMap(ctx,"map","map"); if(m == nullptr) return false; g = FromMap(m); return true; };
+    auto one = [](ToolContext & ctx, GeoMapf *& m, Grid & g) { m = NeedMap(ctx,"map","map"); if(m == nullptr) return false; g = FromMap(m); return true; };
 
     //any tool of one map on every band of an image: the multi-band version of the filters, inpainting, morphology, ...
     Add("ApplyToBands","Apply a tool to every band",cf,"Runs a tool of one map on every band of an image (the red, green, blue and alpha of a photo or a satellite image, or any list of maps) with the same settings, and gives the results as the bands of a new image, shown in its colors: the multi-band version of every filter, inpainting, morphology or other tool of one map. image: an image in the data catalog (its bands are there as maps, as an image file is opened); or bands: the names of the maps. band_param: the parameter of the tool that gets the band (empty: its first map); args: the other values (name=value | name=value; in a script the arguments of RunTool are already separated by ;). In a form, the same runs with All bands of the image.",
@@ -28,13 +28,13 @@ void FHRegisterImageFilterTools()
             std::string image = ctx.args.GetText("image","");
             if(!image.empty())
             {
-                for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == image && it->As<cTMapf>()) bands.push_back(it);
+                for(const auto & it : GetDataCatalog().Items()) if(it && it->GetMeta("image","") == image && it->As<GeoMapf>()) bands.push_back(it);
                 std::sort(bands.begin(),bands.end(),[](const auto & a, const auto & b) { return std::atoi(a->GetMeta("band","0").c_str()) < std::atoi(b->GetMeta("band","0").c_str()); });
             }
             for(const std::string & n : fhstream::Split(ctx.args.GetText("bands",""),','))
             {
                 std::shared_ptr<DataItem> it = GetDataCatalog().Find(fhstream::Trim(n));
-                if(it && it->As<cTMapf>()) bands.push_back(it);
+                if(it && it->As<GeoMapf>()) bands.push_back(it);
             }
             if(bands.empty()) { ctx.error = "No bands: give an image or the names of maps"; return false; }
             //the parameter of the band
@@ -93,29 +93,29 @@ void FHRegisterImageFilterTools()
         {"box","mean","average","blur","smooth","filter","boxfilter"},
         {ParamData("map","The map","Map"),ParamInteger("radius","Half the width of the window (cells)",1,1,10000),ParamChoice("gpu","Where it runs: off (CPU, exact at the edges of the map), auto (the GPU when there is one, else all cores), on",{"off","auto","on"},"off")},
         {ToolOutput("filtered","Map","The mean in the window")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false; int r = (int)(ctx.args.GetNumber("radius",1));
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false; int r = (int)(ctx.args.GetNumber("radius",1));
             std::string gpu = ctx.args.GetText("gpu","off");
-            if(gpu != "off") { std::string err; cTMapf * k = KernelBox(m,r,gpu,err); if(!k) { ctx.error = err; return false; } ctx.Output(k,"filtered","Box filter","BoxFilter"); return true; }
+            if(gpu != "off") { std::string err; GeoMapf * k = KernelBox(m,r,gpu,err); if(!k) { ctx.error = err; return false; } ctx.Output(k,"filtered","Box filter","BoxFilter"); return true; }
             Grid o = BoxMean(g,r,r); KeepMissing(o,g); ctx.Output(ToMap(o,m),"filtered","Box filter","BoxFilter"); return true; });
     Add("GaussianBlur","Gaussian blur",cf,"A convolution with a Gaussian of a standard deviation in cells (separable: a row and a column pass, vectorized); weights normalized over the cells with a value.",
         {"gaussian","blur","smooth","filter","convolution","gaussianblur"},
         {ParamData("map","The map","Map"),ParamNumber("sigma","Standard deviation (cells)",2.0,0.1,1000.0,"cells"),ParamChoice("gpu","Where it runs: off (CPU, exact at the edges of the map), auto (the GPU when there is one, else all cores), on",{"off","auto","on"},"off")},
         {ToolOutput("blurred","Map","The blurred map")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false; double s = ctx.args.GetNumber("sigma",2.0);
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false; double s = ctx.args.GetNumber("sigma",2.0);
             std::string gpu = ctx.args.GetText("gpu","off");
-            if(gpu != "off") { std::string err; cTMapf * k = KernelGaussian(m,s,gpu,err); if(!k) { ctx.error = err; return false; } ctx.Output(k,"blurred","Gaussian blur","GaussianBlur"); return true; }
+            if(gpu != "off") { std::string err; GeoMapf * k = KernelGaussian(m,s,gpu,err); if(!k) { ctx.error = err; return false; } ctx.Output(k,"blurred","Gaussian blur","GaussianBlur"); return true; }
             Grid o = Gaussian(g,s,s); KeepMissing(o,g); ctx.Output(ToMap(o,m),"blurred","Gaussian blur","GaussianBlur"); return true; });
     Add("MedianFilter","Median filter",cf,"The median of a square window: removes spikes and salt-and-pepper noise and keeps edges.",
         {"median","filter","despeckle","salt and pepper","noise","medianblur"},
         {ParamData("map","The map","Map"),ParamInteger("radius","Half the width of the window (cells)",1,1,50)},
         {ToolOutput("filtered","Map","The median in the window")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false;
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false;
             Grid o = Median(g,(int)(ctx.args.GetNumber("radius",1))); KeepMissing(o,g); ctx.Output(ToMap(o,m),"filtered","Median filter","MedianFilter"); return true; });
     Add("BilateralFilter","Bilateral filter",cf,"Edge preserving smoothing: the weights fall with the distance (sigma_space, cells) and with the difference of the values (sigma_range, units of the map; 0: three times the noise of the map). Steps such as building edges and banks stay sharp.",
         {"bilateral","edge preserving","smooth","denoise","filter","bilateralfilter"},
         {ParamData("map","The map","Map"),ParamNumber("sigma_space","Standard deviation of the distance (cells)",3.0,0.3,100.0,"cells"),ParamNumber("sigma_range","Standard deviation of the differences (0: from the noise)",0.0,0.0,1e12),ParamInteger("radius","Half the width of the window (cells; 0: 2 sigma_space)",0,0,200),ParamChoice("gpu","Where it runs: off (CPU, exact at the edges of the map), auto (the GPU when there is one, else all cores), on",{"off","auto","on"},"off")},
         {ToolOutput("filtered","Map","The filtered map")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false;
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false;
             double sr = ctx.args.GetNumber("sigma_range",0.0);
             if(sr <= 0) { sr = 3.0 * NoiseSigma(g); if(!(sr > 0)) sr = 1.0; ctx.Log("sigma_range " + std::to_string(sr)); }
             std::string gpu = ctx.args.GetText("gpu","off");
@@ -124,7 +124,7 @@ void FHRegisterImageFilterTools()
                 double ss = ctx.args.GetNumber("sigma_space",3.0);
                 int rr = (int)(ctx.args.GetNumber("radius",0));
                 if(rr <= 0) rr = std::max(1,(int)(std::ceil(2.0 * ss)));
-                std::string err; cTMapf * k = KernelBilateral(m,ss,sr,rr,gpu,err); if(!k) { ctx.error = err; return false; }
+                std::string err; GeoMapf * k = KernelBilateral(m,ss,sr,rr,gpu,err); if(!k) { ctx.error = err; return false; }
                 ctx.Output(k,"filtered","Bilateral filter","BilateralFilter"); return true;
             }
             Grid o = Bilateral(g,ctx.args.GetNumber("sigma_space",3.0),sr,(int)(ctx.args.GetNumber("radius",0)));
@@ -133,8 +133,8 @@ void FHRegisterImageFilterTools()
         {"guided","edge preserving","smooth","filter","denoise"},
         {ParamData("map","The map","Map"),ParamData("guide","The guide (empty: the map itself)","Map",true),ParamInteger("radius","Half the width of the window (cells)",4,1,1000),ParamNumber("epsilon","Regularization (units of the guide squared; 0: from the noise)",0.0,0.0,1e12)},
         {ToolOutput("filtered","Map","The filtered map")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false;
-            cTMapf * gm = ctx.args.GetData<cTMapf>("guide");
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false;
+            GeoMapf * gm = ctx.args.GetData<GeoMapf>("guide");
             if(gm != nullptr && !SameGrid(gm,m)) { ctx.error = "The guide needs the rows and columns of the map"; return false; }
             Grid I = gm? FromMap(gm) : g;
             double eps = ctx.args.GetNumber("epsilon",0.0);
@@ -145,7 +145,7 @@ void FHRegisterImageFilterTools()
         {"anisotropic","diffusion","perona","malik","edge preserving","denoise","smooth"},
         {ParamData("map","The map","Map"),ParamInteger("iterations","Iterations",20,1,10000),ParamNumber("kappa","The difference of an edge (0: from the gradients)",0.0,0.0,1e12),ParamNumber("lambda","Step (at most 0.25)",0.2,0.01,0.25),ParamChoice("conduction","Conduction",{"exp","quadratic"},"exp"),ParamChoice("gpu","Where it runs: off (CPU, exact at the edges of the map), auto (the GPU when there is one, else all cores), on",{"off","auto","on"},"off")},
         {ToolOutput("diffused","Map","The smoothed map")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false;
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false;
             std::string gpu = ctx.args.GetText("gpu","off");
             if(gpu != "off")
             {
@@ -157,7 +157,7 @@ void FHRegisterImageFilterTools()
                     for(int r = 0; r + 1 < g.h; r++) for(int c = 0; c + 1 < g.w; c++) { float a = g.At(r,c), b = g.At(r,c + 1), d = g.At(r + 1,c); if(!std::isnan(a) && !std::isnan(b)) gr.push_back(std::fabs(b - a)); if(!std::isnan(a) && !std::isnan(d)) gr.push_back(std::fabs(d - a)); }
                     kappa = std::max(1e-6,1.4826 * Quantile(gr,0.5) * 2.0);
                 }
-                std::string err; cTMapf * k = KernelDiffusion(m,(int)(ctx.args.GetNumber("iterations",20)),kappa,ctx.args.GetNumber("lambda",0.2),ctx.args.GetText("conduction","exp") != "quadratic",gpu,err);
+                std::string err; GeoMapf * k = KernelDiffusion(m,(int)(ctx.args.GetNumber("iterations",20)),kappa,ctx.args.GetNumber("lambda",0.2),ctx.args.GetText("conduction","exp") != "quadratic",gpu,err);
                 if(!k) { ctx.error = err; return false; }
                 ctx.Output(k,"diffused","Anisotropic diffusion","AnisotropicDiffusion"); return true;
             }
@@ -168,7 +168,7 @@ void FHRegisterImageFilterTools()
         {ParamData("map","The map (or the first band)","Map",true),ParamData("map2","A second band","Map",true),ParamData("map3","A third band","Map",true),ParamText("bands","Or the bands (names of maps, separated by commas)",""),
          ParamNumber("h","Strength (units of the map; 0: from the noise)",0.0,0.0,1e12),ParamInteger("template","Half the width of a patch (cells)",3,1,10),ParamInteger("search","Half the width of the search window (cells)",10,1,50)},
         {ToolOutput("denoised","Map","The denoised map"),ToolOutput("denoised2","Map","The second band"),ToolOutput("denoised3","Map","The third band")},
-        [](ToolContext & ctx) { std::string err; std::vector<const cTMapf *> b = BandsOf(ctx,err); if(!err.empty()) { ctx.error = err; return false; }
+        [](ToolContext & ctx) { std::string err; std::vector<const GeoMapf *> b = BandsOf(ctx,err); if(!err.empty()) { ctx.error = err; return false; }
             std::vector<Grid> g = GridsOf(b);
             std::vector<Grid> o = NonLocalMeans(Ptrs(g),ctx.args.GetNumber("h",0.0),(int)(ctx.args.GetNumber("template",3)),(int)(ctx.args.GetNumber("search",10)));
             for(size_t i = 0; i < o.size(); i++) ctx.Output(ToMap(o[i],b[i]),i == 0? std::string("denoised") : "denoised" + std::to_string(i + 1),"Non-local means " + std::to_string(i + 1),"DenoiseNLMeans");
@@ -177,14 +177,14 @@ void FHRegisterImageFilterTools()
         {"noise","random","test","salt and pepper","gaussian"},
         {ParamData("map","The map","Map"),ParamChoice("kind","The noise",{"gaussian","uniform","salt_pepper"},"gaussian"),ParamNumber("amount","Standard deviation, half range or part of the cells",1.0,0.0,1e12),ParamInteger("seed","Random seed",1,0,1000000000)},
         {ToolOutput("noisy","Map","The map with noise")},
-        [one](ToolContext & ctx) { cTMapf * m; Grid g; if(!one(ctx,m,g)) return false;
+        [one](ToolContext & ctx) { GeoMapf * m; Grid g; if(!one(ctx,m,g)) return false;
             Grid o = AddNoise(g,ctx.args.GetText("kind","gaussian"),ctx.args.GetNumber("amount",1.0),(unsigned)(ctx.args.GetNumber("seed",1)));
             ctx.Output(ToMap(o,m),"noisy","With noise","AddNoise"); return true; });
 
     //morphology
     auto morph = [](const std::string & id, const std::string & op) {
         return [id,op](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             std::string o = op.empty()? ctx.args.GetText("operation","dilate") : op;
             Grid r = Morphology(FromMap(m),o,(int)(ctx.args.GetNumber("radius",1)),ctx.args.GetText("shape","disk") != "square",(int)(ctx.args.GetNumber("iterations",1)));
             if(r.N() == 0) { ctx.error = "Unknown operation " + o; return false; }
@@ -208,7 +208,7 @@ void FHRegisterImageFilterTools()
          ParamNumber("low","Low threshold of canny (per meter; 0: from the sensitivity)",0.0,0.0,1e12),ParamNumber("high","High threshold of canny (0: from the sensitivity)",0.0,0.0,1e12)},
         {ToolOutput("edges","Map","1 on an edge, 0 elsewhere"),ToolOutput("magnitude","Map","The gradient (or the laplacian)"),ToolOutput("direction","Map","Direction of the gradient (degrees)")},
         [](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid g = FromMap(m);
             std::string me = ctx.args.GetText("method","canny");
             double s = ctx.args.GetNumber("sensitivity",0.5), sig = ctx.args.GetNumber("sigma",1.0), cx = CellX(m), cy = CellY(m);
@@ -238,7 +238,7 @@ void FHRegisterImageFilterTools()
             ctx.Output(ToMap(dir,m),"direction","Gradient direction","EdgeDetection");
             return true; });
 
-    auto edgesOf = [](ToolContext & ctx, cTMapf * m, Grid & e, Grid * gx, Grid * gy) {
+    auto edgesOf = [](ToolContext & ctx, GeoMapf * m, Grid & e, Grid * gx, Grid * gy) {
         Grid g = FromMap(m);
         double s = ctx.args.GetNumber("sensitivity",0.5), sig = ctx.args.GetNumber("sigma",1.0);
         if(IsBinary(g))
@@ -254,14 +254,14 @@ void FHRegisterImageFilterTools()
             for(float & x : e.v) if(std::isnan(x)) x = 0;
         }
     };
-    auto lineLayer = [](cTMapf * m, ShapeLayer *& l, std::vector<std::string> attrs) { return NewLayer(m->projectionstring(),attrs,l); };
+    auto lineLayer = [](GeoMapf * m, ShapeLayer *& l, std::vector<std::string> attrs) { return NewLayer(m->projectionstring(),attrs,l); };
     Add("DetectEdges","Detect edges as lines",ce,"The edges of a map (canny, or the cells of a map of 0 and 1) traced into lines and simplified (Douglas-Peucker, tolerance in cells). sensitivity: 0 only the strongest edges, 1 many.",
         {"edges","contours","trace","canny","vectorize","findcontours","lines"},
         {ParamData("map","The map","Map"),ParamNumber("sensitivity","0: only the strongest edges, 1: many",0.5,0.0,1.0),ParamNumber("sigma","Smoothing before (cells)",1.0,0.0,100.0,"cells"),
          ParamInteger("min_cells","The shortest edge (cells)",10,2,1000000),ParamNumber("tolerance","Simplification (cells)",1.0,0.0,1000.0,"cells")},
         {ToolOutput("edges","Shapes","The edges as lines (length_m)")},
         [edgesOf,lineLayer](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid e; edgesOf(ctx,m,e,nullptr,nullptr);
             auto lines = TraceEdges(e,(int)(ctx.args.GetNumber("min_cells",10)),ctx.args.GetNumber("tolerance",1.0));
             ShapeLayer * l = nullptr;
@@ -282,7 +282,7 @@ void FHRegisterImageFilterTools()
          ParamNumber("min_length","The shortest segment (m; 0: 10 cells)",0.0,0.0,1e9,"m"),ParamNumber("max_gap","The largest gap in a segment (m; 0: 2 cells)",0.0,0.0,1e9,"m"),ParamInteger("max_lines","At most this many segments",200,1,100000)},
         {ToolOutput("lines","Shapes","The segments (length_m, angle: degrees clockwise from the north, votes)")},
         [edgesOf,lineLayer](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid e; edgesOf(ctx,m,e,nullptr,nullptr);
             double cs = std::fabs(CellX(m));
             double minlen = ctx.args.GetNumber("min_length",0.0) > 0? ctx.args.GetNumber("min_length",0.0) / cs : 10.0;
@@ -313,7 +313,7 @@ void FHRegisterImageFilterTools()
          ParamNumber("min_radius","Smallest radius (m; 0: 3 cells)",0.0,0.0,1e9,"m"),ParamNumber("max_radius","Largest radius (m; 0: 50 cells)",0.0,0.0,1e9,"m"),ParamInteger("max_circles","At most this many circles",50,1,10000)},
         {ToolOutput("circles","Shapes","The circles (x, y, radius_m, support: the part of the circle on edges)")},
         [edgesOf](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid e, gx, gy; edgesOf(ctx,m,e,&gx,&gy);
             double cs = std::fabs(CellX(m));
             double rmin = ctx.args.GetNumber("min_radius",0.0) > 0? ctx.args.GetNumber("min_radius",0.0) / cs : 3.0;
@@ -342,7 +342,7 @@ void FHRegisterImageFilterTools()
          ParamNumber("min_area","Smallest object (m2; 0: 4 cells)",0.0,0.0,1e15,"m2"),ParamNumber("max_area","Largest object (m2; 0: no limit)",0.0,0.0,1e15,"m2"),ParamNumber("max_aspect","Largest length / width",10.0,1.0,1e6)},
         {ToolOutput("boxes","Shapes","The rectangles (length_m, width_m, angle: of the long side, clockwise from the north, fill, area_m2)")},
         [](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid g = FromMap(m);
             std::string th = ctx.args.GetText("threshold","");
             double t = th.empty()? (IsBinary(g)? 0.5 : Otsu(g)) : std::atof(th.c_str());
@@ -377,9 +377,9 @@ void FHRegisterImageFilterTools()
          ParamNumber("radius","Radius of telea (cells)",5.0,1.0,100.0,"cells"),ParamNumber("low_bias","Preference for the lower values (0 to 1; sweep)",0.0,0.0,1.0)},
         {ToolOutput("filled","Map","The map with the gaps filled")},
         [](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid g = FromMap(m);
-            cTMapf * mask = ctx.args.GetData<cTMapf>("mask");
+            GeoMapf * mask = ctx.args.GetData<GeoMapf>("mask");
             if(mask != nullptr && !SameGrid(mask,m)) { ctx.error = "The mask needs the rows and columns of the map"; return false; }
             if(mask) for(int r = 0; r < g.h; r++) for(int c = 0; c < g.w; c++) { float x = mask->data[r][c]; if(!IsMV(x) && x != 0.0f) g.At(r,c) = NaNf; }
             std::vector<char> gap(g.N(),0);
@@ -392,8 +392,8 @@ void FHRegisterImageFilterTools()
             Grid out;
             if(me == "gdal" || me == "fastflood")
             {
-                cTMapf * in = ToMap(g,m);
-                cTMapf * res = nullptr;
+                GeoMapf * in = ToMap(g,m);
+                GeoMapf * res = nullptr;
                 if(me == "gdal") { std::string err; res = fhinterp::FillNodata(in,std::min(maxd,1e7),std::min(it,100),err); delete in; if(res == nullptr) { ctx.error = err; return false; } }
                 else { MapDataFill(in,(int)(std::min(maxd,1e7)),std::max(1,std::min(it,1000)),false,maxd < 1e29); res = in; }
                 ctx.Output(res,"filled","Gaps filled (" + me + ")","Inpaint");
@@ -425,7 +425,7 @@ void FHRegisterImageFilterTools()
          ParamInteger("iterations","Iterations per level",200,1,100000),ParamNumber("smoothness","Smoothness (larger: smoother, slower)",1.0,0.01,1000.0)},
         {ToolOutput("elevation","Map","The elevation (mean 0)")},
         [](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"image","image"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"image","image"); if(m == nullptr) return false;
             Grid g = FromMap(m);
             float mx = 0;
             for(float x : g.v) if(!std::isnan(x)) mx = std::max(mx,x);
@@ -451,10 +451,10 @@ void FHRegisterImageFilterTools()
         {ParamData("map","The map (a gradient, an elevation, ...)","Map"),ParamData("markers","Markers: labels > 0 (empty: the minima)","Map",true),ParamNumber("depth","Depth of a minimum that starts a region (0: 5 % of the range)",0.0,0.0,1e12),ParamBool("lines","0 on the lines between regions",false)},
         {ToolOutput("segments","Map","The region numbers")},
         [](ToolContext & ctx) {
-            cTMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
+            GeoMapf * m = NeedMap(ctx,"map","map"); if(m == nullptr) return false;
             Grid g = FromMap(m);
             std::vector<int> mk;
-            if(cTMapf * k = ctx.args.GetData<cTMapf>("markers"))
+            if(GeoMapf * k = ctx.args.GetData<GeoMapf>("markers"))
             {
                 if(!SameGrid(k,m)) { ctx.error = "The markers need the rows and columns of the map"; return false; }
                 mk.assign(g.N(),0);
@@ -499,7 +499,7 @@ void FHRegisterImageFilterTools()
             auto g = GridsOf(b);
             std::vector<std::vector<double>> refs;
             std::vector<int> codes;
-            if(cTMapf * tr = ctx.args.GetData<cTMapf>("training"))
+            if(GeoMapf * tr = ctx.args.GetData<GeoMapf>("training"))
             {
                 if(!SameGrid(tr,b[0])) { ctx.error = "The training map needs the rows and columns of the bands"; return false; }
                 std::map<int,std::pair<std::vector<double>,double>> sums;
@@ -538,12 +538,12 @@ void FHRegisterImageFilterTools()
         {ToolOutput("objects","Shapes","Polygons of the segments with their statistics")},
         [](ToolContext & ctx)
         {
-            cTMapf * seg = NeedMap(ctx,"segments","segments");
+            GeoMapf * seg = NeedMap(ctx,"segments","segments");
             if(seg == nullptr) return false;
             std::string err;
-            std::vector<const cTMapf *> b = BandsOf(ctx,err);
+            std::vector<const GeoMapf *> b = BandsOf(ctx,err);
             if(!err.empty()) { ctx.error = err; return false; }
-            for(const cTMapf * x : b) if(!SameGrid(x,seg)) { ctx.error = "The bands need the grid of the segments"; return false; }
+            for(const GeoMapf * x : b) if(!SameGrid(x,seg)) { ctx.error = "The bands need the grid of the segments"; return false; }
             std::vector<std::string> stats;
             for(const std::string & x : fhstream::Split(ctx.args.GetText("stats","mean,std"),',')) stats.push_back(fhstream::Lower(x));
             for(const std::string & x : stats) if(x != "mean" && x != "std" && x != "min" && x != "max" && x != "median") { ctx.error = "Unknown statistic " + x + " (mean, std, min, max, median)"; return false; }

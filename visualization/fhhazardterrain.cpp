@@ -19,11 +19,11 @@ void FHRegisterHazardTerrainTools()
         {ToolOutput("breached","Map","The breached elevation"),ToolOutput("cut","Map","How much was cut (m; negative: filled)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
             if(dem == nullptr) return false;
             BreachResult br;
             std::vector<float> z = Breach(dem,(int)(ctx.args.GetNumber("max_length",0)),ctx.args.GetNumber("max_depth",0.0),ctx.args.GetBool("fill",true),ctx.args.GetNumber("eps",0.001),br);
-            cTMapf * o = NewMV(dem), * d = NewMV(dem);
+            GeoMapf * o = NewMV(dem), * d = NewMV(dem);
             int C = dem->nrCols();
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < C; c++)
             {
@@ -48,16 +48,16 @@ void FHRegisterHazardTerrainTools()
         {ToolOutput("burned","Map","The elevation with the culverts"),ToolOutput("culverts","Shapes","The culverts (lines)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
             ShapeFile * roads = dem? NeedShapes(ctx,"roads","roads") : nullptr;
             if(dem == nullptr || roads == nullptr) return false;
-            cTMapf * st = ctx.args.GetData<cTMapf>("streams");
+            GeoMapf * st = ctx.args.GetData<GeoMapf>("streams");
             if(st && !SameGrid(st,dem)) { ctx.error = "The streams need the grid of the elevation"; return false; }
             std::vector<fhgis::Path> paths;
             std::vector<char> road = LineCells(dem,roads,ctx.args.GetNumber("width",15.0),&paths);
             std::vector<Culvert> cv;
             std::vector<float> z = Culverts(dem,road,paths,st,ctx.args.GetNumber("threshold",100000.0),(int)(ctx.args.GetNumber("max_cells",20)),cv);
-            cTMapf * o = NewMV(dem);
+            GeoMapf * o = NewMV(dem);
             int C = dem->nrCols();
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < C; c++) { float v = z[(size_t)(r) * C + c]; if(!std::isnan(v)) o->data[r][c] = v; }
             ShapeLayer * l = nullptr;
@@ -88,13 +88,13 @@ void FHRegisterHazardTerrainTools()
         {ToolOutput("susceptibility","Map","Susceptibility (0-1)"),ToolOutput("classes","Map","1 very low to 5 very high"),ToolOutput("units","Map","The mapping units"),ToolOutput("safety","Map","FastSlide factor of safety")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
             if(dem == nullptr) return false;
             int R = dem->nrRows(), C = dem->nrCols();
             size_t N = (size_t)(R) * C;
             //the inventory as cells
             std::vector<char> slide(N,0);
-            if(cTMapf * inv = ctx.args.GetData<cTMapf>("inventory"))
+            if(GeoMapf * inv = ctx.args.GetData<GeoMapf>("inventory"))
             {
                 if(!SameGrid(inv,dem)) { ctx.error = "The inventory needs the grid of the elevation"; return false; }
                 for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { float v = inv->data[r][c]; slide[(size_t)(r) * C + c] = !IsMV(v) && v > 0; }
@@ -131,20 +131,20 @@ void FHRegisterHazardTerrainTools()
             //the factors
             std::string err;
             std::vector<std::string> fnames = fhstream::Split(ctx.args.GetText("factors",""),',');
-            std::vector<const cTMapf *> factors = MapsOfNames(ctx.args.GetText("factors",""),err);
+            std::vector<const GeoMapf *> factors = MapsOfNames(ctx.args.GetText("factors",""),err);
             if(!err.empty()) { ctx.error = err; return false; }
-            for(const cTMapf * f : factors) if(!SameGrid(f,dem)) { ctx.error = "The factors need the grid of the elevation"; return false; }
+            for(const GeoMapf * f : factors) if(!SameGrid(f,dem)) { ctx.error = "The factors need the grid of the elevation"; return false; }
             //(slope always; the factor of safety of FastSlide)
             std::vector<double> slope = fhstream::SlopeOf(dem);
-            std::unique_ptr<cTMapf> fs;
+            std::unique_ptr<GeoMapf> fs;
             if(ctx.args.GetBool("safety",true))
             {
                 double depth = ctx.args.GetNumber("soil_depth",1.5);
-                std::unique_ptr<cTMapf> sd(NewValue(dem,(float)(depth))), coh(NewValue(dem,(float)(ctx.args.GetNumber("cohesion",5000.0)))),
+                std::unique_ptr<GeoMapf> sd(NewValue(dem,(float)(depth))), coh(NewValue(dem,(float)(ctx.args.GetNumber("cohesion",5000.0)))),
                     ifa(NewValue(dem,(float)(ctx.args.GetNumber("friction",32.0) * 3.14159265358979 / 180.0))), dens(NewValue(dem,(float)(ctx.args.GetNumber("density",1800.0)))),
                     wh(NewValue(dem,(float)(depth * ctx.args.GetNumber("saturation",0.5)))), pga(NewValue(dem,(float)(ctx.args.GetNumber("pga",0.0))));
-                std::unique_ptr<cTMapf> d0(dem->GetCopy());
-                std::vector<cTMapf *> r = AS_SlopeStabilityISS(d0.get(),sd.get(),coh.get(),ifa.get(),dens.get(),wh.get(),pga.get(),1000.0f,false,1.0f,1.0f);
+                std::unique_ptr<GeoMapf> d0(dem->GetCopy());
+                std::vector<GeoMapf *> r = AS_SlopeStabilityISS(d0.get(),sd.get(),coh.get(),ifa.get(),dens.get(),wh.get(),pga.get(),1000.0f,false,1.0f,1.0f);
                 if(!r.empty()) { fs.reset(r[0]); for(size_t k = 1; k < r.size(); k++) delete r[k]; }
             }
             //the mapping units
@@ -274,7 +274,7 @@ void FHRegisterHazardTerrainTools()
             double b1 = q(0.2), b2 = q(0.4), b3 = q(0.6), b4 = q(0.8);
             std::vector<double> pu((size_t)(nu) + 1,NAN);
             for(size_t i = 0; i < unit_of.size(); i++) pu[(size_t)(unit_of[i])] = p[i];
-            cTMapf * sm = NewMV(dem), * cm = NewMV(dem), * um = NewMV(dem);
+            GeoMapf * sm = NewMV(dem), * cm = NewMV(dem), * um = NewMV(dem);
             for(size_t i = 0; i < N; i++)
             {
                 int u = unit[i];

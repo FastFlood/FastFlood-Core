@@ -628,10 +628,10 @@ namespace fhrs
 {
 
 // the bands of a tool: maps by name (bands=a,b,c), in the order of the sensor
-inline std::vector<const cTMapf *> NamedBands(ToolContext & ctx, const char * param, std::string & err)
+inline std::vector<const GeoMapf *> NamedBands(ToolContext & ctx, const char * param, std::string & err)
 {
-    std::vector<const cTMapf *> b = fhgis::MapsOfNames(ctx.args.GetText(param,""),err);
-    for(const cTMapf * m : b) if(m != nullptr && !fhgis::SameGrid(m,b[0])) { err = "The bands need the same rows and columns"; break; }
+    std::vector<const GeoMapf *> b = fhgis::MapsOfNames(ctx.args.GetText(param,""),err);
+    for(const GeoMapf * m : b) if(m != nullptr && !fhgis::SameGrid(m,b[0])) { err = "The bands need the same rows and columns"; break; }
     return b;
 }
 using fhfilt::GridsOf;

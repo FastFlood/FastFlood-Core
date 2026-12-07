@@ -31,7 +31,7 @@ namespace fhinterp
 
 // the points (x, y in the coordinates of the map, value) of shapes: the vertices of points, and of lines and polygon
 // edges every half cell; value: a number attribute
-inline bool PointsOfShapes(ShapeFile * sf, cTMapf * ref, const std::string & attribute, std::vector<double> & x, std::vector<double> & y, std::vector<double> & z, std::string & err)
+inline bool PointsOfShapes(ShapeFile * sf, GeoMapf * ref, const std::string & attribute, std::vector<double> & x, std::vector<double> & y, std::vector<double> & z, std::string & err)
 {
     std::shared_ptr<GeoCoordTransformer> tr;
     GeoProjection from = sf->GetProjection(), to = GeoProjection::FromString(ref->projectionstring());
@@ -61,7 +61,7 @@ inline bool PointsOfShapes(ShapeFile * sf, cTMapf * ref, const std::string & att
                 LSMShape * s = f->GetShape(si);
                 if(s == nullptr) continue;
                 int n = s->GetVertexCount();
-                bool connect = s->GetType() == LISEM_SHAPE_LINE || s->GetType() == LISEM_SHAPE_MULTILINE || s->GetType() == LISEM_SHAPE_POLYGON || s->GetType() == LISEM_SHAPE_MULTIPOLYGON;
+                bool connect = s->GetType() == FH_SHAPE_LINE || s->GetType() == FH_SHAPE_MULTILINE || s->GetType() == FH_SHAPE_POLYGON || s->GetType() == FH_SHAPE_MULTIPOLYGON;
                 LSMVector2 prev;
                 for(int k = 0; k < n; k++)
                 {
@@ -104,7 +104,7 @@ inline bool PointsOfShapes(ShapeFile * sf, cTMapf * ref, const std::string & att
 }
 
 // the points of a grid: the cells that have a value (the centers)
-inline void PointsOfGrid(cTMapf * g, std::vector<double> & x, std::vector<double> & y, std::vector<double> & z)
+inline void PointsOfGrid(GeoMapf * g, std::vector<double> & x, std::vector<double> & y, std::vector<double> & z)
 {
     for(int r = 0; r < g->nrRows(); r++)
     {
@@ -121,7 +121,7 @@ inline void PointsOfGrid(cTMapf * g, std::vector<double> & x, std::vector<double
 
 // the points interpolated onto the grid of ref (a new map; nullptr and err when it failed); algo: a GDAL grid
 // algorithm string (invdistnn:power=2:radius=..., nearest, linear, average)
-inline cTMapf * GridPoints(cTMapf * ref, const std::vector<double> & x, const std::vector<double> & y, const std::vector<double> & z, const std::string & algo, std::string & err)
+inline GeoMapf * GridPoints(GeoMapf * ref, const std::vector<double> & x, const std::vector<double> & y, const std::vector<double> & z, const std::string & algo, std::string & err)
 {
     //linear needs the Delaunay triangulation of GDAL, which needs QHull: without it the triangles of our own Delaunay
     //(the same surface: linear over the triangles, cells outside them missing)
@@ -161,7 +161,7 @@ inline cTMapf * GridPoints(cTMapf * ref, const std::vector<double> & x, const st
         err = "The interpolation failed (" + std::string(CPLGetLastErrorMsg()) + ")";
         return nullptr;
     }
-    cTMapf * m = ref->GetCopy0();
+    GeoMapf * m = ref->GetCopy0();
     bool flip_y = south < north;
     bool flip_x = east < west;
     for(int r = 0; r < rows; r++)
@@ -180,7 +180,7 @@ inline cTMapf * GridPoints(cTMapf * ref, const std::vector<double> & x, const st
 
 // the missing values of a map filled from their edges inward (GDAL fill nodata): max_dist (cells) the farthest a value
 // is searched, smooth: smoothing passes over the filled cells
-inline cTMapf * FillNodata(cTMapf * in, double max_dist, int smooth, std::string & err)
+inline GeoMapf * FillNodata(GeoMapf * in, double max_dist, int smooth, std::string & err)
 {
     int rows = in->nrRows(), cols = in->nrCols();
     GDALDriver * drv = GetGDALDriverManager()->GetDriverByName("MEM");
@@ -222,7 +222,7 @@ inline cTMapf * FillNodata(cTMapf * in, double max_dist, int smooth, std::string
         err = "Filling the missing values failed (" + std::string(CPLGetLastErrorMsg()) + ")";
         return nullptr;
     }
-    cTMapf * m = in->GetCopy();
+    GeoMapf * m = in->GetCopy();
     for(int r = 0; r < rows; r++)
     {
         for(int c = 0; c < cols; c++)

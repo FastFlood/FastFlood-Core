@@ -18,13 +18,13 @@
 namespace
 {
 
-using MapPtr = std::unique_ptr<cTMapf>;
+using MapPtr = std::unique_ptr<GeoMapf>;
 const double PI = 3.14159265358979;
 
 // a map in the Dutch grid (10 m cells) from a function of the row and column
 MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double dx = 10.0)
 {
-    MapPtr m(new cTMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
+    MapPtr m(new GeoMapf(MaskedRaster<float>(rows,cols,450000.0,150000.0,dx,-dx),FHTestWKT(),""));
     for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = f(r,c);
     return m;
 }
@@ -33,7 +33,7 @@ struct TRes
 {
     std::unique_ptr<ToolContext> ctx;
     bool ok = false;
-    cTMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<cTMapf>() : nullptr; }
+    GeoMapf * Map(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<GeoMapf>() : nullptr; }
     ShapeFile * Shapes(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i]->As<ShapeFile>() : nullptr; }
     std::shared_ptr<DataItem> Item(size_t i = 0) const { auto o = ctx->Outputs(); return i < o.size()? o[i] : nullptr; }
 };
@@ -215,7 +215,7 @@ TEST(GisLandforms, GeomorphonsOfShapes)
     MapPtr flat = Make(41,41,[](int, int){ return 5.0f; });
     MapPtr vee = Make(41,41,[](int r, int){ return (float)(std::fabs(r - 20.0) * 3.0); });
     MapPtr ridge = Make(41,41,[](int r, int){ return (float)(100.0 - std::fabs(r - 20.0) * 3.0); });
-    auto g = [](cTMapf * m) { return MapPtr(fhland::Geomorphons(m,100.0,1.0,0)); };
+    auto g = [](GeoMapf * m) { return MapPtr(fhland::Geomorphons(m,100.0,1.0,0)); };
     EXPECT_EQ(g(cone.get())->data[20][20],(float)(fhland::PEAK));
     EXPECT_EQ(g(bowl.get())->data[20][20],(float)(fhland::PIT));
     EXPECT_EQ(g(plane.get())->data[20][20],(float)(fhland::SLOPE));
@@ -230,7 +230,7 @@ TEST(GisLandforms, GeomorphonsOfShapes)
 TEST(GisLandforms, TerrainParametersOfQuadrics)
 {
     Register();
-    auto fit = [](cTMapf * m, const std::vector<std::string> & p) { return fhland::FitQuadric(m,5,0.0,p,1.0,1e-4); };
+    auto fit = [](GeoMapf * m, const std::vector<std::string> & p) { return fhland::FitQuadric(m,5,0.0,p,1.0,1e-4); };
     //a plane rising to the east: slope atan(0.1), facing west, planar
     MapPtr plane = Make(21,21,[](int, int c){ return (float)(c * 1.0); });
     fhland::Quadric q = fit(plane.get(),{"slope","aspect","profile","features"});
@@ -303,7 +303,7 @@ TEST(GisLandforms, Texture)
     MapPtr con = Make(15,15,[](int, int){ return 3.0f; });
     MapPtr chk = Make(15,15,[](int r, int c){ return (float)((r + c) % 2); });
     MapPtr stripes = Make(15,15,[](int, int c){ return (float)(c % 2); });
-    auto tx = [](cTMapf * m, const std::string & me, const std::string & dir = "all") { MapPtr o(fhland::Texture(m,me,5,1,2,dir)); return o->data[7][7]; };
+    auto tx = [](GeoMapf * m, const std::string & me, const std::string & dir = "all") { MapPtr o(fhland::Texture(m,me,5,1,2,dir)); return o->data[7][7]; };
     EXPECT_NEAR(tx(con.get(),"contrast"),0.0,1e-9);
     EXPECT_NEAR(tx(con.get(),"asm"),1.0,1e-9);
     EXPECT_NEAR(tx(con.get(),"entropy"),0.0,1e-9);
@@ -396,7 +396,7 @@ TEST(GisFlow, TheFractionNetworksOfFastFlood)
     Register();
     //the 4 fraction network of FastFlood (LddInf): the same accumulation as the existing AccufluxDInfinite
     MapPtr dem(FHTestValley(40,50,10.0,true));
-    std::vector<cTMapf *> f = GetDInfiniteNetwork(dem.get(),0.0f,0);
+    std::vector<GeoMapf *> f = GetDInfiniteNetwork(dem.get(),0.0f,0);
     fhflow::Network n = fhflow::FromFractions(f[0],f[1],f[2],f[3]);
     MapPtr ones = Make(40,50,[](int, int){ return 1.0f; });
     std::vector<double> a = fhflow::Accumulate(n,{},"sum");
@@ -429,7 +429,7 @@ TEST(GisFlow, TheFractionNetworksOfFastFlood)
     ASSERT_TRUE(cat.ok);
     EXPECT_EQ(cat.Map(0)->data[20][30],1.0f);
     EXPECT_NEAR(cat.Map(1)->data[20][30],1.0,1e-3);
-    for(cTMapf * m : f) delete m;
+    for(GeoMapf * m : f) delete m;
 }
 
 TEST(GisFlow, SharesOverADivide)
@@ -688,7 +688,7 @@ TEST(GisStreams, SlopeUnitsSplitTheValleySides)
 TEST(GisStreams, SlopeUnitsOfALargeMapAreQuick)
 {
     //(1000 x 1000 cells of hills and valleys: many units, each split visits only its own cells)
-    MapPtr dem(new cTMapf(nullptr,1000,1000,0,0,10.0,-10.0,""));
+    MapPtr dem(new GeoMapf(nullptr,1000,1000,0,0,10.0,-10.0,""));
     for(int r = 0; r < 1000; r++) for(int c = 0; c < 1000; c++)
         dem->data[r][c] = (float)(200.0 - 0.05 * r + 15.0 * std::sin(c * 0.031) * std::cos(r * 0.027) + 6.0 * std::sin(c * 0.11 + r * 0.07));
     int units = 0;
@@ -877,7 +877,7 @@ TEST(GisImagery, IndicesClassesComponents)
     MapPtr c1 = Make(10,10,[](int r, int c){ return (float)(r + c); });
     MapPtr c2 = Make(10,10,[](int r, int c){ return (float)(2 * (r + c) + 1); });
     std::string rep;
-    std::vector<cTMapf *> pc = fhimg::Pca({c1.get(),c2.get()},2,true,rep,err);
+    std::vector<GeoMapf *> pc = fhimg::Pca({c1.get(),c2.get()},2,true,rep,err);
     ASSERT_EQ(pc.size(),2u);
     EXPECT_NE(rep.find("component 1: 100"),std::string::npos) << rep;
     EXPECT_NEAR(FHTestStatsOf(pc[1]).mx,0.0,1e-3);
@@ -902,8 +902,8 @@ TEST(GisImagery, ToolsWithNamesAndRunWithMaps)
     Register();
     MapPtr b1 = Make(20,20,[](int, int c){ return c < 10? 1.0f : 5.0f; });
     MapPtr b2 = Make(20,20,[](int r, int){ return r < 10? 1.0f : 5.0f; });
-    GetDataCatalog().Set<cTMapf>(b1->GetCopy(),"gis_b1","");
-    GetDataCatalog().Set<cTMapf>(b2->GetCopy(),"gis_b2","");
+    GetDataCatalog().Set<GeoMapf>(b1->GetCopy(),"gis_b1","");
+    GetDataCatalog().Set<GeoMapf>(b2->GetCopy(),"gis_b2","");
     TRes k = Tool("KMeansClusters",{{"bands",std::string("gis_b1,gis_b2")},{"classes",4}});
     ASSERT_TRUE(k.ok);
     std::set<float> classes;
@@ -916,7 +916,7 @@ TEST(GisImagery, ToolsWithNamesAndRunWithMaps)
     TRes bad = Tool("KMeansClusters",{{"bands",std::string("gis_b1,nothing")}},false);
     EXPECT_FALSE(bad.ok);
     //(the script functions run the tools with temporary names)
-    std::vector<cTMapf *> o = fhgisapi::RunWithMaps("SeriesStatistics","maps",{b1.get(),b2.get()},"method=maximum");
+    std::vector<GeoMapf *> o = fhgisapi::RunWithMaps("SeriesStatistics","maps",{b1.get(),b2.get()},"method=maximum");
     ASSERT_EQ(o.size(),1u);
     EXPECT_EQ(o[0]->data[0][15],5.0f);
     EXPECT_EQ(o[0]->data[0][0],1.0f);
@@ -1095,8 +1095,8 @@ TEST(GisSeries, FuzzyAhpMcdaAndRandomPoints)
     (void)(w2);
     MapPtr a = Make(10,10,[](int, int c){ return (float)(c); });
     MapPtr b = Make(10,10,[](int r, int){ return (float)(r); });
-    GetDataCatalog().Set<cTMapf>(a->GetCopy(),"gis_ca","");
-    GetDataCatalog().Set<cTMapf>(b->GetCopy(),"gis_cb","");
+    GetDataCatalog().Set<GeoMapf>(a->GetCopy(),"gis_ca","");
+    GetDataCatalog().Set<GeoMapf>(b->GetCopy(),"gis_cb","");
     TRes mc = Tool("MultiCriteria",{{"maps",std::string("gis_ca,gis_cb")},{"weights",std::string("3,1")}});
     ASSERT_TRUE(mc.ok);
     EXPECT_NEAR(mc.Map()->data[0][9],0.75,1e-6);
@@ -1140,7 +1140,7 @@ TEST(GisUtil, HelpersAndRegistration)
     EXPECT_FALSE(fhgis::ParseDate("2026-13-01",y,m,d));
     EXPECT_NEAR(fhgis::ParseHour("13:30"),13.5,1e-12);
     EXPECT_TRUE(std::isnan(fhgis::ParseHour("x")));
-    MapPtr geo(new cTMapf(MaskedRaster<float>(10,10,53.0,5.0,0.001,-0.001),GeoProjection::GetFromEPSG(4326).GetWKT(),""));
+    MapPtr geo(new GeoMapf(MaskedRaster<float>(10,10,53.0,5.0,0.001,-0.001),GeoProjection::GetFromEPSG(4326).GetWKT(),""));
     EXPECT_TRUE(fhgis::Geographic(geo.get()));
     double dx, dy;
     fhgis::CellMeters(geo.get(),dx,dy);
@@ -1319,7 +1319,7 @@ TEST(GisClassic, RasterTools)
     TRes rbad = Tool("Reclassify",{{"map",ramp.get()},{"table",std::string("1 2")}},false);
     EXPECT_FALSE(rbad.ok);
     //(a second map east of the first: the mosaic covers both)
-    MapPtr east(new cTMapf(MaskedRaster<float>(20,20,450000.0,150200.0,10.0,-10.0),FHTestWKT(),""));
+    MapPtr east(new GeoMapf(MaskedRaster<float>(20,20,450000.0,150200.0,10.0,-10.0),FHTestWKT(),""));
     for(int r = 0; r < 20; r++) for(int c = 0; c < 20; c++) east->data[r][c] = 100.0f;
     TRes mo = Tool("Mosaic",{{"map",ramp.get()},{"map2",east.get()}});
     ASSERT_TRUE(mo.ok);

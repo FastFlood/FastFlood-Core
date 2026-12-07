@@ -18,8 +18,8 @@ void FHRegisterImageryTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            auto m = [&](const char * n) { return ctx.args.GetData<cTMapf>(n); };
-            cTMapf * res = fhimg::Index(ctx.args.GetText("index","ndvi"),m("red"),m("nir"),m("blue"),m("green"),m("swir1"),m("swir2"),m("rededge"),ctx.args.GetNumber("scale",0.0),ctx.args.GetNumber("soil",0.5),err);
+            auto m = [&](const char * n) { return ctx.args.GetData<GeoMapf>(n); };
+            GeoMapf * res = fhimg::Index(ctx.args.GetText("index","ndvi"),m("red"),m("nir"),m("blue"),m("green"),m("swir1"),m("swir2"),m("rededge"),ctx.args.GetNumber("scale",0.0),ctx.args.GetNumber("soil",0.5),err);
             if(res == nullptr) { ctx.error = err; return false; }
             ctx.Output(res,ctx.args.GetText("index","ndvi"),"Index " + ctx.args.GetText("index","ndvi"),"VegetationIndex");
             return true;
@@ -31,7 +31,7 @@ void FHRegisterImageryTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            std::vector<const cTMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
+            std::vector<const GeoMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
             fhimg::Pixels p;
             if(!err.empty() || !fhimg::PixelsOf(b,ctx.args.GetBool("standardize",true),p,err)) { ctx.error = err; return false; }
             std::vector<std::vector<double>> centers;
@@ -51,8 +51,8 @@ void FHRegisterImageryTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            std::vector<const cTMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
-            cTMapf * tr = NeedMap(ctx,"training","training map");
+            std::vector<const GeoMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
+            GeoMapf * tr = NeedMap(ctx,"training","training map");
             if(tr == nullptr) return false;
             fhimg::Pixels p;
             if(!err.empty() || !fhimg::PixelsOf(b,true,p,err)) { ctx.error = err; return false; }
@@ -77,9 +77,9 @@ void FHRegisterImageryTools()
         [](ToolContext & ctx)
         {
             std::string err, rep;
-            std::vector<const cTMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
+            std::vector<const GeoMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
             if(!err.empty()) { ctx.error = err; return false; }
-            std::vector<cTMapf *> pc = fhimg::Pca(b,(int)(ctx.args.GetNumber("components",3)),ctx.args.GetBool("standardize",true),rep,err);
+            std::vector<GeoMapf *> pc = fhimg::Pca(b,(int)(ctx.args.GetNumber("components",3)),ctx.args.GetBool("standardize",true),rep,err);
             if(pc.empty()) { ctx.error = err; return false; }
             for(size_t k = 0; k < pc.size(); k++) ctx.Output(pc[k],"pc" + std::to_string(k + 1),"Principal component " + std::to_string(k + 1),"PrincipalComponents");
             ctx.result_text = rep;
@@ -92,7 +92,7 @@ void FHRegisterImageryTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            std::vector<const cTMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
+            std::vector<const GeoMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
             fhimg::Pixels p;
             if(!err.empty() || !fhimg::PixelsOf(b,true,p,err)) { ctx.error = err; return false; }
             int count = 0;

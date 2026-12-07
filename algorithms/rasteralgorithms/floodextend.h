@@ -32,7 +32,7 @@
 
 namespace ffextend
 {
-inline double CellMeters(cTMapf * m)
+inline double CellMeters(GeoMapf * m)
 {
     double d = 0.0;
     try { d = std::fabs(m->CellSizeXApproximateMeters()); } catch(...) { d = 0.0; }
@@ -41,8 +41,8 @@ inline double CellMeters(cTMapf * m)
 }
 }
 
-inline void PhysicsExtendFloodObservedCompute(cTMapf * DEM, cTMapf * OBS, float falloff, float max_distance, int window,
-                                              cTMapf ** extent_out, cTMapf ** depth_out)
+inline void PhysicsExtendFloodObservedCompute(GeoMapf * DEM, GeoMapf * OBS, float falloff, float max_distance, int window,
+                                              GeoMapf ** extent_out, GeoMapf ** depth_out)
 {
     const int rows = DEM->nrRows(), cols = DEM->nrCols();
     const size_t N = (size_t)(rows) * cols;
@@ -139,8 +139,8 @@ inline void PhysicsExtendFloodObservedCompute(cTMapf * DEM, cTMapf * OBS, float 
                 q.push(QE(d, j));
             }
     }
-    cTMapf * ext = DEM->GetCopy0();
-    cTMapf * dep = DEM->GetCopy0();
+    GeoMapf * ext = DEM->GetCopy0();
+    GeoMapf * dep = DEM->GetCopy0();
     for(int r = 0; r < rows; r++)
         for(int c = 0; c < cols; c++)
         {
@@ -158,16 +158,16 @@ inline void PhysicsExtendFloodObservedCompute(cTMapf * DEM, cTMapf * OBS, float 
     if(depth_out) *depth_out = dep; else delete dep;
 }
 
-inline cTMapf * PhysicsExtendFloodObservedExtent(cTMapf * DEM, cTMapf * OBS, float falloff = 0.5f, float max_distance = 5000.0f, int window = 5)
+inline GeoMapf * PhysicsExtendFloodObservedExtent(GeoMapf * DEM, GeoMapf * OBS, float falloff = 0.5f, float max_distance = 5000.0f, int window = 5)
 {
-    cTMapf * ext = nullptr;
+    GeoMapf * ext = nullptr;
     PhysicsExtendFloodObservedCompute(DEM, OBS, falloff, max_distance, window, &ext, nullptr);
     return ext;
 }
 
-inline cTMapf * PhysicsFloodObservedDepth(cTMapf * DEM, cTMapf * OBS, float falloff = 0.5f, float max_distance = 5000.0f, int window = 5)
+inline GeoMapf * PhysicsFloodObservedDepth(GeoMapf * DEM, GeoMapf * OBS, float falloff = 0.5f, float max_distance = 5000.0f, int window = 5)
 {
-    cTMapf * dep = nullptr;
+    GeoMapf * dep = nullptr;
     PhysicsExtendFloodObservedCompute(DEM, OBS, falloff, max_distance, window, nullptr, &dep);
     return dep;
 }

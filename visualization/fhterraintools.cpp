@@ -96,7 +96,7 @@ void FHRegisterTerrainTools()
             o.progress = [&ctx](double f, const std::string & what){ ctx.Progress(f,what); };
             std::string err;
             std::vector<std::string> warnings;
-            std::shared_ptr<cTMapf> dem, bathy;
+            std::shared_ptr<GeoMapf> dem, bathy;
             std::vector<std::string> messages;
             try
             {
@@ -150,7 +150,7 @@ void FHRegisterTerrainTools()
         t.outputs.push_back(ToolOutput("dtm","Map","The terrain model"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr)
             {
                 ctx.error = "No elevation model";
@@ -160,13 +160,13 @@ void FHRegisterTerrainTools()
             int iters = (int)(ctx.args.GetNumber("iterations",200));
             std::string token = FHDataToken();
             ctx.Progress(0.05,"Downloading building heights");
-            std::vector<cTMapf *> bh = GetAndWarpRTMap(dem,"lu_bh",{10,9},token,"bicubic",false,1e-30,"",false);
+            std::vector<GeoMapf *> bh = GetAndWarpRTMap(dem,"lu_bh",{10,9},token,"bicubic",false,1e-30,"",false);
             ctx.Progress(0.25,"Downloading canopy heights");
-            std::vector<cTMapf *> ch = GetAndWarpRTMap(dem,"lu_ch",{10},token,"bicubic",false,1e-30,"",false);
+            std::vector<GeoMapf *> ch = GetAndWarpRTMap(dem,"lu_ch",{10},token,"bicubic",false,1e-30,"",false);
             auto free_all = [&]()
             {
-                for(cTMapf * m : bh) delete m;
-                for(cTMapf * m : ch) delete m;
+                for(GeoMapf * m : bh) delete m;
+                for(GeoMapf * m : ch) delete m;
             };
             if(bh.size() != 1 || ch.size() != 1)
             {
@@ -175,7 +175,7 @@ void FHRegisterTerrainTools()
                 return false;
             }
             ctx.Progress(0.5,"Filtering");
-            cTMapf * res = dem->GetCopy();
+            GeoMapf * res = dem->GetCopy();
             do_algo_dtmfilter(dem->data[0],res->data[0],ch[0]->data[0],bh[0]->data[0],res->nrCols(),res->nrRows(),res->cellSizeX(),(float)(sens),iters);
             free_all();
             ctx.Output(res,"dtm","Terrain model filtered from " + ctx.args.GetText("dem","the elevation model"),"DTMFilter");
@@ -200,14 +200,14 @@ void FHRegisterTerrainTools()
         t.outputs.push_back(ToolOutput("dem_cut","Map","The conditioned elevation model"));
         t.run = [](ToolContext & ctx) -> bool
         {
-            cTMapf * dem = ctx.args.GetData<cTMapf>("dem");
+            GeoMapf * dem = ctx.args.GetData<GeoMapf>("dem");
             if(dem == nullptr)
             {
                 ctx.error = "No elevation model";
                 return false;
             }
             ctx.Progress(0.1,"Cutting");
-            cTMapf * res = DEMFilterHydroCut(dem,(int)(ctx.args.GetNumber("iterations",15)));
+            GeoMapf * res = DEMFilterHydroCut(dem,(int)(ctx.args.GetNumber("iterations",15)));
             if(res == nullptr)
             {
                 ctx.error = "The hydrological cut failed";

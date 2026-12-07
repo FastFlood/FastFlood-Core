@@ -20,11 +20,11 @@ void FHRegisterCnnTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            std::vector<const cTMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
+            std::vector<const GeoMapf *> b = MapsOfNames(ctx.args.GetText("bands",""),err);
             if(!err.empty() || b.empty()) { ctx.error = err.empty()? "Give the bands (names of maps)" : err; return false; }
-            cTMapf * tr = NeedMap(ctx,"training","training map");
+            GeoMapf * tr = NeedMap(ctx,"training","training map");
             if(tr == nullptr) return false;
-            for(const cTMapf * m : b) if(!SameGrid(m,b[0])) { ctx.error = "The bands need the same grid"; return false; }
+            for(const GeoMapf * m : b) if(!SameGrid(m,b[0])) { ctx.error = "The bands need the same grid"; return false; }
             if(!SameGrid(tr,b[0])) { ctx.error = "The training map needs the grid of the bands"; return false; }
             fhcnn::Options o;
             o.patch = (int)(ctx.args.GetNumber("patch",9));
@@ -39,7 +39,7 @@ void FHRegisterCnnTools()
             std::vector<float> prob;
             fhcnn::Result res;
             if(!fhcnn::Classify(b,tr,o,cls,prob,res,err)) { ctx.error = err; return false; }
-            cTMapf * cm = NewMV(b[0]), * pm = NewMV(b[0]);
+            GeoMapf * cm = NewMV(b[0]), * pm = NewMV(b[0]);
             int C = b[0]->nrCols();
             for(size_t i = 0; i < cls.size(); i++)
             {

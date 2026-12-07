@@ -77,7 +77,7 @@ inline FHHistogram FHHistogramOf(std::vector<float> v, int bins = 64)
 }
 
 // the histogram of a map; view (optional, in the coordinates of the map): only the cells in it
-inline FHHistogram FHHistogramOfMap(cTMapf * m, int bins = 64, const BoundingBox * view = nullptr)
+inline FHHistogram FHHistogramOfMap(GeoMapf * m, int bins = 64, const BoundingBox * view = nullptr)
 {
     FHHistogram h;
     if(m == nullptr || m->nrRows() < 1 || m->nrCols() < 1) return h;
@@ -131,7 +131,7 @@ inline FHHistogram FHHistogramOfAttribute(ShapeFile * sf, const std::string & at
 }
 
 // a region in longitude and latitude in the coordinates of a map (its corners and edge midpoints transformed)
-inline bool FHViewInMap(cTMapf * m, const BoundingBox & wgs84, BoundingBox & out)
+inline bool FHViewInMap(GeoMapf * m, const BoundingBox & wgs84, BoundingBox & out)
 {
     if(m == nullptr) return false;
     GeoProjection to = GeoProjection::FromString(m->projectionstring());

@@ -43,7 +43,7 @@ void FHRegisterStatisticsTools()
         t.params.push_back(ParamInteger("bins","Classes of the histogram",20,2,200));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
             ShapeFile * sf = ctx.args.GetData<ShapeFile>("shapes");
             std::vector<double> v;
             size_t missing = 0;
@@ -98,8 +98,8 @@ void FHRegisterStatisticsTools()
         t.outputs.push_back(ToolOutput("difference","Map","b - a (maps only)"));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * a = ctx.args.GetData<cTMapf>("a");
-            cTMapf * b = ctx.args.GetData<cTMapf>("b");
+            GeoMapf * a = ctx.args.GetData<GeoMapf>("a");
+            GeoMapf * b = ctx.args.GetData<GeoMapf>("b");
             ShapeFile * sf = ctx.args.GetData<ShapeFile>("shapes");
             std::vector<double> va, vb;
             if(a != nullptr && b != nullptr)
@@ -109,7 +109,7 @@ void FHRegisterStatisticsTools()
                     ctx.error = "The maps are not on the same grid (resample one first)";
                     return false;
                 }
-                cTMapf * d = a->GetCopy();
+                GeoMapf * d = a->GetCopy();
                 for(int r = 0; r < a->nrRows(); r++)
                     for(int c = 0; c < a->nrCols(); c++)
                     {
@@ -192,15 +192,15 @@ void FHRegisterStatisticsTools()
         t.outputs.push_back(ToolOutput("zonal","Map","The statistic of the zone of every cell"));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
-            cTMapf * z = ctx.args.GetData<cTMapf>("zones");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
+            GeoMapf * z = ctx.args.GetData<GeoMapf>("zones");
             ShapeFile * sf = ctx.args.GetData<ShapeFile>("polygons");
             if(m == nullptr)
             {
                 ctx.error = "No map";
                 return false;
             }
-            std::unique_ptr<cTMapf> zown;
+            std::unique_ptr<GeoMapf> zown;
             if(z == nullptr && sf != nullptr)
             {
                 //(the polygons numbered 1, 2, ... and rasterized onto the grid of the map)
@@ -259,7 +259,7 @@ void FHRegisterStatisticsTools()
                 for(auto & kv : zs) csv += std::to_string(kv.first) + "," + fhstats::Num(kv.second) + "\n";
                 fhstats::ShowChart("Zonal " + st,csv,"bars;xlabel=zone;ylabel=" + st);
             }
-            cTMapf * out = m->GetCopy0();
+            GeoMapf * out = m->GetCopy0();
             for(int r = 0; r < m->nrRows(); r++)
                 for(int c = 0; c < m->nrCols(); c++)
                 {
@@ -287,7 +287,7 @@ void FHRegisterStatisticsTools()
         t.outputs.push_back(ToolOutput("scaled","Map","The rescaled map"));
         add(t,[](ToolContext & ctx) -> bool
         {
-            cTMapf * m = ctx.args.GetData<cTMapf>("map");
+            GeoMapf * m = ctx.args.GetData<GeoMapf>("map");
             if(m == nullptr)
             {
                 ctx.error = "No map";
@@ -302,7 +302,7 @@ void FHRegisterStatisticsTools()
             }
             std::string me = ctx.args.GetText("method","z-score");
             double lo = s.Q(ctx.args.GetNumber("low",2.0)), hi = s.Q(ctx.args.GetNumber("high",98.0));
-            cTMapf * out = m->GetCopy();
+            GeoMapf * out = m->GetCopy();
             for(int r = 0; r < m->nrRows(); r++)
                 for(int c = 0; c < m->nrCols(); c++)
                 {

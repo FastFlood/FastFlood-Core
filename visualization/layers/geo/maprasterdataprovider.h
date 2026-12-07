@@ -33,8 +33,8 @@ enum RasterDataMode {
   STREAM
 };
 
-#define LISEM_RASTER_SAMPLE_NEAREST 0
-#define LISEM_RASTER_SAMPLE_LINEAR 1
+#define FH_RASTER_SAMPLE_NEAREST 0
+#define FH_RASTER_SAMPLE_LINEAR 1
 
 class RasterDataProvider
 {
@@ -43,7 +43,7 @@ private:
     std::vector<std::string> m_FilesOrg;
     std::vector<std::string> m_Files;
     std::vector<std::string> m_Files2;
-    cTMapProps m_Props;
+    GeoMapProps m_Props;
     RasterBandStats m_Stats;
     bool m_HasTime = false;
     int m_MinTime = 0;
@@ -59,13 +59,13 @@ private:
     bool m_IsSaveAble = false;
 
 
-    std::vector<std::vector<cTMapf *>> m_MMaps;
+    std::vector<std::vector<GeoMapf *>> m_MMaps;
 
     std::vector<std::vector<RasterBandStats>> m_MBandStats;
-    std::vector<std::vector<cTMapProps>> m_MBandProps;
+    std::vector<std::vector<GeoMapProps>> m_MBandProps;
 
     std::vector<RasterBandStats> m_BandStats;
-    std::vector<cTMapProps> m_BandProps;
+    std::vector<GeoMapProps> m_BandProps;
 
     std::vector<RasterBandStats> m_TBandStats;
 
@@ -95,7 +95,7 @@ private:
         return false;
     }
 
-    inline void RasterDataProviderInitFromMemList(std::vector<std::vector<cTMapf *>> Maps, bool duo = false, bool own = false)
+    inline void RasterDataProviderInitFromMemList(std::vector<std::vector<GeoMapf *>> Maps, bool duo = false, bool own = false)
     {
         m_IsFile = false;
         m_IsOwned = own;
@@ -133,7 +133,7 @@ private:
 
                 for(int j = 0; j < Maps[i].size(); j++)
                 {
-                    cTMapProps p = Maps[i][j]->GetRasterProps();
+                    GeoMapProps p = Maps[i][j]->GetRasterProps();
                     p.band = 0;
                     p.bands = n_bands;
                     if(i == 0 && j == 0)
@@ -197,7 +197,7 @@ private:
         m_MBandProps.clear();
         m_TBandStats.clear();
 
-        std::vector<std::vector<cTMapf *>> Maps = m_MMaps;
+        std::vector<std::vector<GeoMapf *>> Maps = m_MMaps;
 
         if(m_IsDuo)
         {
@@ -223,11 +223,11 @@ private:
                 statsl.push_back(stats2);
                 m_MBandStats.push_back(statsl);
 
-                std::vector<cTMapProps> propsl;
-                cTMapProps props1 = Maps[i].at(0)->GetRasterProps();
+                std::vector<GeoMapProps> propsl;
+                GeoMapProps props1 = Maps[i].at(0)->GetRasterProps();
                 props1.band = 0;
                 props1.bands = 2;
-                cTMapProps props2 = Maps[i].at(0)->GetRasterProps();
+                GeoMapProps props2 = Maps[i].at(0)->GetRasterProps();
                 props2.band = 1;
                 props2.bands = 2;
                 propsl.push_back(props1);
@@ -272,7 +272,7 @@ private:
 
             for(int i = 0; i < Maps.size(); i++)
             {
-                std::vector<cTMapProps> propsl;
+                std::vector<GeoMapProps> propsl;
                 std::vector<RasterBandStats> statsl;
                 for(int j = 0; j < m_Props.bands; j++)
                 {
@@ -280,7 +280,7 @@ private:
                     stats.band = j;
                     statsl.push_back(stats);
 
-                    cTMapProps props = Maps[i].at(j)->GetRasterProps();
+                    GeoMapProps props = Maps[i].at(j)->GetRasterProps();
                     props.band = j;
                     props.bands = m_Props.bands;
                     propsl.push_back(props);
@@ -334,7 +334,7 @@ private:
 
         if(file_paths.size() > 0)
         {
-            cTMapProps p = readRasterProps(file_paths.at(0));
+            GeoMapProps p = readRasterProps(file_paths.at(0));
             if(p.can_be_read)
             {
                 m_HasData = true;
@@ -346,7 +346,7 @@ private:
 
                 for(int i = 0; i < file_paths.size(); i++)
                 {
-                    cTMapProps p_i = readRasterProps(file_paths[i]);
+                    GeoMapProps p_i = readRasterProps(file_paths[i]);
 
                     //if this map can not be read, or the dimensions are not identical, then remove from list
                     if(!(p_i.can_be_read) || !(p_i.equals(p)))
@@ -515,7 +515,7 @@ public:
 
     }
 
-    inline RasterDataProvider(std::vector<std::vector<cTMapf *>> Maps, bool duo = false, bool own = false)
+    inline RasterDataProvider(std::vector<std::vector<GeoMapf *>> Maps, bool duo = false, bool own = false)
     {
         RasterDataProviderInitFromMemList(Maps,duo,own);
 
@@ -531,8 +531,8 @@ public:
                 {
                     for(int i = 0; i < m_Files.size(); i++)
                     {
-                        std::vector<cTMapf *> Maps = readRasterList(m_Files[i]);
-                        std::vector<cTMapf *> Maps2 = readRasterList(m_Files2[i]);
+                        std::vector<GeoMapf *> Maps = readRasterList(m_Files[i]);
+                        std::vector<GeoMapf *> Maps2 = readRasterList(m_Files2[i]);
                         for(int j = 0; j < Maps2.size(); j++)
                         {
                             Maps.push_back(Maps2[j]);
@@ -542,8 +542,8 @@ public:
                             if(Maps.at(0) != nullptr)
                             {
                                 m_MMaps.push_back(Maps);
-                                std::vector<cTMapProps> props = readRasterListProps(m_Files[i]);
-                                std::vector<cTMapProps> props2=readRasterListProps(m_Files2[i]);
+                                std::vector<GeoMapProps> props = readRasterListProps(m_Files[i]);
+                                std::vector<GeoMapProps> props2=readRasterListProps(m_Files2[i]);
                                 for(int j = 0; j < props2.size(); j++)
                                 {
                                     props.push_back(props2[j]);
@@ -573,7 +573,7 @@ public:
                     FF::cout << "set file in memory" << std::endl;
                     for(int i = 0; i < m_Files.size(); i++)
                     {
-                        std::vector<cTMapf *> Maps = readRasterList(m_Files[i]);
+                        std::vector<GeoMapf *> Maps = readRasterList(m_Files[i]);
                         m_IsMemoryMap = false;
 
                         FF::cout << "file: "<< i << std::endl;
@@ -626,7 +626,7 @@ public:
         return m_IsMemoryMap;
     }
 
-    inline void DirectReplace(std::vector<std::vector<cTMapf *>> data)
+    inline void DirectReplace(std::vector<std::vector<GeoMapf *>> data)
     {
         //we assume the map data is a perfect match for memory layout
 
@@ -948,7 +948,7 @@ public:
         }
     }
 
-    inline cTMapProps GetBandProps(int band = 0)
+    inline GeoMapProps GetBandProps(int band = 0)
     {
         if(band == 0)
         {
@@ -967,7 +967,7 @@ public:
                 }
             }
 
-            cTMapProps props;
+            GeoMapProps props;
 
             if(m_IsDuo && band == 1)
             {
@@ -986,9 +986,9 @@ public:
         }
     }
 
-    inline std::vector<cTMapf *> CopyMapListAtTime(int timeindex = 0)
+    inline std::vector<GeoMapf *> CopyMapListAtTime(int timeindex = 0)
     {
-        std::vector<cTMapf *> ret;
+        std::vector<GeoMapf *> ret;
         if(m_IsMemoryMap)
         {
             for(int i = 0; i < m_MMaps.at(timeindex).size(); i++)
@@ -998,13 +998,13 @@ public:
             return ret;
         }else if(m_IsDuo)
         {
-            cTMapf * m1;
-            cTMapf * m2;
+            GeoMapf * m1;
+            GeoMapf * m2;
 
             if(rasterCanBeOpenedForReading(m_Files2.at(timeindex)) && rasterCanBeOpenedForReading(m_Files.at(timeindex)))
             {
-                m1 = new cTMapf(std::move(*readRaster(m_Files.at(timeindex))));
-                m2 = new cTMapf(std::move(*readRaster(m_Files2.at(timeindex))));
+                m1 = new GeoMapf(std::move(*readRaster(m_Files.at(timeindex))));
+                m2 = new GeoMapf(std::move(*readRaster(m_Files2.at(timeindex))));
             }
 
             return {m1,m2};
@@ -1021,7 +1021,7 @@ public:
         return {};
     }
 
-    inline cTMapf * GetMemoryMap(int band = 0, int timeindex = 0)
+    inline GeoMapf * GetMemoryMap(int band = 0, int timeindex = 0)
     {
         return m_MMaps.at(timeindex).at(band);
     }
@@ -1069,7 +1069,7 @@ public:
 
     }
 
-    inline double GetValueAtLocation(LSMVector2 pos, int mode = LISEM_RASTER_SAMPLE_NEAREST, int band = 0, int timeindex = 0)
+    inline double GetValueAtLocation(LSMVector2 pos, int mode = FH_RASTER_SAMPLE_NEAREST, int band = 0, int timeindex = 0)
     {
         double tsx = GetTotalSizeX(band);
         double tsy = GetTotalSizeY(band);
@@ -1096,10 +1096,10 @@ public:
         //if we are in the last row or column, we can not get a square of 4 cells for linear interpolation
         if((px0 == m_Props.sizex-1) || (py0 == m_Props.sizey-1))
         {
-            mode =LISEM_RASTER_SAMPLE_NEAREST;
+            mode =FH_RASTER_SAMPLE_NEAREST;
         }
 
-        if(mode == LISEM_RASTER_SAMPLE_NEAREST)
+        if(mode == FH_RASTER_SAMPLE_NEAREST)
         {
             if(m_IsMemoryMap)
             {
@@ -1116,13 +1116,13 @@ public:
                 }
 
                 MaskedRaster<float> raster_data(1, 1,0.0,0.0,1.0);
-                std::shared_ptr<cTMapf> temp = std::shared_ptr<cTMapf>(new cTMapf(std::move(raster_data),"",""));
+                std::shared_ptr<GeoMapf> temp = std::shared_ptr<GeoMapf>(new GeoMapf(std::move(raster_data),"",""));
 
                 readRasterPixels(path,temp,px0,py0,1,1,band);
                 val = temp->data[0][0];
 
             }
-        }else if(mode == LISEM_RASTER_SAMPLE_LINEAR)
+        }else if(mode == FH_RASTER_SAMPLE_LINEAR)
         {
             std::string path;
             if(m_IsDuo && band > 0)
@@ -1133,7 +1133,7 @@ public:
                 path = m_Files.at(timeindex);
             }
             MaskedRaster<float> raster_data(2,2,0.0,0.0,1.0);
-            std::shared_ptr<cTMapf> temp = std::shared_ptr<cTMapf>(new cTMapf(std::move(raster_data),"",""));
+            std::shared_ptr<GeoMapf> temp = std::shared_ptr<GeoMapf>(new GeoMapf(std::move(raster_data),"",""));
 
 
             readRasterPixels(path,temp,px0,py0,2,2,band);
@@ -1190,7 +1190,7 @@ public:
         bool ok = false;
     };
 
-    inline BufferWindow FillWindowToRaster(BoundingBox b, std::shared_ptr<cTMapf> raster, int band = 0, int timeindex = 0)
+    inline BufferWindow FillWindowToRaster(BoundingBox b, std::shared_ptr<GeoMapf> raster, int band = 0, int timeindex = 0)
     {
         BufferWindow w;
         double csx = GetCellSizeX(band);
@@ -1221,7 +1221,7 @@ public:
         w.extent = BoundingBox(m_Props.ulx + c0 * csx,m_Props.ulx + c1 * csx,m_Props.uly + r0 * csy,m_Props.uly + r1 * csy);
         if(IsMemoryMap())
         {
-            cTMapf * m = GetMemoryMap(band,timeindex);
+            GeoMapf * m = GetMemoryMap(band,timeindex);
             if(m == nullptr)
             {
                 return w;
@@ -1253,7 +1253,7 @@ public:
                 path = m_Files.at(timeindex);
             }
             //read into a raster of the size of the data in the buffer (GDAL takes the nearest cell), then copy
-            std::shared_ptr<cTMapf> tmp(new cTMapf(nullptr,w.data_cols,w.data_rows,0,0,1,1,""));
+            std::shared_ptr<GeoMapf> tmp(new GeoMapf(nullptr,w.data_cols,w.data_rows,0,0,1,1,""));
             try
             {
                 readRasterPixels(path,tmp,c0,r0,wc,wr,fband);
@@ -1274,7 +1274,7 @@ public:
         return w;
     }
 
-    inline void FillValuesToRaster(BoundingBox b, std::shared_ptr<cTMapf> raster,  int band = 0, int timeindex = 0)
+    inline void FillValuesToRaster(BoundingBox b, std::shared_ptr<GeoMapf> raster,  int band = 0, int timeindex = 0)
     {
 
         double tsx = GetTotalSizeX(band);
@@ -1295,7 +1295,7 @@ public:
 
         if(IsMemoryMap())
         {
-            cTMapf * m = GetMemoryMap(band,timeindex);
+            GeoMapf * m = GetMemoryMap(band,timeindex);
 
             if(m != nullptr)
             {
@@ -1401,7 +1401,7 @@ public:
         {
             for(int i = 0; i < m_Times.size(); i++)
             {
-                ret.push_back(GetValueAtLocation(loc,LISEM_RASTER_SAMPLE_NEAREST, band, i));
+                ret.push_back(GetValueAtLocation(loc,FH_RASTER_SAMPLE_NEAREST, band, i));
             }
 
         }

@@ -153,7 +153,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
     }
 
 
-    std::shared_ptr<cTMapf> DEM;
+    std::shared_ptr<GeoMapf> DEM;
 
     if(parser.IsArgSet("autodem"))
     {
@@ -329,7 +329,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
     if(parser.IsArgSet("d_dem"))
     {
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(parser.GetValue("d_dem",0),parser.GetValue("d_dem",1),
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(parser.GetValue("d_dem",0),parser.GetValue("d_dem",1),
                             std::stod(parser.GetValue("d_dem",2)),
                             std::stod(parser.GetValue("d_dem",3)),
                             std::stod(parser.GetValue("d_dem",4)),
@@ -371,7 +371,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 }
                 if(!found) { continue; }
 
-                std::vector<cTMapf *> dem_national = GetAndWarpRTMap(DEM.get(),demtry.name,demtry.available_levels,input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+                std::vector<GeoMapf *> dem_national = GetAndWarpRTMap(DEM.get(),demtry.name,demtry.available_levels,input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
                 if(dem_national.size() > 0)
                 {
                     if(dem_national[0] != nullptr)
@@ -385,8 +385,8 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
         if(parser.IsArgSet("dfhydrocut"))
         {
-            cTMapf * res = DEMFilterHydroCut(DEM.get());
-            DEM = std::shared_ptr<cTMapf>(res);
+            GeoMapf * res = DEMFilterHydroCut(DEM.get());
+            DEM = std::shared_ptr<GeoMapf>(res);
         }
 
         if(parser.IsArgSet("fillgaps"))
@@ -436,15 +436,15 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
     bool use_grid_bh = (input.DEM->cellSizeX() > 30.0 && !force_bh_vec) || force_bh_grid;
 
-    std::shared_ptr<ModelDataFetcher<cTMapf>> bh_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> bh_fetcher;
     if(parser.IsArgSet("d_bh"))
     {
         if (use_grid_bh) {
             FF::coutI << "Using gridded building height data." << std::endl;
-            bh_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
+            bh_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
                 //(nearest: where the data has buildings, at their height; a smooth resampling spreads the heights of
                 // a village into a round patch around it)
-                std::vector<cTMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"nearest",false, 1e-30, customurl,false);
+                std::vector<GeoMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"nearest",false, 1e-30, customurl,false);
                 if(bands_nbh.size() != 1)
                 {
                     for(int i = 0; i < bands_nbh.size(); i++)
@@ -452,13 +452,13 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                         delete bands_nbh[i];
                     }
                     FF::coutE << "Error during land use download, no bands found " << std::endl;
-                    return std::shared_ptr<cTMapf>(nullptr);
+                    return std::shared_ptr<GeoMapf>(nullptr);
                 }
-                return std::shared_ptr<cTMapf>(bands_nbh[0]);
+                return std::shared_ptr<GeoMapf>(bands_nbh[0]);
             });
         } else {
             FF::coutI << "Using vector building height data." << std::endl;
-            bh_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
+            bh_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
                 ShapeFile* data_build = DownloadAndParseGlobalPMTiles(
                         input.DEM.get(),
                         "https://pmtiles.fastflood.workers.dev/goog_msft_osm.pmtiles/{z}/{x}/{y}.mvt",
@@ -467,10 +467,10 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
                 if (!data_build) {
                     FF::coutE << "Could not download building data." << std::endl;
-                    return std::shared_ptr<cTMapf>(nullptr);
+                    return std::shared_ptr<GeoMapf>(nullptr);
                 }
 
-                std::vector<cTMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+                std::vector<GeoMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
                 if(bands_nbh.size() != 1)
                 {
                     for(int i = 0; i < bands_nbh.size(); i++)
@@ -478,7 +478,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                         delete bands_nbh[i];
                     }
                     FF::coutE << "Error during land use download, no bands found " << std::endl;
-                    return std::shared_ptr<cTMapf>(nullptr);
+                    return std::shared_ptr<GeoMapf>(nullptr);
                 }
 
                 auto bh_map = input.DEM->GetCopySP(0.0f);
@@ -580,8 +580,8 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
         FF::coutI << "[FastWind] Roughness length from -rl" << std::endl;
     } else if (input.LU && !manning_user) {
         input.Z0 = input.DEM->GetCopySP0();
-        const cTMapf * lu = input.LU.get();
-        const cTMapf * bh = input.BH.get();
+        const GeoMapf * lu = input.LU.get();
+        const GeoMapf * bh = input.BH.get();
         int nr = input.Z0->nrRows(), nc = input.Z0->nrCols();
         for (int r = 0; r < nr; r++) {
             for (int c = 0; c < nc; c++) {
@@ -682,7 +682,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 //(a roughness length goes into the roughness map as it is; a Manning's n into Manning and, converted, the
                 // roughness map)
                 bool att_is_z0 = man_att == "roughness" || man_att == "z0" || man_att == "rl";
-                auto man_to_z0 = [&](const std::shared_ptr<cTMapf> & before)
+                auto man_to_z0 = [&](const std::shared_ptr<GeoMapf> & before)
                 {
                     if (!input.Z0) return;
                     for (int r = 0; r < input.MANNING->nrRows(); r++) for (int c = 0; c < input.MANNING->nrCols(); c++) {
@@ -692,7 +692,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 if (items_man->GetFeatureCount() > 0)
                 {
                     FF::coutI << "[FastWind] Applying " << items_man->GetFeatureCount() << " roughness adaptation features." << std::endl;
-                    std::shared_ptr<cTMapf> before = input.MANNING->GetCopySP();
+                    std::shared_ptr<GeoMapf> before = input.MANNING->GetCopySP();
                     Rasterize(input.MANNING.get(), items_man.get(), man_att, false, 0.0, false, false, false);
                     if (att_is_z0 && input.Z0) Rasterize(input.Z0.get(), items_man.get(), man_att, false, 0.0, false, false, false);
                     else man_to_z0(before);
@@ -707,7 +707,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 if (items_man_add->GetFeatureCount() > 0)
                 {
                     FF::coutI << "[FastWind] Applying " << items_man_add->GetFeatureCount() << " additive roughness adaptation features." << std::endl;
-                    std::shared_ptr<cTMapf> before = input.MANNING->GetCopySP();
+                    std::shared_ptr<GeoMapf> before = input.MANNING->GetCopySP();
                     Rasterize(input.MANNING.get(), items_man_add.get(), man_add_att, false, 0.0, false, false, true);
                     bool add_is_z0 = man_add_att == "roughness_add" || man_add_att == "z0_add";
                     if (add_is_z0 && input.Z0) Rasterize(input.Z0.get(), items_man_add.get(), man_add_att, false, 0.0, false, false, true);
@@ -803,7 +803,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                     if (input.Z0) {
                         if (r_att == "roughness") Rasterize(input.Z0.get(), s_windmills, r_att, false, 0.0, false, true, false);
                         else {
-                            std::shared_ptr<cTMapf> m = input.Z0->GetCopySP();
+                            std::shared_ptr<GeoMapf> m = input.Z0->GetCopySP();
                             m->setAllMV();
                             Rasterize(m.get(), s_windmills, r_att, false, 0.0, false, true, false);
                             for (int r = 0; r < m->nrRows(); r++) for (int c = 0; c < m->nrCols(); c++) if (!pcr::isMV(m->data[r][c])) input.Z0->data[r][c] = FWRoughnessFromManning(m->data[r][c]);
@@ -867,7 +867,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
     if (!input.VX || !input.VY) {
         if (parser.IsArgSet("autoscenario")) {
-            std::shared_ptr<cTMapf> wind_speed = nullptr;
+            std::shared_ptr<GeoMapf> wind_speed = nullptr;
             int sector_idx = 0;
 
             if (input.angle_is_max) {
@@ -926,7 +926,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
             }
             input.return_period = rp;
 
-            std::shared_ptr<cTMapf> wind_speed = nullptr;
+            std::shared_ptr<GeoMapf> wind_speed = nullptr;
             int sector_idx = 0;
 
             if (is_max) {
@@ -973,7 +973,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
         FF::coutI << "[FastWind] Climate change scenario detected: " << input.auto_climate_scenario
                   << " (target year: " << input.auto_climate_period << ", quantile: " << input.auto_climate_quantile << ")." << std::endl;
 
-        std::shared_ptr<cTMapf> factor_map = FetchCMIP6WindClimateFactorMap(
+        std::shared_ptr<GeoMapf> factor_map = FetchCMIP6WindClimateFactorMap(
             input.DEM,
             input.auto_climate_scenario,
             input.auto_climate_period,

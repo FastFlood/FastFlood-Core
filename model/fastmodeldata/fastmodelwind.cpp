@@ -1,7 +1,7 @@
 // FastWind: the extreme wind speeds (ERA5-Land GEV, per direction) and their change with the climate (CMIP6) (declared in fastmodelwind.h)
 #include "fastmodelwind.h"
 
-void LogDomainWindStats(const std::shared_ptr<cTMapf>& wind_map, double return_period, const std::string& desc)
+void LogDomainWindStats(const std::shared_ptr<GeoMapf>& wind_map, double return_period, const std::string& desc)
 {
     if (!wind_map) return;
 
@@ -39,8 +39,8 @@ void LogDomainWindStats(const std::shared_ptr<cTMapf>& wind_map, double return_p
     }
 }
 
-std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     int sector_idx,
     const std::string& token,
@@ -80,7 +80,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
         FF::coutI << "           Shape (k):       " << url_k << std::endl;
     }
 
-    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_region = [&](const std::string& url) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -106,7 +106,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
         int out_h = region_xi->nrRows();
         if (region_xi->projectionstring().empty()) region_xi->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-        std::unique_ptr<cTMapf> region_wind_s(region_xi->GetCopy());
+        std::unique_ptr<GeoMapf> region_wind_s(region_xi->GetCopy());
         int valid_cells = 0;
 
         double Tr = std::max(1.0001, return_period);
@@ -160,7 +160,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
                           << " regional cells (" << out_h << "x" << out_w << ")." << std::endl;
             }
             MapDataFill(region_wind_s.get(), std::max(out_h, out_w), 10, false);
-            std::shared_ptr<cTMapf> warped_wind = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_wind_s.get(), "bilinear"));
+            std::shared_ptr<GeoMapf> warped_wind = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_wind_s.get(), "bilinear"));
             if (warped_wind)
             {
                 MapDataFill(warped_wind.get(), std::max(warped_wind->nrRows(), warped_wind->nrCols()), 10, false);
@@ -241,7 +241,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
             if (valid_count > 0)
             {
                 MapDataFill(region_rp.get(), std::max(out_h, out_w), 10, false);
-                std::shared_ptr<cTMapf> warped_wind = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
+                std::shared_ptr<GeoMapf> warped_wind = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_rp.get(), "bilinear"));
                 if (warped_wind)
                 {
                     MapDataFill(warped_wind.get(), std::max(warped_wind->nrRows(), warped_wind->nrCols()), 10, false);
@@ -294,7 +294,7 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
             if (valid_count > 0)
             {
                 MapDataFill(region_max.get(), std::max(out_h, out_w), 10, false);
-                std::shared_ptr<cTMapf> warped_wind = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_max.get(), "bilinear"));
+                std::shared_ptr<GeoMapf> warped_wind = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_max.get(), "bilinear"));
                 if (warped_wind)
                 {
                     MapDataFill(warped_wind.get(), std::max(warped_wind->nrRows(), warped_wind->nrCols()), 10, false);
@@ -317,8 +317,8 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
     return nullptr;
 }
 
-std::shared_ptr<cTMapf> FetchDominantERA5LGEVWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchDominantERA5LGEVWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     int& out_dominant_sector,
     float& out_dominant_angle,
@@ -332,7 +332,7 @@ std::shared_ptr<cTMapf> FetchDominantERA5LGEVWindSpeed(
     FF::coutI << "           across 12 directional sectors for " << return_period << "-year return period..." << std::endl;
     FF::coutI << "=================================================================" << std::endl;
 
-    std::vector<std::future<std::shared_ptr<cTMapf>>> futures;
+    std::vector<std::future<std::shared_ptr<GeoMapf>>> futures;
     futures.reserve(12);
     for (int i = 0; i < 12; ++i) {
         futures.push_back(std::async(std::launch::async, [ref_dem, return_period, i, token, customurl]() {
@@ -340,7 +340,7 @@ std::shared_ptr<cTMapf> FetchDominantERA5LGEVWindSpeed(
         }));
     }
 
-    std::vector<std::shared_ptr<cTMapf>> dir_winds(12);
+    std::vector<std::shared_ptr<GeoMapf>> dir_winds(12);
     std::vector<double> mean_speeds(12, 0.0);
     std::vector<float> max_speeds(12, 0.0f);
     std::vector<int> valid_counts(12, 0);
@@ -417,8 +417,8 @@ std::shared_ptr<cTMapf> FetchDominantERA5LGEVWindSpeed(
     return dir_winds[best_sector];
 }
 
-std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchCMIP6WindClimateFactorMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& scenario_str,
     const std::string& period_str,
     const std::string& quantile_str,
@@ -476,7 +476,7 @@ std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
     FF::coutI << "           Bands (2070): q15=" << b2070_q15 << ", q50=" << b2070_q50 << ", q85=" << b2070_q85 << std::endl;
     FF::coutI << "           Bands (2090): q15=" << b2090_q15 << ", q50=" << b2090_q50 << ", q85=" << b2090_q85 << std::endl;
 
-    auto fetch_cog_band = [&](int band_1based) -> std::shared_ptr<cTMapf> {
+    auto fetch_cog_band = [&](int band_1based) -> std::shared_ptr<GeoMapf> {
         COG::COGTiff cog(url_cog, token);
         if (!cog.Initialize()) return nullptr;
         double dx = std::abs(cog.GetDx());
@@ -518,7 +518,7 @@ std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
         return nullptr;
     }
 
-    auto get_mean_val = [](const std::shared_ptr<cTMapf>& m) -> double {
+    auto get_mean_val = [](const std::shared_ptr<GeoMapf>& m) -> double {
         if (!m) return 1.0;
         double sum = 0.0;
         int count = 0;
@@ -599,7 +599,7 @@ std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
     int out_h = r2050_q50->nrRows();
     if (r2050_q50->projectionstring().empty()) r2050_q50->SetProjection(GeoProjection::GetFromEPSG(4326));
 
-    std::unique_ptr<cTMapf> region_factor(r2050_q50->GetCopy());
+    std::unique_ptr<GeoMapf> region_factor(r2050_q50->GetCopy());
     int valid_cells = 0;
 
     for (int r = 0; r < out_h; ++r)
@@ -639,7 +639,7 @@ std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
     if (valid_cells > 0)
     {
         MapDataFill(region_factor.get(), std::max(out_h, out_w), 10, false);
-        std::shared_ptr<cTMapf> warped_factor = std::shared_ptr<cTMapf>(RasterWarpGetCopy(ref_dem.get(), region_factor.get(), "bilinear"));
+        std::shared_ptr<GeoMapf> warped_factor = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(ref_dem.get(), region_factor.get(), "bilinear"));
         if (warped_factor)
         {
             MapDataFill(warped_factor.get(), std::max(warped_factor->nrRows(), warped_factor->nrCols()), 10, false);

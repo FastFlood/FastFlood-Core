@@ -18,8 +18,8 @@ int RunProgram(const std::vector<std::string> & args)
 // the inputs: a valley with a channel, a road along it, buildings and a flood
 std::string Inputs(const std::string & dir)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(40,80,10.0,true));
-    std::unique_ptr<cTMapf> wh(FHTestConstant(dem.get(),0.5f));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(40,80,10.0,true));
+    std::unique_ptr<GeoMapf> wh(FHTestConstant(dem.get(),0.5f));
     FHTestWrite(wh.get(),dir,"wh.tif");
     std::ofstream road(dir + "/road.geojson");
     road << "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:EPSG::28992\"}},\"features\":[{\"type\":\"Feature\","

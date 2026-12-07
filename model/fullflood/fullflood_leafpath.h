@@ -79,7 +79,7 @@ struct FFLeafPath
     std::vector<FFLeafTarget> targets;
 };
 
-inline void FFLeafPathViews(std::vector<std::vector<cTMapf *>> &flowstates, std::vector<FFLevelView> &views)
+inline void FFLeafPathViews(std::vector<std::vector<GeoMapf *>> &flowstates, std::vector<FFLevelView> &views)
 {
     views.resize(flowstates.size());
     for(size_t l = 0; l < flowstates.size(); l++)
@@ -296,7 +296,7 @@ inline void FFLeafPathAdd(const FFLevelView * views, int n_levels, const std::ve
 }
 
 //make the leaf lists of all supercells (in parallel, first the counts, then the lists)
-inline void FFLeafPathList(std::vector<std::vector<cTMapf *>> &flowstates, float dx, FFLeafPath &lp)
+inline void FFLeafPathList(std::vector<std::vector<GeoMapf *>> &flowstates, float dx, FFLeafPath &lp)
 {
     FFLeafPathViews(flowstates,lp.views);
     const FFLevelView * views = lp.views.data();
@@ -763,7 +763,7 @@ inline void FFLeafSetDT(const FFLevelView * views, double tglob, double dttot, d
  * use FFLeafFlux, the other sides the general neighbor search with MomentumFluxGet, in the order of the general function
  * (see DoMassMomentum3CascCalcCached)
  */
-inline void FFLeafMassMomentumMixed(const FFLevelView * views, std::vector<std::vector<cTMapf *>> &flowstates, double tglob, double _dt, float dx, int r, int c, int l,
+inline void FFLeafMassMomentumMixed(const FFLevelView * views, std::vector<std::vector<GeoMapf *>> &flowstates, double tglob, double _dt, float dx, int r, int c, int l,
                                     unsigned short mask, const FFLeafTarget * tg, const unsigned char * tn, bool do_ocean, float ocean_level, float rain_fac, float src_fac, float kinematic_frac)
 {
     const bool sdt = views[l].f[21] != nullptr;
@@ -918,7 +918,7 @@ inline void FFLeafMassMomentumMixed(const FFLevelView * views, std::vector<std::
  * @brief
  * Required timestep of a leaf with only some simple sides (see GetMinDT3Casc, FFLeafMinDT)
  */
-inline double FFLeafMinDTMixed(const FFLevelView * views, std::vector<std::vector<cTMapf *>> &flowstates, double tglob, double courant, double _dt, float dx, int r, int c, int l,
+inline double FFLeafMinDTMixed(const FFLevelView * views, std::vector<std::vector<GeoMapf *>> &flowstates, double tglob, double courant, double _dt, float dx, int r, int c, int l,
                                unsigned short mask, const FFLeafTarget * tg, const unsigned char * tn, double dtmin, FFDtLimit * lim)
 {
     double dt_req_final = _dt;
@@ -1031,7 +1031,7 @@ inline double FFLeafMinDTMixed(const FFLevelView * views, std::vector<std::vecto
  * @brief
  * Does a leaf with only some simple sides step in this sub-step (see SetMinDT3Casc, FFLeafSetDT)
  */
-inline void FFLeafSetDTMixed(const FFLevelView * views, std::vector<std::vector<cTMapf *>> &flowstates, double tglob, double dttot, double _dt, int r, int c, int l,
+inline void FFLeafSetDTMixed(const FFLevelView * views, std::vector<std::vector<GeoMapf *>> &flowstates, double tglob, double dttot, double _dt, int r, int c, int l,
                              unsigned short mask, const FFLeafTarget * tg, const unsigned char * tn, double dtmin, float * ref_sp)
 {
     bool has_self_dt = tglob + 1.0 * _dt > (FFV(views[l],12,r,c));

@@ -292,28 +292,28 @@ namespace FastHailModel
 
     struct HailModelOutputs
     {
-        std::shared_ptr<cTMapf> HAIL_SIZE_EFF = nullptr;    // Effective hailstone diameter [cm] (wind + protection adjusted)
-        std::shared_ptr<cTMapf> HAIL_SIZE_RAW = nullptr;    // Meteorological GEV hailstone diameter [cm]
-        std::shared_ptr<cTMapf> KINETIC_ENERGY = nullptr;   // Protected single-stone kinetic impact energy [J]
-        std::shared_ptr<cTMapf> KINETIC_ENERGY_RAW = nullptr; // Unprotected single-stone kinetic impact energy [J]
-        std::shared_ptr<cTMapf> IMPACT_ENERGY = nullptr;    // Protected cumulative storm impact energy density [J/m^2]
-        std::shared_ptr<cTMapf> IMPACT_ENERGY_RAW = nullptr;// Unprotected cumulative storm impact energy density [J/m^2]
-        std::shared_ptr<cTMapf> V_IMPACT = nullptr;         // Total 3D hailstone impact velocity [m/s]
-        std::shared_ptr<cTMapf> V_TERMINAL = nullptr;       // Vertical terminal fall velocity [m/s]
-        std::shared_ptr<cTMapf> WIND_LOCAL = nullptr;       // Local storm wind speed at impact height [m/s]
-        std::shared_ptr<cTMapf> PROTECTION = nullptr;       // Combined adaptation & canopy protection reduction factor [0.0 - 1.0]
-        std::shared_ptr<cTMapf> TORRO_SCALE = nullptr;      // TORRO Hailstorm Intensity Scale [0 - 10]
-        std::shared_ptr<cTMapf> DAMAGE_RATIO = nullptr;     // Standardized roof/structure damage proxy [0.0 - 1.0]
+        std::shared_ptr<GeoMapf> HAIL_SIZE_EFF = nullptr;    // Effective hailstone diameter [cm] (wind + protection adjusted)
+        std::shared_ptr<GeoMapf> HAIL_SIZE_RAW = nullptr;    // Meteorological GEV hailstone diameter [cm]
+        std::shared_ptr<GeoMapf> KINETIC_ENERGY = nullptr;   // Protected single-stone kinetic impact energy [J]
+        std::shared_ptr<GeoMapf> KINETIC_ENERGY_RAW = nullptr; // Unprotected single-stone kinetic impact energy [J]
+        std::shared_ptr<GeoMapf> IMPACT_ENERGY = nullptr;    // Protected cumulative storm impact energy density [J/m^2]
+        std::shared_ptr<GeoMapf> IMPACT_ENERGY_RAW = nullptr;// Unprotected cumulative storm impact energy density [J/m^2]
+        std::shared_ptr<GeoMapf> V_IMPACT = nullptr;         // Total 3D hailstone impact velocity [m/s]
+        std::shared_ptr<GeoMapf> V_TERMINAL = nullptr;       // Vertical terminal fall velocity [m/s]
+        std::shared_ptr<GeoMapf> WIND_LOCAL = nullptr;       // Local storm wind speed at impact height [m/s]
+        std::shared_ptr<GeoMapf> PROTECTION = nullptr;       // Combined adaptation & canopy protection reduction factor [0.0 - 1.0]
+        std::shared_ptr<GeoMapf> TORRO_SCALE = nullptr;      // TORRO Hailstorm Intensity Scale [0 - 10]
+        std::shared_ptr<GeoMapf> DAMAGE_RATIO = nullptr;     // Standardized roof/structure damage proxy [0.0 - 1.0]
     };
 
     inline int RunFastHail(
-        const std::shared_ptr<cTMapf>& dem,
-        const std::shared_ptr<cTMapf>& bh,
-        const std::shared_ptr<cTMapf>& ch,
-        const std::shared_ptr<cTMapf>& hail_size_cm,
-        const std::shared_ptr<cTMapf>& wind_speed_ms,
-        const std::shared_ptr<cTMapf>& adaptation_prot,
-        const std::shared_ptr<cTMapf>& adaptation_thresh_j,
+        const std::shared_ptr<GeoMapf>& dem,
+        const std::shared_ptr<GeoMapf>& bh,
+        const std::shared_ptr<GeoMapf>& ch,
+        const std::shared_ptr<GeoMapf>& hail_size_cm,
+        const std::shared_ptr<GeoMapf>& wind_speed_ms,
+        const std::shared_ptr<GeoMapf>& adaptation_prot,
+        const std::shared_ptr<GeoMapf>& adaptation_thresh_j,
         double default_wind_ms,
         float canopy_interception_factor,
         HailModelOutputs& outputs)

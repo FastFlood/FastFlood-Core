@@ -172,11 +172,11 @@ private:
 
 /*
  * Reference counting through free functions, for registering a type with the scripting engine (asCALL_CDECL_OBJLAST).
- * For a type that derives from Object and another base class (cTMap and ShapeFile: GeoObject first), a member function
+ * For a type that derives from Object and another base class (GeoMap and ShapeFile: GeoObject first), a member function
  * pointer of Object registered for the type is called with the address of the whole object instead of its Object part,
  * so it changed memory of the other base class instead of the reference count. These functions cast to Object first.
  */
-template <typename T> inline void ObjectAddRef(T * o) { static_cast<const Object *>(o)->incRef(); }
-template <typename T> inline void ObjectRelease(T * o) { static_cast<const Object *>(o)->decRef(); }
+template <typename T> inline void ObjectAddRef(T * o) { if(o != nullptr) static_cast<const Object *>(o)->incRef(); }
+template <typename T> inline void ObjectRelease(T * o) { if(o != nullptr) static_cast<const Object *>(o)->decRef(); }
 
 #endif // OBJECT_H

@@ -22,7 +22,7 @@ bool RunOf(const std::string & text, FFForecast::Run & run, std::string & err, d
     return FFForecast::ResolveRun(text,FHForecastReader(),run,err,lng,lat);
 }
 
-LSMVector2 MiddleLngLat(cTMapf * m) { return m->GetPixelLngLat(m->nrRows() / 2,m->nrCols() / 2); }
+LSMVector2 MiddleLngLat(GeoMapf * m) { return m->GetPixelLngLat(m->nrRows() / 2,m->nrCols() / 2); }
 
 void SetSource(const std::string & s)
 {
@@ -41,22 +41,22 @@ std::string Latest()
     return r.Day() + "/" + std::to_string(r.run);
 }
 
-cTMapf * MapOf(const cTMapf & grid, const std::string & var, double hour, const std::string & run_text)
+GeoMapf * MapOf(const GeoMapf & grid, const std::string & var, double hour, const std::string & run_text)
 {
-    cTMapf * g = const_cast<cTMapf *>(&grid);
+    GeoMapf * g = const_cast<GeoMapf *>(&grid);
     LSMVector2 mid = MiddleLngLat(g);
     FFForecast::Run run;
     std::string err;
     if(!RunOf(run_text,run,err,mid.x,mid.y)) { ScriptSetException("ForecastMap: " + err); return nullptr; }
-    std::shared_ptr<cTMapf> m = FFForecast::Field(g,run,var,hour,FHForecastReader(),err);
+    std::shared_ptr<GeoMapf> m = FFForecast::Field(g,run,var,hour,FHForecastReader(),err);
     if(!m) { ScriptSetException("ForecastMap: " + err); return nullptr; }
     return m->GetCopy();
 }
 
 // a small grid in degrees around a point
-cTMapf * PointGrid(double lng, double lat)
+GeoMapf * PointGrid(double lng, double lat)
 {
-    return new cTMapf(MaskedRaster<float>(3,3,lat + 0.015,lng - 0.015,0.01,-0.01),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
+    return new GeoMapf(MaskedRaster<float>(3,3,lat + 0.015,lng - 0.015,0.01,-0.01),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
 }
 
 CScriptArray * Series(double lng, double lat, const std::string & var, const std::string & run_text)
@@ -64,12 +64,12 @@ CScriptArray * Series(double lng, double lat, const std::string & var, const std
     FFForecast::Run run;
     std::string err;
     if(!RunOf(run_text,run,err,lng,lat)) { ScriptSetException("ForecastSeries: " + err); return fhpar::DoubleArray({}); }
-    std::unique_ptr<cTMapf> g(PointGrid(lng,lat));
+    std::unique_ptr<GeoMapf> g(PointGrid(lng,lat));
     std::vector<double> out;
     for(double h : FFForecast::BandHours(var == "speed" || var == "direction"? "u10" : var))
     {
         if(var.rfind("rain",0) == 0 && h == 0.0 && var == "rain") continue;
-        std::shared_ptr<cTMapf> m = FFForecast::Field(g.get(),run,var,h,FHForecastReader(),err);
+        std::shared_ptr<GeoMapf> m = FFForecast::Field(g.get(),run,var,h,FHForecastReader(),err);
         if(!m) { ScriptSetException("ForecastSeries: " + err); return fhpar::DoubleArray(out); }
         float v = m->data[1][1];
         out.push_back(pcr::isMV(v)? NAN : (double)(v));
@@ -131,7 +131,7 @@ void FHRegisterForecastTools()
         {ToolOutput("forecast","Map","The forecast of the first hour (all hours as outputs)")},
         [](ToolContext & ctx)
         {
-            cTMapf * grid = NeedMap(ctx,"grid","map for the grid");
+            GeoMapf * grid = NeedMap(ctx,"grid","map for the grid");
             if(grid == nullptr) return false;
             std::string var = ctx.args.GetText("variable","speed");
             std::vector<double> hours = FFForecast::ParseHours(ctx.args.GetText("hours","0-72:6"));
@@ -150,7 +150,7 @@ void FHRegisterForecastTools()
             for(size_t i = 0; i < hours.size(); i++)
             {
                 if(ctx.Cancelled()) return false;
-                std::shared_ptr<cTMapf> m = FFForecast::Field(grid,run,var,hours[i],reader,err);
+                std::shared_ptr<GeoMapf> m = FFForecast::Field(grid,run,var,hours[i],reader,err);
                 if(!m) { ctx.error = err; return false; }
                 if(!folder.empty() && !anim.Add(hours[i],var,m.get())) { ctx.error = anim.error; return false; }
                 char h[16];

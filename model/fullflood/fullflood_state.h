@@ -36,33 +36,33 @@ public:
 
   //channel info
   bool do_channels = false;
-  cTMapf * CHANNELLDD = nullptr;
-  cTMapf * CHANNELW = nullptr;
-  cTMapf * CHANNELD = nullptr;
-  cTMapf * SLOPE = nullptr;
-  cTMapf * DEM_ORGCHAN = nullptr;
-  cTMapf * DEM2CHAN = nullptr;
+  GeoMapf * CHANNELLDD = nullptr;
+  GeoMapf * CHANNELW = nullptr;
+  GeoMapf * CHANNELD = nullptr;
+  GeoMapf * SLOPE = nullptr;
+  GeoMapf * DEM_ORGCHAN = nullptr;
+  GeoMapf * DEM2CHAN = nullptr;
 
   //Channel is run at R3 level, and interactions with 2D solver are as well
-  cTMapf * R3CHANNELLDD = nullptr;
-  cTMapf * R3CHANNELW = nullptr;
-  cTMapf * R3CHANNELD = nullptr;
-  cTMapf * R3SLOPE = nullptr;
+  GeoMapf * R3CHANNELLDD = nullptr;
+  GeoMapf * R3CHANNELW = nullptr;
+  GeoMapf * R3CHANNELD = nullptr;
+  GeoMapf * R3SLOPE = nullptr;
 
-  cTMapf * R3CHANNELALPHA = nullptr;
-  cTMapf * R3CHANNELQN = nullptr;
-  cTMapf * R3CHANNELINFIL = nullptr;
+  GeoMapf * R3CHANNELALPHA = nullptr;
+  GeoMapf * R3CHANNELQN = nullptr;
+  GeoMapf * R3CHANNELINFIL = nullptr;
 
-  cTMapf * R3CHANNELH = nullptr;
-  cTMapf * R3CHANNELHN = nullptr;
+  GeoMapf * R3CHANNELH = nullptr;
+  GeoMapf * R3CHANNELHN = nullptr;
 
-  cTMapf * GradX1 = nullptr;
-  cTMapf * GradX2 = nullptr;
-  cTMapf * GradY1 = nullptr;
-  cTMapf * GradY2 = nullptr;
+  GeoMapf * GradX1 = nullptr;
+  GeoMapf * GradX2 = nullptr;
+  GeoMapf * GradY1 = nullptr;
+  GeoMapf * GradY2 = nullptr;
   //culverts
   bool do_culverts = false;
-  cTMapf * CULVERTID = nullptr;
+  GeoMapf * CULVERTID = nullptr;
   std::vector<float> CULVERT_QTOT;
   std::vector<float> CULVERT_Q;
   std::vector<float> CULVERT_FRAC;
@@ -77,7 +77,7 @@ public:
   std::vector<int> CULVERT_CSI;
 
 
-  cTMapf * FlowTSUPERMINNEXT = nullptr;
+  GeoMapf * FlowTSUPERMINNEXT = nullptr;
 
   //ocean
   bool do_ocean = false;
@@ -89,7 +89,7 @@ public:
 
   //reservoirs
   bool do_reservoirs = false;
-  cTMapf * ReservoirID = nullptr;
+  GeoMapf * ReservoirID = nullptr;
   std::vector<int> reservoirids;
   std::vector<float> reservoirvols;
   std::vector<float> reservoircvols;
@@ -102,244 +102,244 @@ public:
 
   //stormdrains
   bool do_stormdrains = false;
-  cTMapf * SDC = nullptr;     //storm water drainage capacity of the finest cells (mm/h, see FlowStructures)
-  cTMapf * SDCTOT = nullptr;  //total water height drained by each finest cell (m)
+  GeoMapf * SDC = nullptr;     //storm water drainage capacity of the finest cells (mm/h, see FlowStructures)
+  GeoMapf * SDCTOT = nullptr;  //total water height drained by each finest cell (m)
   double drain_step = 0.0;    //volume drained by the storm water drainage in the last outer timestep (m3)
   double drain_total = 0.0;   //total volume drained (m3)
 
-  cTMapf * WHMax = nullptr;
+  GeoMapf * WHMax = nullptr;
   //output depth of the pixels in coarse leaf cells, spread as a flat water level (see ReconstructCoarseLeafDepth)
-  cTMapf * OutH = nullptr;
-  cTMapf * VMax = nullptr;
-  cTMapf * ArrivalTime = nullptr;
-  cTMapf * QCHMax = nullptr;
-  std::vector<cTMapf *> WHMax_History = {};
-  std::vector<cTMapf *> VxMax_History = {};
-  std::vector<cTMapf *> VyMax_History = {};
+  GeoMapf * OutH = nullptr;
+  GeoMapf * VMax = nullptr;
+  GeoMapf * ArrivalTime = nullptr;
+  GeoMapf * QCHMax = nullptr;
+  std::vector<GeoMapf *> WHMax_History = {};
+  std::vector<GeoMapf *> VxMax_History = {};
+  std::vector<GeoMapf *> VyMax_History = {};
 
-  cTMapf * QDRAIN = nullptr;
-  cTMapf * KSAT = nullptr;
-  cTMapf * INFIL = nullptr;
-  cTMapf * FlowT = nullptr;
-  cTMapf * FlowTN = nullptr;
-  cTMapf * FlowDT = nullptr;
-  cTMapf * FlowDTL = nullptr;
-  cTMapf * FlowH = nullptr;
-  cTMapf * FlowUX = nullptr;
-  cTMapf * FlowUY = nullptr;
-  cTMapf * FlowHN = nullptr;
-  cTMapf * FlowUXN = nullptr;
-  cTMapf * FlowUYN = nullptr;
-  cTMapf * DEM = nullptr;
-  cTMapf * SGA = nullptr;
-  cTMapf * MAN = nullptr;
-  cTMapf * RAIN = nullptr;
-  cTMapf * CRIT = nullptr;
+  GeoMapf * QDRAIN = nullptr;
+  GeoMapf * KSAT = nullptr;
+  GeoMapf * INFIL = nullptr;
+  GeoMapf * FlowT = nullptr;
+  GeoMapf * FlowTN = nullptr;
+  GeoMapf * FlowDT = nullptr;
+  GeoMapf * FlowDTL = nullptr;
+  GeoMapf * FlowH = nullptr;
+  GeoMapf * FlowUX = nullptr;
+  GeoMapf * FlowUY = nullptr;
+  GeoMapf * FlowHN = nullptr;
+  GeoMapf * FlowUXN = nullptr;
+  GeoMapf * FlowUYN = nullptr;
+  GeoMapf * DEM = nullptr;
+  GeoMapf * SGA = nullptr;
+  GeoMapf * MAN = nullptr;
+  GeoMapf * RAIN = nullptr;
+  GeoMapf * CRIT = nullptr;
 
-  cTMapf * R3FlowT = nullptr;
-  cTMapf * R3FlowTN = nullptr;
-  cTMapf * R3FlowDT = nullptr;
-  cTMapf * R3FlowDTL = nullptr;
-  cTMapf * R3FlowH = nullptr;
-  cTMapf * R3FlowUX = nullptr;
-  cTMapf * R3FlowUY = nullptr;
-  cTMapf * R3FlowHN = nullptr;
-  cTMapf * R3FlowUXN = nullptr;
-  cTMapf * R3FlowUYN = nullptr;
-  cTMapf * R3DEM = nullptr; //average dem in subgrid
-  cTMapf * R3DEMO = nullptr; //average dem in subgrid
-  cTMapf * R3SGA = nullptr; //is sub grid active?
-  cTMapf * R3DEMM = nullptr; //maximum dem in subgrid
-  cTMapf * R3MAN = nullptr; //average manning
-  cTMapf * R3RAIN = nullptr; //average manning
-  cTMapf * R3KSAT = nullptr; //average manning
-  cTMapf * R3CRIT = nullptr;
+  GeoMapf * R3FlowT = nullptr;
+  GeoMapf * R3FlowTN = nullptr;
+  GeoMapf * R3FlowDT = nullptr;
+  GeoMapf * R3FlowDTL = nullptr;
+  GeoMapf * R3FlowH = nullptr;
+  GeoMapf * R3FlowUX = nullptr;
+  GeoMapf * R3FlowUY = nullptr;
+  GeoMapf * R3FlowHN = nullptr;
+  GeoMapf * R3FlowUXN = nullptr;
+  GeoMapf * R3FlowUYN = nullptr;
+  GeoMapf * R3DEM = nullptr; //average dem in subgrid
+  GeoMapf * R3DEMO = nullptr; //average dem in subgrid
+  GeoMapf * R3SGA = nullptr; //is sub grid active?
+  GeoMapf * R3DEMM = nullptr; //maximum dem in subgrid
+  GeoMapf * R3MAN = nullptr; //average manning
+  GeoMapf * R3RAIN = nullptr; //average manning
+  GeoMapf * R3KSAT = nullptr; //average manning
+  GeoMapf * R3CRIT = nullptr;
 
-  cTMapf * R9FlowT = nullptr;
-  cTMapf * R9FlowTN = nullptr;
-  cTMapf * R9FlowDT = nullptr;
-  cTMapf * R9FlowDTL = nullptr;
-  cTMapf * R9FlowH = nullptr;
-  cTMapf * R9FlowUX = nullptr;
-  cTMapf * R9FlowUY = nullptr;
-  cTMapf * R9FlowHN = nullptr;
-  cTMapf * R9FlowUXN = nullptr;
-  cTMapf * R9FlowUYN = nullptr;
-  cTMapf * R9DEM = nullptr; //average dem in subgrid
-  cTMapf * R9DEMO = nullptr; //average dem in subgrid
-  cTMapf * R9SGA = nullptr; //is sub grid active?
+  GeoMapf * R9FlowT = nullptr;
+  GeoMapf * R9FlowTN = nullptr;
+  GeoMapf * R9FlowDT = nullptr;
+  GeoMapf * R9FlowDTL = nullptr;
+  GeoMapf * R9FlowH = nullptr;
+  GeoMapf * R9FlowUX = nullptr;
+  GeoMapf * R9FlowUY = nullptr;
+  GeoMapf * R9FlowHN = nullptr;
+  GeoMapf * R9FlowUXN = nullptr;
+  GeoMapf * R9FlowUYN = nullptr;
+  GeoMapf * R9DEM = nullptr; //average dem in subgrid
+  GeoMapf * R9DEMO = nullptr; //average dem in subgrid
+  GeoMapf * R9SGA = nullptr; //is sub grid active?
 
-  cTMapf * R9DEMM = nullptr; //maximum dem in subgrid
-  cTMapf * R9MAN = nullptr; //average manning
-  cTMapf * R9RAIN = nullptr; //average manning
-  cTMapf * R9KSAT = nullptr; //average manning
-  cTMapf * R9CRIT = nullptr;
+  GeoMapf * R9DEMM = nullptr; //maximum dem in subgrid
+  GeoMapf * R9MAN = nullptr; //average manning
+  GeoMapf * R9RAIN = nullptr; //average manning
+  GeoMapf * R9KSAT = nullptr; //average manning
+  GeoMapf * R9CRIT = nullptr;
 
-  cTMapf * R27FlowT = nullptr;
-  cTMapf * R27FlowTN = nullptr;
-  cTMapf * R27FlowDT = nullptr;
-  cTMapf * R27FlowDTL = nullptr;
-  cTMapf * R27FlowH = nullptr;
-  cTMapf * R27FlowUX = nullptr;
-  cTMapf * R27FlowUY = nullptr;
-  cTMapf * R27FlowHN = nullptr;
-  cTMapf * R27FlowUXN = nullptr;
-  cTMapf * R27FlowUYN = nullptr;
-  cTMapf * R27DEM = nullptr; //average dem in subgrid
-  cTMapf * R27DEMO = nullptr; //average dem in subgrid
-  cTMapf * R27SGA = nullptr; //is sub grid active?
+  GeoMapf * R27FlowT = nullptr;
+  GeoMapf * R27FlowTN = nullptr;
+  GeoMapf * R27FlowDT = nullptr;
+  GeoMapf * R27FlowDTL = nullptr;
+  GeoMapf * R27FlowH = nullptr;
+  GeoMapf * R27FlowUX = nullptr;
+  GeoMapf * R27FlowUY = nullptr;
+  GeoMapf * R27FlowHN = nullptr;
+  GeoMapf * R27FlowUXN = nullptr;
+  GeoMapf * R27FlowUYN = nullptr;
+  GeoMapf * R27DEM = nullptr; //average dem in subgrid
+  GeoMapf * R27DEMO = nullptr; //average dem in subgrid
+  GeoMapf * R27SGA = nullptr; //is sub grid active?
 
-  cTMapf * R27DHDTN = nullptr;
-  cTMapf * R27DUXDTN = nullptr;
-  cTMapf * R27DUYDTN = nullptr;
-  cTMapf * R9DHDTN = nullptr;
-  cTMapf * R9DUXDTN = nullptr;
-  cTMapf * R9DUYDTN = nullptr;
-  cTMapf * R3DHDTN = nullptr;
-  cTMapf * R3DUXDTN = nullptr;
-  cTMapf * R3DUYDTN = nullptr;
-  cTMapf * DHDTN = nullptr;
-  cTMapf * DUXDTN = nullptr;
-  cTMapf * DUYDTN = nullptr;
-
-
-  cTMapf * R27DHDT = nullptr;
-  cTMapf * R27DUXDT = nullptr;
-  cTMapf * R27DUYDT = nullptr;
-  cTMapf * R9DHDT = nullptr;
-  cTMapf * R9DUXDT = nullptr;
-  cTMapf * R9DUYDT = nullptr;
-  cTMapf * R3DHDT = nullptr;
-  cTMapf * R3DUXDT = nullptr;
-  cTMapf * R3DUYDT = nullptr;
-  cTMapf * DHDT = nullptr;
-  cTMapf * DUXDT = nullptr;
-  cTMapf * DUYDT = nullptr;
-
-  cTMapf * HLLX1X = nullptr;
-  cTMapf * HLLX1Y = nullptr;
-  cTMapf * HLLX1Z = nullptr;
-  cTMapf * HLLX2X = nullptr;
-  cTMapf * HLLX2Y = nullptr;
-  cTMapf * HLLX2Z = nullptr;
-  cTMapf * HLLY1X = nullptr;
-  cTMapf * HLLY1Y = nullptr;
-  cTMapf * HLLY1Z = nullptr;
-  cTMapf * HLLY2X = nullptr;
-  cTMapf * HLLY2Y = nullptr;
-  cTMapf * HLLY2Z = nullptr;
-
-  cTMapf * SAVX1X = nullptr;
-  cTMapf * SAVX1Y = nullptr;
-  cTMapf * SAVX2X = nullptr;
-  cTMapf * SAVX2Y = nullptr;
-  cTMapf * SAVY1X = nullptr;
-  cTMapf * SAVY1Y = nullptr;
-  cTMapf * SAVY2X = nullptr;
-  cTMapf * SAVY2Y = nullptr;
+  GeoMapf * R27DHDTN = nullptr;
+  GeoMapf * R27DUXDTN = nullptr;
+  GeoMapf * R27DUYDTN = nullptr;
+  GeoMapf * R9DHDTN = nullptr;
+  GeoMapf * R9DUXDTN = nullptr;
+  GeoMapf * R9DUYDTN = nullptr;
+  GeoMapf * R3DHDTN = nullptr;
+  GeoMapf * R3DUXDTN = nullptr;
+  GeoMapf * R3DUYDTN = nullptr;
+  GeoMapf * DHDTN = nullptr;
+  GeoMapf * DUXDTN = nullptr;
+  GeoMapf * DUYDTN = nullptr;
 
 
-  cTMapf * R3HLLX1X = nullptr;
-  cTMapf * R3HLLX1Y = nullptr;
-  cTMapf * R3HLLX1Z = nullptr;
-  cTMapf * R3HLLX2X = nullptr;
-  cTMapf * R3HLLX2Y = nullptr;
-  cTMapf * R3HLLX2Z = nullptr;
-  cTMapf * R3HLLY1X = nullptr;
-  cTMapf * R3HLLY1Y = nullptr;
-  cTMapf * R3HLLY1Z = nullptr;
-  cTMapf * R3HLLY2X = nullptr;
-  cTMapf * R3HLLY2Y = nullptr;
-  cTMapf * R3HLLY2Z = nullptr;
+  GeoMapf * R27DHDT = nullptr;
+  GeoMapf * R27DUXDT = nullptr;
+  GeoMapf * R27DUYDT = nullptr;
+  GeoMapf * R9DHDT = nullptr;
+  GeoMapf * R9DUXDT = nullptr;
+  GeoMapf * R9DUYDT = nullptr;
+  GeoMapf * R3DHDT = nullptr;
+  GeoMapf * R3DUXDT = nullptr;
+  GeoMapf * R3DUYDT = nullptr;
+  GeoMapf * DHDT = nullptr;
+  GeoMapf * DUXDT = nullptr;
+  GeoMapf * DUYDT = nullptr;
 
-  cTMapf * R3SAVX1X = nullptr;
-  cTMapf * R3SAVX1Y = nullptr;
-  cTMapf * R3SAVX2X = nullptr;
-  cTMapf * R3SAVX2Y = nullptr;
-  cTMapf * R3SAVY1X = nullptr;
-  cTMapf * R3SAVY1Y = nullptr;
-  cTMapf * R3SAVY2X = nullptr;
-  cTMapf * R3SAVY2Y = nullptr;
+  GeoMapf * HLLX1X = nullptr;
+  GeoMapf * HLLX1Y = nullptr;
+  GeoMapf * HLLX1Z = nullptr;
+  GeoMapf * HLLX2X = nullptr;
+  GeoMapf * HLLX2Y = nullptr;
+  GeoMapf * HLLX2Z = nullptr;
+  GeoMapf * HLLY1X = nullptr;
+  GeoMapf * HLLY1Y = nullptr;
+  GeoMapf * HLLY1Z = nullptr;
+  GeoMapf * HLLY2X = nullptr;
+  GeoMapf * HLLY2Y = nullptr;
+  GeoMapf * HLLY2Z = nullptr;
+
+  GeoMapf * SAVX1X = nullptr;
+  GeoMapf * SAVX1Y = nullptr;
+  GeoMapf * SAVX2X = nullptr;
+  GeoMapf * SAVX2Y = nullptr;
+  GeoMapf * SAVY1X = nullptr;
+  GeoMapf * SAVY1Y = nullptr;
+  GeoMapf * SAVY2X = nullptr;
+  GeoMapf * SAVY2Y = nullptr;
 
 
-  cTMapf * R9HLLX1X = nullptr;
-  cTMapf * R9HLLX1Y = nullptr;
-  cTMapf * R9HLLX1Z = nullptr;
-  cTMapf * R9HLLX2X = nullptr;
-  cTMapf * R9HLLX2Y = nullptr;
-  cTMapf * R9HLLX2Z = nullptr;
-  cTMapf * R9HLLY1X = nullptr;
-  cTMapf * R9HLLY1Y = nullptr;
-  cTMapf * R9HLLY1Z = nullptr;
-  cTMapf * R9HLLY2X = nullptr;
-  cTMapf * R9HLLY2Y = nullptr;
-  cTMapf * R9HLLY2Z = nullptr;
+  GeoMapf * R3HLLX1X = nullptr;
+  GeoMapf * R3HLLX1Y = nullptr;
+  GeoMapf * R3HLLX1Z = nullptr;
+  GeoMapf * R3HLLX2X = nullptr;
+  GeoMapf * R3HLLX2Y = nullptr;
+  GeoMapf * R3HLLX2Z = nullptr;
+  GeoMapf * R3HLLY1X = nullptr;
+  GeoMapf * R3HLLY1Y = nullptr;
+  GeoMapf * R3HLLY1Z = nullptr;
+  GeoMapf * R3HLLY2X = nullptr;
+  GeoMapf * R3HLLY2Y = nullptr;
+  GeoMapf * R3HLLY2Z = nullptr;
 
-  cTMapf * R9SAVX1X = nullptr;
-  cTMapf * R9SAVX1Y = nullptr;
-  cTMapf * R9SAVX2X = nullptr;
-  cTMapf * R9SAVX2Y = nullptr;
-  cTMapf * R9SAVY1X = nullptr;
-  cTMapf * R9SAVY1Y = nullptr;
-  cTMapf * R9SAVY2X = nullptr;
-  cTMapf * R9SAVY2Y = nullptr;
+  GeoMapf * R3SAVX1X = nullptr;
+  GeoMapf * R3SAVX1Y = nullptr;
+  GeoMapf * R3SAVX2X = nullptr;
+  GeoMapf * R3SAVX2Y = nullptr;
+  GeoMapf * R3SAVY1X = nullptr;
+  GeoMapf * R3SAVY1Y = nullptr;
+  GeoMapf * R3SAVY2X = nullptr;
+  GeoMapf * R3SAVY2Y = nullptr;
 
-  cTMapf * R27HLLX1X = nullptr;
-  cTMapf * R27HLLX1Y = nullptr;
-  cTMapf * R27HLLX1Z = nullptr;
-  cTMapf * R27HLLX2X = nullptr;
-  cTMapf * R27HLLX2Y = nullptr;
-  cTMapf * R27HLLX2Z = nullptr;
-  cTMapf * R27HLLY1X = nullptr;
-  cTMapf * R27HLLY1Y = nullptr;
-  cTMapf * R27HLLY1Z = nullptr;
-  cTMapf * R27HLLY2X = nullptr;
-  cTMapf * R27HLLY2Y = nullptr;
-  cTMapf * R27HLLY2Z = nullptr;
 
-  cTMapf * R27SAVX1X = nullptr;
-  cTMapf * R27SAVX1Y = nullptr;
-  cTMapf * R27SAVX2X = nullptr;
-  cTMapf * R27SAVX2Y = nullptr;
-  cTMapf * R27SAVY1X = nullptr;
-  cTMapf * R27SAVY1Y = nullptr;
-  cTMapf * R27SAVY2X = nullptr;
-  cTMapf * R27SAVY2Y = nullptr;
+  GeoMapf * R9HLLX1X = nullptr;
+  GeoMapf * R9HLLX1Y = nullptr;
+  GeoMapf * R9HLLX1Z = nullptr;
+  GeoMapf * R9HLLX2X = nullptr;
+  GeoMapf * R9HLLX2Y = nullptr;
+  GeoMapf * R9HLLX2Z = nullptr;
+  GeoMapf * R9HLLY1X = nullptr;
+  GeoMapf * R9HLLY1Y = nullptr;
+  GeoMapf * R9HLLY1Z = nullptr;
+  GeoMapf * R9HLLY2X = nullptr;
+  GeoMapf * R9HLLY2Y = nullptr;
+  GeoMapf * R9HLLY2Z = nullptr;
 
-  cTMapf * R27SGHO = nullptr;
-  cTMapf * R27SGUXO = nullptr;
-  cTMapf * R27SGUYO = nullptr;
+  GeoMapf * R9SAVX1X = nullptr;
+  GeoMapf * R9SAVX1Y = nullptr;
+  GeoMapf * R9SAVX2X = nullptr;
+  GeoMapf * R9SAVX2Y = nullptr;
+  GeoMapf * R9SAVY1X = nullptr;
+  GeoMapf * R9SAVY1Y = nullptr;
+  GeoMapf * R9SAVY2X = nullptr;
+  GeoMapf * R9SAVY2Y = nullptr;
 
-  cTMapf * R27SGCA = nullptr; //Super-grid cache active
-  cTMapf * R27SGWF = nullptr; //Super-grid cache largest velocity shift for which the cache stays valid
-  cTMapf * R27SGDL = nullptr; //Super-grid cache water level shift since the cache was made (and new value)
-  cTMapf * R27SGDLN = nullptr;
-  cTMapf * R27SGFA = nullptr; //Super-grid cache wet area fraction at the current level shift (and new value)
-  cTMapf * R27SGFAN = nullptr;
-  cTMapf * R27SGRM = nullptr; //Super-grid cache largest allowed rate of level change
-  cTMapf * R27SGTX = nullptr; //Super-grid cache tilt of the level shift (x, m over the supercell)
-  cTMapf * R27SGTY = nullptr; //Super-grid cache tilt of the level shift (y)
-  cTMapf * R27SGSS = nullptr; //Super-grid cache number of successive checks with a step in water level over the edge
-  cTMapf * R27DEMM = nullptr; //maximum dem in subgrid
-  cTMapf * R27MAN = nullptr; //average manning
-  cTMapf * R27RAIN = nullptr; //average manning
+  GeoMapf * R27HLLX1X = nullptr;
+  GeoMapf * R27HLLX1Y = nullptr;
+  GeoMapf * R27HLLX1Z = nullptr;
+  GeoMapf * R27HLLX2X = nullptr;
+  GeoMapf * R27HLLX2Y = nullptr;
+  GeoMapf * R27HLLX2Z = nullptr;
+  GeoMapf * R27HLLY1X = nullptr;
+  GeoMapf * R27HLLY1Y = nullptr;
+  GeoMapf * R27HLLY1Z = nullptr;
+  GeoMapf * R27HLLY2X = nullptr;
+  GeoMapf * R27HLLY2Y = nullptr;
+  GeoMapf * R27HLLY2Z = nullptr;
+
+  GeoMapf * R27SAVX1X = nullptr;
+  GeoMapf * R27SAVX1Y = nullptr;
+  GeoMapf * R27SAVX2X = nullptr;
+  GeoMapf * R27SAVX2Y = nullptr;
+  GeoMapf * R27SAVY1X = nullptr;
+  GeoMapf * R27SAVY1Y = nullptr;
+  GeoMapf * R27SAVY2X = nullptr;
+  GeoMapf * R27SAVY2Y = nullptr;
+
+  GeoMapf * R27SGHO = nullptr;
+  GeoMapf * R27SGUXO = nullptr;
+  GeoMapf * R27SGUYO = nullptr;
+
+  GeoMapf * R27SGCA = nullptr; //Super-grid cache active
+  GeoMapf * R27SGWF = nullptr; //Super-grid cache largest velocity shift for which the cache stays valid
+  GeoMapf * R27SGDL = nullptr; //Super-grid cache water level shift since the cache was made (and new value)
+  GeoMapf * R27SGDLN = nullptr;
+  GeoMapf * R27SGFA = nullptr; //Super-grid cache wet area fraction at the current level shift (and new value)
+  GeoMapf * R27SGFAN = nullptr;
+  GeoMapf * R27SGRM = nullptr; //Super-grid cache largest allowed rate of level change
+  GeoMapf * R27SGTX = nullptr; //Super-grid cache tilt of the level shift (x, m over the supercell)
+  GeoMapf * R27SGTY = nullptr; //Super-grid cache tilt of the level shift (y)
+  GeoMapf * R27SGSS = nullptr; //Super-grid cache number of successive checks with a step in water level over the edge
+  GeoMapf * R27DEMM = nullptr; //maximum dem in subgrid
+  GeoMapf * R27MAN = nullptr; //average manning
+  GeoMapf * R27RAIN = nullptr; //average manning
 
   //discharge boundary conditions, detected in the rainfall map and spread over a river cross-section
   //(mm/h equivalent, see fullflood_sources.h), with the volume conserving coarser versions
-  cTMapf * SRC = nullptr;
-  cTMapf * R3SRC = nullptr;
-  cTMapf * R9SRC = nullptr;
-  cTMapf * R27SRC = nullptr;
+  GeoMapf * SRC = nullptr;
+  GeoMapf * R3SRC = nullptr;
+  GeoMapf * R9SRC = nullptr;
+  GeoMapf * R27SRC = nullptr;
   //volume (m3) that left through the open boundary per cell during the current outer step (diagnostics, step log)
-  cTMapf * BOUT = nullptr;
-  cTMapf * R3BOUT = nullptr;
-  cTMapf * R9BOUT = nullptr;
-  cTMapf * R27BOUT = nullptr;
+  GeoMapf * BOUT = nullptr;
+  GeoMapf * R3BOUT = nullptr;
+  GeoMapf * R9BOUT = nullptr;
+  GeoMapf * R27BOUT = nullptr;
   //boundary outflow volume of the last timestep of each cell (local timestepping can undo part of that step)
-  cTMapf * BOUTL = nullptr;
-  cTMapf * R3BOUTL = nullptr;
-  cTMapf * R9BOUTL = nullptr;
-  cTMapf * R27BOUTL = nullptr;
+  GeoMapf * BOUTL = nullptr;
+  GeoMapf * R3BOUTL = nullptr;
+  GeoMapf * R9BOUTL = nullptr;
+  GeoMapf * R27BOUTL = nullptr;
 
   //cumulative mass balance terms for the step log (m3)
   bool mb_init = false;
@@ -352,31 +352,31 @@ public:
   float src_ramp_time = 1800.0;
   //if true, discharge boundary conditions continue for the whole simulation, otherwise they follow the rainfall timing
   bool src_continuous = true;
-  cTMapf * R27KSAT = nullptr; //average manning
-  cTMapf * R27CRIT = nullptr;
+  GeoMapf * R27KSAT = nullptr; //average manning
+  GeoMapf * R27CRIT = nullptr;
 
-  cTMapf * R27FlowDTLN = nullptr;
-  cTMapf * R9FlowDTLN = nullptr;
-  cTMapf * R3FlowDTLN = nullptr;
-  cTMapf * FlowDTLN = nullptr;
+  GeoMapf * R27FlowDTLN = nullptr;
+  GeoMapf * R9FlowDTLN = nullptr;
+  GeoMapf * R3FlowDTLN = nullptr;
+  GeoMapf * FlowDTLN = nullptr;
 
-  cTMapf * R27FlowDTC = nullptr;
-  cTMapf * R9FlowDTC = nullptr;
-  cTMapf * R3FlowDTC = nullptr;
-  cTMapf * FlowDTC = nullptr;
+  GeoMapf * R27FlowDTC = nullptr;
+  GeoMapf * R9FlowDTC = nullptr;
+  GeoMapf * R3FlowDTC = nullptr;
+  GeoMapf * FlowDTC = nullptr;
 
   //usually at the highest resolution
   //we can take a larger timestep as well, due to the usage of FlowKinematic
-  cTMapf * CHAN_LDD = nullptr;
-  cTMapf * CHAN_H = nullptr;
-  cTMapf * CHAN_W = nullptr;
-  cTMapf * CHAN_D = nullptr;
+  GeoMapf * CHAN_LDD = nullptr;
+  GeoMapf * CHAN_H = nullptr;
+  GeoMapf * CHAN_W = nullptr;
+  GeoMapf * CHAN_D = nullptr;
   float chan_manning = 0.03;
 
 
-  cTMapf * Cache_HOLD = nullptr;
-  cTMapf * Cache_UXOLD = nullptr;
-  cTMapf * Cache_UYOLD = nullptr;
+  GeoMapf * Cache_HOLD = nullptr;
+  GeoMapf * Cache_UXOLD = nullptr;
+  GeoMapf * Cache_UYOLD = nullptr;
 
   double rain_total = 0.0;
 
@@ -427,9 +427,9 @@ public:
   float *ret_qmax = nullptr;
   float *ret_vxmax = nullptr;
   float *ret_vymax = nullptr;
-  cTMapf * QMax = nullptr;
-  cTMapf * VXAtMax = nullptr;
-  cTMapf * VYAtMax = nullptr;
+  GeoMapf * QMax = nullptr;
+  GeoMapf * VXAtMax = nullptr;
+  GeoMapf * VYAtMax = nullptr;
   int iters = 10;
 
   int setting_in_iters = 1;
@@ -460,7 +460,7 @@ public:
   }
 
   //this transfers ownership!!!!
-  inline void SetCoreMapsAndAllocate(cTMapf * in_dem, cTMapf * in_N, cTMapf * in_KSAT, cTMapf * in_RAIN, float in_duration, cTMapf * chanw, cTMapf * chanh, cTMapf * dem_channelized, float delta, float in_dx, cTMapf* GradX1_i, cTMapf* GradX2_i, cTMapf*GradY1_i, cTMapf*GradY2_i)
+  inline void SetCoreMapsAndAllocate(GeoMapf * in_dem, GeoMapf * in_N, GeoMapf * in_KSAT, GeoMapf * in_RAIN, float in_duration, GeoMapf * chanw, GeoMapf * chanh, GeoMapf * dem_channelized, float delta, float in_dx, GeoMapf* GradX1_i, GeoMapf* GradX2_i, GeoMapf*GradY1_i, GeoMapf*GradY2_i)
   {
         DEM= in_dem;
         MAN = in_N;
@@ -811,17 +811,17 @@ public:
         R27BOUTL = R27DEM->GetCopy0();
 
         {
-            cTMapf * rtemp = DEM->GetCopy1();
+            GeoMapf * rtemp = DEM->GetCopy1();
             //do flow accumulation
             FF::cout << "do channnels4" <<std::endl;
             double cellareakm = (in_dx * in_dx)/1000000.0;
 
             //use the provided flow gradients, or the ones computed above from the dem when they are not given
             //(the script interface does not provide them)
-            cTMapf * gx1_use = GradX1_i != nullptr? GradX1_i : GradX1;
-            cTMapf * gx2_use = GradX2_i != nullptr? GradX2_i : GradX2;
-            cTMapf * gy1_use = GradY1_i != nullptr? GradY1_i : GradY1;
-            cTMapf * gy2_use = GradY2_i != nullptr? GradY2_i : GradY2;
+            GeoMapf * gx1_use = GradX1_i != nullptr? GradX1_i : GradX1;
+            GeoMapf * gx2_use = GradX2_i != nullptr? GradX2_i : GradX2;
+            GeoMapf * gy1_use = GradY1_i != nullptr? GradY1_i : GradY1;
+            GeoMapf * gy2_use = GradY2_i != nullptr? GradY2_i : GradY2;
 
             LDD4FromGradients(gx1_use, gx2_use, gy1_use, gy2_use, CHANNELLDD);
 
@@ -1103,7 +1103,7 @@ public:
 
 
   }
-  inline void SetStormDrains(cTMapf * stormdraindata)
+  inline void SetStormDrains(GeoMapf * stormdraindata)
   {
       //stormdrains
       do_stormdrains = false;

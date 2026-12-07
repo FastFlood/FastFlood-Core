@@ -79,7 +79,7 @@ void FHRegisterVectorCleanTools()
                 for(int si = 0; si < f->GetShapeCount(); si++)
                 {
                     LSMShape * sh = f->GetShape(si);
-                    if(sh && sh->GetType() == LISEM_SHAPE_POINT) nf->AddShape(new LSMPoint(((LSMPoint *)(sh))->GetX(),((LSMPoint *)(sh))->GetY()));
+                    if(sh && sh->GetType() == FH_SHAPE_POINT) nf->AddShape(new LSMPoint(((LSMPoint *)(sh))->GetX(),((LSMPoint *)(sh))->GetY()));
                 }
                 int id = l->AddFeature(nf);
                 CopyAttributes(src,fi,l,id);

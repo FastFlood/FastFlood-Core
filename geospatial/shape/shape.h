@@ -12,15 +12,15 @@
 
 #include "functional"
 
-#define LISEM_SHAPE_UNKNOWN 0
-#define LISEM_SHAPE_POINT 1
-#define LISEM_SHAPE_LINE 2
-#define LISEM_SHAPE_TRIANGLE 3
-#define LISEM_SHAPE_POLYGON 4
-#define LISEM_SHAPE_MULTIPOINT 5
-#define LISEM_SHAPE_MULTILINE 6
-#define LISEM_SHAPE_MULTIPOLYGON 7
-#define LISEM_SHAPE_MULTITRIANGLE 8
+#define FH_SHAPE_UNKNOWN 0
+#define FH_SHAPE_POINT 1
+#define FH_SHAPE_LINE 2
+#define FH_SHAPE_TRIANGLE 3
+#define FH_SHAPE_POLYGON 4
+#define FH_SHAPE_MULTIPOINT 5
+#define FH_SHAPE_MULTILINE 6
+#define FH_SHAPE_MULTIPOLYGON 7
+#define FH_SHAPE_MULTITRIANGLE 8
 
 class LSMShape
 {
@@ -37,7 +37,7 @@ public:
 
     inline LSMShape()
     {
-        m_Type = LISEM_SHAPE_UNKNOWN;
+        m_Type = FH_SHAPE_UNKNOWN;
     }
 
     inline LSMShape(int type)
@@ -52,7 +52,7 @@ public:
 
     virtual LSMShape * Copy()
     {
-        return new LSMShape(LISEM_SHAPE_UNKNOWN);
+        return new LSMShape(FH_SHAPE_UNKNOWN);
     }
 
 

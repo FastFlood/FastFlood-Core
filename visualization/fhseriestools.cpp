@@ -18,7 +18,7 @@ void FHRegisterSeriesTools()
         [](ToolContext & ctx)
         {
             std::string err;
-            std::vector<const cTMapf *> maps = MapsOfNames(ctx.args.GetText("maps",""),err);
+            std::vector<const GeoMapf *> maps = MapsOfNames(ctx.args.GetText("maps",""),err);
             if(!err.empty()) { ctx.error = err; return false; }
             if(maps.empty()) { ctx.error = "No maps"; return false; }
             for(auto * m : maps) if(!SameGrid(m,maps[0])) { ctx.error = "The maps need the same rows and columns"; return false; }
@@ -35,9 +35,9 @@ void FHRegisterSeriesTools()
         {ToolOutput("membership","Map","Membership 0 to 1")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
-            cTMapf * o = NewMV(m);
+            GeoMapf * o = NewMV(m);
             std::string sh = ctx.args.GetText("shape","linear"), side = ctx.args.GetText("side","increasing");
             double a = ctx.args.GetNumber("a",0.0), b = ctx.args.GetNumber("b",1.0), c = ctx.args.GetNumber("c",2.0), d = ctx.args.GetNumber("d",3.0);
             for(int r = 0; r < m->nrRows(); r++) for(int k = 0; k < m->nrCols(); k++)
@@ -58,7 +58,7 @@ void FHRegisterSeriesTools()
         {
             std::string err;
             std::string names = ctx.args.GetText("maps","");
-            std::vector<const cTMapf *> maps = MapsOfNames(names,err);
+            std::vector<const GeoMapf *> maps = MapsOfNames(names,err);
             if(!err.empty()) { ctx.error = err; return false; }
             if(maps.empty()) { ctx.error = "No criteria"; return false; }
             for(auto * m : maps) if(!SameGrid(m,maps[0])) { ctx.error = "The criteria need the same rows and columns"; return false; }
@@ -98,7 +98,7 @@ void FHRegisterSeriesTools()
             bool mm = ctx.args.GetText("scaling","minmax") == "minmax", prod = ctx.args.GetText("aggregation","weighted_sum") == "weighted_product";
             std::vector<double> lo(n,1e300), hi(n,-1e300);
             for(size_t k = 0; k < n; k++) for(int r = 0; r < maps[k]->nrRows(); r++) for(int c = 0; c < maps[k]->nrCols(); c++) { float v = maps[k]->data[r][c]; if(!IsMV(v)) { lo[k] = std::min(lo[k],(double)(v)); hi[k] = std::max(hi[k],(double)(v)); } }
-            cTMapf * out = NewMV(maps[0]);
+            GeoMapf * out = NewMV(maps[0]);
             for(int r = 0; r < out->nrRows(); r++) for(int c = 0; c < out->nrCols(); c++)
             {
                 double s = prod? 1.0 : 0.0;
@@ -126,7 +126,7 @@ void FHRegisterSeriesTools()
         {ToolOutput("points","Shapes","The points")},
         [](ToolContext & ctx)
         {
-            cTMapf * m = NeedMap(ctx,"map","map");
+            GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
             std::vector<fhseries::Sample> s = fhseries::Random(m,(int)(ctx.args.GetNumber("count",100)),ctx.args.GetText("stratify","none"),ctx.args.GetNumber("min_distance",0.0),ctx.args.GetBool("nonzero",false),(unsigned)(ctx.args.GetNumber("seed",1)));
             ShapeLayer * l = nullptr;

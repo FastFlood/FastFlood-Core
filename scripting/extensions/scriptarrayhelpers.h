@@ -17,7 +17,7 @@ The following variadic template wizardry fixes this problem.
 
 normally calling the registration goes like:
 
-std::vector<cTMapf*> AS_Func(std::vector<cTMapf *>, std::vector<std::string);
+std::vector<GeoMapf*> AS_Func(std::vector<GeoMapf *>, std::vector<std::string);
 engine->RegisterGlobalFunction("array<Map> @funcname(const array<Map> &in A, const array<String> &in B)", asFUNCTIONPR( func,(CScriptArray*, CScriptArray*),CScriptArray*),  asCALL_CDECL);
 
 Angelscript ensures the right type of array object is being passed.
@@ -89,9 +89,9 @@ CScriptArray * asbind_convert< std::vector<float>,CScriptArray*>(std::vector<flo
 
 //type conversion function for lists of pointers without any special needs
 template <>
-std::vector<cTMapf*> asbind_convert<CScriptArray*, std::vector<cTMapf*>>(CScriptArray* x)
+std::vector<GeoMapf*> asbind_convert<CScriptArray*, std::vector<GeoMapf*>>(CScriptArray* x)
 {
-    std::vector<cTMapf*> ret = x->ToVector<cTMapf*>();
+    std::vector<GeoMapf*> ret = x->ToVector<GeoMapf*>();
     return ret;
 
 }
@@ -105,7 +105,7 @@ std::vector<Field*> asbind_convert<CScriptArray*, std::vector<Field*>>(CScriptAr
 }
 
 template <>
-CScriptArray* asbind_convert< std::vector<cTMapf*>,CScriptArray*>(std::vector<cTMapf*> x)
+CScriptArray* asbind_convert< std::vector<GeoMapf*>,CScriptArray*>(std::vector<GeoMapf*> x)
 {
     // Obtain a pointer to the engine
     asIScriptContext *ctx = asGetActiveContext();
@@ -156,7 +156,7 @@ CScriptArray* asbind_convert< std::vector<Field*>,CScriptArray*>(std::vector<Fie
 /*template <typename A>
 std::vector<A*> asbind_convert<CScriptArray*, std::vector<A*>>(CScriptArray* x)
 {
-    std::vector<cTMapf*> ret = x->ToVector<A*>();
+    std::vector<GeoMapf*> ret = x->ToVector<A*>();
     return ret;
 
 }*/
@@ -493,14 +493,14 @@ public:
 };
 
 template<>
-class asbindc_convert<CScriptArray*,std::vector<cTMapf*>>
+class asbindc_convert<CScriptArray*,std::vector<GeoMapf*>>
 {
 
 public:
 
-    inline static std::vector<cTMapf*> asbind_convert(CScriptArray* x)
+    inline static std::vector<GeoMapf*> asbind_convert(CScriptArray* x)
     {
-        std::vector<cTMapf*> ret = x->ToVector<cTMapf*>();
+        std::vector<GeoMapf*> ret = x->ToVector<GeoMapf*>();
         return ret;
 
     }
@@ -523,12 +523,12 @@ public:
 
 
 template<>
-class asbindc_convert<std::vector<cTMapf*>,CScriptArray*>
+class asbindc_convert<std::vector<GeoMapf*>,CScriptArray*>
 {
 
 public:
 
-    inline static CScriptArray* asbind_convert(std::vector<cTMapf*> x)
+    inline static CScriptArray* asbind_convert(std::vector<GeoMapf*> x)
     {
         // Obtain a pointer to the engine
         asIScriptContext *ctx = asGetActiveContext();
@@ -551,12 +551,12 @@ public:
 };
 
 template<>
-class asbindc_convert<std::vector<std::vector<cTMapf*>>,CScriptArray*>
+class asbindc_convert<std::vector<std::vector<GeoMapf*>>,CScriptArray*>
 {
 
 public:
 
-    inline static CScriptArray* asbind_convert(std::vector<std::vector<cTMapf*>> x)
+    inline static CScriptArray* asbind_convert(std::vector<std::vector<GeoMapf*>> x)
     {
         std::cout << "convert " << std::endl;
         // Obtain a pointer to the engine

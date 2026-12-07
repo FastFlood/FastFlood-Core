@@ -48,10 +48,10 @@ struct Result
 class Patches
 {
 public:
-    std::vector<const cTMapf *> bands;
+    std::vector<const GeoMapf *> bands;
     std::vector<double> mean, sd;
     int R = 0, C = 0, P = 9, h = 4;
-    void Init(const std::vector<const cTMapf *> & b, int patch)
+    void Init(const std::vector<const GeoMapf *> & b, int patch)
     {
         bands = b;
         R = b[0]->nrRows();
@@ -73,7 +73,7 @@ public:
     int Size() const { return P * P * (int)(bands.size()); }
     bool Valid(int r, int c) const
     {
-        for(const cTMapf * b : bands) { float v = b->data[r][c]; if(fhgis::IsMV(v) || !std::isfinite(v)) return false; }
+        for(const GeoMapf * b : bands) { float v = b->data[r][c]; if(fhgis::IsMV(v) || !std::isfinite(v)) return false; }
         return true;
     }
     // the patch around a cell into a column (cells outside the map or missing: the mean, 0 after scaling)
@@ -98,7 +98,7 @@ public:
 };
 
 // trains the network on the training cells and classifies every cell with values in all bands
-inline bool Classify(const std::vector<const cTMapf *> & bands, const cTMapf * training, const Options & o, std::vector<int> & cls, std::vector<float> & prob, Result & res, std::string & err)
+inline bool Classify(const std::vector<const GeoMapf *> & bands, const GeoMapf * training, const Options & o, std::vector<int> & cls, std::vector<float> & prob, Result & res, std::string & err)
 {
     using namespace MiniDNN;
     if(bands.empty()) { err = "Give the bands"; return false; }

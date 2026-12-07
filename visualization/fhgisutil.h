@@ -91,9 +91,9 @@ inline void Add(const std::string & id, const std::string & name, const std::str
 }
 
 // a map argument, or an error that names it
-inline cTMapf * NeedMap(ToolContext & ctx, const char * name, const char * what)
+inline GeoMapf * NeedMap(ToolContext & ctx, const char * name, const char * what)
 {
-    cTMapf * m = ctx.args.GetData<cTMapf>(name);
+    GeoMapf * m = ctx.args.GetData<GeoMapf>(name);
     if(m == nullptr)
     {
         ctx.error = std::string("No ") + what + " (" + name + ")";
@@ -111,9 +111,9 @@ inline ShapeFile * NeedShapes(ToolContext & ctx, const char * name, const char *
 }
 
 // maps of the data catalog by name (separated by , or ;)
-inline std::vector<const cTMapf *> MapsOfNames(const std::string & names, std::string & err)
+inline std::vector<const GeoMapf *> MapsOfNames(const std::string & names, std::string & err)
 {
-    std::vector<const cTMapf *> v;
+    std::vector<const GeoMapf *> v;
     std::string cur;
     auto flush = [&]()
     {
@@ -122,7 +122,7 @@ inline std::vector<const cTMapf *> MapsOfNames(const std::string & names, std::s
         cur.clear();
         if(n.empty() || !err.empty()) return;
         std::shared_ptr<DataItem> it = GetDataCatalog().Find(n);
-        const cTMapf * m = it? it->As<cTMapf>() : nullptr;
+        const GeoMapf * m = it? it->As<GeoMapf>() : nullptr;
         if(m == nullptr) { err = "No map " + n + " in the data"; return; }
         v.push_back(m);
     };
@@ -154,21 +154,21 @@ inline std::vector<double> Numbers(const std::string & s)
     return v;
 }
 
-inline bool SameGrid(const cTMapf * a, const cTMapf * b)
+inline bool SameGrid(const GeoMapf * a, const GeoMapf * b)
 {
     return a && b && a->nrRows() == b->nrRows() && a->nrCols() == b->nrCols();
 }
 
 // a map like another, all missing values
-inline cTMapf * NewMV(const cTMapf * like)
+inline GeoMapf * NewMV(const GeoMapf * like)
 {
-    cTMapf * m = like->GetCopy0();
+    GeoMapf * m = like->GetCopy0();
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) pcr::setMV(m->data[r][c]);
     return m;
 }
-inline cTMapf * NewValue(const cTMapf * like, float v)
+inline GeoMapf * NewValue(const GeoMapf * like, float v)
 {
-    cTMapf * m = like->GetCopy0();
+    GeoMapf * m = like->GetCopy0();
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = v;
     return m;
 }
@@ -176,7 +176,7 @@ inline cTMapf * NewValue(const cTMapf * like, float v)
 inline bool IsMV(float v) { return pcr::isMV(v) || !std::isfinite(v); }
 
 // is the map in degrees (longitude, latitude)
-inline bool Geographic(const cTMapf * m)
+inline bool Geographic(const GeoMapf * m)
 {
     std::string wkt = m->projectionstring();
     if(!wkt.empty())
@@ -188,7 +188,7 @@ inline bool Geographic(const cTMapf * m)
 }
 
 // the size of the cells in meters (dx, dy positive), for maps in degrees at the middle of the map
-inline void CellMeters(const cTMapf * m, double & dx, double & dy)
+inline void CellMeters(const GeoMapf * m, double & dx, double & dy)
 {
     dx = std::fabs(m->cellSizeX());
     dy = std::fabs(m->cellSizeY());
@@ -201,7 +201,7 @@ inline void CellMeters(const cTMapf * m, double & dx, double & dy)
 }
 
 // the area of a cell in m²
-inline double CellArea(const cTMapf * m)
+inline double CellArea(const GeoMapf * m)
 {
     double dx, dy;
     CellMeters(m,dx,dy);
@@ -209,29 +209,29 @@ inline double CellArea(const cTMapf * m)
 }
 
 // a copy with the cells in meters (for algorithms that use the size of the cells as distances), the caller deletes it
-inline cTMapf * MetricCopy(const cTMapf * m)
+inline GeoMapf * MetricCopy(const GeoMapf * m)
 {
     double dx, dy;
     CellMeters(m,dx,dy);
-    cTMapf * c = new cTMapf(MaskedRaster<float>(m->nrRows(),m->nrCols(),0.0,0.0,dx,-dy),m->projectionstring(),"");
+    GeoMapf * c = new GeoMapf(MaskedRaster<float>(m->nrRows(),m->nrCols(),0.0,0.0,dx,-dy),m->projectionstring(),"");
     for(int r = 0; r < m->nrRows(); r++) for(int k = 0; k < m->nrCols(); k++) c->data[r][k] = m->data[r][k];
     return c;
 }
 
 // the cell of a coordinate (false: outside)
-inline bool CellOf(const cTMapf * m, double x, double y, int & r, int & c)
+inline bool CellOf(const GeoMapf * m, double x, double y, int & r, int & c)
 {
     c = (int)(std::floor((x - m->west()) / m->cellSizeX()));
     r = (int)(std::floor((y - m->north()) / m->cellSizeY()));
     return r >= 0 && c >= 0 && r < m->nrRows() && c < m->nrCols();
 }
-inline XY CenterOf(const cTMapf * m, int r, int c)
+inline XY CenterOf(const GeoMapf * m, int r, int c)
 {
     return {m->west() + (c + 0.5) * m->cellSizeX(),m->north() + (r + 0.5) * m->cellSizeY()};
 }
 
 // the longitude and latitude of a coordinate of a map (a map without a projection: the coordinates as they are)
-inline XY LonLat(const cTMapf * m, double x, double y)
+inline XY LonLat(const GeoMapf * m, double x, double y)
 {
     std::string wkt = m->projectionstring();
     if(wkt.empty()) return {x,y};
@@ -245,7 +245,7 @@ inline XY LonLat(const cTMapf * m, double x, double y)
     if(t) { t->Transform(1,&x,&y); OGRCoordinateTransformation::DestroyCT(t); }
     return {x,y};
 }
-inline XY MapLonLat(const cTMapf * m)
+inline XY MapLonLat(const GeoMapf * m)
 {
     return LonLat(m,m->west() + 0.5 * m->nrCols() * m->cellSizeX(),m->north() + 0.5 * m->nrRows() * m->cellSizeY());
 }
@@ -272,7 +272,7 @@ inline void ParallelRows(int rows, const std::function<void(int)> & f)
 }
 
 // a shapefile in the projection of a map (warped when needed); warped: the caller deletes the result
-inline ShapeFile * LikeMap(ShapeFile * s, const cTMapf * m, bool & warped)
+inline ShapeFile * LikeMap(ShapeFile * s, const GeoMapf * m, bool & warped)
 {
     warped = false;
     std::string wkt = m->projectionstring();
@@ -312,7 +312,7 @@ inline std::vector<XY> FeaturePoints(ShapeFile * s, std::vector<int> * fid = nul
         {
             LSMShape * sh = f->GetShape(si);
             if(sh == nullptr) continue;
-            if(sh->GetType() == LISEM_SHAPE_POINT) { sx += ((LSMPoint *)(sh))->GetX(); sy += ((LSMPoint *)(sh))->GetY(); n++; }
+            if(sh->GetType() == FH_SHAPE_POINT) { sx += ((LSMPoint *)(sh))->GetX(); sy += ((LSMPoint *)(sh))->GetY(); n++; }
             else
             {
                 BoundingBox b = sh->GetBoundingBox();
@@ -354,8 +354,8 @@ inline void FeatureLines(Feature * f, std::vector<Path> & out)
     {
         LSMShape * sh = f->GetShape(si);
         if(sh == nullptr) continue;
-        if(sh->GetType() == LISEM_SHAPE_LINE) add((LSMLine *)(sh));
-        else if(sh->GetType() == LISEM_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
+        if(sh->GetType() == FH_SHAPE_LINE) add((LSMLine *)(sh));
+        else if(sh->GetType() == FH_SHAPE_MULTILINE) { LSMMultiLine * ml = (LSMMultiLine *)(sh); for(int k = 0; k < ml->GetLineCount(); k++) add(ml->GetLine(k)); }
     }
 }
 inline void FeaturePolys(Feature * f, std::vector<Poly> & out)
@@ -371,8 +371,8 @@ inline void FeaturePolys(Feature * f, std::vector<Poly> & out)
     {
         LSMShape * sh = f->GetShape(si);
         if(sh == nullptr) continue;
-        if(sh->GetType() == LISEM_SHAPE_POLYGON) add((LSMPolygon *)(sh));
-        else if(sh->GetType() == LISEM_SHAPE_MULTIPOLYGON) { LSMMultiPolygon * mp = (LSMMultiPolygon *)(sh); for(int k = 0; k < mp->GetPolygonCount(); k++) add(mp->GetPolygon(k)); }
+        if(sh->GetType() == FH_SHAPE_POLYGON) add((LSMPolygon *)(sh));
+        else if(sh->GetType() == FH_SHAPE_MULTIPOLYGON) { LSMMultiPolygon * mp = (LSMMultiPolygon *)(sh); for(int k = 0; k < mp->GetPolygonCount(); k++) add(mp->GetPolygon(k)); }
     }
 }
 

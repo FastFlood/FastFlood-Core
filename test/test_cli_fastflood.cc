@@ -18,7 +18,7 @@ int FastFlood(const std::vector<std::string> & args)
 // the inputs of a run: a valley with a channel (60 x 80 cells of 10 m)
 std::string ValleyDEM(const std::string & dir)
 {
-    std::unique_ptr<cTMapf> dem(FHTestValley(60,80,10.0,true));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(60,80,10.0,true));
     return FHTestWrite(dem.get(),dir,"dem.tif");
 }
 
@@ -70,7 +70,7 @@ TEST(FastFloodCLISuite, SteadyStateFlood)
     EXPECT_GE(FHTestStatsOfFile(dir + "/v.tif").mn,0.0);
     EXPECT_GT(FHTestStatsOfFile(dir + "/dem_out.tif").n,(size_t)(0));
     //the water gathers in the channel (rows 29 to 31), not on the slopes
-    std::unique_ptr<cTMapf> h(readRaster(dir + "/wh.tif"));
+    std::unique_ptr<GeoMapf> h(readRaster(dir + "/wh.tif"));
     ASSERT_TRUE(h != nullptr);
     EXPECT_GT(h->data[30][60],h->data[5][60]);
 }
@@ -101,10 +101,10 @@ TEST(FastFloodCLISuite, MapInputs)
 {
     Offline off;
     std::string dir = FHTestDir("ffcli_maps");
-    std::unique_ptr<cTMapf> dem(FHTestValley(60,80,10.0,true));
+    std::unique_ptr<GeoMapf> dem(FHTestValley(60,80,10.0,true));
     std::string demf = FHTestWrite(dem.get(),dir,"dem.tif");
-    std::unique_ptr<cTMapf> man(FHTestConstant(dem.get(),0.08f));
-    std::unique_ptr<cTMapf> rain(FHTestConstant(dem.get(),60.0f));
+    std::unique_ptr<GeoMapf> man(FHTestConstant(dem.get(),0.08f));
+    std::unique_ptr<GeoMapf> rain(FHTestConstant(dem.get(),60.0f));
     std::string manf = FHTestWrite(man.get(),dir,"man.tif"), rainf = FHTestWrite(rain.get(),dir,"rain.tif");
     ASSERT_EQ(FastFlood({"-sim","-dem",demf,"-man",manf,"-inf","0","-rain",rainf,"-dur","1","-nobathest","-whout",dir + "/wh.tif","-manout",dir + "/manout.tif"}),0);
     EXPECT_GT(FHTestStatsOfFile(dir + "/wh.tif").mx,0.0);

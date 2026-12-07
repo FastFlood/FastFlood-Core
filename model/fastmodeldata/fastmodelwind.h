@@ -72,10 +72,10 @@ inline bool IsMaxAngleString(const std::string& str)
     return (s == "max" || s == "maximum" || s == "dominant" || s == "dom");
 }
 
-void LogDomainWindStats(const std::shared_ptr<cTMapf>& wind_map, double return_period, const std::string& desc = "");
+void LogDomainWindStats(const std::shared_ptr<GeoMapf>& wind_map, double return_period, const std::string& desc = "");
 
-std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     int sector_idx,
     const std::string& token,
@@ -83,8 +83,8 @@ std::shared_ptr<cTMapf> FetchERA5LGEVWindSpeed(
     bool fallback_to_omni = true,
     bool verbose = true);
 
-std::shared_ptr<cTMapf> FetchDominantERA5LGEVWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchDominantERA5LGEVWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     int& out_dominant_sector,
     float& out_dominant_angle,
@@ -258,8 +258,8 @@ inline bool ParseWindClimateOptionString(
     return true;
 }
 
-std::shared_ptr<cTMapf> FetchCMIP6WindClimateFactorMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchCMIP6WindClimateFactorMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& scenario_str,
     const std::string& period_str,
     const std::string& quantile_str,

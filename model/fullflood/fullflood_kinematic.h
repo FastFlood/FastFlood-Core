@@ -79,7 +79,7 @@ inline static double FHKinematicDischarge(double inflow, double previous, double
 }
 
 // the cell (r, c) of the ldd drains into the cell (tr, tc)
-inline static bool FHDrainsInto(cTMapf * ldd, int r, int c, int tr, int tc)
+inline static bool FHDrainsInto(GeoMapf * ldd, int r, int c, int tr, int tc)
 {
     static const int step_c[10] = {0, -1, 0, 1, -1, 0, 1, -1, 0, 1};
     static const int step_r[10] = {0, 1, 1, 1, 0, 0, 0, -1, -1, -1};
@@ -97,7 +97,7 @@ inline static bool FHDrainsInto(cTMapf * ldd, int r, int c, int tr, int tc)
 
 // the new discharges (Qn) of all cells that drain to the outlet (r0, c0), from the old discharges (Q), the lateral
 // inflow (q) and alpha; Qn is missing (MV) for the cells that are not solved yet
-inline static void FHKinematicNetwork(int r0, int c0, cTMapf * ldd, cTMapf * Q, cTMapf * Qn, cTMapf * q, cTMapf * alpha, float dx, double dt)
+inline static void FHKinematicNetwork(int r0, int c0, GeoMapf * ldd, GeoMapf * Q, GeoMapf * Qn, GeoMapf * q, GeoMapf * alpha, float dx, double dt)
 {
     //(the 8 neighbours in the order of the ldd directions, 1 to 9 without 5)
     static const int around_c[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
@@ -140,7 +140,7 @@ inline static void FHKinematicNetwork(int r0, int c0, cTMapf * ldd, cTMapf * Q, 
 // one time step of the channels: the water heights H (m) of the cells of the ldd with a width (m) become discharges,
 // the kinematic wave gives the new discharges (Qn), and these the new water heights (in Q). Alpha and infil are work
 // grids (infil: the losses, 0).
-inline static void FlowKinematic(cTMapf * LDD, cTMapf * Slope, cTMapf * Width, float man, cTMapf * H, cTMapf * Q, float dt, float dx, cTMapf * Alpha, cTMapf * Qn, cTMapf * infil)
+inline static void FlowKinematic(GeoMapf * LDD, GeoMapf * Slope, GeoMapf * Width, float man, GeoMapf * H, GeoMapf * Q, float dt, float dx, GeoMapf * Alpha, GeoMapf * Qn, GeoMapf * infil)
 {
     const int rows = Alpha->nrRows(), cols = Alpha->nrCols();
     for(int r = 0; r < rows; r++)

@@ -4,7 +4,7 @@
 #include "rasterlayerdrawutils.h"
 #include "../../shaders/utilshaders.h"
 
-bool MapRasterLayer::DirectReplace(std::vector<cTMapf*> maps)
+bool MapRasterLayer::DirectReplace(std::vector<GeoMapf*> maps)
 {
 
     //
@@ -14,7 +14,7 @@ bool MapRasterLayer::DirectReplace(std::vector<cTMapf*> maps)
         //(only maps of the same size: the data is copied cell by cell into the maps of the layer)
         for(unsigned int i = 0; i < bands; i++)
         {
-            cTMapf * own = m_RasterDataProvider->GetMemoryMap(i,0);
+            GeoMapf * own = m_RasterDataProvider->GetMemoryMap(i,0);
             if(maps[i] == nullptr || own == nullptr || own->nrRows() != maps[i]->nrRows() || own->nrCols() != maps[i]->nrCols())
             {
                 return false;
@@ -333,7 +333,7 @@ void MapRasterLayer::OnPrepare(std::shared_ptr<WorldGLTransformManager> crsmanag
     //at most 3 bands (for rgb) otherwise 2 (dual color/vector) or single (hillshade/pseudocolor)
     for(int i = 0; i < std::min(bands,(unsigned int)4); i++)
     {
-        cTMapProps props = m_RasterDataProvider->GetBandProps(i);
+        GeoMapProps props = m_RasterDataProvider->GetBandProps(i);
         unsigned int sx = props.sizex;
         unsigned int sy = props.sizey;
 
@@ -394,7 +394,7 @@ std::vector<std::pair<std::string,std::string>> MapRasterLayer::SampleInfo(LSMVe
          for(size_t i = 0; i < nbands; i++)
          {
 
-             double val = m_RasterDataProvider->GetValueAtLocation(p,LISEM_RASTER_SAMPLE_NEAREST,i);
+             double val = m_RasterDataProvider->GetValueAtLocation(p,FH_RASTER_SAMPLE_NEAREST,i);
              ret.push_back(std::make_pair<std::string,std::string>("b"+to_string<int>(i),to_string<double>(val)));
          }
     }

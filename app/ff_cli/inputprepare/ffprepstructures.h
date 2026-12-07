@@ -56,8 +56,8 @@ inline void FFPrepWorkerAutoCulverts(FFPrepContext &ctx)
             //4: put output after obstacle has passed
 
 
-            std::shared_ptr<cTMapf> CULVPRES = g_input.GradX1->GetCopySP0();
-            std::shared_ptr<cTMapf> road_transit_mask = g_input.DEM->GetCopySP0();
+            std::shared_ptr<GeoMapf> CULVPRES = g_input.GradX1->GetCopySP0();
+            std::shared_ptr<GeoMapf> road_transit_mask = g_input.DEM->GetCopySP0();
 
             std::cout << "dx for culvert detection "<< dx <<std::endl;
             if (roads) {
@@ -371,10 +371,10 @@ inline void FFPrepWorkerAutoCulverts(FFPrepContext &ctx)
                             culv.culvert_qmax.push_back(q);
                         };
 
-                        if (s->GetType() == LISEM_SHAPE_LINE) {
+                        if (s->GetType() == FH_SHAPE_LINE) {
                             proc_line(s);
                         }
-                        if (s->GetType() == LISEM_SHAPE_MULTILINE) {
+                        if (s->GetType() == FH_SHAPE_MULTILINE) {
                             LSMMultiLine * sm = (LSMMultiLine *)s;
                             for (int i = 0; i < sm->GetLineCount(); i++) {
                                 proc_line(s);
@@ -541,10 +541,10 @@ inline void FFPrepWorkerCulverts(FFPrepContext &ctx)
                          culv.culvert_qmax.push_back(std::stof(qmax));
                      };
 
-                     if (s->GetType() == LISEM_SHAPE_LINE) {
+                     if (s->GetType() == FH_SHAPE_LINE) {
                          proc_line(s);
                      }
-                     if (s->GetType() == LISEM_SHAPE_MULTILINE) {
+                     if (s->GetType() == FH_SHAPE_MULTILINE) {
                          LSMMultiLine * sm = (LSMMultiLine *)s;
                          for (int i = 0; i < sm->GetLineCount(); i++) {
                              proc_line(sm->GetLine(i));
@@ -681,7 +681,7 @@ inline void FFPrepWorkerReservoirs(FFPrepContext &ctx)
             FF_ERROR("Could not read vector file for reservoirs, though continuing simulation without, file: " + data_or_url);
             return;
     }
-    std::shared_ptr<cTMapf> demptr = g_input.DEM;
+    std::shared_ptr<GeoMapf> demptr = g_input.DEM;
     std::shared_ptr<GeoCoordTransformer> tr = GeoCoordTransformer::GetCoordTransformerSP(sres->GetProjection(),GeoProjection::FromString(g_input.DEM->projectionstring()));
 
     std::cout << "reservoir layers " << sres->GetLayerCount() << std::endl;
@@ -697,7 +697,7 @@ inline void FFPrepWorkerReservoirs(FFPrepContext &ctx)
              Feature* f = lay->GetFeature(i);
               for(size_t k = 0; k < f->GetShapeCount(); k++) {
                   LSMShape * s = f->GetShape(k);
-                  if (s->GetType() == LISEM_SHAPE_POINT) {
+                  if (s->GetType() == FH_SHAPE_POINT) {
                       //get location
                       LSMVector2 p1 = s->GetVertex(0);
                       //warp it
@@ -755,7 +755,7 @@ inline void FFPrepWorkerCatchments(FFPrepContext &ctx)
     FFInputs &g_input = ctx.g_input;
 
     //do a catchment clump on the drainage networ
-    std::shared_ptr<cTMapf> catchments = SubCatchmentsFromDInfDrainage(
+    std::shared_ptr<GeoMapf> catchments = SubCatchmentsFromDInfDrainage(
         g_input.DEM.get(),
     g_input.GradX1.get(),
      g_input.GradX2.get(),
@@ -765,7 +765,7 @@ inline void FFPrepWorkerCatchments(FFPrepContext &ctx)
     //writeRaster(*(catchments.get()),g_parser.GetValue("catchout",0));
 
     //filter out catchments that are too small, they will be merged later
-    cTMapf * area = MapAreaArea(catchments.get());
+    GeoMapf * area = MapAreaArea(catchments.get());
 
     for (int r = 0; r < area->nrRows();r++) {
         for (int c = 0; c < area->nrCols();c++)

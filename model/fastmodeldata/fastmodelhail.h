@@ -40,7 +40,7 @@ inline void FHA_LonLatToWebMercator(double lon_deg, double lat_deg, double &x_m,
 
 // Determine bounding box of a reference DEM in EPSG:4326 (lon/lat degrees) with buffer
 inline void FHA_GetDemBoundsDeg(
-    const std::shared_ptr<cTMapf>& ref_dem,
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double buffer_deg,
     double &req_ulx, double &req_uly, double &req_brx, double &req_bry)
 {
@@ -65,14 +65,14 @@ inline std::string FHA_BuildCogUrl(
 // Fetch a single 1-based band from a remote COG on cogdata.fastflood.workers.dev.
 // Automatically detects whether the COG is in EPSG:3857 (era5l_hail/*, |dx| > 100m)
 // or EPSG:4326 (era5l_wind/*, |dx| <= 10 deg) and queries GetRegion in the native CRS.
-std::shared_ptr<cTMapf> FHA_FetchCogBandRegion(
+std::shared_ptr<GeoMapf> FHA_FetchCogBandRegion(
     const std::string& rel_path,
     const std::string& token,
     const std::string& customurl,
     double req_ulx_deg, double req_uly_deg, double req_brx_deg, double req_bry_deg,
     int band_1based = 1);
 
-void LogDomainHailStats(const std::shared_ptr<cTMapf>& hail_map, double return_period);
+void LogDomainHailStats(const std::shared_ptr<GeoMapf>& hail_map, double return_period);
 
 // Map return period to closest pre-computed era5l_hail/hail_size_return_level_XXXXyr.tif COG
 inline std::string FHA_GetClosestReturnLevelCogPath(double return_period, double* out_matched_rp = nullptr)
@@ -105,8 +105,8 @@ inline std::string FHA_GetClosestReturnLevelCogPath(double return_period, double
     return kStandardRPs[best_idx].path;
 }
 
-std::shared_ptr<cTMapf> FetchERA5LGEVHailSize(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LGEVHailSize(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double return_period,
     bool use_direct_rp,
     const std::string& token,
@@ -216,8 +216,8 @@ inline bool ParseHailClimateOptionString(
 }
 
 // Fetch and interpolate 48-band CMIP6 relative change COG (for hail size or >=5cm occurrence)
-std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchHailClimateRelChangeMap(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& rel_cog_path,
     const std::string& scenario_str,
     const std::string& period_str,
@@ -226,16 +226,16 @@ std::shared_ptr<cTMapf> FetchHailClimateRelChangeMap(
     const std::string& customurl = "");
 
 // Fetch 8-band hail occurrence / AEP / return period product for a threshold diameter [cm]
-std::shared_ptr<cTMapf> FetchHailOccurrenceProduct(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchHailOccurrenceProduct(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     const std::string& cog_rel_path,
     double threshold_cm,
     const std::string& token,
     const std::string& customurl = "");
 
 // Fetch co-occurring storm wind speed (default 2-year return period) from era5l_wind GEV COGs
-std::shared_ptr<cTMapf> FetchERA5LStormWindSpeed(
-    const std::shared_ptr<cTMapf>& ref_dem,
+std::shared_ptr<GeoMapf> FetchERA5LStormWindSpeed(
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double wind_return_period,
     const std::string& token,
     const std::string& customurl = "");

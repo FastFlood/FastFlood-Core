@@ -11,11 +11,11 @@
 #define OMP_MODE dynamic,1
 //dynamic means work stealing, 1 item at a time, otherwise for pre-distributed chunks, set #define OMP_MODE static
 
-static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
+static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
 {
     //tglob_in;
 
-    /*std::vector<std::vector<cTMapf*>> flowstates =
+    /*std::vector<std::vector<GeoMapf*>> flowstates =
       {
         {FF_FULLFLOOD.R27DEM,FF_FULLFLOOD.R27DEMM,FF_FULLFLOOD.R27SGA,FF_FULLFLOOD.R27MAN,FF_FULLFLOOD.R27FlowH,FF_FULLFLOOD.R27FlowUX,FF_FULLFLOOD.R27FlowUY,FF_FULLFLOOD.R27FlowHN,FF_FULLFLOOD.R27FlowUXN,FF_FULLFLOOD.R27FlowUYN},
         {FF_FULLFLOOD.R9DEM,FF_FULLFLOOD.R9DEMM,FF_FULLFLOOD.R3SGA,FF_FULLFLOOD.R9MAN,FF_FULLFLOOD.R9FlowH,FF_FULLFLOOD.R9FlowUX,FF_FULLFLOOD.R9FlowUY,FF_FULLFLOOD.R9FlowHN,FF_FULLFLOOD.R9FlowUXN,FF_FULLFLOOD.R9FlowUYN},
@@ -24,7 +24,7 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
       }*/
 
     FF::cout << "saint venant solve: " << _dt << " "  << mindt << " " << courant << std::endl;
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
 
     int dim0 = DEM->nrCols();
     int dim1 = DEM->nrRows();
@@ -394,7 +394,7 @@ struct FFSolveStats
     FFDtLimit lim;               //cell with the smallest required timestep in this outer step
 };
 
-static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, double _dt,float dx, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, FFSolveStats * stats = nullptr, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
+static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, FFSolveStats * stats = nullptr, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
 {
     /*
      * One outer timestep (_dt) of the cascading grid, as a series of global sub-steps.
@@ -408,7 +408,7 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
      * same sub-step, so no old timestep is ever used.
      */
 
-    cTMapf * DEM = flowstates[0][0];
+    GeoMapf * DEM = flowstates[0][0];
     int n_rows0 = DEM->nrRows();
     int n_cols0 = DEM->nrCols();
     int n_super = n_rows0 * n_cols0;
@@ -452,7 +452,7 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
         {
             return true;
         }
-        cTMapf * T = flowstates[0][48];
+        GeoMapf * T = flowstates[0][48];
         if(T->data[r][c] <= t_lim) return true;
         if(r+1 < n_rows0 && T->data[r+1][c] <= t_lim) return true;
         if(r-1 > -1 && T->data[r-1][c] <= t_lim) return true;
@@ -818,7 +818,7 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
 }
 
 
-inline void flow_1D2DKinematic(double _dt,float dx, float dx_chan, std::vector<std::vector<cTMapf *>> &flowstates, cTMapf * CHAN_LDD, cTMapf * CHAN_W, cTMapf * CHAN_D, cTMapf * CHAN_S, cTMapf * CHAN_H, cTMapf * CHAN_HN, cTMapf * CHAN_ALPHA, cTMapf * CHAN_QN, cTMapf * CHAN_INFIL,cTMapf * QX1 = nullptr, cTMapf * QX2 = nullptr,cTMapf * QY1 = nullptr,cTMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, float man_chan = 0.03f)
+inline void flow_1D2DKinematic(double _dt,float dx, float dx_chan, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * CHAN_LDD, GeoMapf * CHAN_W, GeoMapf * CHAN_D, GeoMapf * CHAN_S, GeoMapf * CHAN_H, GeoMapf * CHAN_HN, GeoMapf * CHAN_ALPHA, GeoMapf * CHAN_QN, GeoMapf * CHAN_INFIL,GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, float man_chan = 0.03f)
 {
     //CHANNEL MAPS ARE DEFINED in R3 SPACE!
 

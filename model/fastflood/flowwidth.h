@@ -1,29 +1,29 @@
 
-inline std::vector<cTMapf *> GetFlowWidthDirectionFromRiverVolume(cTMapf * DEM,cTMapf * h, int iters)
+inline std::vector<GeoMapf *> GetFlowWidthDirectionFromRiverVolume(GeoMapf * DEM,GeoMapf * h, int iters)
 {
 
-    cTMapf * DEMAVI = DEM->GetCopy();
-    cTMapf * DEMAVI2 = DEM->GetCopy();
-    //cTMapf * WHAVI = DEM->GetCopy0();
-    /*cTMapf * SlopeX1I = DEM->GetCopy0();
-    cTMapf * SlopeX1IP = DEM->GetCopy0();
-    cTMapf * SlopeX2I = DEM->GetCopy0();
-    cTMapf * SlopeX2IP = DEM->GetCopy0();
-    cTMapf * SlopeY1I = DEM->GetCopy0();
-    cTMapf * SlopeY1IP = DEM->GetCopy0();
-    cTMapf * SlopeY2I = DEM->GetCopy0();
-    cTMapf * SlopeY2IP = DEM->GetCopy0();
+    GeoMapf * DEMAVI = DEM->GetCopy();
+    GeoMapf * DEMAVI2 = DEM->GetCopy();
+    //GeoMapf * WHAVI = DEM->GetCopy0();
+    /*GeoMapf * SlopeX1I = DEM->GetCopy0();
+    GeoMapf * SlopeX1IP = DEM->GetCopy0();
+    GeoMapf * SlopeX2I = DEM->GetCopy0();
+    GeoMapf * SlopeX2IP = DEM->GetCopy0();
+    GeoMapf * SlopeY1I = DEM->GetCopy0();
+    GeoMapf * SlopeY1IP = DEM->GetCopy0();
+    GeoMapf * SlopeY2I = DEM->GetCopy0();
+    GeoMapf * SlopeY2IP = DEM->GetCopy0();
 
-    cTMapf * VMAXX1I = DEM->GetCopy0();
-    cTMapf * VMAXX2I = DEM->GetCopy0();
-    cTMapf * VMAXY1I = DEM->GetCopy0();
-    cTMapf * VMAXY2I = DEM->GetCopy0();*/
-    cTMapf * WidthI = DEM->GetCopy0();
-    cTMapf * vol_leftI = h->GetCopy();
+    GeoMapf * VMAXX1I = DEM->GetCopy0();
+    GeoMapf * VMAXX2I = DEM->GetCopy0();
+    GeoMapf * VMAXY1I = DEM->GetCopy0();
+    GeoMapf * VMAXY2I = DEM->GetCopy0();*/
+    GeoMapf * WidthI = DEM->GetCopy0();
+    GeoMapf * vol_leftI = h->GetCopy();
 
-    cTMapf * DIRX = DEM->GetCopy0();
-    cTMapf * DIRY = DEM->GetCopy0();
-    cTMapf * DIRW = DEM->GetCopy0();
+    GeoMapf * DIRX = DEM->GetCopy0();
+    GeoMapf * DIRY = DEM->GetCopy0();
+    GeoMapf * DIRW = DEM->GetCopy0();
 
     float dx = std::fabs(DEM->cellSizeX());
 
@@ -210,7 +210,7 @@ inline std::vector<cTMapf *> GetFlowWidthDirectionFromRiverVolume(cTMapf * DEM,c
             }
         }
 
-        cTMapf * temp = DEMAVI;
+        GeoMapf * temp = DEMAVI;
         DEMAVI = DEMAVI2;
         DEMAVI2 = temp;
     }
@@ -254,27 +254,27 @@ inline std::vector<cTMapf *> GetFlowWidthDirectionFromRiverVolume(cTMapf * DEM,c
 
 }
 
-inline cTMapf * GetFlowWidthFromRiverVolume(cTMapf * DEM,cTMapf * h, int iters)
+inline GeoMapf * GetFlowWidthFromRiverVolume(GeoMapf * DEM,GeoMapf * h, int iters)
 {
 
-    cTMapf * DEMAVI = DEM->GetCopy();
-    cTMapf * DEMAVI2 = DEM->GetCopy();
-    //cTMapf * WHAVI = DEM->GetCopy0();
-    /*cTMapf * SlopeX1I = DEM->GetCopy0();
-    cTMapf * SlopeX1IP = DEM->GetCopy0();
-    cTMapf * SlopeX2I = DEM->GetCopy0();
-    cTMapf * SlopeX2IP = DEM->GetCopy0();
-    cTMapf * SlopeY1I = DEM->GetCopy0();
-    cTMapf * SlopeY1IP = DEM->GetCopy0();
-    cTMapf * SlopeY2I = DEM->GetCopy0();
-    cTMapf * SlopeY2IP = DEM->GetCopy0();
+    GeoMapf * DEMAVI = DEM->GetCopy();
+    GeoMapf * DEMAVI2 = DEM->GetCopy();
+    //GeoMapf * WHAVI = DEM->GetCopy0();
+    /*GeoMapf * SlopeX1I = DEM->GetCopy0();
+    GeoMapf * SlopeX1IP = DEM->GetCopy0();
+    GeoMapf * SlopeX2I = DEM->GetCopy0();
+    GeoMapf * SlopeX2IP = DEM->GetCopy0();
+    GeoMapf * SlopeY1I = DEM->GetCopy0();
+    GeoMapf * SlopeY1IP = DEM->GetCopy0();
+    GeoMapf * SlopeY2I = DEM->GetCopy0();
+    GeoMapf * SlopeY2IP = DEM->GetCopy0();
 
-    cTMapf * VMAXX1I = DEM->GetCopy0();
-    cTMapf * VMAXX2I = DEM->GetCopy0();
-    cTMapf * VMAXY1I = DEM->GetCopy0();
-    cTMapf * VMAXY2I = DEM->GetCopy0();*/
-    cTMapf * WidthI = DEM->GetCopy0();
-    cTMapf * vol_leftI = h->GetCopy();
+    GeoMapf * VMAXX1I = DEM->GetCopy0();
+    GeoMapf * VMAXX2I = DEM->GetCopy0();
+    GeoMapf * VMAXY1I = DEM->GetCopy0();
+    GeoMapf * VMAXY2I = DEM->GetCopy0();*/
+    GeoMapf * WidthI = DEM->GetCopy0();
+    GeoMapf * vol_leftI = h->GetCopy();
 
     float dx = std::fabs(DEM->cellSizeX());
 
@@ -451,7 +451,7 @@ inline cTMapf * GetFlowWidthFromRiverVolume(cTMapf * DEM,cTMapf * h, int iters)
             }
         }
 
-        cTMapf * temp = DEMAVI;
+        GeoMapf * temp = DEMAVI;
         DEMAVI = DEMAVI2;
         DEMAVI2 = temp;
     }
@@ -482,16 +482,16 @@ inline cTMapf * GetFlowWidthFromRiverVolume(cTMapf * DEM,cTMapf * h, int iters)
 }
 
 
-inline void GetAvSoilPropsFromRiverVolume(cTMapf * DEM,cTMapf * soilp, std::vector<cTMapf * > &output_soilprop, std::vector<cTMapf *> &output_area, int iters, bool do_area =true)
+inline void GetAvSoilPropsFromRiverVolume(GeoMapf * DEM,GeoMapf * soilp, std::vector<GeoMapf * > &output_soilprop, std::vector<GeoMapf *> &output_area, int iters, bool do_area =true)
 {
 
-    cTMapf * DEMAVI = DEM->GetCopy();
-    cTMapf * DEMAVI2 = DEM->GetCopy();
+    GeoMapf * DEMAVI = DEM->GetCopy();
+    GeoMapf * DEMAVI2 = DEM->GetCopy();
 
-    cTMapf * SOILPAVI = soilp->GetCopy();
-    cTMapf * SOILPAVI2 = soilp->GetCopy();
+    GeoMapf * SOILPAVI = soilp->GetCopy();
+    GeoMapf * SOILPAVI2 = soilp->GetCopy();
 
-    cTMapf * WidthI = DEM->GetCopy0();
+    GeoMapf * WidthI = DEM->GetCopy0();
 
     float dx = std::fabs(DEM->cellSizeX());
 
@@ -672,7 +672,7 @@ inline void GetAvSoilPropsFromRiverVolume(cTMapf * DEM,cTMapf * soilp, std::vect
             }
         }
 
-        cTMapf * temp = DEMAVI;
+        GeoMapf * temp = DEMAVI;
         DEMAVI = DEMAVI2;
         DEMAVI2 = temp;
 

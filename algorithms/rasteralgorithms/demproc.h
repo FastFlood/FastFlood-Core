@@ -7,8 +7,8 @@ extern "C"
 inline void EMSCRIPTEN_KEEPALIVE do_algo_demfill(float * ret, float * dem, int w, int h, float in_dx, float delta, int iters)
 {
 	
-	cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+	GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
 
 	for(int r = 0; r < DEM->Rows(); r++) {
             for(int c = 0; c < DEM->Cols(); c++)
@@ -39,10 +39,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_demhydro(
     int iters
 )
 {
-    cTMapf * DEM = new cTMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
+    GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
 	
 
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
 
     for(int r = 0; r < DEM->Rows(); r++) {
         for(int c = 0; c < DEM->Cols(); c++)
@@ -65,13 +65,13 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_demhydro(
 inline void EMSCRIPTEN_KEEPALIVE do_algo_accu(float * ret, float * dem, int w, int h, float in_dx, float delta, int iters)
 {
 	
-		cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+		GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
 	
-	cTMapf * GradX1 = DEM->GetCopy();
-	cTMapf * GradX2 = DEM->GetCopy();
-	cTMapf * GradY1 = DEM->GetCopy();
-	cTMapf * GradY2 = DEM->GetCopy();
+	GeoMapf * GradX1 = DEM->GetCopy();
+	GeoMapf * GradX2 = DEM->GetCopy();
+	GeoMapf * GradY1 = DEM->GetCopy();
+	GeoMapf * GradY2 = DEM->GetCopy();
 	
 	
 	
@@ -105,11 +105,11 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_accu(float * ret, float * dem, int w, i
 		
 		
         //do flow accumulation
-        cTMapf * q;
+        GeoMapf * q;
 
 
         //MaskedRaster<float> raster_data4();
-        cTMapf *Rain = DEM->GetCopy1();
+        GeoMapf *Rain = DEM->GetCopy1();
 
 				
         q = SpreadFlowMD2(Rain,GradX1,GradX2,GradY1,GradY2,iters);
@@ -141,8 +141,8 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_accu(float * ret, float * dem, int w, i
 inline void EMSCRIPTEN_KEEPALIVE do_algo_ldd(float * ret, float * dem, int w, int h, float in_dx, float delta, int iters)
 {
 	
-	cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
+	GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * DEM2 = SpreadMonotonicReconstruct(DEM,/*0.00001*/delta,iters);
 
 	
 	//get new normalized flux network
@@ -227,8 +227,8 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_demchannelize(int w, int h, float in_dx
     //but are allways lower in value than all their neighbors
     //this does alter slopes a lot, so it means that it must only be used for flow direction networks, not for actual flow/discharge modelling
 
-	/*cTMapf * DEM = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
-    cTMapf * MASK = new cTMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+	/*GeoMapf * DEM = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
+    GeoMapf * MASK = new GeoMapf(dem,w,h,0.0,0.0, in_dx,- in_dx);
 
 
     //sweep

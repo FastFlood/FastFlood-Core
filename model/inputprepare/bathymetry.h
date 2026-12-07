@@ -88,7 +88,7 @@ struct FFBathyOptions
     ShapeFile * guide_osm = nullptr;
     ShapeFile * guide_rivers = nullptr;
     std::string reach_out;          //(-reachout) the river lines with the properties used for the bed (geojson/shapefile)
-    cTMapf * user_edits = nullptr;  //cells changed by the user (> 0.5: elevation shapes, building heights), never lowered;
+    GeoMapf * user_edits = nullptr;  //cells changed by the user (> 0.5: elevation shapes, building heights), never lowered;
                                     //looked up by coordinates, so it serves any grid (refinement, coarse estimate); not owned
     double slope_min_da = 1000.0;   //(-slopemin_da, for -reachout: the minimum slope of the large rivers, c A^-e)
     double slope_min_c = 0.0035, slope_min_e = 0.35;
@@ -98,7 +98,7 @@ namespace ffbathy
 {
 
 // the cell size in meters (x and y; grids in longitude and latitude with a local scale)
-inline void CellMeters(cTMapf * m, double & dx, double & dy)
+inline void CellMeters(GeoMapf * m, double & dx, double & dy)
 {
     dx = std::fabs(m->cellSizeX());
     dy = std::fabs(m->cellSizeY());
@@ -225,7 +225,7 @@ inline void SmoothWeighted(std::vector<float> & val, const std::vector<float> & 
 
 // the cells (centres) inside the polygons of all layers of a vector (lines and points are left out: water as a line has
 // no width); rings even-odd, so islands stay dry; the number of polygons
-inline size_t PolygonMask(cTMapf * m, ShapeFile * sf, std::vector<char> & mask)
+inline size_t PolygonMask(GeoMapf * m, ShapeFile * sf, std::vector<char> & mask)
 {
     int rows = m->nrRows(), cols = m->nrCols();
     mask.assign((size_t)(rows) * cols,0);
@@ -302,8 +302,8 @@ inline size_t PolygonMask(cTMapf * m, ShapeFile * sf, std::vector<char> & mask)
             {
                 LSMShape * sh = f->GetShape(si);
                 if(sh == nullptr) continue;
-                if(sh->GetType() == LISEM_SHAPE_POLYGON) polygon(static_cast<LSMPolygon *>(sh));
-                else if(sh->GetType() == LISEM_SHAPE_MULTIPOLYGON)
+                if(sh->GetType() == FH_SHAPE_POLYGON) polygon(static_cast<LSMPolygon *>(sh));
+                else if(sh->GetType() == FH_SHAPE_MULTIPOLYGON)
                 {
                     LSMMultiPolygon * mp = static_cast<LSMMultiPolygon *>(sh);
                     for(int j = 0; j < mp->GetPolygonCount(); j++) polygon(mp->GetPolygon(j));
@@ -326,7 +326,7 @@ inline double HydraulicGeometryDepth(double W)
 //
 // section_area (optional): the area of the estimated cross section (m2) of the river a water cell belongs to, for the
 // 1D channels on the same grid (they then carry only what the river needs beyond it: no double counting); 0 elsewhere
-inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std::vector<cTMapf *> also = {}, ShapeFile * water_in = nullptr, cTMapf ** section_area = nullptr)
+inline GeoMapf * FFEstimateBathymetry(GeoMapf * dem, const FFBathyOptions & o, std::vector<GeoMapf *> also = {}, ShapeFile * water_in = nullptr, GeoMapf ** section_area = nullptr)
 {
     if(section_area != nullptr) *section_area = nullptr;
     using namespace ffbathy;
@@ -334,7 +334,7 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
     //(a cell the user changed: its elevation is the user's, the estimated bed is not cut into it)
     auto user_edited = [&o,dem](int r, int c) -> bool
     {
-        cTMapf * m = o.user_edits;
+        GeoMapf * m = o.user_edits;
         if(m == nullptr) return false;
         const double x = dem->west() + (c + 0.5) * dem->cellSizeX(), y = dem->north() + (r + 0.5) * dem->cellSizeY();
         const double fc = std::floor((x - m->west())/m->cellSizeX()), fr = std::floor((y - m->north())/m->cellSizeY());
@@ -353,7 +353,7 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
     if(!o.full_resolution && N > o.max_cells && o.max_factor >= 2)
     {
         int k = std::clamp((int)(std::ceil(std::sqrt((double)(N)/(double)(o.max_cells)))),2,o.max_factor);
-        cTMapf * coarse = dem->GetCopy0Cascade(k);
+        GeoMapf * coarse = dem->GetCopy0Cascade(k);
         int rc = coarse->nrRows(), ccn = coarse->nrCols();
         #pragma omp parallel for schedule(static)
         for(int r = 0; r < rc; r++)
@@ -377,9 +377,9 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
         oc.min_width_cells = std::max(1.5,o.min_width_cells/(double)(k));
         log("Bathymetry: estimated on a " + std::to_string(k) + " times coarser grid (" + std::to_string(ccn) + " x " + std::to_string(rc) +
             " cells of " + std::to_string((int)(std::lround(cell * k))) + " m) and interpolated to the full grid (-bath_full: on the full grid)");
-        cTMapf * area_c = nullptr;
-        cTMapf * coarse_z = coarse->GetCopy();
-        cTMapf * cut_c = FFEstimateBathymetry(coarse,oc,{},water_in,section_area != nullptr? &area_c : nullptr);
+        GeoMapf * area_c = nullptr;
+        GeoMapf * coarse_z = coarse->GetCopy();
+        GeoMapf * cut_c = FFEstimateBathymetry(coarse,oc,{},water_in,section_area != nullptr? &area_c : nullptr);
         delete coarse;
         if(cut_c == nullptr)
         {
@@ -397,8 +397,8 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
         {
             return p1 + 0.5 * t * (p2 - p0 + t * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + t * (3.0 * (p1 - p2) + p3 - p0)));
         };
-        cTMapf * cut = dem->GetCopy0();
-        cTMapf * area = section_area != nullptr? dem->GetCopy0() : nullptr;
+        GeoMapf * cut = dem->GetCopy0();
+        GeoMapf * area = section_area != nullptr? dem->GetCopy0() : nullptr;
         size_t ncut = 0;
         double vol = 0.0;
         #pragma omp parallel for schedule(static) reduction(+:ncut,vol)
@@ -479,7 +479,7 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
                 }
                 cut->data[r][c] = (float)(z - bed);
                 dem->data[r][c] = (float)(bed);
-                for(cTMapf * m : also)
+                for(GeoMapf * m : also)
                 {
                     if(m != nullptr && m->nrRows() == rows && m->nrCols() == cols && !pcr::isMV(m->data[r][c]))
                     {
@@ -1106,7 +1106,7 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
             ShapeFile * sfo = new ShapeFile();
             sfo->SetProjection(GeoProjection::FromString(dem->projectionstring()));
             ShapeLayer * l = new ShapeLayer();
-            l->SetType(LISEM_SHAPE_LINE);
+            l->SetType(FH_SHAPE_LINE);
             l->SetName("reaches");
             int a_src = l->AddAttribute("source",ATTRIBUTE_TYPE_STRING);
             int a_type = l->AddAttribute("type",ATTRIBUTE_TYPE_STRING);
@@ -1466,8 +1466,8 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
         SmoothWeighted(Dv,wv,rows,cols,rad);
         SmoothWeighted(Zv,wv,rows,cols,rad);
     }
-    cTMapf * cut = dem->GetCopy0();
-    cTMapf * area = section_area != nullptr? dem->GetCopy0() : nullptr;
+    GeoMapf * cut = dem->GetCopy0();
+    GeoMapf * area = section_area != nullptr? dem->GetCopy0() : nullptr;
     size_t ncut = 0;
     double vol = 0.0;
     for(int r = 0; r < rows; r++)
@@ -1496,7 +1496,7 @@ inline cTMapf * FFEstimateBathymetry(cTMapf * dem, const FFBathyOptions & o, std
             {
                 cut->data[r][c] = (float)(z - bed);
                 dem->data[r][c] = (float)(bed);
-                for(cTMapf * m : also)
+                for(GeoMapf * m : also)
                 {
                     if(m != nullptr && m->nrRows() == rows && m->nrCols() == cols && !pcr::isMV(m->data[r][c]))
                     {

@@ -20,7 +20,7 @@ inline std::string AS_DownloadFileStringAndWait(std::string url, std::string pos
 
 }
 
-inline cTMapf* AS_DownloadMapAndWait(std::string url, std::string post,std::string username, std::string password)
+inline GeoMapf* AS_DownloadMapAndWait(std::string url, std::string post,std::string username, std::string password)
 {
 
 }
@@ -30,12 +30,12 @@ inline std::string AS_DownloadFilesStringAndWait(std::vector<std::string> url, s
 
 }
 
-inline cTMapf* AS_DownloadMapsAndWait(std::vector<std::string> url, std::vector<std::string> post,std::string username, std::string password)
+inline GeoMapf* AS_DownloadMapsAndWait(std::vector<std::string> url, std::vector<std::string> post,std::string username, std::string password)
 {
 
 }
 
-inline std::vector<cTMapf>* AS_DownloadFFDataset(cTMapf*mask, std::string name)
+inline std::vector<GeoMapf>* AS_DownloadFFDataset(GeoMapf*mask, std::string name)
 {
 
 

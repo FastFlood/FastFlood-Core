@@ -185,9 +185,9 @@ inline void FHFromCogCrs(const std::string & wkt, int to_epsg, double & x, doubl
 }
 
 // the dataset for an area (web mercator meters), with about pixels cells across; bands as maps (caller owns them)
-inline std::vector<cTMapf *> FHFetchDataSource(const FHDataSource & d, const BoundingBox & area3857, int pixels, std::string & err)
+inline std::vector<GeoMapf *> FHFetchDataSource(const FHDataSource & d, const BoundingBox & area3857, int pixels, std::string & err)
 {
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     std::string key = FHDataToken();
     double w = std::max(1.0,area3857.GetSizeX());
     double cell = w/std::max(16,pixels);
@@ -208,7 +208,7 @@ inline std::vector<cTMapf *> FHFetchDataSource(const FHDataSource & d, const Bou
             if(d.kind == "dem")
             {
                 static const char * dres[] = {"10m","10m","10m","10m","20m","40m","80m","150m","300m","600m","1200m"};
-                std::shared_ptr<cTMapf> m = DownloadAndParseDEM(d.source,dres[level],area3857.GetMinX(),area3857.GetMaxY(),area3857.GetMaxX(),area3857.GetMinY(),key,"");
+                std::shared_ptr<GeoMapf> m = DownloadAndParseDEM(d.source,dres[level],area3857.GetMinX(),area3857.GetMaxY(),area3857.GetMaxX(),area3857.GetMinY(),key,"");
                 if(m)
                 {
                     out.push_back(m->GetCopy());
@@ -238,7 +238,7 @@ inline std::vector<cTMapf *> FHFetchDataSource(const FHDataSource & d, const Bou
             int ny = std::max(16,(int)(nx * (mxy - mny)/std::max(1e-12,mxx - mnx)));
             for(int band = 1; band <= std::max(1,cog->GetBands()); band++)
             {
-                std::shared_ptr<cTMapf> m = cog->GetRegion(mnx,mxy,mxx,mny,nx,ny,-1,band);
+                std::shared_ptr<GeoMapf> m = cog->GetRegion(mnx,mxy,mxx,mny,nx,ny,-1,band);
                 if(m)
                 {
                     out.push_back(m->GetCopy());
@@ -266,7 +266,7 @@ inline bool FHDataSourceValues(const FHDataSource & d, double lon, double lat, s
         //tiled data: a small window around the point
         double x = lon * 20037508.342789/180.0;
         double y = std::log(std::tan((90.0 + lat) * M_PI/360.0)) * 6378137.0;
-        std::vector<cTMapf *> m = FHFetchDataSource(d,BoundingBox(x - 200.0,x + 200.0,y - 200.0,y + 200.0),16,err);
+        std::vector<GeoMapf *> m = FHFetchDataSource(d,BoundingBox(x - 200.0,x + 200.0,y - 200.0,y + 200.0),16,err);
         for(size_t i = 0; i < m.size(); i++)
         {
             values.push_back(m[i]->data[m[i]->nrRows()/2][m[i]->nrCols()/2]);
@@ -284,7 +284,7 @@ inline bool FHDataSourceValues(const FHDataSource & d, double lon, double lat, s
     FHToCogCrs(cog->GetProjection(),4326,x,y);
     for(int b = 1; b <= std::max(1,cog->GetBands()); b++)
     {
-        std::shared_ptr<cTMapf> m = cog->GetPixel(x,y,b);
+        std::shared_ptr<GeoMapf> m = cog->GetPixel(x,y,b);
         double v = std::nan("");
         if(m && m->nrRows() > 0 && m->nrCols() > 0 && !pcr::isMV(m->data[0][0]))
         {

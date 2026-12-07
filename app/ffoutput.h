@@ -9,7 +9,7 @@
 
 
 inline int writeRasterProjected(
-    cTMapf & raster,
+    GeoMapf & raster,
     std::string const& pathName,
     std::string format = "GTIFF",
     int bandn = -1,
@@ -28,7 +28,7 @@ inline int writeRasterProjected(
 
     if(reproj)
     {
-        cTMapf* mproj = RasterProject(&raster,&p,"bicubic");
+        GeoMapf* mproj = RasterProject(&raster,&p,"bicubic");
         if(mproj)
         {
             int res =  writeRasterProjected(*mproj,pathName, format,bandn, compress,false);
@@ -44,7 +44,7 @@ inline int writeRasterProjected(
     {
         return writeRasterCOG(raster,pathName,bandn);
     }
-    //LISEM_DEBUG(std::string("report file ") + pathName);
+    //FH_DEBUG_MSG(std::string("report file ") + pathName);
 
 
     GDALDriver* driver = GetGDALDriverManager()->GetDriverByName(
@@ -118,7 +118,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
                 //output grid (the same rows and columns) so it has the right cell size and projection
                 if(g_input.ff_ret_Q && g_input.ff_ret_Q->nrRows() == g_ff_slope_used->nrRows() && g_input.ff_ret_Q->nrCols() == g_ff_slope_used->nrCols())
                 {
-                    cTMapf * so = g_input.ff_ret_Q->GetCopy0();
+                    GeoMapf * so = g_input.ff_ret_Q->GetCopy0();
                     for(int r = 0; r < so->nrRows(); r++)
                     {
                         for(int c = 0; c < so->nrCols(); c++)
@@ -200,7 +200,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
             ShapeFile * s = new ShapeFile();
             s->SetProjection(GeoProjection::FromString(g_input.DEM->projectionstring()));
             ShapeLayer * l = new ShapeLayer();
-            l->SetType(LISEM_SHAPE_LINE);
+            l->SetType(FH_SHAPE_LINE);
             l->SetName("culverts");
             int attr_i_q = l->AddAttribute("q",ATTRIBUTE_TYPE_FLOAT64);
             int attr_i_eff = l->AddAttribute("eff",ATTRIBUTE_TYPE_FLOAT64);
@@ -245,7 +245,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
             ShapeFile * s = new ShapeFile();
             s->SetProjection(GeoProjection::FromString(g_input.DEM->projectionstring()));
             ShapeLayer * l = new ShapeLayer();
-            l->SetType(LISEM_SHAPE_POINT);
+            l->SetType(FH_SHAPE_POINT);
             l->SetName("reservoirs");
             int attr_i_cap = l->AddAttribute("capacity", ATTRIBUTE_TYPE_FLOAT64);
             int attr_i_incap = l->AddAttribute("incap", ATTRIBUTE_TYPE_FLOAT64);
@@ -377,17 +377,17 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
             std::cout << "channelout " << g_input.csc << std::endl;
             {
 
-                cTMapf * demptr = g_input.DEM.get();
+                GeoMapf * demptr = g_input.DEM.get();
                 //create memory buffers
-                std::shared_ptr<cTMapf> POINTLISTSIZE = demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTX = demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTY = demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTDA = demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTQ = 0;//demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTSS = 0;//demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTV = 0;//demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTCL = 0;//demptr->GetCopySP0();
-                std::shared_ptr<cTMapf> POINTLISTB = 0;//demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTSIZE = demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTX = demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTY = demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTDA = demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTQ = 0;//demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTSS = 0;//demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTV = 0;//demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTCL = 0;//demptr->GetCopySP0();
+                std::shared_ptr<GeoMapf> POINTLISTB = 0;//demptr->GetCopySP0();
                 if(g_parser.IsArgSet("sim")) {
 
                     POINTLISTQ = demptr->GetCopySP0();
@@ -577,7 +577,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
 
             FF::coutI << "osm shapecount in region: " <<  data_globalosm->GetShapeCount() << std::endl;
 
-            cTMapf * wh;
+            GeoMapf * wh;
 
             {
                 if(g_parser.IsArgSet("refine") ||!g_parser.IsArgSet("noautorefine") )

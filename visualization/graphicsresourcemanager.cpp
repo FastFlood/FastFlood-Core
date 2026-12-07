@@ -118,7 +118,7 @@ std::shared_ptr<GLTexture>  GraphicsResourceManager::GetMCLGLLinearTexture(int w
 
 }
 //rendering context must be on current thread
-std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(cTMapf &m)
+std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(GeoMapf &m)
 {
     GLTexture * _T = new GLTexture();
     _T->Create2DFromMap(&(m.data));
@@ -131,7 +131,7 @@ std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(cTMapf 
 
 }
 //rendering context must be on current thread
-std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(std::shared_ptr<cTMapf>m)
+std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(std::shared_ptr<GeoMapf>m)
 {
     GLTexture * _T = new GLTexture();
     _T->Create2DFromMap(&(m->data));
@@ -145,7 +145,7 @@ std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(std::sh
 }
 
 //rendering context must be on current thread
-std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(cTMapf *m)
+std::shared_ptr<GLTexture> GraphicsResourceManager::GetTextureR32FromMap(GeoMapf *m)
 {
     GLTexture * _T = new GLTexture();
     _T->Create2DFromMap(&(m->data));

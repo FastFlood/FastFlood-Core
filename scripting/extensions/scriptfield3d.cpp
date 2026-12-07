@@ -57,7 +57,7 @@ bool Ascending(const std::vector<double> & l)
 }
 
 // a field on the grid of a map
-FHScriptField3D * FromGrid(const cTMapf * g, const std::vector<double> & levels, float value)
+FHScriptField3D * FromGrid(const GeoMapf * g, const std::vector<double> & levels, float value)
 {
     FHScriptField3D * f = new FHScriptField3D();
     f->nx = g->nrCols();
@@ -67,29 +67,29 @@ FHScriptField3D * FromGrid(const cTMapf * g, const std::vector<double> & levels,
     f->north = g->north();
     f->dx = g->cellSizeX();
     f->dy = g->cellSizeY();
-    f->crs = const_cast<cTMapf *>(g)->GetProjection().GetWKT();
+    f->crs = const_cast<GeoMapf *>(g)->GetProjection().GetWKT();
     f->levels = levels;
     f->Allocate(value);
     return f;
 }
 
 // a map on the grid of a field
-cTMapf * MapOf(const FHScriptField3D & f)
+GeoMapf * MapOf(const FHScriptField3D & f)
 {
     MaskedRaster<float> raster(f.ny,f.nx,f.north,f.west,f.dx,f.dy);
-    cTMapf m(std::move(raster),f.crs,"",false);
-    cTMapf * r = new cTMapf(std::move(m));
+    GeoMapf m(std::move(raster),f.crs,"",false);
+    GeoMapf * r = new GeoMapf(std::move(m));
     for(int rr = 0; rr < f.ny; rr++) for(int c = 0; c < f.nx; c++) pcr::setMV(r->data[rr][c]);
     return r;
 }
 
-float FromMap(const cTMapf * m, int r, int c)
+float FromMap(const GeoMapf * m, int r, int c)
 {
     float v = m->data[r][c];
     return (pcr::isMV(v) || !std::isfinite(v))? std::numeric_limits<float>::quiet_NaN() : v;
 }
 
-void SetMapValue(cTMapf * m, int r, int c, double v)
+void SetMapValue(GeoMapf * m, int r, int c, double v)
 {
     if(std::isfinite(v)) m->data[r][c] = (float)(v);
     else pcr::setMV(m->data[r][c]);
@@ -107,7 +107,7 @@ bool SameGrid(const FHScriptField3D & a, const FHScriptField3D & b, const char *
 
 // --- creating -----------------------------------------------------------------------------------------------------------
 
-FHScriptField3D * F3Create(const cTMapf * grid, const CScriptArray * levels, double value)
+FHScriptField3D * F3Create(const GeoMapf * grid, const CScriptArray * levels, double value)
 {
     std::vector<double> l = ToVector(levels);
     if(!Ascending(l)) { Fail("Field3DCreate: the heights of the levels must go up"); return new FHScriptField3D(); }
@@ -122,12 +122,12 @@ FHScriptField3D * F3FromMaps(const CScriptArray * maps, const CScriptArray * lev
         Fail("Field3DFromMaps: give one map for every level, with heights that go up");
         return new FHScriptField3D();
     }
-    const cTMapf * g = *static_cast<cTMapf * const *>(maps->At(0));
+    const GeoMapf * g = *static_cast<GeoMapf * const *>(maps->At(0));
     if(g == nullptr) { Fail("Field3DFromMaps: no map"); return new FHScriptField3D(); }
     FHScriptField3D * f = FromGrid(g,l,std::numeric_limits<float>::quiet_NaN());
     for(int k = 0; k < f->nz; k++)
     {
-        const cTMapf * m = *static_cast<cTMapf * const *>(maps->At((asUINT)(k)));
+        const GeoMapf * m = *static_cast<GeoMapf * const *>(maps->At((asUINT)(k)));
         if(m == nullptr) continue;
         for(int r = 0; r < f->ny; r++)
             for(int c = 0; c < f->nx; c++)
@@ -538,7 +538,11 @@ bool F3Save(const FHScriptField3D * f, const std::string & file)
         b->SetNoDataValue(-9999.0);
         std::vector<float> buf(f->values.begin() + (long)((size_t)(k) * f->nx * f->ny),f->values.begin() + (long)((size_t)(k + 1) * f->nx * f->ny));
         for(float & v : buf) if(!std::isfinite(v)) v = -9999.0f;
-        b->RasterIO(GF_Write,0,0,f->nx,f->ny,buf.data(),f->nx,f->ny,GDT_Float32,0,0);
+        if(b->RasterIO(GF_Write,0,0,f->nx,f->ny,buf.data(),f->nx,f->ny,GDT_Float32,0,0) != CE_None)
+        {
+            Fail("Field3DSave: could not write level " + o.str() + " to " + file);
+            return false;
+        }
     }
     ds->SetMetadataItem("FH_LEVELS",lv.c_str());
     ds->SetMetadataItem("FH_TERRAIN_FOLLOWING",f->terrain_following? "1" : "0");
@@ -577,15 +581,15 @@ double F3Get(const FHScriptField3D * f, int c, int r, int k) { return In(f,c,r,k
 void F3Set(FHScriptField3D * f, int c, int r, int k, double v) { if(In(f,c,r,k)) f->values[f->Index(c,r,k)] = (float)(v); }
 double F3Sample(const FHScriptField3D * f, double x, double y, double z) { return f->Sample(x,y,z); }
 
-cTMapf * F3GetLevel(const FHScriptField3D * f, int k)
+GeoMapf * F3GetLevel(const FHScriptField3D * f, int k)
 {
-    cTMapf * m = MapOf(*f);
+    GeoMapf * m = MapOf(*f);
     if(k < 0 || k >= f->nz) { Fail("Field3D.GetLevel: no level " + std::to_string(k)); return m; }
     for(int r = 0; r < f->ny; r++) for(int c = 0; c < f->nx; c++) SetMapValue(m,r,c,f->At(c,r,k));
     return m;
 }
 
-void F3SetLevel(FHScriptField3D * f, int k, const cTMapf * m)
+void F3SetLevel(FHScriptField3D * f, int k, const GeoMapf * m)
 {
     if(k < 0 || k >= f->nz) { Fail("Field3D.SetLevel: no level " + std::to_string(k)); return; }
     if(m->nrRows() != f->ny || m->nrCols() != f->nx) { Fail("Field3D.SetLevel: the map has another size"); return; }
@@ -593,9 +597,9 @@ void F3SetLevel(FHScriptField3D * f, int k, const cTMapf * m)
 }
 
 // a horizontal slice at a height (between levels interpolated)
-cTMapf * F3Slice(const FHScriptField3D * f, double z)
+GeoMapf * F3Slice(const FHScriptField3D * f, double z)
 {
-    cTMapf * m = MapOf(*f);
+    GeoMapf * m = MapOf(*f);
     double kf = f->LevelIndex(z);
     if(kf < 0.0 || kf > (double)(f->nz - 1)) return m;
     int k0 = (int)(std::floor(kf)), k1 = std::min(f->nz - 1,k0 + 1);
@@ -610,9 +614,9 @@ cTMapf * F3Slice(const FHScriptField3D * f, double z)
 }
 
 // statistics over the levels of every column
-cTMapf * F3Vertical(const FHScriptField3D * f, int what)
+GeoMapf * F3Vertical(const FHScriptField3D * f, int what)
 {
-    cTMapf * m = MapOf(*f);
+    GeoMapf * m = MapOf(*f);
     for(int r = 0; r < f->ny; r++)
         for(int c = 0; c < f->nx; c++)
         {
@@ -660,19 +664,19 @@ cTMapf * F3Vertical(const FHScriptField3D * f, int what)
         }
     return m;
 }
-cTMapf * F3VMax(const FHScriptField3D * f) { return F3Vertical(f,0); }
-cTMapf * F3VMin(const FHScriptField3D * f) { return F3Vertical(f,1); }
-cTMapf * F3VIntegral(const FHScriptField3D * f) { return F3Vertical(f,2); }
-cTMapf * F3VMean(const FHScriptField3D * f) { return F3Vertical(f,3); }
-cTMapf * F3VHeightOfMax(const FHScriptField3D * f) { return F3Vertical(f,4); }
+GeoMapf * F3VMax(const FHScriptField3D * f) { return F3Vertical(f,0); }
+GeoMapf * F3VMin(const FHScriptField3D * f) { return F3Vertical(f,1); }
+GeoMapf * F3VIntegral(const FHScriptField3D * f) { return F3Vertical(f,2); }
+GeoMapf * F3VMean(const FHScriptField3D * f) { return F3Vertical(f,3); }
+GeoMapf * F3VHeightOfMax(const FHScriptField3D * f) { return F3Vertical(f,4); }
 
 // a vertical transect along a line: a map of n columns and a row per level (the highest at the top); its cells are 1 x 1
-cTMapf * F3Transect(const FHScriptField3D * f, double x0, double y0, double x1, double y1, int n)
+GeoMapf * F3Transect(const FHScriptField3D * f, double x0, double y0, double x1, double y1, int n)
 {
     n = std::max(2,n);
     MaskedRaster<float> raster(f->nz,n,(double)(f->nz),0.0,1.0,-1.0);
-    cTMapf tm(std::move(raster),"","",false);
-    cTMapf * m = new cTMapf(std::move(tm));
+    GeoMapf tm(std::move(raster),"","",false);
+    GeoMapf * m = new GeoMapf(std::move(tm));
     for(int k = 0; k < f->nz; k++)
         for(int i = 0; i < n; i++)
         {
@@ -713,7 +717,7 @@ void F3SetCells(FHScriptField3D * f, int c0, int r0, int k0, int c1, int r1, int
                 f->values[f->Index(c,r,k)] = (float)(v);
 }
 
-void F3SetGround(FHScriptField3D * f, const cTMapf * g, bool tf)
+void F3SetGround(FHScriptField3D * f, const GeoMapf * g, bool tf)
 {
     f->ground.assign((size_t)(f->nx) * f->ny,std::numeric_limits<float>::quiet_NaN());
     for(int r = 0; r < f->ny; r++)
@@ -726,9 +730,9 @@ void F3SetGround(FHScriptField3D * f, const cTMapf * g, bool tf)
     f->terrain_following = tf;
 }
 
-cTMapf * F3Ground(const FHScriptField3D * f)
+GeoMapf * F3Ground(const FHScriptField3D * f)
 {
-    cTMapf * m = MapOf(*f);
+    GeoMapf * m = MapOf(*f);
     if(f->ground.size() == (size_t)(f->nx) * f->ny)
         for(int r = 0; r < f->ny; r++) for(int c = 0; c < f->nx; c++) SetMapValue(m,r,c,f->ground[(size_t)(r) * f->nx + c]);
     return m;
@@ -826,7 +830,7 @@ FHScriptField3D * F3Magnitude3(const FHScriptField3D & u, const FHScriptField3D 
 
 // solid (inside) where the level is at or below a surface (elevation, or elevation plus buildings), air above; heights
 // above sea level
-FHScriptField3D * F3Voxelize(const cTMapf * surface, const CScriptArray * levels, double inside, double outside)
+FHScriptField3D * F3Voxelize(const GeoMapf * surface, const CScriptArray * levels, double inside, double outside)
 {
     std::vector<double> l = ToVector(levels);
     if(!Ascending(l)) { Fail("Field3DVoxelize: the heights of the levels must go up"); return new FHScriptField3D(); }
@@ -845,7 +849,7 @@ FHScriptField3D * F3Voxelize(const cTMapf * surface, const CScriptArray * levels
 }
 
 // levels evenly spaced from the lowest to the highest point of a map (for voxelizing)
-CScriptArray * F3LevelsFor(const cTMapf * m, double step, double above)
+CScriptArray * F3LevelsFor(const GeoMapf * m, double step, double above)
 {
     double lo = 1e300, hi = -1e300;
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
@@ -864,7 +868,7 @@ CScriptArray * F3LevelsFor(const cTMapf * m, double step, double above)
 
 // inverse distance interpolation of points (x, y in the coordinates of the grid, z heights as the levels) to the cells;
 // vertical_scale > 1 makes vertical distances count more (layered data); max_distance > 0 leaves cells farther away empty
-FHScriptField3D * F3Idw(const cTMapf * grid, const CScriptArray * levels, const CScriptArray * xa, const CScriptArray * ya, const CScriptArray * za,
+FHScriptField3D * F3Idw(const GeoMapf * grid, const CScriptArray * levels, const CScriptArray * xa, const CScriptArray * ya, const CScriptArray * za,
                         const CScriptArray * va, double power, double max_distance, double vertical_scale, int nearest)
 {
     std::vector<double> l = ToVector(levels), x = ToVector(xa), y = ToVector(ya), z = ToVector(za), v = ToVector(va);
@@ -943,7 +947,7 @@ FHScriptField3D * F3Regrid(const FHScriptField3D * f, const CScriptArray * level
 }
 
 // the field on the grid of a map (trilinear; the coordinate systems must be the same)
-FHScriptField3D * F3Resample(const FHScriptField3D * f, const cTMapf * grid)
+FHScriptField3D * F3Resample(const FHScriptField3D * f, const GeoMapf * grid)
 {
     FHScriptField3D * r = FromGrid(grid,f->levels,std::numeric_limits<float>::quiet_NaN());
     r->terrain_following = f->terrain_following;

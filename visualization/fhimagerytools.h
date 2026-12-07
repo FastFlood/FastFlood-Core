@@ -18,9 +18,9 @@ namespace fhimg
 
 // a vegetation or water index of reflectances (0 to 1; scale multiplies the values first, 0: automatic, 1/10000
 // when values are above 2)
-inline cTMapf * Index(const std::string & index, const cTMapf * red, const cTMapf * nir, const cTMapf * blue, const cTMapf * green, const cTMapf * swir1, const cTMapf * swir2, const cTMapf * rededge, double scale, double L, std::string & err)
+inline GeoMapf * Index(const std::string & index, const GeoMapf * red, const GeoMapf * nir, const GeoMapf * blue, const GeoMapf * green, const GeoMapf * swir1, const GeoMapf * swir2, const GeoMapf * rededge, double scale, double L, std::string & err)
 {
-    struct Need { const char * name; const cTMapf * m; };
+    struct Need { const char * name; const GeoMapf * m; };
     std::map<std::string,std::vector<Need>> need = {
         {"ndvi",{{"red",red},{"nir",nir}}},{"evi",{{"red",red},{"nir",nir},{"blue",blue}}},{"evi2",{{"red",red},{"nir",nir}}},{"savi",{{"red",red},{"nir",nir}}},
         {"msavi",{{"red",red},{"nir",nir}}},{"ndwi",{{"green",green},{"nir",nir}}},{"mndwi",{{"green",green},{"swir1",swir1}}},{"nbr",{{"nir",nir},{"swir2",swir2}}},
@@ -28,7 +28,7 @@ inline cTMapf * Index(const std::string & index, const cTMapf * red, const cTMap
         {"arvi",{{"red",red},{"nir",nir},{"blue",blue}}},{"bsi",{{"red",red},{"nir",nir},{"blue",blue},{"swir1",swir1}}}};
     auto it = need.find(index);
     if(it == need.end()) { err = "Unknown index " + index; return nullptr; }
-    const cTMapf * like = nullptr;
+    const GeoMapf * like = nullptr;
     for(auto & n : it->second)
     {
         if(n.m == nullptr) { err = std::string("The index ") + index + " needs the " + n.name + " band"; return nullptr; }
@@ -41,8 +41,8 @@ inline cTMapf * Index(const std::string & index, const cTMapf * red, const cTMap
         for(auto & n : it->second) for(int r = 0; r < n.m->nrRows(); r++) for(int c = 0; c < n.m->nrCols(); c++) { float v = n.m->data[r][c]; if(!fhgis::IsMV(v)) mx = std::max(mx,(double)(v)); }
         scale = mx > 2.0? 1.0 / 10000.0 : 1.0;
     }
-    cTMapf * out = fhgis::NewMV(like);
-    auto at = [&](const cTMapf * m, int r, int c) { if(!m) return std::nan(""); float v = m->data[r][c]; return fhgis::IsMV(v)? std::nan("") : v * scale; };
+    GeoMapf * out = fhgis::NewMV(like);
+    auto at = [&](const GeoMapf * m, int r, int c) { if(!m) return std::nan(""); float v = m->data[r][c]; return fhgis::IsMV(v)? std::nan("") : v * scale; };
     auto nd = [](double a, double b) { return a + b == 0? std::nan("") : (a - b) / (a + b); };
     for(int r = 0; r < like->nrRows(); r++) for(int c = 0; c < like->nrCols(); c++)
     {
@@ -69,7 +69,7 @@ inline cTMapf * Index(const std::string & index, const cTMapf * red, const cTMap
 
 // the bands as rows of values (standardized when wanted); cells with a missing value in a band are left out
 struct Pixels { std::vector<std::vector<float>> x; std::vector<int> cell; std::vector<double> mean, sd; };
-inline bool PixelsOf(const std::vector<const cTMapf *> & bands, bool standardize, Pixels & p, std::string & err)
+inline bool PixelsOf(const std::vector<const GeoMapf *> & bands, bool standardize, Pixels & p, std::string & err)
 {
     if(bands.empty()) { err = "No bands"; return false; }
     for(auto * b : bands) if(!fhgis::SameGrid(b,bands[0])) { err = "The bands need the same rows and columns"; return false; }
@@ -387,21 +387,21 @@ inline std::vector<int> Segment(const Pixels & p, int R, int C, double threshold
     return out;
 }
 
-inline cTMapf * ToMap(const cTMapf * like, const Pixels & p, const std::vector<int> & v)
+inline GeoMapf * ToMap(const GeoMapf * like, const Pixels & p, const std::vector<int> & v)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(size_t i = 0; i < p.cell.size(); i++) if(v[i] > 0) m->data[p.cell[i] / like->nrCols()][p.cell[i] % like->nrCols()] = (float)(v[i]);
     return m;
 }
-inline cTMapf * ToMapF(const cTMapf * like, const Pixels & p, const std::vector<float> & v)
+inline GeoMapf * ToMapF(const GeoMapf * like, const Pixels & p, const std::vector<float> & v)
 {
-    cTMapf * m = fhgis::NewMV(like);
+    GeoMapf * m = fhgis::NewMV(like);
     for(size_t i = 0; i < p.cell.size(); i++) m->data[p.cell[i] / like->nrCols()][p.cell[i] % like->nrCols()] = v[i];
     return m;
 }
 
 // principal components: maps of the first n components, and the explained variance in the report
-inline std::vector<cTMapf *> Pca(const std::vector<const cTMapf *> & bands, int n, bool standardize, std::string & report, std::string & err)
+inline std::vector<GeoMapf *> Pca(const std::vector<const GeoMapf *> & bands, int n, bool standardize, std::string & report, std::string & err)
 {
     Pixels p;
     if(!PixelsOf(bands,true,p,err)) return {};
@@ -417,7 +417,7 @@ inline std::vector<cTMapf *> Pca(const std::vector<const cTMapf *> & bands, int 
     double tot = 0;
     for(double v : val) tot += std::max(0.0,v);
     std::ostringstream o;
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> out;
     for(int k = 0; k < n; k++)
     {
         std::vector<float> s(p.x.size());

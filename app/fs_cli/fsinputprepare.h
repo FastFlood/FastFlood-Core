@@ -100,7 +100,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     {
         customurl = parser.GetValue("customurl",0);
     }
-    std::shared_ptr<cTMapf> DEM;
+    std::shared_ptr<GeoMapf> DEM;
     //load dem
 
     if(parser.IsArgSet("autodem"))
@@ -290,9 +290,9 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     {
         FF::coutI << "Download dem from server "<< std::endl;
 
-        //if succesfull, sets in_maps[0] to the cTMapf from combined download tiles
+        //if succesfull, sets in_maps[0] to the GeoMapf from combined download tiles
         //the numeric input has been checked before while parsing the command line arguments using is_number()
-        std::shared_ptr<cTMapf> demh = DownloadAndParseDEM(parser.GetValue("d_dem",0),parser.GetValue("d_dem",1),
+        std::shared_ptr<GeoMapf> demh = DownloadAndParseDEM(parser.GetValue("d_dem",0),parser.GetValue("d_dem",1),
                             std::stod(parser.GetValue("d_dem",2)),
                             std::stod(parser.GetValue("d_dem",3)),
                             std::stod(parser.GetValue("d_dem",4)),
@@ -357,7 +357,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
             //download the DEM,
             //warp to final target
 
-            std::vector<cTMapf *> dem_national = GetAndWarpRTMap(DEM.get(),demtry.name,demtry.available_levels,input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+            std::vector<GeoMapf *> dem_national = GetAndWarpRTMap(DEM.get(),demtry.name,demtry.available_levels,input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
             //get distance to border
 
             if(dem_national.size() > 0)
@@ -401,7 +401,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 
         //we download canopy height and building height data to feed to the data fusion dtm filter
 
-        std::vector<cTMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+        std::vector<GeoMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
 
         if(bands_nbh.size() != 1)
         {
@@ -412,7 +412,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
             FF::coutE << "Error during land use download, no bands found " << std::endl;
             return {};
         }
-        std::vector<cTMapf *> bands_ch = GetAndWarpRTMap(DEM.get(),"lu_ch",{10},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+        std::vector<GeoMapf *> bands_ch = GetAndWarpRTMap(DEM.get(),"lu_ch",{10},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
 
         if(bands_ch.size() != 1)
         {
@@ -429,9 +429,9 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
         }
 
 
-        cTMapf * mapn = DEM->GetCopy();
+        GeoMapf * mapn = DEM->GetCopy();
         do_algo_dtmfilter(DEM->data[0],mapn->data[0],bands_ch[0]->data[0],bands_nbh[0]->data[0],mapn->nrCols(),mapn->nrRows(),mapn->cellSizeX(),sens, iters);
-        DEM = std::shared_ptr<cTMapf>(mapn);
+        DEM = std::shared_ptr<GeoMapf>(mapn);
 
     }
 
@@ -444,24 +444,24 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
         double space_range = parser.GetValueD("dfnoise",1);
         double val_range = parser.GetValueD("dfnoise",2);
 
-        cTMapf * demf =  BilateralFilter(DEM.get(),size,space_range,val_range);
+        GeoMapf * demf =  BilateralFilter(DEM.get(),size,space_range,val_range);
 
         if(demf == nullptr)
         {
             FF::coutE << "Could not apply bilateral filter, fatal crash " << std::endl;
             return -1;
         }
-        DEM = std::shared_ptr<cTMapf>(demf);
+        DEM = std::shared_ptr<GeoMapf>(demf);
     }
 #endif
 
     if(parser.IsArgSet("dfhydrocut"))
     {
-        cTMapf * res = DEMFilterHydroCut(DEM.get());
+        GeoMapf * res = DEMFilterHydroCut(DEM.get());
 
-        //input.DEM = std::shared_ptr<cTMapf>(res);
+        //input.DEM = std::shared_ptr<GeoMapf>(res);
 
-        DEM = std::shared_ptr<cTMapf>(res);
+        DEM = std::shared_ptr<GeoMapf>(res);
     }
     //(without an elevation model nothing can be prepared: stop here instead of using a missing map)
     if(DEM == nullptr)
@@ -490,11 +490,11 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
         });
     }
 
-    std::shared_ptr<ModelDataFetcher<cTMapf>> sm_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> sm_fetcher;
     if(parser.IsArgSet("d_sm") && ! parser.IsArgSet("sm"))
     {
         double q_sm = parser.GetValueD("d_sm", 0);
-        sm_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&, q_sm]() {
+        sm_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&, q_sm]() {
             return FetchFastModelSoilMoistureData(input.DEM, input.DEM, q_sm, input.ff_input_token, customurl);
         });
     }
@@ -531,18 +531,18 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     // Get regular parameters and geotechnical estimates
     if(parser.IsArgSet("coh")) {
         if(parser.IsNumber("coh", 0)) input.val_coh = parser.GetValueD("coh", 0);
-        else input.COH = std::shared_ptr<cTMapf>(load_map(parser.GetValue("coh", 0)));
+        else input.COH = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("coh", 0)));
     }
     if(parser.IsArgSet("ifa")) {
         if(parser.IsNumber("ifa", 0)) input.val_ifa = parser.GetValueD("ifa", 0);
-        else input.IFA = std::shared_ptr<cTMapf>(load_map(parser.GetValue("ifa", 0)));
+        else input.IFA = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("ifa", 0)));
     }
     //without a basal friction angle (or with bfa auto) the runout uses the apparent friction of the landslides
     input.bfa_auto = true;
     if(parser.IsArgSet("bfa") && parser.GetValue("bfa", 0) != "auto") {
         input.bfa_auto = false;
         if(parser.IsNumber("bfa", 0)) input.val_bfa = parser.GetValueD("bfa", 0);
-        else input.BFA = std::shared_ptr<cTMapf>(load_map(parser.GetValue("bfa", 0)));
+        else input.BFA = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("bfa", 0)));
     }
     if(parser.IsArgSet("sd_ref_scale")) {
         input.ref_sd_scale = std::max(0.01,parser.GetValueD("sd_ref_scale", 0));
@@ -552,38 +552,38 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     }
     if(parser.IsArgSet("dens")) {
         if(parser.IsNumber("dens", 0)) input.val_dens = parser.GetValueD("dens", 0);
-        else input.DENS = std::shared_ptr<cTMapf>(load_map(parser.GetValue("dens", 0)));
+        else input.DENS = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("dens", 0)));
     }
     if(parser.IsArgSet("theta")) {
         if(parser.IsNumber("theta", 0)) input.val_theta = parser.GetValueD("theta", 0);
-        else input.THETA = std::shared_ptr<cTMapf>(load_map(parser.GetValue("theta", 0)));
+        else input.THETA = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("theta", 0)));
     }
     if(parser.IsArgSet("pga")) {
         if(parser.IsNumber("pga", 0)) input.val_pga = parser.GetValueD("pga", 0);
-        else input.PGA = std::shared_ptr<cTMapf>(load_map(parser.GetValue("pga", 0)));
+        else input.PGA = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("pga", 0)));
     }
     if(parser.IsArgSet("sd")) {
         if(parser.IsNumber("sd", 0)) input.val_sd = parser.GetValueD("sd", 0);
-        else input.SD = std::shared_ptr<cTMapf>(load_map(parser.GetValue("sd", 0)));
+        else input.SD = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("sd", 0)));
     }
     if(parser.IsArgSet("forced_sd")) {
-        input.FORCED_SD = std::shared_ptr<cTMapf>(load_map(parser.GetValue("forced_sd", 0)));
+        input.FORCED_SD = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("forced_sd", 0)));
     }
 
     if(parser.IsArgSet("arc_soildepth")) {
         if(parser.IsNumber("sd", 0)) input.val_arcsd = parser.GetValueD("sd", 0);
-        else input.ARCSD = std::shared_ptr<cTMapf>(load_map(parser.GetValue("sd", 0)));
+        else input.ARCSD = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("sd", 0)));
         input.do_arcsoildepth = true;
     }
 
     if(parser.IsArgSet("arc_stability")) {
         if(parser.IsNumber("sd", 0)) input.val_arcst = parser.GetValueD("sd", 0);
-        else input.ARCST = std::shared_ptr<cTMapf>(load_map(parser.GetValue("sd", 0)));
+        else input.ARCST = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("sd", 0)));
         input.do_arcstability = true;
     }
     if(parser.IsArgSet("arc_runout")) {
         if(parser.IsNumber("sd", 0)) input.val_arcru = parser.GetValueD("sd", 0);
-        else input.ARCRU = std::shared_ptr<cTMapf>(load_map(parser.GetValue("sd", 0)));
+        else input.ARCRU = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("sd", 0)));
         input.do_arcrunout = true;
     }
 
@@ -606,11 +606,11 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
         input.do_initial_stability = true;
     }
 
-    std::shared_ptr<ModelDataFetcher<cTMapf>> sd_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> sd_fetcher;
     if(parser.IsArgSet("darc_soildepth")) {
         input.do_arcsoildepth = true;
 
-        sd_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
+        sd_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
                     return FetchFastModelSoilDepthData(input.DEM, input.ff_input_token, customurl);
                 });
 
@@ -666,34 +666,34 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     }
 
     if(parser.IsArgSet("d_sd") &&!sd_fetcher) {
-        sd_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
-            std::vector<cTMapf *> maps = DownloadAndParseGlobalTiled("SOILD", 20, DEM.get(), input.ff_input_token, 1.0, customurl);
+        sd_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
+            std::vector<GeoMapf *> maps = DownloadAndParseGlobalTiled("SOILD", 20, DEM.get(), input.ff_input_token, 1.0, customurl);
             if(maps.size() > 0 && maps[0]) {
                 auto res = GetGlobalWGSTiledMapWarped(maps[0], DEM, 0);
                 Safe_Delete_MapVector(maps);
                 return res;
             }
-            return std::shared_ptr<cTMapf>(nullptr);
+            return std::shared_ptr<GeoMapf>(nullptr);
         });
     }
 
-    std::shared_ptr<ModelDataFetcher<cTMapf>> pga_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> pga_fetcher;
     /*if(parser.IsArgSet("d_pga")) {
-        pga_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
-            std::vector<cTMapf *> maps = DownloadAndParseGlobalTiled("PGA", 20, DEM.get(), input.ff_input_token, 1.0, customurl);
+        pga_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
+            std::vector<GeoMapf *> maps = DownloadAndParseGlobalTiled("PGA", 20, DEM.get(), input.ff_input_token, 1.0, customurl);
             if(maps.size() > 0 && maps[0]) {
                 auto res = GetGlobalWGSTiledMapWarped(maps[0], DEM, 0);
                 Safe_Delete_MapVector(maps);
                 return res;
             }
-            return std::shared_ptr<cTMapf>(nullptr);
+            return std::shared_ptr<GeoMapf>(nullptr);
         });
     }*/
 
-    std::shared_ptr<ModelDataFetcher<cTMapf>> sus_fetcher;
+    std::shared_ptr<ModelDataFetcher<GeoMapf>> sus_fetcher;
     if(parser.IsArgSet("d_sus")) {
-        sus_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
-            std::vector<cTMapf *> maps = GetAndWarpRTMap(DEM.get(),"lssus_rain",{6,7},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+        sus_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
+            std::vector<GeoMapf *> maps = GetAndWarpRTMap(DEM.get(),"lssus_rain",{6,7},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
 
             if(maps.size() > 0 && maps[0]) {
                 auto res = maps[0]->GetCopySP();
@@ -725,13 +725,13 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
                 Safe_Delete_MapVector(maps);
                 return res;
             }
-            return std::shared_ptr<cTMapf>(nullptr);
+            return std::shared_ptr<GeoMapf>(nullptr);
         });
     }
 
     if(parser.IsArgSet("d_suseq")) {
-        sus_fetcher = std::make_shared<ModelDataFetcher<cTMapf>>(pool, [&]() {
-            std::vector<cTMapf *> maps = GetAndWarpRTMap(DEM.get(),"lssus_seismic",{6,7},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
+        sus_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
+            std::vector<GeoMapf *> maps = GetAndWarpRTMap(DEM.get(),"lssus_seismic",{6,7},input.ff_input_token,"bicubic",false, 1e-30, customurl,false);
 
             if(maps.size() > 0 && maps[0]) {
                 auto res = maps[0]->GetCopySP();
@@ -764,7 +764,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
                 Safe_Delete_MapVector(maps);
                 return res;
             }
-            return std::shared_ptr<cTMapf>(nullptr);
+            return std::shared_ptr<GeoMapf>(nullptr);
         });
     }
 
@@ -777,7 +777,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     //}
 
     // Resolve maps; if none found fill uniformly with defined scalar values
-    auto fillMap = [&](std::shared_ptr<cTMapf>& map, double val) {
+    auto fillMap = [&](std::shared_ptr<GeoMapf>& map, double val) {
         if (!map) {
             map = DEM->GetCopySP0();
             for(int r = 0; r < DEM->nrRows(); r++)
@@ -964,9 +964,9 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
             int index_dur = BestIndexOfInt(durint,g_options_designstorm_dur);
 
             if(index_rp > -1 && index_dur > -1) {
-                std::vector<cTMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,input.DEM.get(),input.ff_input_token,1.0,customurl);
+                std::vector<GeoMapf *> idf = DownloadAndParseGlobalTiled("RPGEVNEW",40,input.DEM.get(),input.ff_input_token,1.0,customurl);
                 if(idf.size() > 0) {
-                    cTMapf * target = idf[index_rp * g_options_designstorm_dur.size() + index_dur];
+                    GeoMapf * target = idf[index_rp * g_options_designstorm_dur.size() + index_dur];
                     input.RAIN = GetGlobalWGSTiledMapWarped(target, input.DEM, 0);
                     for(int r = 0; r < input.RAIN->nrRows(); r++) {
                         for(int c = 0; c < input.RAIN->nrCols(); c++) {
@@ -1021,7 +1021,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
                 return 1;
             }
 
-            std::vector<cTMapf *> climdata;
+            std::vector<GeoMapf *> climdata;
 
             if(quantile == "15")
             {

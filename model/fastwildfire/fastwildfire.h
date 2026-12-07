@@ -451,8 +451,8 @@ namespace FastWildfireModel
     // Cells at the upwind domain edge assume the landscape continues unchanged (G_up = src),
     // so domain borders do not create artificial shielding halos.
     template <class SrcF, class LenF>
-    inline std::shared_ptr<cTMapf> DirectionalUpwindAccumulation(
-        const std::shared_ptr<cTMapf>& DEM,
+    inline std::shared_ptr<GeoMapf> DirectionalUpwindAccumulation(
+        const std::shared_ptr<GeoMapf>& DEM,
         double downwindAzimuthDeg,
         SrcF src,
         LenF lengthM)
@@ -463,7 +463,7 @@ namespace FastWildfireModel
         const double dx = std::max(0.1, std::abs(DEM->cellSizeX()));
         const double dy = std::max(0.1, std::abs(DEM->cellSizeY()));
 
-        std::shared_ptr<cTMapf> G = DEM->GetCopySP0();
+        std::shared_ptr<GeoMapf> G = DEM->GetCopySP0();
 
         // Upwind direction (compass, clockwise from north), rows increase southwards
         const double upRad = (downwindAzimuthDeg + 180.0) * (M_PI / 180.0);
@@ -539,12 +539,12 @@ namespace FastWildfireModel
     }
 
     // Box-window mean (integral image), MV cells excluded from both sum and count.
-    inline std::shared_ptr<cTMapf> BoxMeanFilter(const std::shared_ptr<cTMapf>& input, int radiusCells)
+    inline std::shared_ptr<GeoMapf> BoxMeanFilter(const std::shared_ptr<GeoMapf>& input, int radiusCells)
     {
         if (!input) return nullptr;
         const int rows = input->nrRows();
         const int cols = input->nrCols();
-        std::shared_ptr<cTMapf> out = input->GetCopySP0();
+        std::shared_ptr<GeoMapf> out = input->GetCopySP0();
         const int rad = std::max(0, radiusCells);
         const size_t stride = static_cast<size_t>(cols + 1);
         std::vector<double> sumTab(static_cast<size_t>(rows + 1) * stride, 0.0);
@@ -632,68 +632,68 @@ namespace FastWildfireModel
         double azimuth_deg = 0.0;
         double downwind_azimuth_deg = 0.0;
 
-        std::shared_ptr<cTMapf> Wind_ext = nullptr;      // 10m wind speed extreme [km/h]
-        std::shared_ptr<cTMapf> Wind_comp = nullptr;     // 10m wind speed companion [km/h]
+        std::shared_ptr<GeoMapf> Wind_ext = nullptr;      // 10m wind speed extreme [km/h]
+        std::shared_ptr<GeoMapf> Wind_comp = nullptr;     // 10m wind speed companion [km/h]
 
-        std::shared_ptr<cTMapf> FFWI_H = nullptr;        // Fosberg under Heat-dominant regime
-        std::shared_ptr<cTMapf> FFWI_W = nullptr;        // Fosberg under Wind-dominant regime
-        std::shared_ptr<cTMapf> FFWI_max = nullptr;      // Envelope max Fosberg
+        std::shared_ptr<GeoMapf> FFWI_H = nullptr;        // Fosberg under Heat-dominant regime
+        std::shared_ptr<GeoMapf> FFWI_W = nullptr;        // Fosberg under Wind-dominant regime
+        std::shared_ptr<GeoMapf> FFWI_max = nullptr;      // Envelope max Fosberg
 
-        std::shared_ptr<cTMapf> FFDI_H = nullptr;        // McArthur under Heat-dominant regime
-        std::shared_ptr<cTMapf> FFDI_W = nullptr;        // McArthur under Wind-dominant regime
-        std::shared_ptr<cTMapf> FFDI_max = nullptr;      // Envelope max McArthur
+        std::shared_ptr<GeoMapf> FFDI_H = nullptr;        // McArthur under Heat-dominant regime
+        std::shared_ptr<GeoMapf> FFDI_W = nullptr;        // McArthur under Wind-dominant regime
+        std::shared_ptr<GeoMapf> FFDI_max = nullptr;      // Envelope max McArthur
 
-        std::shared_ptr<cTMapf> H_hyb_H = nullptr;       // Hybrid Hazard Heat regime
-        std::shared_ptr<cTMapf> H_hyb_W = nullptr;       // Hybrid Hazard Wind regime
-        std::shared_ptr<cTMapf> H_hyb_max = nullptr;     // Hybrid Hazard envelope max
+        std::shared_ptr<GeoMapf> H_hyb_H = nullptr;       // Hybrid Hazard Heat regime
+        std::shared_ptr<GeoMapf> H_hyb_W = nullptr;       // Hybrid Hazard Wind regime
+        std::shared_ptr<GeoMapf> H_hyb_max = nullptr;     // Hybrid Hazard envelope max
 
-        std::shared_ptr<cTMapf> Regime_k = nullptr;      // Dominant regime: 0 = Heat (H), 1 = Wind (W)
-        std::shared_ptr<cTMapf> S_max = nullptr;         // Local spread potential S_max
-        std::shared_ptr<cTMapf> Resistance_T = nullptr;  // Cumulative resistance surface T from FSM
-        std::shared_ptr<cTMapf> ConnectedRisk_J = nullptr;// Connected Landscape Risk J in [0, 1]
+        std::shared_ptr<GeoMapf> Regime_k = nullptr;      // Dominant regime: 0 = Heat (H), 1 = Wind (W)
+        std::shared_ptr<GeoMapf> S_max = nullptr;         // Local spread potential S_max
+        std::shared_ptr<GeoMapf> Resistance_T = nullptr;  // Cumulative resistance surface T from FSM
+        std::shared_ptr<GeoMapf> ConnectedRisk_J = nullptr;// Connected Landscape Risk J in [0, 1]
     };
 
     struct WildfireModelOutputs
     {
         // Thermodynamic state
-        std::shared_ptr<cTMapf> Temp_ext = nullptr;          // Extreme temperature [deg C]
-        std::shared_ptr<cTMapf> Temp_comp = nullptr;         // Companion temperature [deg C]
-        std::shared_ptr<cTMapf> DewPoint = nullptr;          // Dew point [deg C]
-        std::shared_ptr<cTMapf> RH_ext = nullptr;            // Relative humidity during extreme heat [%]
-        std::shared_ptr<cTMapf> RH_comp = nullptr;           // Relative humidity during companion heat [%]
+        std::shared_ptr<GeoMapf> Temp_ext = nullptr;          // Extreme temperature [deg C]
+        std::shared_ptr<GeoMapf> Temp_comp = nullptr;         // Companion temperature [deg C]
+        std::shared_ptr<GeoMapf> DewPoint = nullptr;          // Dew point [deg C]
+        std::shared_ptr<GeoMapf> RH_ext = nullptr;            // Relative humidity during extreme heat [%]
+        std::shared_ptr<GeoMapf> RH_comp = nullptr;           // Relative humidity during companion heat [%]
 
         // Soil moisture & fuel drying state
-        std::shared_ptr<cTMapf> Soil_Moisture = nullptr;     // Volumetric soil moisture [m3/m3]
-        std::shared_ptr<cTMapf> Drought_Factor = nullptr;    // Realized McArthur Drought Factor DF [1.0 - 10.0]
-        std::shared_ptr<cTMapf> SM_Damping = nullptr;        // Soil moisture spread damping factor eta_SM [0.02 - 1.0]
+        std::shared_ptr<GeoMapf> Soil_Moisture = nullptr;     // Volumetric soil moisture [m3/m3]
+        std::shared_ptr<GeoMapf> Drought_Factor = nullptr;    // Realized McArthur Drought Factor DF [1.0 - 10.0]
+        std::shared_ptr<GeoMapf> SM_Damping = nullptr;        // Soil moisture spread damping factor eta_SM [0.02 - 1.0]
 
         // Landscape fuel
-        std::shared_ptr<cTMapf> Fuel_Flammability = nullptr; // Fuel flammability F(x) in [0.01, 1.0]
+        std::shared_ptr<GeoMapf> Fuel_Flammability = nullptr; // Fuel flammability F(x) in [0.01, 1.0]
 
         // Directional sector suite (12 directions)
         std::vector<SectorResults> sectors;
 
         // Omnidirectional Envelopes
-        std::shared_ptr<cTMapf> FFWI_env = nullptr;          // Omnidirectional envelope realized FFWI (spatially modulated)
-        std::shared_ptr<cTMapf> FFDI_env = nullptr;          // Omnidirectional envelope realized FFDI (spatially modulated)
-        std::shared_ptr<cTMapf> FFWI_met_env = nullptr;      // Omnidirectional envelope pure meteorological FFWI
-        std::shared_ptr<cTMapf> FFDI_met_env = nullptr;      // Omnidirectional envelope pure meteorological FFDI
-        std::shared_ptr<cTMapf> H_hyb_env = nullptr;         // Omnidirectional envelope max Hybrid Hazard
-        std::shared_ptr<cTMapf> S_env = nullptr;             // Omnidirectional envelope max Spread Potential
-        std::shared_ptr<cTMapf> ConnectedRisk_env = nullptr; // Omnidirectional Connected Risk J_env [0, 1]
-        std::shared_ptr<cTMapf> Dominant_Regime_env = nullptr; // Dominant regime of max sector (0=Heat, 1=Wind)
+        std::shared_ptr<GeoMapf> FFWI_env = nullptr;          // Omnidirectional envelope realized FFWI (spatially modulated)
+        std::shared_ptr<GeoMapf> FFDI_env = nullptr;          // Omnidirectional envelope realized FFDI (spatially modulated)
+        std::shared_ptr<GeoMapf> FFWI_met_env = nullptr;      // Omnidirectional envelope pure meteorological FFWI
+        std::shared_ptr<GeoMapf> FFDI_met_env = nullptr;      // Omnidirectional envelope pure meteorological FFDI
+        std::shared_ptr<GeoMapf> H_hyb_env = nullptr;         // Omnidirectional envelope max Hybrid Hazard
+        std::shared_ptr<GeoMapf> S_env = nullptr;             // Omnidirectional envelope max Spread Potential
+        std::shared_ptr<GeoMapf> ConnectedRisk_env = nullptr; // Omnidirectional Connected Risk J_env [0, 1]
+        std::shared_ptr<GeoMapf> Dominant_Regime_env = nullptr; // Dominant regime of max sector (0=Heat, 1=Wind)
 
         // Adaptation Benefit
-        std::shared_ptr<cTMapf> Adaptation_Benefit_dJ = nullptr; // Delta J = J_baseline - J_adapted
+        std::shared_ptr<GeoMapf> Adaptation_Benefit_dJ = nullptr; // Delta J = J_baseline - J_adapted
 
         // Fuel curing & grassland danger
-        std::shared_ptr<cTMapf> Curing = nullptr;            // Degree of grass curing [%] (from drought factor)
-        std::shared_ptr<cTMapf> GFDI_met_env = nullptr;      // Omnidirectional envelope pure meteorological Grassland FDI
+        std::shared_ptr<GeoMapf> Curing = nullptr;            // Degree of grass curing [%] (from drought factor)
+        std::shared_ptr<GeoMapf> GFDI_met_env = nullptr;      // Omnidirectional envelope pure meteorological Grassland FDI
 
         // Exposure of all cells (including non-fuel cells such as buildings) to nearby/upwind fire
-        std::shared_ptr<cTMapf> Ember_env = nullptr;         // Downwind ember exposure (max over sectors) [0, 1]
-        std::shared_ptr<cTMapf> Radiant_env = nullptr;       // Radiant heat exposure within radiant_distance_m [0, 1]
-        std::shared_ptr<cTMapf> Exposure_env = nullptr;      // Combined exposure max(J, w_r*radiant, w_e*ember) [0, 1]
+        std::shared_ptr<GeoMapf> Ember_env = nullptr;         // Downwind ember exposure (max over sectors) [0, 1]
+        std::shared_ptr<GeoMapf> Radiant_env = nullptr;       // Radiant heat exposure within radiant_distance_m [0, 1]
+        std::shared_ptr<GeoMapf> Exposure_env = nullptr;      // Combined exposure max(J, w_r*radiant, w_e*ember) [0, 1]
     };
 
     // -------------------------------------------------------------------------
@@ -705,12 +705,12 @@ namespace FastWildfireModel
     // across all 8 cardinal and lateral/diagonal directions (N, NE, E, SE, S, SW, W, NW)
     // using the Anderson (1983) fire ellipse and 8 triangular simplex updates
     // for seamless rotational symmetry without Cartesian diamond artifacts.
-    inline std::shared_ptr<cTMapf> SolveFastSweepingEikonal(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& S_map,
-        const std::shared_ptr<cTMapf>& Wind_map,
+    inline std::shared_ptr<GeoMapf> SolveFastSweepingEikonal(
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& S_map,
+        const std::shared_ptr<GeoMapf>& Wind_map,
         double downwindAzimuthDeg,
-        const std::shared_ptr<cTMapf>& IgnitionMask,
+        const std::shared_ptr<GeoMapf>& IgnitionMask,
         const WildfireParameters& params)
     {
         if (!DEM || !S_map) return nullptr;
@@ -731,7 +731,7 @@ namespace FastWildfireModel
         double az_SE = std::atan2(-dx, dy) * (180.0 / M_PI); // 315 deg
         if (az_SE < 0.0) az_SE += 360.0;
 
-        std::shared_ptr<cTMapf> T_map = DEM->GetCopySP0();
+        std::shared_ptr<GeoMapf> T_map = DEM->GetCopySP0();
         T_map->setAllMV();
 
         const double cw = params.cw;
@@ -1021,21 +1021,21 @@ namespace FastWildfireModel
     // Main RunFastWildfire Simulation Pipeline
     // -------------------------------------------------------------------------
     inline int RunFastWildfire(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& Fuel_input,
-        const std::shared_ptr<cTMapf>& LU,
-        const std::shared_ptr<cTMapf>& Temp_ext_in,
-        const std::shared_ptr<cTMapf>& Temp_comp_in,
-        const std::shared_ptr<cTMapf>& DewPoint_in,
-        const std::vector<std::shared_ptr<cTMapf>>& Wind_ext_dirs,
-        const std::vector<std::shared_ptr<cTMapf>>& Wind_comp_dirs,
-        const std::vector<std::shared_ptr<cTMapf>>& FastWind_dirs,
-        const std::shared_ptr<cTMapf>& IgnitionMask,
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& Fuel_input,
+        const std::shared_ptr<GeoMapf>& LU,
+        const std::shared_ptr<GeoMapf>& Temp_ext_in,
+        const std::shared_ptr<GeoMapf>& Temp_comp_in,
+        const std::shared_ptr<GeoMapf>& DewPoint_in,
+        const std::vector<std::shared_ptr<GeoMapf>>& Wind_ext_dirs,
+        const std::vector<std::shared_ptr<GeoMapf>>& Wind_comp_dirs,
+        const std::vector<std::shared_ptr<GeoMapf>>& FastWind_dirs,
+        const std::shared_ptr<GeoMapf>& IgnitionMask,
         const WildfireParameters& params,
         WildfireModelOutputs& outputs,
-        const std::shared_ptr<cTMapf>& SoilMoisture_in = nullptr,
-        const std::shared_ptr<cTMapf>& SoilMoisture_min_in = nullptr,
-        const std::shared_ptr<cTMapf>& SoilMoisture_var_in = nullptr)
+        const std::shared_ptr<GeoMapf>& SoilMoisture_in = nullptr,
+        const std::shared_ptr<GeoMapf>& SoilMoisture_min_in = nullptr,
+        const std::shared_ptr<GeoMapf>& SoilMoisture_var_in = nullptr)
     {
         if (!DEM)
         {
@@ -1389,9 +1389,9 @@ namespace FastWildfireModel
             sec.S_max = DEM->GetCopySP0();
             sec.ConnectedRisk_J = DEM->GetCopySP0();
 
-            const std::shared_ptr<cTMapf>& wExtDir = (k < static_cast<int>(Wind_ext_dirs.size())) ? Wind_ext_dirs[k] : nullptr;
-            const std::shared_ptr<cTMapf>& wCompDir = (k < static_cast<int>(Wind_comp_dirs.size())) ? Wind_comp_dirs[k] : nullptr;
-            const std::shared_ptr<cTMapf>& fwDir = (k < static_cast<int>(FastWind_dirs.size())) ? FastWind_dirs[k] : nullptr;
+            const std::shared_ptr<GeoMapf>& wExtDir = (k < static_cast<int>(Wind_ext_dirs.size())) ? Wind_ext_dirs[k] : nullptr;
+            const std::shared_ptr<GeoMapf>& wCompDir = (k < static_cast<int>(Wind_comp_dirs.size())) ? Wind_comp_dirs[k] : nullptr;
+            const std::shared_ptr<GeoMapf>& fwDir = (k < static_cast<int>(FastWind_dirs.size())) ? FastWind_dirs[k] : nullptr;
 
             for (int r = 0; r < rows; ++r)
             {
@@ -1616,7 +1616,7 @@ namespace FastWildfireModel
 
             // Directional fuel-run (fetch) accumulation along the downwind direction of this sector:
             // G = exponentially weighted mean of S_local over the upwind fetch (length scale L).
-            std::shared_ptr<cTMapf> fetchG = nullptr;
+            std::shared_ptr<GeoMapf> fetchG = nullptr;
             if (useFetch)
             {
                 fetchG = DirectionalUpwindAccumulation(

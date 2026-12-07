@@ -22,7 +22,7 @@ struct FFLngLatBox
 
 // the box of the corners of a map in longitude and latitude; when they are not valid (outside -180..180, -90..90, or
 // not a number) a box of half degrees around the center of the map
-inline FFLngLatBox MapLngLatBox(cTMapf & m, double half)
+inline FFLngLatBox MapLngLatBox(GeoMapf & m, double half)
 {
     int R = m.nrRows(), C = m.nrCols();
     LSMVector2 p[4] = {m.GetPixelLngLat(0,0),m.GetPixelLngLat(0,C - 1),m.GetPixelLngLat(R - 1,0),m.GetPixelLngLat(R - 1,C - 1)};

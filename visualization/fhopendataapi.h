@@ -23,13 +23,13 @@ inline void Show(const std::string & name)
     UIPost([&h, name](){ if(h.show_data) h.show_data(name); });
 }
 
-inline std::string AddMaps(std::vector<cTMapf *> & maps, const std::string & base, const std::string & category, const std::string & source, bool show)
+inline std::string AddMaps(std::vector<GeoMapf *> & maps, const std::string & base, const std::string & category, const std::string & source, bool show)
 {
     std::string first;
     for(size_t b = 0; b < maps.size(); b++)
     {
         std::string n = GetDataCatalog().UniqueName(base + (maps.size() > 1? " band " + std::to_string(b + 1) : std::string()));
-        GetDataCatalog().Add<cTMapf>(maps[b],n,category,"",source);
+        GetDataCatalog().Add<GeoMapf>(maps[b],n,category,"",source);
         if(b == 0) first = n;
     }
     maps.clear();
@@ -133,7 +133,7 @@ inline std::string StacLoad(const std::string & key, const std::string & asset, 
     std::string name = o.count("name")? o["name"] : it.collection + " " + it.datetime.substr(0,10) + " " + asset;
     if(IsCog(a) && headers.empty())
     {
-        std::vector<cTMapf *> maps = ReadCogArea(url,area,o.count("res")? std::atof(o["res"].c_str()) : 0.0,o.count("max")? std::atoi(o["max"].c_str()) : 4096,err);
+        std::vector<GeoMapf *> maps = ReadCogArea(url,area,o.count("res")? std::atof(o["res"].c_str()) : 0.0,o.count("max")? std::atoi(o["max"].c_str()) : 4096,err);
         if(maps.empty()) { ScriptSetException("StacLoad: " + err); return ""; }
         return AddMaps(maps,name,"Open data/STAC",it.key + " " + asset,true);
     }
@@ -267,7 +267,7 @@ inline std::string S3Load(const std::string & path, const BoundingBox & area, co
     std::string l = Lower(name);
     if(l.size() > 4 && (l.find(".tif") != std::string::npos))
     {
-        std::vector<cTMapf *> maps = ReadCogArea(url,area,0.0,4096,err);
+        std::vector<GeoMapf *> maps = ReadCogArea(url,area,0.0,4096,err);
         if(!maps.empty()) return AddMaps(maps,name,"Open data/AWS",path,true);
     }
     std::string f = Download(url,"",err);
@@ -338,13 +338,13 @@ inline CScriptArray * ForecastLoad(const std::string & source, const std::string
             if(!ok) { ScriptSetException("ForecastLoad: " + err); return ScriptStringArray(names); }
         }
         std::vector<std::string> desc;
-        std::vector<cTMapf *> maps = GribArea(file,area,desc,err);
+        std::vector<GeoMapf *> maps = GribArea(file,area,desc,err);
         if(maps.empty()) { ScriptSetException("ForecastLoad: " + err); return ScriptStringArray(names); }
         for(size_t k = 0; k < maps.size(); k++)
         {
             std::string var = k < got.size()? got[k] : desc[k];
             std::string n = GetDataCatalog().UniqueName((run.model == "gfs"? std::string("GFS ") : std::string("ECMWF ")) + var + " +" + std::to_string(step) + "h (" + run.Text() + ")");
-            GetDataCatalog().Add<cTMapf>(maps[k],n,"Open data/Forecasts",desc[k],run.source + " " + run.Text());
+            GetDataCatalog().Add<GeoMapf>(maps[k],n,"Open data/Forecasts",desc[k],run.source + " " + run.Text());
             names.push_back(n);
         }
     }

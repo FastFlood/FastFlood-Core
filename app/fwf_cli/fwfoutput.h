@@ -40,7 +40,7 @@ inline int FWFOutputResults(ArgParser &parser, FWFInputs &input)
     std::string outdir = input.ff_input_out_dir;
 
     // fuel models and the fire spread
-    auto write_if = [&](const char * flag, const std::shared_ptr<cTMapf> & m, const char * what)
+    auto write_if = [&](const char * flag, const std::shared_ptr<GeoMapf> & m, const char * what)
     {
         if (!parser.IsArgSet(flag) || !m) return;
         std::string path = outdir + parser.GetValue(flag, 0);

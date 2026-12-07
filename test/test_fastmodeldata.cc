@@ -52,13 +52,13 @@ TEST(ModelDataSuite, CogUrls)
 TEST(ModelDataSuite, LngLatBoxOfAMap)
 {
     //(a map in longitude and latitude: its corners; one in Dutch RD: around the Netherlands)
-    cTMapf ll(MaskedRaster<float>(2,2,52.5,5.0,0.25,-0.25),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
+    GeoMapf ll(MaskedRaster<float>(2,2,52.5,5.0,0.25,-0.25),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
     FFLngLatBox b = MapLngLatBox(ll,0.1);
     EXPECT_NEAR(b.min_lng,5.125,0.2);
     EXPECT_NEAR(b.max_lat,52.375,0.2);
     EXPECT_LT(b.min_lng,b.max_lng);
     EXPECT_LT(b.min_lat,b.max_lat);
-    std::unique_ptr<cTMapf> rd(FHTestValley(20,20,10.0,true));
+    std::unique_ptr<GeoMapf> rd(FHTestValley(20,20,10.0,true));
     FFLngLatBox r = MapLngLatBox(*rd,0.1);
     EXPECT_GT(r.min_lng,3.0);
     EXPECT_LT(r.max_lng,8.0);

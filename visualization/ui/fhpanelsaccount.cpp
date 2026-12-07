@@ -474,7 +474,7 @@ void FHShell::DrawSettings()
                 for(const auto & ly : m_Window->Layers())
                 {
                     std::shared_ptr<DataItem> di = GetDataCatalog().Find(ly->GetName());
-                    if(di && di->As<cTMapf>()) { pick = ly->GetName(); break; }
+                    if(di && di->As<GeoMapf>()) { pick = ly->GetName(); break; }
                 }
             }
             if(pick.empty()) Message("No raster","Add an elevation model (a raster) to the map first",2);
@@ -499,7 +499,7 @@ void FHShell::DrawSettings()
                 for(const auto & ly : m_Window->Layers())
                 {
                     std::shared_ptr<DataItem> di = GetDataCatalog().Find(ly->GetName());
-                    if(!di || !di->As<cTMapf>()) continue;
+                    if(!di || !di->As<GeoMapf>()) continue;
                     if(ImGui::Selectable(ly->GetName().c_str(),ly->GetName() == terr.layer)) UseLayerAsTerrain(ly->GetName());
                 }
                 ImGui::EndCombo();

@@ -284,15 +284,15 @@ void FHRegisterTimeSeriesTools()
         {ToolOutput("levels","Map","The levels of the return periods")},
         [](ToolContext & ctx)
         {
-            std::vector<const cTMapf *> m = MapsOfNames(ctx.args.GetText("maxima",""),ctx.error);
+            std::vector<const GeoMapf *> m = MapsOfNames(ctx.args.GetText("maxima",""),ctx.error);
             if(!ctx.error.empty()) return false;
             if(m.size() < 3) { ctx.error = "At least 3 maps of yearly maxima"; return false; }
-            for(const cTMapf * x : m) if(x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { ctx.error = "The maps need the same rows and columns"; return false; }
+            for(const GeoMapf * x : m) if(x->nrRows() != m[0]->nrRows() || x->nrCols() != m[0]->nrCols()) { ctx.error = "The maps need the same rows and columns"; return false; }
             std::string dn = ctx.args.GetText("dist","gev");
             std::vector<double> T = Numbers(ctx.args.GetText("periods","10,100"));
             bool params = ctx.args.GetBool("parameters",true);
             int np = fhdist::NParams(dn), R = m[0]->nrRows(), C = m[0]->nrCols();
-            std::vector<cTMapf *> lev, par;
+            std::vector<GeoMapf *> lev, par;
             for(size_t k = 0; k < T.size(); k++) lev.push_back(NewMV(m[0]));
             if(params) for(int k = 0; k < np; k++) par.push_back(NewMV(m[0]));
             #pragma omp parallel for schedule(dynamic,8)
@@ -302,7 +302,7 @@ void FHRegisterTimeSeriesTools()
                 for(int c = 0; c < C; c++)
                 {
                     v.clear();
-                    for(const cTMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
+                    for(const GeoMapf * x : m) { float a = x->data[r][c]; if(!pcr::isMV(a) && std::isfinite(a)) v.push_back(a); }
                     if(v.size() < 3) continue;
                     std::string err;
                     fhdist::Dist d = fhdist::Fit(dn,v,err);

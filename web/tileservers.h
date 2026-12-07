@@ -42,7 +42,7 @@ private:
     float m_min = 0.0f;
     int m_cache_size = 200;
     int m_MaxZoomLevel = 0;
-    std::function<std::vector<std::shared_ptr<cTMapf>>(int z, int x, int y)> m_CustomTileFetcher;
+    std::function<std::vector<std::shared_ptr<GeoMapf>>(int z, int x, int y)> m_CustomTileFetcher;
     // an image tile made by the program (for example of a service in another coordinate system, reprojected)
     std::function<std::shared_ptr<Image>(int z, int x, int y)> m_CustomImageFetcher;
 
@@ -88,7 +88,7 @@ public:
     {
         return m_IsSingleBand;
     }
-    inline void SetCustomTileFetcher(std::function<std::vector<std::shared_ptr<cTMapf>>(int z, int x, int y)> fetcher)
+    inline void SetCustomTileFetcher(std::function<std::vector<std::shared_ptr<GeoMapf>>(int z, int x, int y)> fetcher)
     {
         m_CustomTileFetcher = std::move(fetcher);
     }
@@ -267,7 +267,7 @@ public:
         return url;
     }
 
-    void DownloadWebTiles(int multi, std::vector<std::tuple<int,int,int>> tiles, int max_count, std::function<void(int, std::vector<std::shared_ptr<cTMapf>>, std::shared_ptr<Image>)> callback);
+    void DownloadWebTiles(int multi, std::vector<std::tuple<int,int,int>> tiles, int max_count, std::function<void(int, std::vector<std::shared_ptr<GeoMapf>>, std::shared_ptr<Image>)> callback);
 
     int GetAppropriateZLevel(BoundingBox region, int pixels_width, int pixels_height);
 
@@ -276,7 +276,7 @@ public:
     std::vector<std::tuple<int,int,int>> GetAppropriateTiles(BoundingBox region, int pixels_width, int pixels_height);
 
     static inline TileServerInfo GetCogTileServer(const std::string & name,
-                                                  std::function<std::vector<std::shared_ptr<cTMapf>>(int z, int x, int y)> fetcher,
+                                                  std::function<std::vector<std::shared_ptr<GeoMapf>>(int z, int x, int y)> fetcher,
                                                   const BoundingBox & bbox3857 = BoundingBox(-20037508.342789,20037508.342789,-20037508.342789,20037508.342789),
                                                   int max_zoom = 16)
     {

@@ -176,7 +176,7 @@ inline bool ReadCsv(const std::string & file, std::vector<Asset> & out, std::str
 }
 
 // the value of a map at a longitude and latitude (any coordinate system of the map)
-inline double ValueAt(const cTMapf * m, double lon, double lat)
+inline double ValueAt(const GeoMapf * m, double lon, double lat)
 {
     double x = lon, y = lat;
     std::string wkt = m->projectionstring();
@@ -287,8 +287,8 @@ inline bool Assess(std::vector<Asset> assets, const std::vector<HazardMap> & haz
     for(const HazardMap & h : hazards)
     {
         std::shared_ptr<DataItem> it = GetDataCatalog().Find(h.data);
-        if(!it || it->As<cTMapf>() == nullptr) it = GetDataCatalog().Read(h.data,"","");
-        if(!it || it->As<cTMapf>() == nullptr) { err = "No hazard map " + h.data; return false; }
+        if(!it || it->As<GeoMapf>() == nullptr) it = GetDataCatalog().Read(h.data,"","");
+        if(!it || it->As<GeoMapf>() == nullptr) { err = "No hazard map " + h.data; return false; }
         items.push_back(it);
     }
     for(Asset & a : assets)
@@ -298,7 +298,7 @@ inline bool Assess(std::vector<Asset> assets, const std::vector<HazardMap> & haz
         if(!std::isfinite(a.lon)) continue;
         for(size_t k = 0; k < hazards.size(); k++)
         {
-            a.hazard[k] = ValueAt(items[k]->As<cTMapf>(),a.lon,a.lat);
+            a.hazard[k] = ValueAt(items[k]->As<GeoMapf>(),a.lon,a.lat);
             if(std::isfinite(a.value) && !curve.empty()) a.damage[k] = a.value * CurveAt(curve,std::isfinite(a.hazard[k])? a.hazard[k] : 0.0);
         }
         //(the expected annual damage: trapezoids over the exceedance probabilities)

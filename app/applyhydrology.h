@@ -19,7 +19,7 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
         FF::coutI << "SM map value? : "  << av << " sm xj factor: " << std::min(1.0,1.35*std::pow(1.0-av,xijangparam)) <<  std::endl;
     }
 
-    cTMapf * ksat_top = nullptr;
+    GeoMapf * ksat_top = nullptr;
 
     //explicit storm water drainage (dynamic model): the drainage capacity goes into SWDRATE instead of the infiltration,
     //including the rasterized storm water drainage input (SWDCAP, options swd and d_swd)

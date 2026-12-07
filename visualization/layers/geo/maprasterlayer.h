@@ -32,16 +32,16 @@ public:
 
     bool m_DoDirectReplaceBufferUpdate =false;
 public:
-    inline MapRasterLayer(cTMapf m) : MapGeoLayer(GeoProjection::FromString(m.projectionstring()),BoundingBox(m.west(),m.west()+((double)m.nrCols() * m.cellSizeX()),m.north(),m.north() + ((double)m.Rows()) *m.cellSizeY() ))
+    inline MapRasterLayer(GeoMapf m) : MapGeoLayer(GeoProjection::FromString(m.projectionstring()),BoundingBox(m.west(),m.west()+((double)m.nrCols() * m.cellSizeX()),m.north(),m.north() + ((double)m.Rows()) *m.cellSizeY() ))
     {
-        cTMapf * mh = new cTMapf(std::move(m));
+        GeoMapf * mh = new GeoMapf(std::move(m));
         m_RasterDataProvider = std::shared_ptr<RasterDataProvider>(new RasterDataProvider({{mh}},false,true));
 
     }
-    inline MapRasterLayer(cTMapf m, cTMapf m2) : MapGeoLayer(GeoProjection::FromString(m.projectionstring()),BoundingBox(m.west(),m.west()+((double)m.nrCols() * m.cellSizeX()),m.north(),m.north() + ((double)m.Rows()) * m.cellSizeY()))
+    inline MapRasterLayer(GeoMapf m, GeoMapf m2) : MapGeoLayer(GeoProjection::FromString(m.projectionstring()),BoundingBox(m.west(),m.west()+((double)m.nrCols() * m.cellSizeX()),m.north(),m.north() + ((double)m.Rows()) * m.cellSizeY()))
     {
-        cTMapf * mh1 = new cTMapf(std::move(m));
-        cTMapf * mh2 = new cTMapf(std::move(m2));
+        GeoMapf * mh1 = new GeoMapf(std::move(m));
+        GeoMapf * mh2 = new GeoMapf(std::move(m2));
         m_RasterDataProvider = std::shared_ptr<RasterDataProvider>(new RasterDataProvider({{mh1,mh2}},true,true));
         m_Style.m_IsRasterDualVector = true;
     }
@@ -55,15 +55,15 @@ public:
         }
         m_Style.m_IsRasterDualVector = true;
     }
-    inline MapRasterLayer(cTMapf * m,cTMapf * m2,cTMapf *m3) : MapGeoLayer()
+    inline MapRasterLayer(GeoMapf * m,GeoMapf * m2,GeoMapf *m3) : MapGeoLayer()
     {
 
     }
-    inline MapRasterLayer(std::vector<cTMapf *> timeseries) : MapGeoLayer()
+    inline MapRasterLayer(std::vector<GeoMapf *> timeseries) : MapGeoLayer()
     {
 
     }
-    inline MapRasterLayer(std::vector<std::vector<cTMapf *>> bandseries) : MapGeoLayer()
+    inline MapRasterLayer(std::vector<std::vector<GeoMapf *>> bandseries) : MapGeoLayer()
     {
 
     }
@@ -84,7 +84,7 @@ public:
     void FillChannelBufferArray(std::vector<std::shared_ptr<RasterGPUBuffer>> & channelbufferarray,std::vector<bool> &used, GeoWindowState s,std::shared_ptr<GraphicsResourceManager> rm,std::shared_ptr<WorldGLTransformManager> crsmanager,int band = 0, bool can_async =true );
     void PrepareBuffers(GeoWindowState s,std::shared_ptr<GraphicsResourceManager> rm,std::shared_ptr<WorldGLTransformManager> crsmanager, bool can_async =true );
 
-    inline virtual bool DirectReplace(std::vector<cTMapf*>);
+    virtual bool DirectReplace(std::vector<GeoMapf*>);
 
     inline virtual bool HasDirectReplace(){ return true; }
     inline virtual std::string GetTypeName(){ return "rasterlayer";}

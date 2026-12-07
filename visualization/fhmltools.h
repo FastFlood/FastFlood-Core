@@ -19,14 +19,14 @@ namespace fhmlapi
 
 using namespace fhml;
 
-inline std::vector<const cTMapf *> MapsOf(const CScriptArray * a)
+inline std::vector<const GeoMapf *> MapsOf(const CScriptArray * a)
 {
-    std::vector<const cTMapf *> v;
-    if(a) for(asUINT i = 0; i < a->GetSize(); i++) v.push_back(*(const cTMapf * const *)(a->At(i)));
+    std::vector<const GeoMapf *> v;
+    if(a) for(asUINT i = 0; i < a->GetSize(); i++) v.push_back(*(const GeoMapf * const *)(a->At(i)));
     return v;
 }
 
-inline bool SameGrid(const std::vector<const cTMapf *> & m, const cTMapf * like, std::string & err)
+inline bool SameGrid(const std::vector<const GeoMapf *> & m, const GeoMapf * like, std::string & err)
 {
     for(size_t i = 0; i < m.size(); i++)
     {
@@ -48,9 +48,9 @@ inline std::vector<std::string> Names(const std::map<std::string,std::string> & 
 }
 
 // labels from points or polygons on the grid of a map: an attribute, or presence (1) with random absences (0)
-inline cTMapf * LabelsFrom(const cTMapf * like, ShapeFile * s, const std::string & attribute, const std::map<std::string,std::string> & o, std::string & err)
+inline GeoMapf * LabelsFrom(const GeoMapf * like, ShapeFile * s, const std::string & attribute, const std::map<std::string,std::string> & o, std::string & err)
 {
-    cTMapf * lab = like->GetCopy();
+    GeoMapf * lab = like->GetCopy();
     for(int r = 0; r < lab->nrRows(); r++) for(int c = 0; c < lab->nrCols(); c++) pcr::setMV(lab->data[r][c]);
     if(s == nullptr || s->GetFeatureCount() == 0) { err = "No samples"; delete lab; return nullptr; }
     if(!attribute.empty())
@@ -78,7 +78,7 @@ inline cTMapf * LabelsFrom(const cTMapf * like, ShapeFile * s, const std::string
     return lab;
 }
 
-inline std::string TrainWith(const std::string & name, const std::string & kind, const std::vector<const cTMapf *> & pred, const cTMapf * labels,
+inline std::string TrainWith(const std::string & name, const std::string & kind, const std::vector<const GeoMapf *> & pred, const GeoMapf * labels,
                              const std::string & options, std::string & err, const std::function<void(double,const std::string &)> & progress)
 {
     std::map<std::string,std::string> o = fhpar::Options(options);
@@ -92,7 +92,7 @@ inline std::string TrainWith(const std::string & name, const std::string & kind,
     return tr.report;
 }
 
-inline std::string MLTrain(const std::string & name, const std::string & kind, const CScriptArray * predictors, const cTMapf & labels, const std::string & options)
+inline std::string MLTrain(const std::string & name, const std::string & kind, const CScriptArray * predictors, const GeoMapf & labels, const std::string & options)
 {
     std::string err;
     std::string rep = TrainWith(name,kind,MapsOf(predictors),&labels,options,err,nullptr);
@@ -103,10 +103,10 @@ inline std::string MLTrain(const std::string & name, const std::string & kind, c
 
 inline std::string MLTrainSamples(const std::string & name, const std::string & kind, const CScriptArray * predictors, ShapeFile & samples, const std::string & attribute, const std::string & options)
 {
-    std::vector<const cTMapf *> p = MapsOf(predictors);
+    std::vector<const GeoMapf *> p = MapsOf(predictors);
     std::string err;
     if(p.empty()) { ScriptSetException("MLTrainSamples: no predictors"); return ""; }
-    cTMapf * lab = LabelsFrom(p[0],&samples,attribute,fhpar::Options(options),err);
+    GeoMapf * lab = LabelsFrom(p[0],&samples,attribute,fhpar::Options(options),err);
     if(lab == nullptr) { ScriptSetException("MLTrainSamples: " + err); return ""; }
     std::string rep = TrainWith(name,kind,p,lab,options,err,nullptr);
     delete lab;
@@ -123,11 +123,11 @@ inline std::shared_ptr<Model> Find(const std::string & name, std::string & err)
     return it->second.model;
 }
 
-inline cTMapf * MLPredict(const std::string & name, const CScriptArray * predictors, const std::string & output, int cls)
+inline GeoMapf * MLPredict(const std::string & name, const CScriptArray * predictors, const std::string & output, int cls)
 {
     std::string err;
     std::shared_ptr<Model> m = Find(name,err);
-    std::vector<const cTMapf *> p = MapsOf(predictors);
+    std::vector<const GeoMapf *> p = MapsOf(predictors);
     if(m && p.size() != m->features.size()) err = "The model has " + std::to_string(m->features.size()) + " predictors, " + std::to_string(p.size()) + " maps were given";
     if(err.empty() && !p.empty()) SameGrid(p,p[0],err);
     if(!err.empty() || p.empty()) { ScriptSetException("MLPredict: " + (err.empty()? std::string("no maps") : err)); return nullptr; }
@@ -144,9 +144,9 @@ inline std::string MLPredictFiles(const std::string & name, const std::string & 
     if(!err.empty()) { ScriptSetException("MLPredictFiles: " + err); return ""; }
     std::string out = o.count("output")? o["output"] : "";
     int cls = o.count("class")? std::atoi(o["class"].c_str()) : 0;
-    bool ok = fhpar::BlockProcess(files,output,o,[&](const std::vector<cTMapf *> & maps)
+    bool ok = fhpar::BlockProcess(files,output,o,[&](const std::vector<GeoMapf *> & maps)
     {
-        std::vector<const cTMapf *> p(maps.begin(),maps.end());
+        std::vector<const GeoMapf *> p(maps.begin(),maps.end());
         return PredictMaps(*m,p,out,cls);
     },err);
     if(!ok) { ScriptSetException("MLPredictFiles: " + err); return ""; }
@@ -202,13 +202,13 @@ inline CScriptArray * MLModels()
 }
 
 // maps of data names (comma separated) for the tools
-inline std::vector<const cTMapf *> MapsByName(const std::string & names, std::vector<std::string> & labels, std::string & err)
+inline std::vector<const GeoMapf *> MapsByName(const std::string & names, std::vector<std::string> & labels, std::string & err)
 {
-    std::vector<const cTMapf *> v;
+    std::vector<const GeoMapf *> v;
     for(const std::string & n : fhpar::SplitList(names))
     {
         std::shared_ptr<DataItem> it = GetDataCatalog().Find(n);
-        const cTMapf * m = it? it->As<cTMapf>() : nullptr;
+        const GeoMapf * m = it? it->As<GeoMapf>() : nullptr;
         if(m == nullptr) { err = "No map " + n + " in the data"; return {}; }
         v.push_back(m);
         labels.push_back(n);

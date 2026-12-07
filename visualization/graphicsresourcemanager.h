@@ -75,10 +75,10 @@ public:
     //rendering context must be on current thread
     std::shared_ptr<GLTexture> GetTextureR32FromFile(std::string file);
     //rendering context must be on current thread
-    std::shared_ptr<GLTexture> GetTextureR32FromMap(cTMapf *m);
+    std::shared_ptr<GLTexture> GetTextureR32FromMap(GeoMapf *m);
     //rendering context must be on current thread
-    std::shared_ptr<GLTexture> GetTextureR32FromMap(cTMapf &m);
-    std::shared_ptr<GLTexture> GetTextureR32FromMap(std::shared_ptr<cTMapf>m);
+    std::shared_ptr<GLTexture> GetTextureR32FromMap(GeoMapf &m);
+    std::shared_ptr<GLTexture> GetTextureR32FromMap(std::shared_ptr<GeoMapf>m);
     //rendering context must be on current thread
     std::shared_ptr<GLTexture> GetTextureR32FromSize(unsigned int rows, unsigned int cols, double value = 0);
     //rendering context must be on current thread

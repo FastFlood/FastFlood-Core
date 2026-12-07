@@ -240,8 +240,8 @@ struct Block
 {
     Window win;
     int index = 0;
-    std::vector<cTMapf *> in;
-    std::vector<cTMapf *> out;
+    std::vector<GeoMapf *> in;
+    std::vector<GeoMapf *> out;
 };
 
 // computes the results of a row of blocks (in parallel when it can); false with err stops the run
@@ -258,11 +258,11 @@ inline float AxisWeight(int pos, int e0, int e1, int raster_end, int overlap, in
     return (float)(std::max(t,1e-6));
 }
 
-inline cTMapf * NewBlockMap(int w, int h, int x0, int y0, const double gt[6], const std::string & wkt)
+inline GeoMapf * NewBlockMap(int w, int h, int x0, int y0, const double gt[6], const std::string & wkt)
 {
     MaskedRaster<float> raster((size_t)(h),(size_t)(w),gt[3] + y0 * gt[5],gt[0] + x0 * gt[1],gt[1],gt[5]);
-    cTMapf tm(std::move(raster),wkt,"",false);
-    return new cTMapf(std::move(tm));
+    GeoMapf tm(std::move(raster),wkt,"",false);
+    return new GeoMapf(std::move(tm));
 }
 
 // the size of the strip of rows in memory (bytes), to report before a run
@@ -372,7 +372,7 @@ inline bool Run(const std::vector<std::string> & inputs, const std::string & out
     std::set<std::string> paths;
     for(const Band & b : bands) paths.insert(b.path);
     std::mutex open_mutex;
-    auto readBlock = [&](std::map<std::string,GDALDataset *> & handles, const Window & w, std::vector<cTMapf *> & maps, std::string & e) -> bool
+    auto readBlock = [&](std::map<std::string,GDALDataset *> & handles, const Window & w, std::vector<GeoMapf *> & maps, std::string & e) -> bool
     {
         std::vector<float> buf((size_t)(w.ew) * (size_t)(w.eh));
         for(const Band & b : bands)
@@ -388,7 +388,7 @@ inline bool Run(const std::vector<std::string> & inputs, const std::string & out
             if(rb->RasterIO(GF_Read,w.ex0,w.ey0,w.ew,w.eh,buf.data(),w.ew,w.eh,GDT_Float32,0,0) != CE_None) { e = "Could not read " + b.name; return false; }
             int has = 0;
             double nd = rb->GetNoDataValue(&has);
-            cTMapf * m = NewBlockMap(w.ew,w.eh,w.ex0,w.ey0,gt,wkt);
+            GeoMapf * m = NewBlockMap(w.ew,w.eh,w.ex0,w.ey0,gt,wkt);
             for(int r = 0; r < w.eh; r++) for(int c = 0; c < w.ew; c++)
             {
                 float v = buf[(size_t)(r) * (size_t)(w.ew) + (size_t)(c)];
@@ -476,7 +476,7 @@ inline bool Run(const std::vector<std::string> & inputs, const std::string & out
                 if(b.out.size() != nout) { ok = false; err = "A block gave " + std::to_string(b.out.size()) + " results instead of " + std::to_string(nout); break; }
                 for(size_t k = 0; k < nout && ok; k++)
                 {
-                    cTMapf * m = b.out[k];
+                    GeoMapf * m = b.out[k];
                     if(m == nullptr || m->nrCols() != w.ew || m->nrRows() != w.eh) { ok = false; err = "The results must have the size of the block they were given (" + std::to_string(w.ew) + " x " + std::to_string(w.eh) + ")"; break; }
                     int r0 = blend == 0? w.y0 : w.ey0, r1 = blend == 0? w.y0 + w.h : w.ey0 + w.eh;
                     int c0 = blend == 0? w.x0 : w.ex0, c1 = blend == 0? w.x0 + w.w : w.ex0 + w.ew;
@@ -497,7 +497,7 @@ inline bool Run(const std::vector<std::string> & inputs, const std::string & out
                 }
             }
         }
-        for(Block & b : blocks) { for(cTMapf * m : b.in) delete m; for(cTMapf * m : b.out) delete m; b.in.clear(); b.out.clear(); }
+        for(Block & b : blocks) { for(GeoMapf * m : b.in) delete m; for(GeoMapf * m : b.out) delete m; b.in.clear(); b.out.clear(); }
         //the rows that the next row of blocks no longer reaches
         if(ok)
         {

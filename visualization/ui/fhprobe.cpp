@@ -53,7 +53,7 @@ std::string FHNum(double v)
 
 // the value of a map at a place in longitude and latitude (a map without coordinate system is drawn in the coordinates
 // of the map view: w turns the place into those)
-bool FHMapValue(cTMapf * m, double lon, double lat, double & v, FFUIWindow * w = nullptr)
+bool FHMapValue(GeoMapf * m, double lon, double lat, double & v, FFUIWindow * w = nullptr)
 {
     if(m == nullptr) return false;
     double x = lon, y = lat;
@@ -175,7 +175,7 @@ bool FHFileValuesAt(const std::string & file, double lon, double lat, std::vecto
 } // namespace
 
 // the value of a map at a place in longitude and latitude, for the other parts of the interface (the comparison)
-bool FHMapValueAt(cTMapf * m, double lon, double lat, double & v, FFUIWindow * w)
+bool FHMapValueAt(GeoMapf * m, double lon, double lat, double & v, FFUIWindow * w)
 {
     return FHMapValue(m,lon,lat,v,w);
 }
@@ -940,8 +940,8 @@ void FHShell::ProbeAt(double lon, double lat)
         row.layer = name;
 
         //rasters: of the catalog, of a layer in memory, or a cloud geotiff (read on a thread)
-        cTMapf * dm = nullptr;
-        if(std::shared_ptr<DataItem> di = GetDataCatalog().Find(name)) dm = di->As<cTMapf>();
+        GeoMapf * dm = nullptr;
+        if(std::shared_ptr<DataItem> di = GetDataCatalog().Find(name)) dm = di->As<GeoMapf>();
         MapRasterLayer * ras = dynamic_cast<MapRasterLayer *>(l.get());
         if(dm == nullptr && ras != nullptr && ras->m_RasterDataProvider && ras->m_RasterDataProvider->IsMemoryMap())
         {
@@ -950,7 +950,7 @@ void FHShell::ProbeAt(double lon, double lat)
             for(int b = 0; b < nb && b < 12; b++)
             {
                 double v;
-                cTMapf * m = ras->m_RasterDataProvider->GetMemoryMap(b);
+                GeoMapf * m = ras->m_RasterDataProvider->GetMemoryMap(b);
                 std::string label = nb > 1? "band " + std::to_string(b + 1) : std::string("value");
                 row.attrs.push_back({label,FHMapValue(m,lon,lat,v,m_Window)? FHNum(v) : std::string("no value")});
             }
@@ -984,8 +984,8 @@ void FHShell::ProbeAt(double lon, double lat)
             //(the bands it was made of, while they are in the data)
             for(size_t b = 0; b < im->Sources().size() && b < 4; b++)
             {
-                cTMapf * found = nullptr;
-                for(const auto & it : GetDataCatalog().Items()) if(it && it->As<cTMapf>() == im->Sources()[b]) found = it->As<cTMapf>();
+                GeoMapf * found = nullptr;
+                for(const auto & it : GetDataCatalog().Items()) if(it && it->As<GeoMapf>() == im->Sources()[b]) found = it->As<GeoMapf>();
                 double v;
                 bool has = found != nullptr && FHMapValue(found,lon,lat,v,m_Window);
                 any = any || has;

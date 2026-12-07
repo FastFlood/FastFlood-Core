@@ -13,10 +13,10 @@ using namespace fhgis;
 using namespace fhpieces;
 
 // the grid of a tool whose inputs are all numbers or maps: the first map that is given
-const cTMapf * GridOf(ToolContext & ctx, std::initializer_list<const char *> names)
+const GeoMapf * GridOf(ToolContext & ctx, std::initializer_list<const char *> names)
 {
-    const cTMapf * g = ctx.args.GetData<cTMapf>("like");
-    for(const char * n : names) if(g == nullptr) g = ctx.args.GetData<cTMapf>(std::string(n) + "_map");
+    const GeoMapf * g = ctx.args.GetData<GeoMapf>("like");
+    for(const char * n : names) if(g == nullptr) g = ctx.args.GetData<GeoMapf>(std::string(n) + "_map");
     if(g == nullptr) ctx.error = "Give at least one of the values as a map (or a map as like)";
     return g;
 }
@@ -72,15 +72,15 @@ void FHRegisterModelPieceTools2()
         {ToolOutput("tmrt","Map","Mean radiant temperature (°C)")},
         [](ToolContext & ctx)
         {
-            const cTMapf * g = GridOf(ctx,{"temperature","humidity","svf","sunlit","direct","diffuse"});
-            if(g == nullptr) { const cTMapf * lu = ctx.args.GetData<cTMapf>("landuse"); if(lu == nullptr) return false; g = lu; ctx.error.clear(); }
+            const GeoMapf * g = GridOf(ctx,{"temperature","humidity","svf","sunlit","direct","diffuse"});
+            if(g == nullptr) { const GeoMapf * lu = ctx.args.GetData<GeoMapf>("landuse"); if(lu == nullptr) return false; g = lu; ctx.error.clear(); }
             Field ta, rh, svf, sun, dni, dhi;
             if(!GetField(ctx,"temperature",g,ta,30.0) || !GetField(ctx,"humidity",g,rh,50.0) || !GetField(ctx,"svf",g,svf,1.0) || !GetField(ctx,"sunlit",g,sun,1.0) ||
                !GetField(ctx,"direct",g,dni,700.0) || !GetField(ctx,"diffuse",g,dhi,120.0)) return false;
-            const cTMapf * lu = ctx.args.GetData<cTMapf>("landuse"), * ca = ctx.args.GetData<cTMapf>("canopy");
-            for(const cTMapf * x : {lu,ca}) if(x && !SameGrid(x,g)) { ctx.error = "The maps need the same rows and columns"; return false; }
+            const GeoMapf * lu = ctx.args.GetData<GeoMapf>("landuse"), * ca = ctx.args.GetData<GeoMapf>("canopy");
+            for(const GeoMapf * x : {lu,ca}) if(x && !SameGrid(x,g)) { ctx.error = "The maps need the same rows and columns"; return false; }
             double el = ctx.args.GetNumber("sun_elevation",55.0);
-            cTMapf * o = NewMV(g);
+            GeoMapf * o = NewMV(g);
             const int R = g->nrRows(), C = g->nrCols();
             #pragma omp parallel for
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
@@ -102,11 +102,11 @@ void FHRegisterModelPieceTools2()
         {ToolOutput("utci","Map","UTCI (°C)"),ToolOutput("stress","Map","Class of thermal stress")},
         [](ToolContext & ctx)
         {
-            const cTMapf * g = GridOf(ctx,{"temperature","tmrt","wind","humidity"});
+            const GeoMapf * g = GridOf(ctx,{"temperature","tmrt","wind","humidity"});
             if(g == nullptr) return false;
             Field ta, tm, v, rh;
             if(!GetField(ctx,"temperature",g,ta,30.0) || !GetField(ctx,"tmrt",g,tm,45.0) || !GetField(ctx,"wind",g,v,2.0) || !GetField(ctx,"humidity",g,rh,50.0)) return false;
-            cTMapf * o = NewMV(g), * k = NewMV(g);
+            GeoMapf * o = NewMV(g), * k = NewMV(g);
             const int R = g->nrRows(), C = g->nrCols();
             #pragma omp parallel for
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
@@ -134,15 +134,15 @@ void FHRegisterModelPieceTools2()
         {ToolOutput("pet","Map","PET (°C)"),ToolOutput("perception","Map","Class of thermal perception")},
         [](ToolContext & ctx)
         {
-            const cTMapf * g = GridOf(ctx,{"temperature","humidity","svf","sunlit","global","wind","bowen"});
-            if(g == nullptr) { const cTMapf * lu = ctx.args.GetData<cTMapf>("landuse"); if(lu == nullptr) return false; g = lu; ctx.error.clear(); }
+            const GeoMapf * g = GridOf(ctx,{"temperature","humidity","svf","sunlit","global","wind","bowen"});
+            if(g == nullptr) { const GeoMapf * lu = ctx.args.GetData<GeoMapf>("landuse"); if(lu == nullptr) return false; g = lu; ctx.error.clear(); }
             Field ta, rh, svf, sun, gh, v, bo;
             if(!GetField(ctx,"temperature",g,ta,30.0) || !GetField(ctx,"humidity",g,rh,50.0) || !GetField(ctx,"svf",g,svf,1.0) || !GetField(ctx,"sunlit",g,sun,1.0) ||
                !GetField(ctx,"global",g,gh,800.0) || !GetField(ctx,"wind",g,v,2.0) || !GetField(ctx,"bowen",g,bo,3.0)) return false;
-            const cTMapf * lu = ctx.args.GetData<cTMapf>("landuse");
+            const GeoMapf * lu = ctx.args.GetData<GeoMapf>("landuse");
             if(lu && !SameGrid(lu,g)) { ctx.error = "The land use needs the rows and columns of the other maps"; return false; }
             double el = ctx.args.GetNumber("sun_elevation",55.0), dh = ctx.args.GetNumber("diffuse",-1.0);
-            cTMapf * o = NewMV(g), * k = NewMV(g);
+            GeoMapf * o = NewMV(g), * k = NewMV(g);
             const int R = g->nrRows(), C = g->nrCols();
             #pragma omp parallel for
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
@@ -172,14 +172,14 @@ void FHRegisterModelPieceTools2()
         {ToolOutput("risk","Map","Fire risk (0 to 1)"),ToolOutput("ffwi","Map","Fosberg Fire Weather Index"),ToolOutput("ffdi","Map","McArthur Forest Fire Danger Index"),ToolOutput("rating","Map","Fire danger rating (McArthur)")},
         [](ToolContext & ctx)
         {
-            const cTMapf * g = GridOf(ctx,{"temperature","humidity","wind","drought_factor"});
-            const cTMapf * sm = ctx.args.GetData<cTMapf>("soil_moisture");
+            const GeoMapf * g = GridOf(ctx,{"temperature","humidity","wind","drought_factor"});
+            const GeoMapf * sm = ctx.args.GetData<GeoMapf>("soil_moisture");
             if(g == nullptr) { if(sm == nullptr) return false; g = sm; ctx.error.clear(); }
             if(sm && !SameGrid(sm,g)) { ctx.error = "The soil moisture needs the rows and columns of the other maps"; return false; }
             Field ta, rh, v, df;
             if(!GetField(ctx,"temperature",g,ta,30.0) || !GetField(ctx,"humidity",g,rh,25.0) || !GetField(ctx,"wind",g,v,20.0) || !GetField(ctx,"drought_factor",g,df,8.0)) return false;
             double w = ctx.args.GetNumber("weight",0.5);
-            cTMapf * ri = NewMV(g), * fw = NewMV(g), * fd = NewMV(g), * ra = NewMV(g);
+            GeoMapf * ri = NewMV(g), * fw = NewMV(g), * fd = NewMV(g), * ra = NewMV(g);
             const int R = g->nrRows(), C = g->nrCols();
             #pragma omp parallel for
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
@@ -211,34 +211,34 @@ void FHRegisterModelPieceTools2()
         {ToolOutput("level","Map","Sound level (dB(A))"),ToolOutput("lden","Map","Lden (dB(A); with sources for the evening and the night)")},
         [](ToolContext & ctx)
         {
-            cTMapf * dem = NeedMap(ctx,"dem","elevation");
-            cTMapf * src = dem? NeedMap(ctx,"sources","sources") : nullptr;
+            GeoMapf * dem = NeedMap(ctx,"dem","elevation");
+            GeoMapf * src = dem? NeedMap(ctx,"sources","sources") : nullptr;
             if(src == nullptr) return false;
-            cTMapf * bh = ctx.args.GetData<cTMapf>("buildings"), * chm = ctx.args.GetData<cTMapf>("canopy"), * bar = ctx.args.GetData<cTMapf>("barriers");
-            cTMapf * se = ctx.args.GetData<cTMapf>("sources_evening"), * sn = ctx.args.GetData<cTMapf>("sources_night");
-            for(cTMapf * x : {src,bh,chm,bar,se,sn}) if(x && !SameGrid(x,dem)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
+            GeoMapf * bh = ctx.args.GetData<GeoMapf>("buildings"), * chm = ctx.args.GetData<GeoMapf>("canopy"), * bar = ctx.args.GetData<GeoMapf>("barriers");
+            GeoMapf * se = ctx.args.GetData<GeoMapf>("sources_evening"), * sn = ctx.args.GetData<GeoMapf>("sources_night");
+            for(GeoMapf * x : {src,bh,chm,bar,se,sn}) if(x && !SameGrid(x,dem)) { ctx.error = "The maps need the rows and columns of the elevation"; return false; }
             Field gr;
             if(!GetField(ctx,"ground",dem,gr,0.5)) return false;
             Metric m(dem);
-            auto copy = [&](const cTMapf * x, float fill) -> std::shared_ptr<cTMapf>
+            auto copy = [&](const GeoMapf * x, float fill) -> std::shared_ptr<GeoMapf>
             {
                 if(x == nullptr) return nullptr;
-                std::shared_ptr<cTMapf> c(m.map->GetCopy0());
+                std::shared_ptr<GeoMapf> c(m.map->GetCopy0());
                 for(int r = 0; r < c->nrRows(); r++) for(int k = 0; k < c->nrCols(); k++) { float v = x->data[r][k]; c->data[r][k] = IsMV(v)? fill : v; }
                 return c;
             };
-            std::shared_ptr<cTMapf> D(m.map->GetCopy());
-            std::shared_ptr<cTMapf> S = copy(src,0.0f), SE = se? copy(se,0.0f) : S, SN = sn? copy(sn,0.0f) : S;
-            std::shared_ptr<cTMapf> G(FieldMap(gr,m.map).release());
+            std::shared_ptr<GeoMapf> D(m.map->GetCopy());
+            std::shared_ptr<GeoMapf> S = copy(src,0.0f), SE = se? copy(se,0.0f) : S, SN = sn? copy(sn,0.0f) : S;
+            std::shared_ptr<GeoMapf> G(FieldMap(gr,m.map).release());
             FastNoiseModel::NoiseModelOutputs out;
             ctx.Progress(0.05,"Propagation");
             int rc = FastNoiseModel::PropagateNoise(D,copy(bh,0.0f),copy(chm,0.0f),copy(bar,0.0f),G,S,SE,SN,ctx.args.GetNumber("temperature",15.0),ctx.args.GetNumber("humidity",70.0),
                                                     ctx.args.GetNumber("receiver_height",4.0),ctx.args.GetNumber("background",35.0),ctx.args.GetNumber("distance",2500.0),
                                                     std::max(1,(int)(ctx.args.GetNumber("bounces",2))),out);
             if(rc != 0 || !out.LDAY) { ctx.error = "The propagation failed"; return false; }
-            auto back = [&](const std::shared_ptr<cTMapf> & x)
+            auto back = [&](const std::shared_ptr<GeoMapf> & x)
             {
-                cTMapf * o = dem->GetCopy0();
+                GeoMapf * o = dem->GetCopy0();
                 for(int r = 0; r < o->nrRows(); r++) for(int k = 0; k < o->nrCols(); k++) { if(IsMV(dem->data[r][k])) pcr::setMV(o->data[r][k]); else o->data[r][k] = x->data[r][k]; }
                 return o;
             };

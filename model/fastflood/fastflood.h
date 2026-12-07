@@ -268,27 +268,27 @@ inline void ff_do_algo_fastflood(
         c_cellsize_y = (double)-in_dx;
     }
 
-    cTMapf * RAININ = new cTMapf(da_source_pix,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
-    cTMapf * DEM_ORG_MON = new cTMapf(dem_mon_org,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
-    cTMapf * DEM_ORG = new cTMapf(data_dem,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+    GeoMapf * RAININ = new GeoMapf(da_source_pix,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+    GeoMapf * DEM_ORG_MON = new GeoMapf(dem_mon_org,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+    GeoMapf * DEM_ORG = new GeoMapf(data_dem,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
 
 
     //writeRaster(*RAININ,"rainintest.tif");
-    cTMapf * DEM_NOSHAPES = nullptr;
+    GeoMapf * DEM_NOSHAPES = nullptr;
     if(demnoshapes)
     {
         FF::cout << "dem noshapes present" << std::endl;
-        DEM_NOSHAPES = new cTMapf(demnoshapes,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+        DEM_NOSHAPES = new GeoMapf(demnoshapes,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
     }
 
-    cTMapf * N = new cTMapf(data_man,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
-    cTMapf * Rain_ORG = new cTMapf(data_rain,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+    GeoMapf * N = new GeoMapf(data_man,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+    GeoMapf * Rain_ORG = new GeoMapf(data_rain,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
    
 	bool corr = correct_hq > 0;
     //depressions: with -ddepr (do_depr) the natural ones up to a size and all touching user features are stored with
     //water; the depressions drawn by the user (g_ff_user_depr) always, also without -ddepr ("user only": then all
     //other depressions are filled for the routing as before, and the slopes stay those of the filled elevation)
-    cTMapf * USERDEPR = nullptr;
+    GeoMapf * USERDEPR = nullptr;
 #ifdef FF_HAS_SLOPE_USED
     if(g_ff_user_depr != nullptr && g_ff_user_depr->nrCols() == w && g_ff_user_depr->nrRows() == h)
     {
@@ -299,20 +299,20 @@ inline void ff_do_algo_fastflood(
     bool do_depressions = do_depr > 0 || depr_user_only;
 	bool do_output_discharge = discharge_out != 0;
 	
-    cTMapf * DEM_ORGCHAN = nullptr;
+    GeoMapf * DEM_ORGCHAN = nullptr;
     if(dem_channelized != 0)
     {
-        DEM_ORGCHAN = new cTMapf(dem_channelized,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+        DEM_ORGCHAN = new GeoMapf(dem_channelized,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
     }
     
-    cTMapf * SDC = nullptr;
-    cTMapf * SDCTOT = nullptr;
+    GeoMapf * SDC = nullptr;
+    GeoMapf * SDCTOT = nullptr;
     bool do_stormdrain = false;
     if(stormdraindata != 0)
     {
         do_stormdrain = true;
         FF::cout <<" do stormdrain " <<std::endl;
-        SDC = new cTMapf(stormdraindata,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+        SDC = new GeoMapf(stormdraindata,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
         SDCTOT = DEM_ORG->GetCopy0();
     }
 	int piters = pressure_iters;
@@ -323,11 +323,11 @@ inline void ff_do_algo_fastflood(
 	//printf("do flood algorithm : %i %i %i %i %f do chan? %i culverts: %i",  do_depressions, corr, piters, iterations,duration, do_chan?1:0,n_culverts);
 	
     int n_pix = 0;
-    cTMapf * QBASE = nullptr;
-    cTMapf * QBASES = nullptr;
+    GeoMapf * QBASE = nullptr;
+    GeoMapf * QBASES = nullptr;
     bool qbase_set = false;
 
-    cTMapf * CULVERTID = nullptr;
+    GeoMapf * CULVERTID = nullptr;
     
 
     std::vector<float> CULVERT_QTOT;
@@ -394,16 +394,16 @@ inline void ff_do_algo_fastflood(
 	//keep track of previous total (compensated) discharge
     //and of previous water height
     FF::cout << "Has specific dem channel? " << (DEM_ORGCHAN != nullptr) << std::endl;
-    cTMapf * DEM = DEM_ORGCHAN? DEM_ORGCHAN->GetCopy():DEM_ORG->GetCopy();
-    cTMapf * WH_TOT = DEM->GetCopy0();
-    cTMapf * SLOPE = DEM->GetCopy0();
-    cTMapf * WH_PREV = DEM->GetCopy0();
-    cTMapf * QSS_PREV = DEM->GetCopy0();
-    cTMapf * Rain = Rain_ORG->GetCopy();
+    GeoMapf * DEM = DEM_ORGCHAN? DEM_ORGCHAN->GetCopy():DEM_ORG->GetCopy();
+    GeoMapf * WH_TOT = DEM->GetCopy0();
+    GeoMapf * SLOPE = DEM->GetCopy0();
+    GeoMapf * WH_PREV = DEM->GetCopy0();
+    GeoMapf * QSS_PREV = DEM->GetCopy0();
+    GeoMapf * Rain = Rain_ORG->GetCopy();
 
 
-    cTMapf *WHO = nullptr;
-    cTMapf *WHODEM = nullptr;
+    GeoMapf *WHO = nullptr;
+    GeoMapf *WHODEM = nullptr;
     float rain_temp_total = true;
     if(do_ocean > 0 || do_wave > 0 )
     {
@@ -443,7 +443,7 @@ inline void ff_do_algo_fastflood(
     }
     
 
-    cTMapf * ReservoirID = nullptr;
+    GeoMapf * ReservoirID = nullptr;
     std::vector<int> reservoirids;
     std::vector<float> reservoirvols;
     std::vector<float> reservoircvols;
@@ -480,13 +480,13 @@ inline void ff_do_algo_fastflood(
         }
     }
 
-    cTMapf * CHANW = nullptr;
-    cTMapf * CHANH = nullptr;
-    cTMapf * ChanStorage = nullptr;
+    GeoMapf * CHANW = nullptr;
+    GeoMapf * CHANH = nullptr;
+    GeoMapf * ChanStorage = nullptr;
     if(do_chan)
 	{
-        CHANW = new cTMapf(data_chanw,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
-        CHANH = new cTMapf(data_chanh,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+        CHANW = new GeoMapf(data_chanw,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
+        CHANH = new GeoMapf(data_chanh,w,h,c_north,c_west, c_cellsize_x,c_cellsize_y);
 		ChanStorage = DEM->GetCopy0();
 	}
 	if(piters <= 1)
@@ -499,7 +499,7 @@ inline void ff_do_algo_fastflood(
     }
 
     
-    cTMapf * q_detail_w =nullptr; //DEM->GetCopy0();
+    GeoMapf * q_detail_w =nullptr; //DEM->GetCopy0();
     if(do_qdetail_out > 0 && piters > 1)
     {
         q_detail_w =DEM->GetCopy0();
@@ -566,13 +566,13 @@ inline void ff_do_algo_fastflood(
 
 
 
-        cTMapf * DEMD = nullptr;
+        GeoMapf * DEMD = nullptr;
 
         //then do the elevation model fix
-        cTMapf * DEM2 = nullptr;
+        GeoMapf * DEM2 = nullptr;
 
-        cTMapf * FlowWL = nullptr;
-        cTMapf * FlowWR = nullptr;
+        GeoMapf * FlowWL = nullptr;
+        GeoMapf * FlowWR = nullptr;
         if(do_output_vel)
         {
             FlowWL = DEM->GetCopy0();
@@ -580,7 +580,7 @@ inline void ff_do_algo_fastflood(
         }
 
 
-        cTMapf* dmo =DEM_ORGCHAN? DEM_ORGCHAN:DEM_ORG;
+        GeoMapf* dmo =DEM_ORGCHAN? DEM_ORGCHAN:DEM_ORG;
 		if(do_chan)
 		{
 			//#pragma omp parallel for collapse(2)
@@ -611,15 +611,15 @@ inline void ff_do_algo_fastflood(
         float dx = in_dx;
         FF::cout << "in_fluxiters " << in_fluxiters <<std::endl;
         int iters= in_fluxiters * std::max(1.0f,(float)std::max(DEM->nrCols(),DEM->nrRows())/1000.0f);
-        cTMapf * GradX1 = SlopeX1(DEM); GradX1->setcellSizeX(in_dx); GradX1->setcellSizeY(-in_dx);
-        cTMapf * GradY1 = SlopeY1(DEM); GradY1->setcellSizeX(in_dx); GradY1->setcellSizeY(-in_dx);
-        cTMapf * GradX2 = SlopeX2(DEM); GradX2->setcellSizeX(in_dx); GradX2->setcellSizeY(-in_dx);
-        cTMapf * GradY2 = SlopeY2(DEM); GradY2->setcellSizeX(in_dx); GradY2->setcellSizeY(-in_dx);
-        cTMapf * one = DEM->GetCopy1();
+        GeoMapf * GradX1 = SlopeX1(DEM); GradX1->setcellSizeX(in_dx); GradX1->setcellSizeY(-in_dx);
+        GeoMapf * GradY1 = SlopeY1(DEM); GradY1->setcellSizeX(in_dx); GradY1->setcellSizeY(-in_dx);
+        GeoMapf * GradX2 = SlopeX2(DEM); GradX2->setcellSizeX(in_dx); GradX2->setcellSizeY(-in_dx);
+        GeoMapf * GradY2 = SlopeY2(DEM); GradY2->setcellSizeX(in_dx); GradY2->setcellSizeY(-in_dx);
+        GeoMapf * one = DEM->GetCopy1();
 	    FF::cout << "real fluxiters " << iters << " " << dx << std::endl;
         //get a map with seed points for corrected dem
         //MaskedRaster<float> raster_data3(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-        cTMapf *Seeds = new cTMapf(nullptr, DEM->data.nr_cols(), DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data3),DEM->projection(),"");
+        GeoMapf *Seeds = new GeoMapf(nullptr, DEM->data.nr_cols(), DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data3),DEM->projection(),"");
 
         int r = 0,c = 0;
         int seeds = 0;
@@ -654,10 +654,10 @@ inline void ff_do_algo_fastflood(
         FF::cout << "Start initial processing threads "<< std::endl;
 		emscripten_run_script("increment_progress_fastflood()");
 #endif
-        cTMapf * DEM2CHAN = nullptr;
+        GeoMapf * DEM2CHAN = nullptr;
 
-        cTMapf * DEMDM = nullptr;
-        cTMapf * DEMDID = nullptr;
+        GeoMapf * DEMDM = nullptr;
+        GeoMapf * DEMDID = nullptr;
         //get depressions
 
         std::vector<int> depressionids;
@@ -733,7 +733,7 @@ inline void ff_do_algo_fastflood(
 				printf("a thread2 started \n");
                 //DEMD will contain the depression depth
                 //MaskedRaster<float> raster_data5();
-                DEMDM = new cTMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
+                DEMDM = new GeoMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
 
                 DEMD = SpreadDepressionFind(DEM_ORG);
 				
@@ -915,7 +915,7 @@ inline void ff_do_algo_fastflood(
             FF::cout << "do depressions empty for neg q" <<std::endl;
             workers1.push_back(std::thread([dx,&depressioncvols,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
-                DEMDM = new cTMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
+                DEMDM = new GeoMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
                 DEMD = DEM->GetCopy();
                 DEMDID =  DEM->GetCopy0();
 
@@ -1074,21 +1074,21 @@ inline void ff_do_algo_fastflood(
 
 
         //do flow accumulation
-        cTMapf * q;
+        GeoMapf * q;
 
         //MaskedRaster<float> raster_data4();
-        cTMapf *RainN = new cTMapf(nullptr, DEM->data.nr_cols(), DEM->data.nr_rows(),DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data4),DEM->projection(),"");
+        GeoMapf *RainN = new GeoMapf(nullptr, DEM->data.nr_cols(), DEM->data.nr_rows(),DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data4),DEM->projection(),"");
         //MaskedRaster<float> raster_data5(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
-        cTMapf *Vel = new cTMapf(nullptr, DEM->data.nr_cols(),  DEM->data.nr_rows(),DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
+        GeoMapf *Vel = new GeoMapf(nullptr, DEM->data.nr_cols(),  DEM->data.nr_rows(),DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
 
-        cTMapf * accN = nullptr;
-        cTMapf * accqreal = nullptr;
-        cTMapf * accaccqreal = nullptr;
-        cTMapf * acc1 = nullptr;
-        cTMapf * accacc1 = nullptr;
-        cTMapf * accvel = nullptr;
-        cTMapf * accsources = nullptr;
-        cTMapf * accs = nullptr;
+        GeoMapf * accN = nullptr;
+        GeoMapf * accqreal = nullptr;
+        GeoMapf * accaccqreal = nullptr;
+        GeoMapf * acc1 = nullptr;
+        GeoMapf * accacc1 = nullptr;
+        GeoMapf * accvel = nullptr;
+        GeoMapf * accsources = nullptr;
+        GeoMapf * accs = nullptr;
 
         //the flow fractions are final for this iteration: build the processing order of the flow accumulations once, for all
         //accumulations below (see SpreadFlowMD2), released when they are done
@@ -1663,7 +1663,7 @@ inline void ff_do_algo_fastflood(
 		emscripten_run_script("increment_progress_fastflood()");
 #endif
         
-        cTMapf * Qin = nullptr;
+        GeoMapf * Qin = nullptr;
 
 
 
@@ -1923,7 +1923,7 @@ inline void ff_do_algo_fastflood(
         //this would avoid non-linear correction as well
         //I need to visualize these results for the paper though
 
-        cTMapf * FlowH_Pre = nullptr;
+        GeoMapf * FlowH_Pre = nullptr;
 
         int iters_cascade = 6; // 3^6 = 729 pixels width potentially, that should be anough for most use-cases
 
@@ -1936,7 +1936,7 @@ inline void ff_do_algo_fastflood(
             //the conveyance follows the reach slope along the flow path (FFReachSlope; heights from the original, unfilled elevation) instead of the local slope
             //(heights: the elevation without the channel cut, plus the carved bed depth when the application gives it: the
             //mapped water surface)
-            cTMapf * HREACH = nullptr;
+            GeoMapf * HREACH = nullptr;
             if(g_ff_reach_height_add != nullptr && g_ff_reach_height_add->nrRows() == DEM_ORG->nrRows() && g_ff_reach_height_add->nrCols() == DEM_ORG->nrCols())
             {
                 HREACH = DEM_ORG->GetCopy();
@@ -1952,7 +1952,7 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             }
-            cTMapf * SLOPE_REACH = FFReachSlope((dem_channelized != 0 && DEM2CHAN != nullptr)? DEM2CHAN : (DEM2 != nullptr? DEM2 : DEM),
+            GeoMapf * SLOPE_REACH = FFReachSlope((dem_channelized != 0 && DEM2CHAN != nullptr)? DEM2CHAN : (DEM2 != nullptr? DEM2 : DEM),
                                                 GradX1,GradX2,GradY1,GradY2,Qin,dx,
                                                 HREACH != nullptr? HREACH : DEM_ORG);
             SAFE_DELETE(HREACH);
@@ -1961,7 +1961,7 @@ inline void ff_do_algo_fastflood(
             std::vector<float> DAKM;
             if(g_ff_slopemin_da > 0.0f || (g_ff_predist >= 2 && g_ff_predist_da > 0.0f))
             {
-                cTMapf * ACCONE = (acc1 != nullptr)? nullptr : SpreadFlowMD2(one,GradX1,GradX2,GradY1,GradY2,iters);
+                GeoMapf * ACCONE = (acc1 != nullptr)? nullptr : SpreadFlowMD2(one,GradX1,GradX2,GradY1,GradY2,iters);
                 DAKM = FFDrainageAreaKm2(acc1 != nullptr? acc1 : ACCONE,accs,in_dx);
                 SAFE_DELETE(ACCONE);
             }
@@ -1979,7 +1979,7 @@ inline void ff_do_algo_fastflood(
             //(FFLevelPreDistribute). -predist 3 (default): the cascade runs on all flow and the two are blended by the
             //distance from the river (the level close to it, the cascade further away); -predist 2: the cascade takes only
             //the other flow (streets, fields, small ditches) and the larger of the two counts; -predist 1: the cascade only)
-            cTMapf * Q_CASCADE = Qin;
+            GeoMapf * Q_CASCADE = Qin;
             std::vector<char> LEVEL_CELLS;
             if(g_ff_predist >= 2)
             {
@@ -1997,14 +1997,14 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             }
-            std::vector<cTMapf *> resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(DEM_ORG,Q_CASCADE,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
+            std::vector<GeoMapf *> resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(DEM_ORG,Q_CASCADE,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
 
             FF::cout << "copy results " << std::endl;
             FlowH_Pre = resfwpd[0];
             if(g_ff_predist >= 2)
             {
                 std::string lmsg;
-                cTMapf * HL = nullptr;
+                GeoMapf * HL = nullptr;
                 const bool blend = g_ff_predist >= 3;
                 std::vector<float> LEVEL_WEIGHT;
                 try
@@ -2062,16 +2062,16 @@ inline void ff_do_algo_fastflood(
             //gives the effective friction slope of the river cells whose level changed, and the cascaded pre-distribution runs
             //again with those slopes, so the backwater water spreads by the same volume and cross-section logic as the normal
             //flow. Bound: the depth changes nowhere by more than the largest change of a river level (+ 10 cm).
-            cTMapf * SLOPE_USE = SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE;
+            GeoMapf * SLOPE_USE = SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE;
             //(with -predist 2 and 3 the backwater is part of the river levels, FFLevelPreDistribute)
             if(g_ff_backwater > 0 && SLOPE_USE != nullptr && g_ff_predist < 2)
             {
-                cTMapf * SLOPE_BW = SLOPE_USE->GetCopy();
+                GeoMapf * SLOPE_BW = SLOPE_USE->GetCopy();
                 float bw_max = FFBackwaterLevels(DEM_ORG,FlowH_Pre,Qin,SLOPE_USE,N,GradX1,GradX2,GradY1,GradY2,dx,
                                                  (do_ocean > 0)? level : 0.0f,do_ocean > 0,MANNING_MULT_CSCPROF,SLOPE_BW);
                 if(bw_max > 0.005f)
                 {
-                    cTMapf * H_FIRST = FlowH_Pre->GetCopy();
+                    GeoMapf * H_FIRST = FlowH_Pre->GetCopy();
                     for(int i = 0; i < resfwpd.size(); i++)
                     {
                         SAFE_DELETE(resfwpd[i]);
@@ -2288,7 +2288,7 @@ inline void ff_do_algo_fastflood(
 #ifdef FASTFLOOD_WASM
 		emscripten_run_script("increment_progress_fastflood()");
 #endif
-        cTMapf * hfinal;
+        GeoMapf * hfinal;
     //itersp = 0;
     //itersp = 0;
 
@@ -2401,7 +2401,7 @@ inline void ff_do_algo_fastflood(
 
 
             FF::cout << "do vel output " << std::endl;
-            cTMapf * whdem;
+            GeoMapf * whdem;
             if(!do_depressions)
             {
                 whdem  = DEM2->GetCopy();
@@ -2422,15 +2422,15 @@ inline void ff_do_algo_fastflood(
             }
 
             //smooth the slopes for velocity directions
-            cTMapf * whdem2 =whdem;
+            GeoMapf * whdem2 =whdem;
             whdem = WindowAverageWR(whdem, WH_TOT,in_dx/50.0);
 
             //get river specific gradient
             //track encountered average discharge, vs current local discharge
             //then use this to interpolate to the floodplain if required
             
-            cTMapf * sxg = DEM->GetCopy();
-            cTMapf * syg = DEM->GetCopy();
+            GeoMapf * sxg = DEM->GetCopy();
+            GeoMapf * syg = DEM->GetCopy();
             for(int r = 0; r < DEM->Rows(); r++) {
                 for(int c = 0; c < DEM->Cols(); c++)
                 {
@@ -2450,12 +2450,12 @@ inline void ff_do_algo_fastflood(
                 }
             }
 
-            //cTMapf * gradx_avw = WindowDistributeWR(sxg, FlowW, QSS_PREV,in_dx*2.0);
-            //cTMapf * grady_avw = WindowDistributeWR(syg, FlowW, QSS_PREV,in_dx*2.0);
+            //GeoMapf * gradx_avw = WindowDistributeWR(sxg, FlowW, QSS_PREV,in_dx*2.0);
+            //GeoMapf * grady_avw = WindowDistributeWR(syg, FlowW, QSS_PREV,in_dx*2.0);
  
             //(both directions in one pass with the same weights, in parallel; identical to two calls of WindowDistributeWRDir)
-            cTMapf * gradx_avw = nullptr;
-            cTMapf * grady_avw = nullptr;
+            GeoMapf * gradx_avw = nullptr;
+            GeoMapf * grady_avw = nullptr;
             WindowDistributeWRDir2(sxg,syg,sxg,syg,FlowWL,FlowWR, QSS_PREV,in_dx*0.5,&gradx_avw,&grady_avw);
  
             for(int r = 0; r < DEM->Rows(); r++) {
@@ -2616,12 +2616,12 @@ inline void ff_do_algo_fastflood(
         //Here, extremely large hydrualic depressions could exist.
         //we could just get the size of the depressions and estimate filling physics based
 
-        cTMapf* DEM3 = SpreadDepressionFind(DEM_ORG);
+        GeoMapf* DEM3 = SpreadDepressionFind(DEM_ORG);
 
         //writeRaster(*DEM_ORG,"wh_demo.tif");
         //writeRaster(*DEM3,"wh_dem3.tif");
 
-        cTMapf* DEM4 = DEM_ORG->GetCopy();
+        GeoMapf* DEM4 = DEM_ORG->GetCopy();
         for (int r = 0; r < DEM->Rows(); r++) {
             for (int c = 0; c < DEM->Cols(); c++) {
                 if (!pcr::isMV(DEM->data[r][c])) {
@@ -2632,7 +2632,7 @@ inline void ff_do_algo_fastflood(
         //writeRaster(*DEM_ORG,"wh_demo.tif");
 
         //writeRaster(*DEM4,"wh_demws.tif");
-        cTMapf* DEMDHYDRO = SpreadDepressionFind(DEM4);
+        GeoMapf* DEMDHYDRO = SpreadDepressionFind(DEM4);
         //writeRaster(*DEMDHYDRO,"wh_demhy.tif");
 
         for (int r = 0; r < DEM->Rows(); r++) {

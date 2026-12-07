@@ -99,16 +99,16 @@ namespace FastNoiseModel
     // Output rasters structure
     struct NoiseModelOutputs
     {
-        std::shared_ptr<cTMapf> LDEN = nullptr;        // Day-Evening-Night level in dB(A)
-        std::shared_ptr<cTMapf> LDAY = nullptr;        // Day level (07:00-19:00) in dB(A)
-        std::shared_ptr<cTMapf> LEVENING = nullptr;    // Evening level (19:00-23:00) in dB(A)
-        std::shared_ptr<cTMapf> LNIGHT = nullptr;      // Night level (23:00-07:00) in dB(A)
-        std::shared_ptr<cTMapf> SOURCES = nullptr;     // Rasterized source emission in dB(A)
-        std::shared_ptr<cTMapf> KRUISPUNTEN = nullptr; // Intersection acceleration correction in dB(A)
-        std::shared_ptr<cTMapf> AIRPORTS = nullptr;    // Rasterized airport noise emission in dB(A)
-        std::shared_ptr<cTMapf> INDUSTRY = nullptr;    // Rasterized industrial/port noise emission in dB(A)
-        std::shared_ptr<cTMapf> BARRIERS = nullptr;    // Noise screen/barrier heights in m
-        std::shared_ptr<cTMapf> REFLECTIONS = nullptr; // Facade reflection boost in dB(A)
+        std::shared_ptr<GeoMapf> LDEN = nullptr;        // Day-Evening-Night level in dB(A)
+        std::shared_ptr<GeoMapf> LDAY = nullptr;        // Day level (07:00-19:00) in dB(A)
+        std::shared_ptr<GeoMapf> LEVENING = nullptr;    // Evening level (19:00-23:00) in dB(A)
+        std::shared_ptr<GeoMapf> LNIGHT = nullptr;      // Night level (23:00-07:00) in dB(A)
+        std::shared_ptr<GeoMapf> SOURCES = nullptr;     // Rasterized source emission in dB(A)
+        std::shared_ptr<GeoMapf> KRUISPUNTEN = nullptr; // Intersection acceleration correction in dB(A)
+        std::shared_ptr<GeoMapf> AIRPORTS = nullptr;    // Rasterized airport noise emission in dB(A)
+        std::shared_ptr<GeoMapf> INDUSTRY = nullptr;    // Rasterized industrial/port noise emission in dB(A)
+        std::shared_ptr<GeoMapf> BARRIERS = nullptr;    // Noise screen/barrier heights in m
+        std::shared_ptr<GeoMapf> REFLECTIONS = nullptr; // Facade reflection boost in dB(A)
     };
 
     // -------------------------------------------------------------------------
@@ -151,15 +151,15 @@ namespace FastNoiseModel
     // Kruispunt (Intersection) Detection and Optrekcorrectie Calculation
     // RMG 2012 Bijlage III Section 1.6.1 & Section 2.5.1
     // -------------------------------------------------------------------------
-    inline std::shared_ptr<cTMapf> detectKruispunten(
-        const std::shared_ptr<cTMapf>& roadsMap,
+    inline std::shared_ptr<GeoMapf> detectKruispunten(
+        const std::shared_ptr<GeoMapf>& roadsMap,
         float dx, float dy,
         float heavyVehiclePct = 10.0f)
     {
         if (!roadsMap) return nullptr;
         int rows = roadsMap->nrRows();
         int cols = roadsMap->nrCols();
-        auto krpMap = std::shared_ptr<cTMapf>(roadsMap->GetCopy0());
+        auto krpMap = std::shared_ptr<GeoMapf>(roadsMap->GetCopy0());
 
         // 1. Identify intersection nodes on the road network
         // Using Rutovitz crossing number and connectivity analysis:
@@ -298,15 +298,15 @@ namespace FastNoiseModel
     // -------------------------------------------------------------------------
     // Facade Reflection Term C_reflectie (RMG 2012 Bijlage III Section 1.7)
     // -------------------------------------------------------------------------
-    inline std::shared_ptr<cTMapf> calculateFacadeReflections(
-        const std::shared_ptr<cTMapf>& roadsMap,
-        const std::shared_ptr<cTMapf>& bhMap,
+    inline std::shared_ptr<GeoMapf> calculateFacadeReflections(
+        const std::shared_ptr<GeoMapf>& roadsMap,
+        const std::shared_ptr<GeoMapf>& bhMap,
         float dx, float dy)
     {
         if (!roadsMap) return nullptr;
         int rows = roadsMap->nrRows();
         int cols = roadsMap->nrCols();
-        auto reflMap = std::shared_ptr<cTMapf>(roadsMap->GetCopy0());
+        auto reflMap = std::shared_ptr<GeoMapf>(roadsMap->GetCopy0());
         if (!bhMap) return reflMap;
 
         // Street canyon detection: check if buildings flank roads within ~25m
@@ -367,14 +367,14 @@ namespace FastNoiseModel
     // commercial areas, industry and airports; the tool NoiseRayTrace gives sources of its own.
     // -------------------------------------------------------------------------
     inline int PropagateNoise(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
-        const std::shared_ptr<cTMapf>& BARRIERS,
-        const std::shared_ptr<cTMapf>& GROUND_ABS,
-        const std::shared_ptr<cTMapf>& sourcesRasterDay,
-        const std::shared_ptr<cTMapf>& sourcesRasterEv,
-        const std::shared_ptr<cTMapf>& sourcesRasterNi,
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
+        const std::shared_ptr<GeoMapf>& BARRIERS,
+        const std::shared_ptr<GeoMapf>& GROUND_ABS,
+        const std::shared_ptr<GeoMapf>& sourcesRasterDay,
+        const std::shared_ptr<GeoMapf>& sourcesRasterEv,
+        const std::shared_ptr<GeoMapf>& sourcesRasterNi,
         double tempC,
         double rhPct,
         double receiverHeight,
@@ -406,10 +406,10 @@ namespace FastNoiseModel
         }
 
         // Allocate output sound level rasters
-        auto mapLDay = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto mapLEvening = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto mapLNight = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto mapLDen = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+        auto mapLDay = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto mapLEvening = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto mapLNight = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto mapLDen = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
 
         if (totalSourceCells == 0)
         {
@@ -440,9 +440,9 @@ namespace FastNoiseModel
         alphaAir = std::clamp(alphaAir, 0.002, 0.015);
 
         // Allocate linear acoustic energy accumulation rasters
-        auto accumDay = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto accumEv  = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto accumNi  = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+        auto accumDay = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto accumEv  = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto accumNi  = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
 
         // Initialize source cells with their own emission energy
         for (int r = 0; r < rows; ++r)
@@ -528,9 +528,9 @@ namespace FastNoiseModel
 
         struct SourceAccessor
         {
-            const cTMapf* mapD = nullptr;
-            const cTMapf* mapE = nullptr;
-            const cTMapf* mapN = nullptr;
+            const GeoMapf* mapD = nullptr;
+            const GeoMapf* mapE = nullptr;
+            const GeoMapf* mapN = nullptr;
             const float* flatD = nullptr;
             const float* flatE = nullptr;
             const float* flatN = nullptr;
@@ -571,7 +571,7 @@ namespace FastNoiseModel
         };
 
         std::vector<std::vector<ReflectedHit>> currentReflHits(16);
-        auto accumRefl = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+        auto accumRefl = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
 
         FF::coutI << "[FastNoise] Evaluating acoustic propagation with 16-directional grid sweeping, angular beam wedges, and facade reflections..." << std::endl;
         auto tStart = std::chrono::high_resolution_clock::now();
@@ -1074,9 +1074,9 @@ namespace FastNoiseModel
         // 7. Post-sweep gap healing:
         // Ensure no isolated terrain pixels were skipped due to discrete grid rasterization or diagonal steps.
         {
-            auto origDay = std::shared_ptr<cTMapf>(accumDay->GetCopy0());
-            auto origEv  = std::shared_ptr<cTMapf>(accumEv->GetCopy0());
-            auto origNi  = std::shared_ptr<cTMapf>(accumNi->GetCopy0());
+            auto origDay = std::shared_ptr<GeoMapf>(accumDay->GetCopy0());
+            auto origEv  = std::shared_ptr<GeoMapf>(accumEv->GetCopy0());
+            auto origNi  = std::shared_ptr<GeoMapf>(accumNi->GetCopy0());
 
             GetTPool().parallel_for(1, rows - 1, [&](int r) {
                 for (int c = 1; c < cols - 1; ++c)
@@ -1180,7 +1180,7 @@ namespace FastNoiseModel
         // Populate outputs.REFLECTIONS with accumulated facade reflection sound field
         if (!outputs.REFLECTIONS)
         {
-            outputs.REFLECTIONS = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+            outputs.REFLECTIONS = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
         }
         for (int r = 0; r < rows; ++r)
         {
@@ -1236,14 +1236,14 @@ namespace FastNoiseModel
     // Implements RMG 2012 Bijlage III and Tygron Traffic Noise Overlay
     // -------------------------------------------------------------------------
     inline int RunFastNoise(
-        const std::shared_ptr<cTMapf>& DEM,
-        const std::shared_ptr<cTMapf>& BH,
-        const std::shared_ptr<cTMapf>& CH,
-        const std::shared_ptr<cTMapf>& ROADS,
-        const std::shared_ptr<cTMapf>& TRANSIT,
-        const std::shared_ptr<cTMapf>& COMMERCIAL,
-        const std::shared_ptr<cTMapf>& BARRIERS,
-        const std::shared_ptr<cTMapf>& GROUND_ABS,
+        const std::shared_ptr<GeoMapf>& DEM,
+        const std::shared_ptr<GeoMapf>& BH,
+        const std::shared_ptr<GeoMapf>& CH,
+        const std::shared_ptr<GeoMapf>& ROADS,
+        const std::shared_ptr<GeoMapf>& TRANSIT,
+        const std::shared_ptr<GeoMapf>& COMMERCIAL,
+        const std::shared_ptr<GeoMapf>& BARRIERS,
+        const std::shared_ptr<GeoMapf>& GROUND_ABS,
         double defaultTrafficFlow,
         double defaultTrafficSpeed,
         double tempC,
@@ -1256,9 +1256,9 @@ namespace FastNoiseModel
         const std::string& roadSurfaceType = "dab",
         bool enableKruispuntDetection = true,
         NoiseModelOutputs& outputs = *(new NoiseModelOutputs()),
-        const std::shared_ptr<cTMapf>& AIRPORTS = nullptr,
-        const std::shared_ptr<cTMapf>& INDUSTRY = nullptr,
-        const std::shared_ptr<cTMapf>& ROAD_SPEED = nullptr,
+        const std::shared_ptr<GeoMapf>& AIRPORTS = nullptr,
+        const std::shared_ptr<GeoMapf>& INDUSTRY = nullptr,
+        const std::shared_ptr<GeoMapf>& ROAD_SPEED = nullptr,
         double heavyVehiclePct = 10.0,
         int numBounces = 2)
     {
@@ -1297,7 +1297,7 @@ namespace FastNoiseModel
         else if (roadSurfaceType == "klinkers" || roadSurfaceType == "bricks") c_wegdek = 3.0;
 
         // 2. Prepare Digital Surface Model (DSM = DEM + BH + Barrier)
-        auto dsmMap = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+        auto dsmMap = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
         for (int r = 0; r < rows; ++r)
         {
             for (int c = 0; c < cols; ++c)
@@ -1315,14 +1315,14 @@ namespace FastNoiseModel
         }
 
         // 3. Kruispunt detection & correction
-        std::shared_ptr<cTMapf> kruispuntMap = nullptr;
+        std::shared_ptr<GeoMapf> kruispuntMap = nullptr;
         if (enableKruispuntDetection && ROADS)
         {
             kruispuntMap = detectKruispunten(ROADS, static_cast<float>(dx), static_cast<float>(dy), static_cast<float>(heavyVehiclePct));
         }
         else
         {
-            kruispuntMap = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+            kruispuntMap = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
         }
         outputs.KRUISPUNTEN = kruispuntMap;
 
@@ -1331,9 +1331,9 @@ namespace FastNoiseModel
         outputs.REFLECTIONS = reflMap;
 
         // 5. Structure to hold active sound emission sources on the grid
-        auto sourcesRasterDay = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto sourcesRasterEv  = std::shared_ptr<cTMapf>(DEM->GetCopy0());
-        auto sourcesRasterNi  = std::shared_ptr<cTMapf>(DEM->GetCopy0());
+        auto sourcesRasterDay = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto sourcesRasterEv  = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
+        auto sourcesRasterNi  = std::shared_ptr<GeoMapf>(DEM->GetCopy0());
 
         // Derive time-of-day intensities from 24h total:
         // Day (12h): 6.6% per hour

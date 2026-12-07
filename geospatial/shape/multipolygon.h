@@ -14,7 +14,7 @@ class LSMMultiPolygon: public LSMShape
     BoundingBox m_BoundingBox;
 
 public:
-    inline LSMMultiPolygon() : LSMShape(LISEM_SHAPE_MULTIPOLYGON)
+    inline LSMMultiPolygon() : LSMShape(FH_SHAPE_MULTIPOLYGON)
     {
     }
 

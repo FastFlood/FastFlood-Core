@@ -15,11 +15,11 @@
 //valid, otherwise the local estimate, minimum 1e-5) here; the CLI output writes it, the next call replaces it
 #define FF_HAS_SLOPE_USED 1
 inline bool g_ff_keep_slope_used = false;
-inline cTMapf * g_ff_slope_used = nullptr;
+inline GeoMapf * g_ff_slope_used = nullptr;
 //(not owned) the depth of the estimated river bed carved into the elevation (bathymetry), set by the application: the
 //reach slope adds it back to the elevation, so it follows the mapped water surface and not the carved bed, whose depth
 //grows downstream (a false extra slope); ignored when the grid differs
-inline cTMapf * g_ff_reach_height_add = nullptr;
+inline GeoMapf * g_ff_reach_height_add = nullptr;
 //reach slope method (-reachslope): flows from g_ff_reach_qnew m3/s get the long, adaptive reach fit on the water surface
 //heights (below), smaller flows the former reach slope (the drop of the routing elevation over 10 river widths, at most
 //2 km). -reachslope 0: all flows the former method (1e30), 1: from 1 m3/s, 2 (default): from 50 m3/s, the main rivers,
@@ -273,34 +273,34 @@ inline void SolveManningTrapezoidOS(float s_lat,float s, float width, float widt
 }
 
 
-inline cTMapf * GetFlowCrossSectionalVolumeFromRiverDischarge(cTMapf * DEM,cTMapf * q,  cTMapf * N, cTMapf * CHANW, cTMapf * CHANH,cTMapf * SLOPE, int iters)
+inline GeoMapf * GetFlowCrossSectionalVolumeFromRiverDischarge(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters)
 {
 
-    cTMapf * DEMAVI = DEM->GetCopy();
-    cTMapf * DEMAVI2 = DEM->GetCopy();
-    //cTMapf * WHAVI = DEM->GetCopy0();
-    /*cTMapf * SlopeX1I = DEM->GetCopy0();
-    cTMapf * SlopeX1IP = DEM->GetCopy0();
-    cTMapf * SlopeX2I = DEM->GetCopy0();
-    cTMapf * SlopeX2IP = DEM->GetCopy0();
-    cTMapf * SlopeY1I = DEM->GetCopy0();
-    cTMapf * SlopeY1IP = DEM->GetCopy0();
-    cTMapf * SlopeY2I = DEM->GetCopy0();
-    cTMapf * SlopeY2IP = DEM->GetCopy0();
+    GeoMapf * DEMAVI = DEM->GetCopy();
+    GeoMapf * DEMAVI2 = DEM->GetCopy();
+    //GeoMapf * WHAVI = DEM->GetCopy0();
+    /*GeoMapf * SlopeX1I = DEM->GetCopy0();
+    GeoMapf * SlopeX1IP = DEM->GetCopy0();
+    GeoMapf * SlopeX2I = DEM->GetCopy0();
+    GeoMapf * SlopeX2IP = DEM->GetCopy0();
+    GeoMapf * SlopeY1I = DEM->GetCopy0();
+    GeoMapf * SlopeY1IP = DEM->GetCopy0();
+    GeoMapf * SlopeY2I = DEM->GetCopy0();
+    GeoMapf * SlopeY2IP = DEM->GetCopy0();
 
-    cTMapf * VMAXX1I = DEM->GetCopy0();
-    cTMapf * VMAXX2I = DEM->GetCopy0();
-    cTMapf * VMAXY1I = DEM->GetCopy0();
-    cTMapf * VMAXY2I = DEM->GetCopy0();*/
-    cTMapf * WidthI = DEM->GetCopy0();
-    cTMapf * q_estI = q->GetCopy0();
-    cTMapf * A_estI = q->GetCopy0();
-    cTMapf * P_estI = q->GetCopy0();
+    GeoMapf * VMAXX1I = DEM->GetCopy0();
+    GeoMapf * VMAXX2I = DEM->GetCopy0();
+    GeoMapf * VMAXY1I = DEM->GetCopy0();
+    GeoMapf * VMAXY2I = DEM->GetCopy0();*/
+    GeoMapf * WidthI = DEM->GetCopy0();
+    GeoMapf * q_estI = q->GetCopy0();
+    GeoMapf * A_estI = q->GetCopy0();
+    GeoMapf * P_estI = q->GetCopy0();
 
 
-    //cTMapf * DIRX = DEM->GetCopy0();
-    //cTMapf * DIRY = DEM->GetCopy0();
-    //cTMapf * DIRW = DEM->GetCopy0();
+    //GeoMapf * DIRX = DEM->GetCopy0();
+    //GeoMapf * DIRY = DEM->GetCopy0();
+    //GeoMapf * DIRW = DEM->GetCopy0();
 
     float dx = std::fabs(DEM->cellSizeX());
 
@@ -466,7 +466,7 @@ inline cTMapf * GetFlowCrossSectionalVolumeFromRiverDischarge(cTMapf * DEM,cTMap
             }
         }
 
-        cTMapf * temp = DEMAVI;
+        GeoMapf * temp = DEMAVI;
         DEMAVI = DEMAVI2;
         DEMAVI2 = temp;
     }
@@ -526,76 +526,76 @@ inline float middleOfThree(float a, float b, float c)
 }
 
 
-inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute(cTMapf * DEM,cTMapf * q,  cTMapf * N, cTMapf * CHANW, cTMapf * CHANH,cTMapf * SLOPE, int iters)
+inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters)
 {
-    cTMapf * WidthI = DEM->GetCopy0();
-    cTMapf * q_estI = q->GetCopy0();
-    cTMapf * A_estI = q->GetCopy0();
-    cTMapf * P_estI = q->GetCopy0();
+    GeoMapf * WidthI = DEM->GetCopy0();
+    GeoMapf * q_estI = q->GetCopy0();
+    GeoMapf * A_estI = q->GetCopy0();
+    GeoMapf * P_estI = q->GetCopy0();
 
 
     float dx = std::fabs(DEM->cellSizeX());
 
-    std::vector<cTMapf *> DEM_MAXI;
+    std::vector<GeoMapf *> DEM_MAXI;
     for(int i = 0; i < iters; i++)
     {
         DEM_MAXI.push_back(DEM->GetCopy0());
     }
 
-    std::vector<cTMapf *> DEM_MAXL;
+    std::vector<GeoMapf *> DEM_MAXL;
     for(int i = 0; i < iters; i++)
     {
         DEM_MAXL.push_back(DEM->GetCopy0());
     }
 
-    std::vector<cTMapf *> DEM_MAXR;
+    std::vector<GeoMapf *> DEM_MAXR;
     for(int i = 0; i < iters; i++)
     {
         DEM_MAXR.push_back(DEM->GetCopy0());
     }
 
-    std::vector<cTMapf *> SR;
+    std::vector<GeoMapf *> SR;
     for(int i = 0; i < iters; i++)
     {
         SR.push_back(DEM->GetCopy0());
     }
 
 
-    std::vector<cTMapf *> SL;
+    std::vector<GeoMapf *> SL;
     for(int i = 0; i < iters; i++)
     {
         SL.push_back(DEM->GetCopy0());
     }
 
 
-    std::vector<cTMapf *> DEMAVI;
+    std::vector<GeoMapf *> DEMAVI;
     for(int i = 0; i < iters; i++)
     {
         DEMAVI.push_back(DEM->GetCopy0());
     }
 
-    std::vector<cTMapf *> VolI;
+    std::vector<GeoMapf *> VolI;
     for(int i = 0; i < iters; i++)
     {
         VolI.push_back(DEM->GetCopy0());
     }
 
-    std::vector<cTMapf *> WX1;
+    std::vector<GeoMapf *> WX1;
     for(int i = 0; i < iters; i++)
     {
         WX1.push_back(DEM->GetCopy0());
     }
- std::vector<cTMapf *> WX2;
+ std::vector<GeoMapf *> WX2;
     for(int i = 0; i < iters; i++)
     {
         WX2.push_back(DEM->GetCopy0());
     }
-     std::vector<cTMapf *> WY1;
+     std::vector<GeoMapf *> WY1;
     for(int i = 0; i < iters; i++)
     {
         WY1.push_back(DEM->GetCopy0());
     }
-     std::vector<cTMapf *> WY2;
+     std::vector<GeoMapf *> WY2;
     for(int i = 0; i < iters; i++)
     {
         WY2.push_back(DEM->GetCopy0());
@@ -1364,9 +1364,9 @@ inline bool g_ff_bw_drawdown = false;
 inline float g_ff_bw_qmin = 1.0f;
 inline float g_ff_bw_lateral_m = 2000.0f;
 inline float g_ff_bw_maxraise = 10.0f;   //(-backwater_maxraise: the largest raise of a river level, m)
-inline float FFBackwaterLevels(cTMapf * Z, cTMapf * H, cTMapf * Q, cTMapf * S0, cTMapf * N, cTMapf * GX1, cTMapf * GX2,
-                              cTMapf * GY1, cTMapf * GY2, float dx, float sea_level, bool ocean_on, float n_mult = 1.0f,
-                              cTMapf * SEFF = nullptr)
+inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * S0, GeoMapf * N, GeoMapf * GX1, GeoMapf * GX2,
+                              GeoMapf * GY1, GeoMapf * GY2, float dx, float sea_level, bool ocean_on, float n_mult = 1.0f,
+                              GeoMapf * SEFF = nullptr)
 {
     if(g_ff_backwater <= 0 || Z == nullptr || H == nullptr || Q == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr)
     {
@@ -1865,13 +1865,13 @@ inline float FFBackwaterLevels(cTMapf * Z, cTMapf * H, cTMapf * Q, cTMapf * S0, 
 //rivers 2.5 - 20 km. Streams and rivers (from 1 m3/s) continue beyond it until the path has dropped at least 2 m (at most
 //20 km), so the drop is well above the noise of the elevation (metres) also on flat lowland streams. Missing value where no reach
 //can be followed (pits, the edge): the cross-section then estimates its own slope. Range 1e-5 to 1.
-inline cTMapf * FFReachSlope(cTMapf * DEMR, cTMapf * GX1, cTMapf * GX2, cTMapf * GY1, cTMapf * GY2, cTMapf * Q, float dx, cTMapf * DEMH = nullptr)
+inline GeoMapf * FFReachSlope(GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q, float dx, GeoMapf * DEMH = nullptr)
 {
     if(DEMR == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr)
     {
         return nullptr;
     }
-    cTMapf * out = DEMR->GetCopy0();
+    GeoMapf * out = DEMR->GetCopy0();
     const int rows = DEMR->nrRows();
     const int cols = DEMR->nrCols();
     if(DEMH != nullptr && (DEMH->nrRows() != rows || DEMH->nrCols() != cols))
@@ -2061,8 +2061,8 @@ inline float FFRiverSlopeMin(double da_km2)
     if(!(da_km2 > 0.0)) return 0.0f;
     return (float)(g_ff_slopemin_c * std::pow(da_km2,-(double)g_ff_slopemin_e));
 }
-inline std::string FFLargeRiverSlope(cTMapf * S, const std::vector<float> & DAkm2, cTMapf * ZV, cTMapf * GX1, cTMapf * GX2,
-                                     cTMapf * GY1, cTMapf * GY2, cTMapf * Q, float dx)
+inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAkm2, GeoMapf * ZV, GeoMapf * GX1, GeoMapf * GX2,
+                                     GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q, float dx)
 {
     if(S == nullptr || ZV == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr || Q == nullptr) return "";
     const int R = S->nrRows(), C = S->nrCols();
@@ -2214,13 +2214,13 @@ inline std::string FFLargeRiverSlope(cTMapf * S, const std::vector<float> & DAkm
 //---------------------------------------------------------------------------------------------------------------------------
 inline int g_ff_flowlen = 1;
 inline int g_ff_flowlen_radius = 4;
-inline cTMapf * g_ff_flowlen_fac = nullptr;   //(set around the pre-distribution, see fastflood.h)
+inline GeoMapf * g_ff_flowlen_fac = nullptr;   //(set around the pre-distribution, see fastflood.h)
 
-inline cTMapf * FFFlowLengthFactor(cTMapf * GX1, cTMapf * GX2, cTMapf * GY1, cTMapf * GY2, cTMapf * Q)
+inline GeoMapf * FFFlowLengthFactor(GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q)
 {
     if(GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr || Q == nullptr) return nullptr;
     const int R = Q->nrRows(), C = Q->nrCols();
-    for(cTMapf * m : {GX1,GX2,GY1,GY2})
+    for(GeoMapf * m : {GX1,GX2,GY1,GY2})
     {
         if(m->nrRows() != R || m->nrCols() != C) return nullptr;
     }
@@ -2263,7 +2263,7 @@ inline cTMapf * FFFlowLengthFactor(cTMapf * GX1, cTMapf * GX2, cTMapf * GY1, cTM
             if(r >= 0) { sx[(size_t)r * C + c] = ax; sy[(size_t)r * C + c] = ay; }
         }
     }
-    cTMapf * F = Q->GetCopy0();
+    GeoMapf * F = Q->GetCopy0();
     for(int r = 0; r < R; r++)
     {
         for(int c = 0; c < C; c++)
@@ -2322,7 +2322,7 @@ inline int g_ff_predist = 3;
 inline float g_ff_sscomp_rref = 19.1f;
 //pre-calibration Manning multiplier of the rivers (-precalib, calib_pre_1_17_man) on the model grid, for the roughness of
 //the 1D channels (fastflood.h); nullptr: none
-inline cTMapf * g_ff_precalib_man = nullptr;
+inline GeoMapf * g_ff_precalib_man = nullptr;
 inline float g_ff_sscomp_vexp = 0.25f;
 inline float g_ff_predist_qmin = 1.0f;
 
@@ -2349,11 +2349,11 @@ inline float FFLevelBlendWeight(float dist, float bankfull_width, float wet_widt
 //   permanent water of the bathymetry estimate), so a canal or a mapped stream in a city keeps its level.
 //All other flow keeps the cascade. Without a drainage area map the discharge threshold alone decides, as before.
 inline float g_ff_predist_da = 10.0f;
-inline cTMapf * g_ff_predist_waterway = nullptr;
+inline GeoMapf * g_ff_predist_waterway = nullptr;
 //the depressions drawn by the user (> 0.5: cells lowered by the user's elevation shapes; set by the application, not
 //owned): the steady model stores water in every depression that holds such cells, whatever its size and also without
 //-ddepr; it does not route over them as filled before they are full
-inline cTMapf * g_ff_user_depr = nullptr;
+inline GeoMapf * g_ff_user_depr = nullptr;
 
 //The spreading of small streams stays close to them: a flooded stream should not fill the flat streets around it.
 //Rivers (drainage area of at least g_ff_predist_spread_da km2, default 100, or unknown) spread up to max(1 km, 4 wet
@@ -2366,9 +2366,9 @@ inline float g_ff_predist_spread_da = 100.0f;
 
 //the drainage area of every cell (km2) from the accumulated number of cells and the accumulated drainage area of the
 //inflows (in cells, as the model accumulates them); either map may be missing
-inline std::vector<float> FFDrainageAreaKm2(cTMapf * acc_cells, cTMapf * acc_inflow, double cell_m)
+inline std::vector<float> FFDrainageAreaKm2(GeoMapf * acc_cells, GeoMapf * acc_inflow, double cell_m)
 {
-    cTMapf * ref = acc_cells != nullptr? acc_cells : acc_inflow;
+    GeoMapf * ref = acc_cells != nullptr? acc_cells : acc_inflow;
     if(ref == nullptr) return {};
     const int R = ref->nrRows(), C = ref->nrCols();
     const double cell_km2 = cell_m * cell_m/1.0e6;
@@ -2378,7 +2378,7 @@ inline std::vector<float> FFDrainageAreaKm2(cTMapf * acc_cells, cTMapf * acc_inf
         for(int c = 0; c < C; c++)
         {
             double cells = 0.0;
-            for(cTMapf * m : {acc_cells,acc_inflow})
+            for(GeoMapf * m : {acc_cells,acc_inflow})
             {
                 if(m == nullptr || m->nrRows() != R || m->nrCols() != C) continue;
                 const float v = m->data[r][c];
@@ -2391,7 +2391,7 @@ inline std::vector<float> FFDrainageAreaKm2(cTMapf * acc_cells, cTMapf * acc_inf
 }
 
 //the cells that get a water level (see g_ff_predist_da above); 1 = level, 0 = cascade
-inline std::vector<char> FFLevelRiverCells(cTMapf * Q, const std::vector<float> & DAkm2, cTMapf * WATERWAY = g_ff_predist_waterway)
+inline std::vector<char> FFLevelRiverCells(GeoMapf * Q, const std::vector<float> & DAkm2, GeoMapf * WATERWAY = g_ff_predist_waterway)
 {
     if(Q == nullptr) return {};
     const int R = Q->nrRows(), C = Q->nrCols();
@@ -2444,8 +2444,8 @@ inline float FFLevelSpreadLimit(float wet_width, float da_km2, float dx)
     return std::clamp(stream_limit,min_limit,river_limit);
 }
 
-inline cTMapf * FFLevelPreDistribute(cTMapf * Z, cTMapf * Q, cTMapf * NM, cTMapf * GX1, cTMapf * GX2, cTMapf * GY1, cTMapf * GY2,
-                                     cTMapf * S, cTMapf * CHANW, cTMapf * CHANH, float dx, float n_mult, float sea_level,
+inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2,
+                                     GeoMapf * S, GeoMapf * CHANW, GeoMapf * CHANH, float dx, float n_mult, float sea_level,
                                      bool ocean_on, std::string & msg,
                                      const std::vector<char> * level_cells = nullptr,   //(FFLevelRiverCells; nullptr: by discharge)
                                      const std::vector<float> * DAkm2 = nullptr,        //(drainage area, for the spreading limit)
@@ -2454,7 +2454,7 @@ inline cTMapf * FFLevelPreDistribute(cTMapf * Z, cTMapf * Q, cTMapf * NM, cTMapf
     msg = "";
     if(Z == nullptr || Q == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr) return nullptr;
     const int R = Z->nrRows(), C = Z->nrCols();
-    for(cTMapf * m : {Q,GX1,GX2,GY1,GY2})
+    for(GeoMapf * m : {Q,GX1,GX2,GY1,GY2})
     {
         if(m->nrRows() != R || m->nrCols() != C) return nullptr;
     }
@@ -2502,7 +2502,7 @@ inline cTMapf * FFLevelPreDistribute(cTMapf * Z, cTMapf * Q, cTMapf * NM, cTMapf
             if(is_river) { riv[i] = 1; nriv++; }
         }
     }
-    cTMapf * H = Z->GetCopy0();
+    GeoMapf * H = Z->GetCopy0();
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) if(!valid(r,c)) pcr::setMV(H->data[r][c]);
     if(nriv == 0)
     {
@@ -2793,18 +2793,18 @@ inline cTMapf * FFLevelPreDistribute(cTMapf * Z, cTMapf * Q, cTMapf * NM, cTMapf
     double bw = 0.0;
     if(g_ff_backwater > 0)
     {
-        cTMapf * HR = Z->GetCopy0();
+        GeoMapf * HR = Z->GetCopy0();
         for(size_t i = 0; i < N; i++)
         {
             int r = (int)(i / C), c = (int)(i % C);
             if(!valid(r,c)) { pcr::setMV(HR->data[r][c]); continue; }
             HR->data[r][c] = riv[i]? std::max(0.0f,L[i] - Z->data[r][c]) : 0.0f;
         }
-        cTMapf * SS = (S != nullptr)? S : Z->GetCopy0();
+        GeoMapf * SS = (S != nullptr)? S : Z->GetCopy0();
         if(S == nullptr) for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) SS->data[r][c] = 1e-4f;
         //(the discharge of the river, not of the cell: a river divided over parallel cells would otherwise give false
         //confluences of a cell with the "larger" river next to it)
-        cTMapf * QR = Q->GetCopy();
+        GeoMapf * QR = Q->GetCopy();
         for(size_t i = 0; i < N; i++) if(riv[i] && qtr[i] > 0.0f) QR->data[i / C][i % C] = qtr[i];
         bw = FFBackwaterLevels(Z,HR,QR,SS,NM,GX1,GX2,GY1,GY2,adx,sea_level,ocean_on,n_mult,nullptr);
         delete QR;
@@ -3019,28 +3019,28 @@ inline cTMapf * FFLevelPreDistribute(cTMapf * Z, cTMapf * Q, cTMapf * NM, cTMapf
     return H;
 }
 
-inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(cTMapf * DEM,cTMapf * q,  cTMapf * N, cTMapf * CHANW, cTMapf * CHANH,cTMapf * SLOPE, int iters, float quality_p, cTMapf * FlowWL = nullptr, cTMapf * FlowWR = nullptr)
+inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters, float quality_p, GeoMapf * FlowWL = nullptr, GeoMapf * FlowWR = nullptr)
 {
-    cTMapf * test = q->GetCopy0();
+    GeoMapf * test = q->GetCopy0();
 
-    cTMapf * q_estI = q->GetCopy0();
-    cTMapf * A_estI = q->GetCopy0();
-    cTMapf * P_estI = q->GetCopy0();
+    GeoMapf * q_estI = q->GetCopy0();
+    GeoMapf * A_estI = q->GetCopy0();
+    GeoMapf * P_estI = q->GetCopy0();
     
     float dx = std::fabs(DEM->cellSizeX());
 
-    std::vector<cTMapf *> DEM_MAXI;
-    std::vector<cTMapf *> DEM_MAXL;
-    std::vector<cTMapf *> DEM_MAXR;
-    std::vector<cTMapf *> SR;
-    std::vector<cTMapf *> SL;
-    std::vector<cTMapf *> DEMAVI;
-    std::vector<cTMapf *> VolI;
-    std::vector<cTMapf *> WX1;
-    std::vector<cTMapf *> WF;   //(true across-flow distance per grid step at each level, see the lateral factor below)
-    std::vector<cTMapf *> WX2;
-    std::vector<cTMapf *> WY1;
-    std::vector<cTMapf *> WY2;
+    std::vector<GeoMapf *> DEM_MAXI;
+    std::vector<GeoMapf *> DEM_MAXL;
+    std::vector<GeoMapf *> DEM_MAXR;
+    std::vector<GeoMapf *> SR;
+    std::vector<GeoMapf *> SL;
+    std::vector<GeoMapf *> DEMAVI;
+    std::vector<GeoMapf *> VolI;
+    std::vector<GeoMapf *> WX1;
+    std::vector<GeoMapf *> WF;   //(true across-flow distance per grid step at each level, see the lateral factor below)
+    std::vector<GeoMapf *> WX2;
+    std::vector<GeoMapf *> WY1;
+    std::vector<GeoMapf *> WY2;
 
     int i_cascade_scale = 1;
     for(int i = 0; i < iters; i++)
@@ -3096,8 +3096,8 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
             idist = std::pow(3,i);
         }
 
-        cTMapf * mask = DEM_MAXI[i];
-        cTMapf * mask_p = mask;
+        GeoMapf * mask = DEM_MAXI[i];
+        GeoMapf * mask_p = mask;
         if(i > 0)
         {
             mask_p = DEM_MAXI[i-1];
@@ -3111,8 +3111,8 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
                 //first get the DEM values
                 
                 {
-                    cTMapf * DEMAVIP;
-                    cTMapf * DEMMAXIP;
+                    GeoMapf * DEMAVIP;
+                    GeoMapf * DEMMAXIP;
                     if( i == 0)
                     {
                         DEMAVIP = DEM;
@@ -3355,7 +3355,7 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
 
     //the slope of the conveyance: the reach slope along the flow path given as input (FFReachSlope), where it is valid;
     //elsewhere the estimate below from the averaged elevation (the two lowest neighbours, along the river)
-    cTMapf * SLOPE_IN = SLOPE;
+    GeoMapf * SLOPE_IN = SLOPE;
     SLOPE = SLOPE->GetCopy0();
     const bool use_lenf = g_ff_flowlen > 0 && g_ff_flowlen_fac != nullptr && g_ff_flowlen_fac->nrRows() == DEM->Rows() && g_ff_flowlen_fac->nrCols() == DEM->Cols();
     #pragma omp parallel for collapse(2)
@@ -3559,7 +3559,7 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
                         //from the block centre, but the river cell can sit anywhere in its block, so the real distance to
                         //the block on each side is 0.5 to 1.5 block widths, depending on where the grid falls; the step
                         //distance of each side is scaled by its real distance (along x and y, weighted as the volumes))
-                        auto boff = [&](int lev, int rl, int cl, cTMapf * wx, cTMapf * wy) -> float
+                        auto boff = [&](int lev, int rl, int cl, GeoMapf * wx, GeoMapf * wy) -> float
                         {
                             if(!(g_ff_flowlen > 0) || lev <= 0) return 1.0f;
                             if(rl < 0 || cl < 0 || rl >= wx->nrRows() || cl >= wx->nrCols()) return 1.0f;
@@ -4017,8 +4017,8 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
         
         FF::cout << "add wh av to dem av " << i << std::endl;
 
-        cTMapf * mask = DEM_MAXI[i];
-        cTMapf * mask_p = mask;
+        GeoMapf * mask = DEM_MAXI[i];
+        GeoMapf * mask_p = mask;
         if(i > 0)
         {
             mask_p = DEM_MAXI[i-1];
@@ -4031,7 +4031,7 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
             {
                 //first get the DEM values
                 {
-                    cTMapf * DEMAVIP;
+                    GeoMapf * DEMAVIP;
                     if( i == 1 || i == 0)
                     {
                         DEMAVIP = VolI[0];
@@ -4190,7 +4190,7 @@ inline std::vector<cTMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDis
             //now do a small diffusive max wave
             FF::cout << "diffusive max wave cascade: " << i <<  " " << iters_p[i] << std::endl;
             FF::cout << DEMAVI[i]->Rows() << " " << DEMAVI[i]->Cols() << " " << DEM_MAXI[i]->Rows() << " " << DEM_MAXI[i]->Cols() << " " << VolI[i]->Rows() << " " << VolI[i]->Cols() << std::endl;
-            cTMapf * res = DiffusiveMaxWaveCascade(DEMAVI[i],DEM_MAXI[i],VolI[i],iters_p[i],0.25);
+            GeoMapf * res = DiffusiveMaxWaveCascade(DEMAVI[i],DEM_MAXI[i],VolI[i],iters_p[i],0.25);
             FF::cout << "replace data " << i << std::endl;
 
             //replace the local values

@@ -32,7 +32,7 @@
 //ThreadPool  p;
 
 
-#include "../util/lisemmath.h"
+#include "../util/fhmath.h"
 #include "fullflood_state.h"
 #include "fullflood_kinematic.h"
 #include "fullflood_riemann.h"
@@ -53,7 +53,7 @@
 
 
 
-inline FF_FULLFLOODT * InitFullFloodModel(cTMapf * dem, cTMapf * N, cTMapf * ksat, cTMapf * rain, double duration, bool do_sdt, bool do_cache)
+inline FF_FULLFLOODT * InitFullFloodModel(GeoMapf * dem, GeoMapf * N, GeoMapf * ksat, GeoMapf * rain, double duration, bool do_sdt, bool do_cache)
 {
     int in_fluxiters = 100.0;
     double delta = 0.01;
@@ -63,7 +63,7 @@ inline FF_FULLFLOODT * InitFullFloodModel(cTMapf * dem, cTMapf * N, cTMapf * ksa
 
     float in_dx = dem->CellSizeXApproximateMeters();
 
-    cTMapf *stormdraindata = nullptr;
+    GeoMapf *stormdraindata = nullptr;
     FF_FULLFLOODT *FULLFLOOD = new FF_FULLFLOODT();
     FULLFLOOD->SetIterations(in_fluxiters);
 

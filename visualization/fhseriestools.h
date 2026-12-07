@@ -79,10 +79,10 @@ inline double Statistic(const std::vector<double> & v, const std::vector<double>
     return std::nan("");
 }
 
-inline cTMapf * Series(const std::vector<const cTMapf *> & maps, const std::string & method, const std::vector<double> & x, double threshold, double upper, double q)
+inline GeoMapf * Series(const std::vector<const GeoMapf *> & maps, const std::string & method, const std::vector<double> & x, double threshold, double upper, double q)
 {
-    const cTMapf * like = maps[0];
-    cTMapf * out = fhgis::NewMV(like);
+    const GeoMapf * like = maps[0];
+    GeoMapf * out = fhgis::NewMV(like);
     fhgis::ParallelRows(like->nrRows(),[&](int r)
     {
         std::vector<double> v(maps.size());
@@ -148,7 +148,7 @@ inline std::vector<double> Ahp(const std::vector<std::vector<double>> & m, doubl
 // random cells: in all cells with a value (and not 0 when nonzero), per class (proportional or equal), at least
 // min_dist (m) apart
 struct Sample { int r, c; double v; int stratum; };
-inline std::vector<Sample> Random(const cTMapf * m, int count, const std::string & strat, double min_dist, bool nonzero, unsigned seed)
+inline std::vector<Sample> Random(const GeoMapf * m, int count, const std::string & strat, double min_dist, bool nonzero, unsigned seed)
 {
     std::mt19937 rng(seed);
     std::map<int,std::vector<int>> cells;

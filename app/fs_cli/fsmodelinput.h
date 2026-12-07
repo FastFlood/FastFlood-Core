@@ -10,39 +10,39 @@
 #include "globalffdataconstants.h"
 #include "shape/shapefile.h"
 
-typedef struct FSInputs
+struct FSInputs
 {
-    std::shared_ptr<cTMapf> DEM = nullptr;
-    std::shared_ptr<cTMapf> DEMNOSHAPES = nullptr;
-    std::shared_ptr<cTMapf> RAIN = nullptr;
-    std::shared_ptr<cTMapf> INFILTRATION = nullptr;
-    std::shared_ptr<cTMapf> KSATORG = nullptr;
-    std::shared_ptr<cTMapf> THETAS = nullptr;
-    std::shared_ptr<cTMapf> SOILCLAY = nullptr;
-    std::shared_ptr<cTMapf> SOILSILT = nullptr;
-    std::shared_ptr<cTMapf> SOILSAND = nullptr;
-    std::shared_ptr<cTMapf> SOILORGANIC = nullptr;
-    std::shared_ptr<cTMapf> SOILGRAVEL = nullptr;
-    std::shared_ptr<cTMapf> LU = nullptr;
-    std::shared_ptr<cTMapf> MANNING = nullptr;
-    std::shared_ptr<cTMapf> SM = nullptr;
-    std::shared_ptr<cTMapf> FLOOD_WH = nullptr;
-    std::shared_ptr<cTMapf> SOURCES_SH = nullptr;
-    std::shared_ptr<cTMapf> SOURCES_FH = nullptr;
-    std::shared_ptr<cTMapf> SOURCES_SIFA = nullptr;
-    std::shared_ptr<cTMapf> SOURCES_SDENS = nullptr;
-    std::shared_ptr<cTMapf> SOURCES_SRS = nullptr;
+    std::shared_ptr<GeoMapf> DEM = nullptr;
+    std::shared_ptr<GeoMapf> DEMNOSHAPES = nullptr;
+    std::shared_ptr<GeoMapf> RAIN = nullptr;
+    std::shared_ptr<GeoMapf> INFILTRATION = nullptr;
+    std::shared_ptr<GeoMapf> KSATORG = nullptr;
+    std::shared_ptr<GeoMapf> THETAS = nullptr;
+    std::shared_ptr<GeoMapf> SOILCLAY = nullptr;
+    std::shared_ptr<GeoMapf> SOILSILT = nullptr;
+    std::shared_ptr<GeoMapf> SOILSAND = nullptr;
+    std::shared_ptr<GeoMapf> SOILORGANIC = nullptr;
+    std::shared_ptr<GeoMapf> SOILGRAVEL = nullptr;
+    std::shared_ptr<GeoMapf> LU = nullptr;
+    std::shared_ptr<GeoMapf> MANNING = nullptr;
+    std::shared_ptr<GeoMapf> SM = nullptr;
+    std::shared_ptr<GeoMapf> FLOOD_WH = nullptr;
+    std::shared_ptr<GeoMapf> SOURCES_SH = nullptr;
+    std::shared_ptr<GeoMapf> SOURCES_FH = nullptr;
+    std::shared_ptr<GeoMapf> SOURCES_SIFA = nullptr;
+    std::shared_ptr<GeoMapf> SOURCES_SDENS = nullptr;
+    std::shared_ptr<GeoMapf> SOURCES_SRS = nullptr;
 
     // Landslide specific maps
-    std::shared_ptr<cTMapf> COH = nullptr;
-    std::shared_ptr<cTMapf> IFA = nullptr;
-    std::shared_ptr<cTMapf> BFA = nullptr;
-    std::shared_ptr<cTMapf> DENS = nullptr;
-    std::shared_ptr<cTMapf> THETA = nullptr;
-    std::shared_ptr<cTMapf> PGA = nullptr;
-    std::shared_ptr<cTMapf> SD = nullptr;
-    std::shared_ptr<cTMapf> FORCED_SD = nullptr;
-    std::shared_ptr<cTMapf> LSSUS = nullptr;
+    std::shared_ptr<GeoMapf> COH = nullptr;
+    std::shared_ptr<GeoMapf> IFA = nullptr;
+    std::shared_ptr<GeoMapf> BFA = nullptr;
+    std::shared_ptr<GeoMapf> DENS = nullptr;
+    std::shared_ptr<GeoMapf> THETA = nullptr;
+    std::shared_ptr<GeoMapf> PGA = nullptr;
+    std::shared_ptr<GeoMapf> SD = nullptr;
+    std::shared_ptr<GeoMapf> FORCED_SD = nullptr;
+    std::shared_ptr<GeoMapf> LSSUS = nullptr;
 
     std::shared_ptr<ShapeFile> SD_ADAPT = nullptr;
     std::shared_ptr<ShapeFile> SD_ADAPT_ADD = nullptr;
@@ -110,20 +110,20 @@ typedef struct FSInputs
     float val_arcsd = 0.0;
     float val_arcst = 0.05;
     float val_arcru = 0.0;
-    std::shared_ptr<cTMapf> ARCSD = nullptr;
-    std::shared_ptr<cTMapf> ARCST = nullptr;
-    std::shared_ptr<cTMapf> ARCRU = nullptr;
+    std::shared_ptr<GeoMapf> ARCSD = nullptr;
+    std::shared_ptr<GeoMapf> ARCST = nullptr;
+    std::shared_ptr<GeoMapf> ARCRU = nullptr;
 
-    std::shared_ptr<cTMapf> fs_ret_FH = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_SD = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_VX = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_VY = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_DEP = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_FOS = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_FAILURE = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_HMAX = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_VMAX = nullptr;
-    std::shared_ptr<cTMapf> fs_ret_EROSION = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_FH = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_SD = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_VX = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_VY = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_DEP = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_FOS = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_FAILURE = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_HMAX = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_VMAX = nullptr;
+    std::shared_ptr<GeoMapf> fs_ret_EROSION = nullptr;
 
     FSInputs()
     {
@@ -138,53 +138,53 @@ typedef struct FSInputs
     FSInputs& operator=(const FSInputs& other) {
         if (this == &other) return *this;
 
-        DEM = other.DEM ? std::make_shared<cTMapf>(*other.DEM) : nullptr;
-        DEMNOSHAPES = other.DEMNOSHAPES ? std::make_shared<cTMapf>(*other.DEMNOSHAPES) : nullptr;
-        RAIN = other.RAIN ? std::make_shared<cTMapf>(*other.RAIN) : nullptr;
-        MANNING = other.MANNING ? std::make_shared<cTMapf>(*other.MANNING) : nullptr;
-        INFILTRATION = other.INFILTRATION ? std::make_shared<cTMapf>(*other.INFILTRATION) : nullptr;
-        KSATORG = other.KSATORG ? std::make_shared<cTMapf>(*other.KSATORG) : nullptr;
-        THETAS = other.THETAS ? std::make_shared<cTMapf>(*other.THETAS) : nullptr;
-        SOILCLAY = other.SOILCLAY ? std::make_shared<cTMapf>(*other.SOILCLAY) : nullptr;
-        SOILSILT = other.SOILSILT ? std::make_shared<cTMapf>(*other.SOILSILT) : nullptr;
-        SOILSAND = other.SOILSAND ? std::make_shared<cTMapf>(*other.SOILSAND) : nullptr;
-        SOILORGANIC = other.SOILORGANIC ? std::make_shared<cTMapf>(*other.SOILORGANIC) : nullptr;
-        SOILGRAVEL = other.SOILGRAVEL ? std::make_shared<cTMapf>(*other.SOILGRAVEL) : nullptr;
-        LU = other.LU ? std::make_shared<cTMapf>(*other.LU) : nullptr;
-        SM = other.SM ? std::make_shared<cTMapf>(*other.SM) : nullptr;
-        FLOOD_WH = other.FLOOD_WH ? std::make_shared<cTMapf>(*other.FLOOD_WH) : nullptr;
-        SOURCES_SH = other.SOURCES_SH ? std::make_shared<cTMapf>(*other.SOURCES_SH) : nullptr;
-        SOURCES_FH = other.SOURCES_FH ? std::make_shared<cTMapf>(*other.SOURCES_FH) : nullptr;
-        SOURCES_SIFA = other.SOURCES_SIFA ? std::make_shared<cTMapf>(*other.SOURCES_SIFA) : nullptr;
-        SOURCES_SDENS = other.SOURCES_SDENS ? std::make_shared<cTMapf>(*other.SOURCES_SDENS) : nullptr;
-        SOURCES_SRS = other.SOURCES_SRS ? std::make_shared<cTMapf>(*other.SOURCES_SRS) : nullptr;
-        fs_ret_FH = other.fs_ret_FH ? std::make_shared<cTMapf>(*other.fs_ret_FH) : nullptr;
-        fs_ret_SD = other.fs_ret_SD ? std::make_shared<cTMapf>(*other.fs_ret_SD) : nullptr;
-        fs_ret_VX = other.fs_ret_VX ? std::make_shared<cTMapf>(*other.fs_ret_VX) : nullptr;
-        fs_ret_VY = other.fs_ret_VY ? std::make_shared<cTMapf>(*other.fs_ret_VY) : nullptr;
-        fs_ret_DEP = other.fs_ret_DEP ? std::make_shared<cTMapf>(*other.fs_ret_DEP) : nullptr;
-        fs_ret_FOS = other.fs_ret_FOS ? std::make_shared<cTMapf>(*other.fs_ret_FOS) : nullptr;
-        fs_ret_FAILURE = other.fs_ret_FAILURE ? std::make_shared<cTMapf>(*other.fs_ret_FAILURE) : nullptr;
-        fs_ret_HMAX = other.fs_ret_HMAX ? std::make_shared<cTMapf>(*other.fs_ret_HMAX) : nullptr;
-        fs_ret_VMAX = other.fs_ret_VMAX ? std::make_shared<cTMapf>(*other.fs_ret_VMAX) : nullptr;
-        fs_ret_EROSION = other.fs_ret_EROSION ? std::make_shared<cTMapf>(*other.fs_ret_EROSION) : nullptr;
+        DEM = other.DEM ? std::make_shared<GeoMapf>(*other.DEM) : nullptr;
+        DEMNOSHAPES = other.DEMNOSHAPES ? std::make_shared<GeoMapf>(*other.DEMNOSHAPES) : nullptr;
+        RAIN = other.RAIN ? std::make_shared<GeoMapf>(*other.RAIN) : nullptr;
+        MANNING = other.MANNING ? std::make_shared<GeoMapf>(*other.MANNING) : nullptr;
+        INFILTRATION = other.INFILTRATION ? std::make_shared<GeoMapf>(*other.INFILTRATION) : nullptr;
+        KSATORG = other.KSATORG ? std::make_shared<GeoMapf>(*other.KSATORG) : nullptr;
+        THETAS = other.THETAS ? std::make_shared<GeoMapf>(*other.THETAS) : nullptr;
+        SOILCLAY = other.SOILCLAY ? std::make_shared<GeoMapf>(*other.SOILCLAY) : nullptr;
+        SOILSILT = other.SOILSILT ? std::make_shared<GeoMapf>(*other.SOILSILT) : nullptr;
+        SOILSAND = other.SOILSAND ? std::make_shared<GeoMapf>(*other.SOILSAND) : nullptr;
+        SOILORGANIC = other.SOILORGANIC ? std::make_shared<GeoMapf>(*other.SOILORGANIC) : nullptr;
+        SOILGRAVEL = other.SOILGRAVEL ? std::make_shared<GeoMapf>(*other.SOILGRAVEL) : nullptr;
+        LU = other.LU ? std::make_shared<GeoMapf>(*other.LU) : nullptr;
+        SM = other.SM ? std::make_shared<GeoMapf>(*other.SM) : nullptr;
+        FLOOD_WH = other.FLOOD_WH ? std::make_shared<GeoMapf>(*other.FLOOD_WH) : nullptr;
+        SOURCES_SH = other.SOURCES_SH ? std::make_shared<GeoMapf>(*other.SOURCES_SH) : nullptr;
+        SOURCES_FH = other.SOURCES_FH ? std::make_shared<GeoMapf>(*other.SOURCES_FH) : nullptr;
+        SOURCES_SIFA = other.SOURCES_SIFA ? std::make_shared<GeoMapf>(*other.SOURCES_SIFA) : nullptr;
+        SOURCES_SDENS = other.SOURCES_SDENS ? std::make_shared<GeoMapf>(*other.SOURCES_SDENS) : nullptr;
+        SOURCES_SRS = other.SOURCES_SRS ? std::make_shared<GeoMapf>(*other.SOURCES_SRS) : nullptr;
+        fs_ret_FH = other.fs_ret_FH ? std::make_shared<GeoMapf>(*other.fs_ret_FH) : nullptr;
+        fs_ret_SD = other.fs_ret_SD ? std::make_shared<GeoMapf>(*other.fs_ret_SD) : nullptr;
+        fs_ret_VX = other.fs_ret_VX ? std::make_shared<GeoMapf>(*other.fs_ret_VX) : nullptr;
+        fs_ret_VY = other.fs_ret_VY ? std::make_shared<GeoMapf>(*other.fs_ret_VY) : nullptr;
+        fs_ret_DEP = other.fs_ret_DEP ? std::make_shared<GeoMapf>(*other.fs_ret_DEP) : nullptr;
+        fs_ret_FOS = other.fs_ret_FOS ? std::make_shared<GeoMapf>(*other.fs_ret_FOS) : nullptr;
+        fs_ret_FAILURE = other.fs_ret_FAILURE ? std::make_shared<GeoMapf>(*other.fs_ret_FAILURE) : nullptr;
+        fs_ret_HMAX = other.fs_ret_HMAX ? std::make_shared<GeoMapf>(*other.fs_ret_HMAX) : nullptr;
+        fs_ret_VMAX = other.fs_ret_VMAX ? std::make_shared<GeoMapf>(*other.fs_ret_VMAX) : nullptr;
+        fs_ret_EROSION = other.fs_ret_EROSION ? std::make_shared<GeoMapf>(*other.fs_ret_EROSION) : nullptr;
 
-        COH = other.COH ? std::make_shared<cTMapf>(*other.COH) : nullptr;
-        IFA = other.IFA ? std::make_shared<cTMapf>(*other.IFA) : nullptr;
-        BFA = other.BFA ? std::make_shared<cTMapf>(*other.BFA) : nullptr;
-        DENS = other.DENS ? std::make_shared<cTMapf>(*other.DENS) : nullptr;
-        THETA = other.THETA ? std::make_shared<cTMapf>(*other.THETA) : nullptr;
-        PGA = other.PGA ? std::make_shared<cTMapf>(*other.PGA) : nullptr;
-        SD = other.SD ? std::make_shared<cTMapf>(*other.SD) : nullptr;
-        FORCED_SD = other.FORCED_SD ? std::make_shared<cTMapf>(*other.FORCED_SD) : nullptr;
-        LSSUS = other.LSSUS ? std::make_shared<cTMapf>(*other.LSSUS) : nullptr;
+        COH = other.COH ? std::make_shared<GeoMapf>(*other.COH) : nullptr;
+        IFA = other.IFA ? std::make_shared<GeoMapf>(*other.IFA) : nullptr;
+        BFA = other.BFA ? std::make_shared<GeoMapf>(*other.BFA) : nullptr;
+        DENS = other.DENS ? std::make_shared<GeoMapf>(*other.DENS) : nullptr;
+        THETA = other.THETA ? std::make_shared<GeoMapf>(*other.THETA) : nullptr;
+        PGA = other.PGA ? std::make_shared<GeoMapf>(*other.PGA) : nullptr;
+        SD = other.SD ? std::make_shared<GeoMapf>(*other.SD) : nullptr;
+        FORCED_SD = other.FORCED_SD ? std::make_shared<GeoMapf>(*other.FORCED_SD) : nullptr;
+        LSSUS = other.LSSUS ? std::make_shared<GeoMapf>(*other.LSSUS) : nullptr;
 
         SD_ADAPT = other.SD_ADAPT ? std::shared_ptr<ShapeFile>(new ShapeFile(*other.SD_ADAPT)) : nullptr;
         SD_ADAPT_ADD = other.SD_ADAPT_ADD ? std::shared_ptr<ShapeFile>(new ShapeFile(*other.SD_ADAPT_ADD)) : nullptr;
 
-        ARCSD = other.ARCSD ? std::make_shared<cTMapf>(*other.ARCSD) : nullptr;
-        ARCST = other.ARCST ? std::make_shared<cTMapf>(*other.ARCST) : nullptr;
-        ARCRU = other.ARCRU ? std::make_shared<cTMapf>(*other.ARCRU) : nullptr;
+        ARCSD = other.ARCSD ? std::make_shared<GeoMapf>(*other.ARCSD) : nullptr;
+        ARCST = other.ARCST ? std::make_shared<GeoMapf>(*other.ARCST) : nullptr;
+        ARCRU = other.ARCRU ? std::make_shared<GeoMapf>(*other.ARCRU) : nullptr;
 
         ff_input_out_dir = other.ff_input_out_dir;
         ff_input_token = other.ff_input_token;

@@ -59,24 +59,24 @@ inline std::string GetWindSectorName(int sector_idx)
 
 // Fetch ERA5-Land GEV Temperature rasters and compute quantiles for return periods R_ext and R_comp
 bool FetchERA5LTemperatureQuantiles(
-    const std::shared_ptr<cTMapf>& ref_dem,
+    const std::shared_ptr<GeoMapf>& ref_dem,
     double r_ext,
     double r_comp,
     const std::string& token,
     const std::string& customurl,
-    std::shared_ptr<cTMapf>& out_t_ext,
-    std::shared_ptr<cTMapf>& out_t_comp);
+    std::shared_ptr<GeoMapf>& out_t_ext,
+    std::shared_ptr<GeoMapf>& out_t_comp);
 
 // Fetch ERA5-Land GEV 10m Wind Speed for sector k and compute quantiles (in km/h)
 bool FetchERA5LWindQuantilesForSector(
-    const std::shared_ptr<cTMapf>& ref_dem,
+    const std::shared_ptr<GeoMapf>& ref_dem,
     int sector_idx,
     double r_ext,
     double r_comp,
     const std::string& token,
     const std::string& customurl,
-    std::shared_ptr<cTMapf>& out_w_ext,
-    std::shared_ptr<cTMapf>& out_w_comp);
+    std::shared_ptr<GeoMapf>& out_w_ext,
+    std::shared_ptr<GeoMapf>& out_w_comp);
 
 } // namespace FWFPrep
 

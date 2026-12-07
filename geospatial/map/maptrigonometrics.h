@@ -4,69 +4,69 @@
 #include "map.h"
 
 template<typename T>
-cTMap<T> *sin(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sin(x);})));}
+GeoMap<T> *sin(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sin(x);})));}
 template<typename T>
-cTMap<T> *cos(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::cos(x);})));}
+GeoMap<T> *cos(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::cos(x);})));}
 template<typename T>
-cTMap<T> *sinh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sinh(x);})));}
+GeoMap<T> *sinh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sinh(x);})));}
 template<typename T>
-cTMap<T> *cosh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::cosh(x);})));}
+GeoMap<T> *cosh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::cosh(x);})));}
 template<typename T>
-cTMap<T> *atan2(const cTMap<T> *m1, const cTMap<T> *m2){ return new cTMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::atan2(x,y);})));}
+GeoMap<T> *atan2(const GeoMap<T> *m1, const GeoMap<T> *m2){ return new GeoMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::atan2(x,y);})));}
 template<typename T>
-cTMap<T> *tan(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tan(x);})));}
+GeoMap<T> *tan(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tan(x);})));}
 template<typename T>
-cTMap<T> *tanh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tanh(x);})));}
+GeoMap<T> *tanh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tanh(x);})));}
 template<typename T>
-cTMap<T> *acos(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::acos(x);})));}
+GeoMap<T> *acos(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::acos(x);})));}
 template<typename T>
-cTMap<T> *asin(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::asin(x);})));}
+GeoMap<T> *asin(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::asin(x);})));}
 template<typename T>
-cTMap<T> *acosh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::acosh(x);})));}
+GeoMap<T> *acosh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::acosh(x);})));}
 template<typename T>
-cTMap<T> *asinh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::asinh(x);})));}
+GeoMap<T> *asinh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::asinh(x);})));}
 template<typename T>
-cTMap<T> *atan(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::atan(x);})));}
+GeoMap<T> *atan(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::atan(x);})));}
 template<typename T>
-cTMap<T> *atanh(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::atanh(x);})));}
+GeoMap<T> *atanh(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::atanh(x);})));}
 template<typename T>
-cTMap<T> *sqrt(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sqrt(x);})));}
+GeoMap<T> *sqrt(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::sqrt(x);})));}
 template<typename T>
-cTMap<T> *abs(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::abs(x);})));}
+GeoMap<T> *abs(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::abs(x);})));}
 template<typename T>
-cTMap<T> *exp(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::exp(x);})));}
+GeoMap<T> *exp(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::exp(x);})));}
 template<typename T>
-cTMap<T> *log(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log(x);})));}
+GeoMap<T> *log(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log(x);})));}
 template<typename T>
-cTMap<T> *log10(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log10(x);})));}
+GeoMap<T> *log10(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log10(x);})));}
 template<typename T>
-cTMap<T> *log2(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log2(x);})));}
+GeoMap<T> *log2(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::log2(x);})));}
 template<typename T>
-cTMap<T> *round(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::round(x);})));}
+GeoMap<T> *round(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::round(x);})));}
 template<typename T>
-cTMap<T> *floor(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::floor(x);})));}
+GeoMap<T> *floor(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::floor(x);})));}
 template<typename T>
-cTMap<T> *ceil(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::ceil(x);})));}
+GeoMap<T> *ceil(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::ceil(x);})));}
 template<typename T>
-cTMap<T> *erf(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::erf(x);})));}
+GeoMap<T> *erf(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::erf(x);})));}
 template<typename T>
-cTMap<T> *hypot(const cTMap<T> *m1, const cTMap<T> *m2){ return new cTMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::hypot(x,y);})));}
+GeoMap<T> *hypot(const GeoMap<T> *m1, const GeoMap<T> *m2){ return new GeoMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::hypot(x,y);})));}
 template<typename T>
-cTMap<T> *lgamma(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::lgamma(x);})));}
+GeoMap<T> *lgamma(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::lgamma(x);})));}
 template<typename T>
-cTMap<T> *tgamma(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tgamma(x);})));}
+GeoMap<T> *tgamma(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return std::tgamma(x);})));}
 template<typename T>
-cTMap<T> *min(const cTMap<T> *m1, const cTMap<T> *m2){ return new cTMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::min(x,y);})));}
+GeoMap<T> *min(const GeoMap<T> *m1, const GeoMap<T> *m2){ return new GeoMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::min(x,y);})));}
 template<typename T>
-cTMap<T> *max(const cTMap<T> *m1, const cTMap<T> *m2){ return new cTMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::max(x,y);})));}
+GeoMap<T> *max(const GeoMap<T> *m1, const GeoMap<T> *m2){ return new GeoMap(std::move(MapArithmatic(*m1,*m2,[](const T &x, const T &y){return std::max(x,y);})));}
 template<typename T>
-cTMap<T> *sign(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x){return x < 0.0? -1.0:1.0;})));}
+GeoMap<T> *sign(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x){return x < 0.0? -1.0:1.0;})));}
 template<typename T>
 // 1 where a cell has no value (missing, not a number or infinite), 0 where it has one (also zero); the missing cells
 // are seen as well, so this does not go through CallMapSingleFunc (which leaves them missing)
-cTMap<T> *IsMV(const cTMap<T> *m)
+GeoMap<T> *IsMV(const GeoMap<T> *m)
 {
-    cTMap<T> * res = m->GetCopy();
+    GeoMap<T> * res = m->GetCopy();
     for(int r = 0; r < m->nrRows(); r++)
     {
         for(int c = 0; c < m->nrCols(); c++)
@@ -78,7 +78,7 @@ cTMap<T> *IsMV(const cTMap<T> *m)
     return res;
 }
 template<typename T>
-cTMap<T> *SetMV(const cTMap<T> *m){ return new cTMap(std::move(CallMapSingleFunc(*m,[](const T &x_notused){float x;pcr::setMV(x); return x;})));}
+GeoMap<T> *SetMV(const GeoMap<T> *m){ return new GeoMap(std::move(CallMapSingleFunc(*m,[](const T &x_notused){float x;pcr::setMV(x); return x;})));}
 
 
 #endif // MAPTRIGONOMETRICS_H

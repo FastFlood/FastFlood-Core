@@ -25,7 +25,7 @@
 
 // explicit culverts from a file of lines (from the inlet to the outlet, attributes q: the capacity in m3/s and eff: the
 // efficiency in %, as -culvertsout of FastFlood) on the grid of dem; the number of culverts that were set
-inline int SetFullFloodCulverts(FF_FULLFLOODT * FULLFLOOD, cTMapf * dem, const std::string & file)
+inline int SetFullFloodCulverts(FF_FULLFLOODT * FULLFLOOD, GeoMapf * dem, const std::string & file)
 {
     if(FULLFLOOD == nullptr || dem == nullptr) return 0;
     ShapeFile * sf = LoadVector(file);
@@ -84,17 +84,17 @@ class FullFloodSimulation : public Simulation
     FF_FULLFLOODT * m_State = nullptr;
 
     // maps that receive the results of every step (return pointers of the state)
-    cTMapf * m_H = nullptr;
-    cTMapf * m_VX = nullptr;
-    cTMapf * m_VY = nullptr;
-    cTMapf * m_Q = nullptr;
-    cTMapf * m_HMax = nullptr;
-    cTMapf * m_VMax = nullptr;
-    cTMapf * m_AT = nullptr;
-    cTMapf * m_V = nullptr;
-    cTMapf * m_VPeak = nullptr;
-    cTMapf * m_VXPeak = nullptr;
-    cTMapf * m_VYPeak = nullptr;
+    GeoMapf * m_H = nullptr;
+    GeoMapf * m_VX = nullptr;
+    GeoMapf * m_VY = nullptr;
+    GeoMapf * m_Q = nullptr;
+    GeoMapf * m_HMax = nullptr;
+    GeoMapf * m_VMax = nullptr;
+    GeoMapf * m_AT = nullptr;
+    GeoMapf * m_V = nullptr;
+    GeoMapf * m_VPeak = nullptr;
+    GeoMapf * m_VXPeak = nullptr;
+    GeoMapf * m_VYPeak = nullptr;
 
     double m_EndTime = 3600.0;
     double m_Dt = 60.0;
@@ -110,7 +110,7 @@ class FullFloodSimulation : public Simulation
     std::unique_ptr<FFGpuFlood> m_Gpu;   // the GPU solver (gpu=true), the state lives on the GPU
     bool m_GpuDirty = false;             // the maps are older than the GPU state
 #endif
-    std::shared_ptr<cTMapf> m_RefineDEM;
+    std::shared_ptr<GeoMapf> m_RefineDEM;
     bool m_NoRefine = false;
     std::string m_OutputFolder;  // where the maps are written at the end (empty: a new folder in the runs folder)
     std::map<std::string,std::string> m_OutFiles;   // the file of every output map (by parameter), "none": not written
@@ -120,7 +120,7 @@ class FullFloodSimulation : public Simulation
     double m_AutoOcean = 0.0;          // the sea level at the coast of the automatic data (coastal process)
     bool m_HasAutoOcean = false;
 
-    static inline float * Ptr(cTMapf * m)
+    static inline float * Ptr(GeoMapf * m)
     {
         return &(m->data[0][0]);
     }
@@ -161,12 +161,12 @@ public:
             m_OutFiles[k] = ctx.args.GetText(k,"");
         }
         m_RefineDEM.reset();
-        cTMapf * dem_in = ctx.args.GetData<cTMapf>("dem");
+        GeoMapf * dem_in = ctx.args.GetData<GeoMapf>("dem");
 
         //the automatic data workflow: use FastFlood's regular autohazard pipeline when data == "automatic",
         //or download elevation/landuse/soils directly for a drawn area in custom mode
-        std::shared_ptr<cTMapf> auto_dem;
-        std::unique_ptr<cTMapf> auto_man, auto_ksat, auto_rain;
+        std::shared_ptr<GeoMapf> auto_dem;
+        std::unique_ptr<GeoMapf> auto_man, auto_ksat, auto_rain;
         std::unique_ptr<ShapeFile> auto_bcond;
         std::string data = ctx.args.GetText("data","automatic");
         if(dem_in == nullptr || data == "automatic")
@@ -265,7 +265,7 @@ public:
                         CLIRunProgram(ctx,*ffprog,ffargs,{},false,run_dir);
                         if(std::filesystem::exists(dem_p))
                         {
-                            cTMapf * dm = readRaster(dem_p);
+                            GeoMapf * dm = readRaster(dem_p);
                             if(dm != nullptr && dm->nrRows() >= 3 && dm->nrCols() >= 3)
                             {
                                 //(the river beds wider than a few cells are in the elevation: the bathymetry estimate of the pipeline)
@@ -292,7 +292,7 @@ public:
                                 if(std::filesystem::exists(run_dir + "/culverts.geojson")) m_InputFiles.push_back({"Culverts",run_dir + "/culverts.geojson"});
                                 if(!m_NoRefine && std::filesystem::exists(dem_hr_p))
                                 {
-                                    cTMapf * hr = readRaster(dem_hr_p);
+                                    GeoMapf * hr = readRaster(dem_hr_p);
                                     if(hr != nullptr && hr->nrRows() >= 3 && hr->nrCols() >= 3)
                                     {
                                         m_RefineDEM.reset(hr);
@@ -338,22 +338,22 @@ public:
                         return false;
                     }
                     dem_in = auto_dem.get();
-                    if(ctx.args.GetData<cTMapf>("manning") == nullptr)
+                    if(ctx.args.GetData<GeoMapf>("manning") == nullptr)
                     {
                         ctx.Progress(0.0,"Downloading land use");
                         try { auto_man.reset(GetFastFloodManning(dem_in)); } catch(...) { ctx.Log("Warning: no land use, the roughness value is used"); }
                     }
-                    if(ctx.args.GetData<cTMapf>("ksat") == nullptr)
+                    if(ctx.args.GetData<GeoMapf>("ksat") == nullptr)
                     {
                         ctx.Progress(0.0,"Downloading soils");
                         try { auto_ksat.reset(GetFastFloodKSat(dem_in)); } catch(...) { ctx.Log("Warning: no soil data, the infiltration value is used"); }
                     }
                 }
                 //the downloaded inputs in the data catalog, to look at and to use again
-                ctx.Output<cTMapf>(dem_in->GetCopy(),"Elevation (automatic)");
-                if(auto_man) ctx.Output<cTMapf>(auto_man->GetCopy(),"Roughness (automatic)");
-                if(auto_ksat) ctx.Output<cTMapf>(auto_ksat->GetCopy(),"Infiltration capacity (automatic)");
-                if(auto_rain) ctx.Output<cTMapf>(auto_rain->GetCopy(),"Rainfall (automatic)");
+                ctx.Output<GeoMapf>(dem_in->GetCopy(),"Elevation (automatic)");
+                if(auto_man) ctx.Output<GeoMapf>(auto_man->GetCopy(),"Roughness (automatic)");
+                if(auto_ksat) ctx.Output<GeoMapf>(auto_ksat->GetCopy(),"Infiltration capacity (automatic)");
+                if(auto_rain) ctx.Output<GeoMapf>(auto_rain->GetCopy(),"Rainfall (automatic)");
             }
         }
         if(dem_in == nullptr)
@@ -370,7 +370,7 @@ public:
         //the state owns its input maps (they are deleted with the state), so copies are made; with a resolution of
         //choice and an elevation model of another cell size (a given one), the model grid is that elevation resampled
         //(the original refines the final maps)
-        cTMapf * dem = nullptr;
+        GeoMapf * dem = nullptr;
         {
             std::string resc = ctx.args.GetText("resolution","automatic");
             float target = 0.0f;
@@ -382,7 +382,7 @@ public:
             if(target > 0.0f && cell > 0.0 && std::fabs(cell/target - 1.0) > 0.05)
             {
                 float scale = (float)(cell/target);
-                cTMapf * rs = nullptr;
+                GeoMapf * rs = nullptr;
                 try
                 {
                     rs = ReSampleLinear(dem_in,scale);
@@ -427,7 +427,7 @@ public:
                         if(bs->GetLayer(l)->GetAttributeIndex("height") >= 0) has_height = true;
                     }
                     float bh = (float)(ctx.args.GetNumber("barrier_height",10.0));
-                    for(cTMapf * target : {dem,m_RefineDEM.get()})
+                    for(GeoMapf * target : {dem,m_RefineDEM.get()})
                     {
                         if(target == nullptr) continue;
                         if(has_height) Rasterize(target,bs.get(),"height",false,0.0,false,false,true);
@@ -437,9 +437,9 @@ public:
                 }
             }
         }
-        auto map_or_value = [&](const std::string & map_name, const std::string & value_name, double def, cTMapf * automatic = nullptr) -> cTMapf *
+        auto map_or_value = [&](const std::string & map_name, const std::string & value_name, double def, GeoMapf * automatic = nullptr) -> GeoMapf *
         {
-            cTMapf * in = ctx.args.GetData<cTMapf>(map_name);
+            GeoMapf * in = ctx.args.GetData<GeoMapf>(map_name);
             if(in == nullptr && automatic != nullptr)
             {
                 in = automatic;
@@ -454,7 +454,7 @@ public:
                 //same way; other grids are not used)
                 if(in->nrCols() > 0 && std::fabs(in->west() - dem->west()) < 0.5 * std::fabs(in->cellSizeX()) && std::fabs(in->north() - dem->north()) < 0.5 * std::fabs(in->cellSizeY()))
                 {
-                    cTMapf * rs = nullptr;
+                    GeoMapf * rs = nullptr;
                     try
                     {
                         rs = ReSampleLinear(in,(float)(dem->nrCols())/(float)(in->nrCols()));
@@ -470,7 +470,7 @@ public:
                 }
                 ctx.Log("Warning: " + map_name + " is on another grid than the elevation model, the value " + value_name + " is used");
             }
-            cTMapf * m = dem->GetCopy0();
+            GeoMapf * m = dem->GetCopy0();
             float v = (float)(ctx.args.GetNumber(value_name,def));
             FOR_ROW_COL_MV(m)
             {
@@ -478,15 +478,15 @@ public:
             }
             return m;
         };
-        cTMapf * man = map_or_value("manning","manning_value",0.05,auto_man.get());
-        cTMapf * ksat = map_or_value("ksat","ksat_value",0.0,auto_ksat.get());
+        GeoMapf * man = map_or_value("manning","manning_value",0.05,auto_man.get());
+        GeoMapf * ksat = map_or_value("ksat","ksat_value",0.0,auto_ksat.get());
         double default_rain = 50.0;
         if(data == "automatic" && !ctx.args.Has("rain_intensity") && ctx.args.Has("return_period"))
         {
             double rp = std::max(2.0,std::min(1000.0,ctx.args.GetNumber("return_period",100.0)));
             default_rain = 20.0 + 13.0 * std::log(rp);
         }
-        cTMapf * rain = map_or_value("rain","rain_intensity",default_rain,auto_rain.get());
+        GeoMapf * rain = map_or_value("rain","rain_intensity",default_rain,auto_rain.get());
 
         double dx = dem->CellSizeXApproximateMeters();
         double dy = std::fabs(dem->cellSizeY()) * (std::fabs(dem->cellSizeX()) > 0.0? dx/std::fabs(dem->cellSizeX()) : 1.0);
@@ -912,19 +912,19 @@ public:
         }
 #endif
         std::string t = " (t = " + std::to_string(Time()/3600.0).substr(0,5) + " h)";
-        cTMapf * hmax_out = m_HMax->GetCopy();
-        cTMapf * h_out = m_H->GetCopy();
+        GeoMapf * hmax_out = m_HMax->GetCopy();
+        GeoMapf * h_out = m_H->GetCopy();
         if(!m_NoRefine && m_RefineDEM != nullptr &&
            (m_RefineDEM->nrRows() > m_HMax->nrRows() || m_RefineDEM->nrCols() > m_HMax->nrCols()))
         {
             ctx.Log("Refining final flood maps to full resolution (" + std::to_string(m_RefineDEM->nrCols()) + " x " + std::to_string(m_RefineDEM->nrRows()) + ")");
-            cTMapf * hmax_ref = CascadeRefine(hmax_out, m_RefineDEM.get(), m_RefineQuality, false, 0.0f, false, 0.0f, 0.0f, nullptr);
+            GeoMapf * hmax_ref = CascadeRefine(hmax_out, m_RefineDEM.get(), m_RefineQuality, false, 0.0f, false, 0.0f, 0.0f, nullptr);
             if(hmax_ref != nullptr)
             {
                 delete hmax_out;
                 hmax_out = hmax_ref;
             }
-            cTMapf * h_ref = CascadeRefine(h_out, m_RefineDEM.get(), m_RefineQuality, false, 0.0f, false, 0.0f, 0.0f, nullptr);
+            GeoMapf * h_ref = CascadeRefine(h_out, m_RefineDEM.get(), m_RefineQuality, false, 0.0f, false, 0.0f, 0.0f, nullptr);
             if(h_ref != nullptr)
             {
                 delete h_out;
@@ -940,7 +940,7 @@ public:
         std::error_code ec;
         std::filesystem::create_directories(dir,ec);
         ctx.output_category = "Results/FullFlood/" + std::filesystem::path(dir).filename().string();
-        struct OutMap { cTMapf * map; const char * title; const char * file; const char * what; const char * param; };
+        struct OutMap { GeoMapf * map; const char * title; const char * file; const char * what; const char * param; };
         OutMap outs[] = {
             {hmax_out,"Maximum water height (m)","maximum_water_height.tif","the highest the water got","hmax_file"},
             {m_VMax->GetCopy(),"Peak velocity (m/s)","peak_velocity.tif","the fastest the water flowed","vmax_file"},
@@ -958,7 +958,7 @@ public:
             std::filesystem::path fp(fname);
             std::string path = fp.is_absolute()? fp.string() : (std::filesystem::path(dir) / fp).string();
             bool written = write && writeRaster(*o.map,path) >= 0;
-            std::shared_ptr<DataItem> item = ctx.Output<cTMapf>(o.map,o.title,std::string("FullFlood: ") + o.title + " (" + o.what + ")" + t + (written? ", file " + path : std::string()),"FullFlood");
+            std::shared_ptr<DataItem> item = ctx.Output<GeoMapf>(o.map,o.title,std::string("FullFlood: ") + o.title + " (" + o.what + ")" + t + (written? ", file " + path : std::string()),"FullFlood");
             if(item && written)
             {
                 item->SetSource(path);

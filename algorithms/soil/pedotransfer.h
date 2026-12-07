@@ -8,11 +8,11 @@ extern "C"
         float densityfactor = 0.95;
 
         //to get porosity
-        cTMapf * CLAY = new cTMapf(data_clay,w,h,0.0,0.0, in_dx,- in_dx); //range 0 to 1
-        cTMapf * SAND = new cTMapf(data_sand,w,h,0.0,0.0, in_dx,- in_dx); //range 0 to 1
-        cTMapf * DENS = new cTMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx); //kg/m3
-        cTMapf * SOC = new cTMapf(data_soc,w,h,0.0,0.0, in_dx,- in_dx); //ton/ha
-        cTMapf * GRAVEL = new cTMapf(data_grav,w,h,0.0,0.0, in_dx,- in_dx); //0 to 1
+        GeoMapf * CLAY = new GeoMapf(data_clay,w,h,0.0,0.0, in_dx,- in_dx); //range 0 to 1
+        GeoMapf * SAND = new GeoMapf(data_sand,w,h,0.0,0.0, in_dx,- in_dx); //range 0 to 1
+        GeoMapf * DENS = new GeoMapf(data_dens,w,h,0.0,0.0, in_dx,- in_dx); //kg/m3
+        GeoMapf * SOC = new GeoMapf(data_soc,w,h,0.0,0.0, in_dx,- in_dx); //ton/ha
+        GeoMapf * GRAVEL = new GeoMapf(data_grav,w,h,0.0,0.0, in_dx,- in_dx); //0 to 1
 
         for (int r = 0; r < CLAY->Rows(); r++) { 
             for (int c = 0; c < CLAY->Cols(); c++) {
