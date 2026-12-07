@@ -439,7 +439,8 @@ public:
 
     using Parent::push_back;
 
-    template <typename T, typename std::enable_if<std::is_pod<T>::value, int>::type = 0>
+    // FastHazard change: std::is_pod is deprecated in C++20 (its definition, standard layout and trivial, written out)
+    template <typename T, typename std::enable_if<std::is_standard_layout<T>::value && std::is_trivial<T>::value, int>::type = 0>
     void push_back(T value) {
         uint8_t *tmp = (uint8_t*) &value;
         for (int i = 0; i < sizeof(T); i++)

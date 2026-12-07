@@ -563,9 +563,21 @@ void FHRegisterTileTools()
                             rgba[(size_t)(2) * nx * rows + k] = (unsigned char)(std::floor((e - std::floor(e)) * 256.0));
                             rgba[(size_t)(3) * nx * rows + k] = miss? 0 : 255;
                         }
+                        bool write_ok = true;
                         for(int band = 0; band < 4; band++)
                         {
-                            od->GetRasterBand(band + 1)->RasterIO(GF_Write,0,y0,nx,rows,&rgba[(size_t)(band) * nx * rows],nx,rows,GDT_Byte,0,0);
+                            if(od->GetRasterBand(band + 1)->RasterIO(GF_Write,0,y0,nx,rows,&rgba[(size_t)(band) * nx * rows],nx,rows,GDT_Byte,0,0) != CE_None)
+                            {
+                                write_ok = false;
+                            }
+                        }
+                        if(!write_ok)
+                        {
+                            ctx.error = std::string("Could not write ") + colored + ": " + CPLGetLastErrorMsg();
+                            GDALClose(od);
+                            GDALClose(sh);
+                            RemoveFiles(temps);
+                            return false;
                         }
                         ctx.Progress(base + span * 0.3 * (double)(y0 + rows) / ny,"Terrarium heights");
                         if(ctx.Cancelled()) break;

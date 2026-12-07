@@ -260,7 +260,8 @@ else()
   endif()
   # the headers of the system libraries come before the bundled (windows) headers in external/include
   get_target_property(_fh_gdal_inc GDAL::GDAL INTERFACE_INCLUDE_DIRECTORIES)
-  include_directories(BEFORE ${_fh_gdal_inc} ${CURL_INCLUDE_DIRS} ${OPENSSL_INCLUDE_DIR})
+  # (as system headers: the warnings of other projects' headers are theirs, not shown in this build)
+  include_directories(BEFORE SYSTEM ${_fh_gdal_inc} ${CURL_INCLUDE_DIRS} ${OPENSSL_INCLUDE_DIR})
   list(APPEND FH_LINK_LIBS FH::externallib)
 endif()
 
@@ -284,6 +285,8 @@ endif()
 # system their own headers are used
 if(USE_BUILTIN_EXTERNAL_BINS)
   set(FH_BUNDLED_INCLUDE ${FH_BUNDLED_DIR}/include)
+  # (third-party headers: as system headers, their warnings are not shown; -isystem wins over the -I of the targets)
+  include_directories(SYSTEM ${FH_BUNDLED_INCLUDE})
 else()
   set(FH_BUNDLED_INCLUDE ${CMAKE_BINARY_DIR}/generated)
   file(MAKE_DIRECTORY ${FH_BUNDLED_INCLUDE})
@@ -307,6 +310,10 @@ if(FF_HAS_VISUAL)
     set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     add_subdirectory(external/glfw)
+    # (third-party C code: its own warnings are not ours to fix)
+    if(TARGET glfw AND NOT MSVC)
+      target_compile_options(glfw PRIVATE -w)
+    endif()
 
 endif()
 # headers that come with the bundled libraries (glfw, glad) and nlohmann json: <nlohmann/json.hpp> always forwards to
@@ -372,6 +379,9 @@ endif()
 # installers and standalone archives of the official builds (private/): the targets dist and dist_zip
 if(ENABLE_INSTALLER AND FH_PRIVATE_DIR AND EXISTS "${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
   include("${FH_PRIVATE_DIR}/cmake/Packaging.cmake")
+elseif(ENABLE_INSTALLER)
+  # (the community build: standalone archives, cmake/CommunityPackaging.cmake)
+  include(cmake/CommunityPackaging.cmake)
 endif()
 
 # ------------------------------------------------------------------------------
@@ -407,9 +417,19 @@ if(FH_BUILD_TESTS)
   set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
   set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
+  # (third-party: its own warnings are not ours to fix)
+  foreach(_fh_gt gtest gtest_main)
+    if(TARGET ${_fh_gt} AND NOT MSVC)
+      target_compile_options(${_fh_gt} PRIVATE -w)
+    endif()
+  endforeach()
 
   add_subdirectory("test")
 endif()
+
+# compiler warnings of FastHazard's own code (option FH_WARNINGS, cmake/Warnings.cmake)
+include(cmake/Warnings.cmake)
+fh_enable_warnings()
 
 # the targets build_all, build_programs, check (check_unit, check_smoke, ...) and release_all
 include(cmake/BuildAll.cmake)

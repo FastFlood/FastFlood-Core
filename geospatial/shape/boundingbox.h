@@ -387,14 +387,14 @@ public:
         return fabs((m_MaxY - m_MinY));
     }
 
-    inline double SetSizeX(double s)
+    inline void SetSizeX(double s)
     {
-        float xmid = GetCenterX();
+        double xmid = GetCenterX();
         Set(xmid - 0.5*s,xmid+0.5*s,GetMinY(),GetMaxY());
     }
     inline void SetSizeY(double s)
     {
-        float ymid = GetCenterY();
+        double ymid = GetCenterY();
         Set(GetMinX(),GetMaxX(),ymid - 0.5*s,ymid+0.5*s);
     }
 

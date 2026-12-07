@@ -891,7 +891,7 @@ inline LSMShape * FromGDALShape(OGRGeometry * g)
 
         for ( int j = 0; j < NumberOfGeometries; j++ )
         {
-           OGRPoint *poPoint = poMultipoint ->getGeometryRef(j)->toPoint();
+           OGRPoint *poPoint = poMultipoint->getGeometryRef(j);
            if(poPoint != NULL)
            {
                LSMPoint * point = new LSMPoint();
@@ -909,7 +909,7 @@ inline LSMShape * FromGDALShape(OGRGeometry * g)
         for ( int j = 0; j < NumberOfGeometries; j++ )
         {
             LSMLine * pl = new LSMLine();
-            OGRLineString * ls = mls->getGeometryRef(j)->toLineString();
+            OGRLineString * ls = mls->getGeometryRef(j);
             if(ls != NULL)
             {
                 int NumberOfVertices = ls->getNumPoints();
@@ -934,7 +934,7 @@ inline LSMShape * FromGDALShape(OGRGeometry * g)
         {
             LSMPolygon * p = new LSMPolygon();
 
-            OGRPolygon *po = mpo->getGeometryRef(l)->toPolygon();
+            OGRPolygon *po = mpo->getGeometryRef(l);
 
             OGRLinearRing *ext_ring = po->getExteriorRing();
             if(ext_ring != NULL)

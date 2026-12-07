@@ -239,7 +239,7 @@ inline void FHDrawChartPlot(const FHChart & ch, ImVec2 size, const FHChartOption
         ImPlotSpec hs;
         hs.LineColor = FHUI::Colors().text_secondary;
         hs.LineWeight = 1.0f * s;
-        hs.Flags = ImPlotInfLinesFlags_Horizontal | ImPlotItemFlags_NoLegend;
+        hs.Flags = static_cast<int>(ImPlotInfLinesFlags_Horizontal) | static_cast<int>(ImPlotItemFlags_NoLegend);
         std::string id = "##line" + std::to_string(i);
         ImPlot::PlotInfLines(id.c_str(),&l.y,1,hs);
         if(!l.label.empty())

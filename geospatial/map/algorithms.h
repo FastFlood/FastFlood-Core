@@ -59,39 +59,21 @@ inline static void RasterWarp(cTMapf * target, std::vector<cTMapf *> inputmaps, 
     sl.AddNameValue("r",interpolation.data());
     sl.AddNameValue("-r",interpolation.data());
 
-    GDALWarpAppOptions *warpoptions;
-
-    if(interpolation == "nearest")
-    {
-        char * ops[] = {"-overwrite","-r","nearest","-rn",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }else if(interpolation == "cubic" || interpolation == "bicubic")
-    {
-        char * ops[] = {"-overwrite","-r","cubic","-rc",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }else if(interpolation == "cubicspline")
-    {
-        char * ops[] = {"-overwrite","-r","cubicspline","-rcs",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }else if(interpolation == "lanczos")
-    {
-        char * ops[] = {"-overwrite","-r","lanczos","-rl",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }else if(interpolation == "average")
-    {
-        char * ops[] = {"-overwrite","-r","average","-ra",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }else
-    {
-        char * ops[] = {"-overwrite","-r","bilinear","-rb",NULL};
-
-      warpoptions = GDALWarpAppOptionsNew(ops,nullptr);
-    }
+    //the options of gdalwarp: the resampling method and its short form (as before), in a CPLStringList (GDAL copies
+    //them; no string literals as char *)
+    const char * method = "bilinear";
+    const char * shortopt = "-rb";
+    if(interpolation == "nearest") { method = "nearest"; shortopt = "-rn"; }
+    else if(interpolation == "cubic" || interpolation == "bicubic") { method = "cubic"; shortopt = "-rc"; }
+    else if(interpolation == "cubicspline") { method = "cubicspline"; shortopt = "-rcs"; }
+    else if(interpolation == "lanczos") { method = "lanczos"; shortopt = "-rl"; }
+    else if(interpolation == "average") { method = "average"; shortopt = "-ra"; }
+    CPLStringList warpargs;
+    warpargs.AddString("-overwrite");
+    warpargs.AddString("-r");
+    warpargs.AddString(method);
+    warpargs.AddString(shortopt);
+    GDALWarpAppOptions *warpoptions = GDALWarpAppOptionsNew(warpargs.List(),nullptr);
 
 
     GDALDriver *poDriver;
@@ -268,7 +250,7 @@ inline static std::vector<cTMapf *> RasterProject(std::vector<cTMapf *> inputmap
 
      int const snrRows{mtemp->nrRows()};
      int const snrCols{mtemp->nrCols()};
-     int const snrBands{inputmaps.size()};
+     int const snrBands{static_cast<int>(inputmaps.size())};
      GDALDataset * d2 = poDriver->Create("temp2",
                    snrCols, snrRows, snrBands, GDT_Float32, nullptr);
      SourceRastersP.push_back(d2);

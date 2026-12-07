@@ -14,7 +14,7 @@ list(REMOVE_ITEM FH_external_SRC ${GLAD_SRC})
 list(REMOVE_ITEM FH_external_SRC ${GLFW_EXT_SRC})
 add_library(FH_external STATIC ${FH_external_SRC} ${FH_external_HDR})
 add_library(FH::external ALIAS FH_external)               # export-friendly name
-target_include_directories(FH_external
+target_include_directories(FH_external SYSTEM
   INTERFACE
     # 1) your own GDAL build’s headers
     $<BUILD_INTERFACE:${FH_BUNDLED_INCLUDE}>
@@ -22,7 +22,12 @@ target_include_directories(FH_external
     $<$<BOOL:${MINGW}>:$<BUILD_INTERFACE:/mingw64/include>>
 )
 
-target_include_directories(FH_external
+# (third-party code: its headers are system headers for the rest of the build, and its own sources compile without
+# warnings, they are not ours to fix; a change to a copy here is marked "FastHazard change" in the file)
+if(NOT MSVC)
+  target_compile_options(FH_external PRIVATE -w)
+endif()
+target_include_directories(FH_external SYSTEM
  PUBLIC
    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
    # the interface (Dear ImGui, ImPlot and the text editor)

@@ -186,7 +186,6 @@ private:
             if(!e.is_dir)
             {
                 e.size = de.file_size(ec2);
-                dirs.size(); // no-op
                 files.push_back(std::move(e));
             }
             else

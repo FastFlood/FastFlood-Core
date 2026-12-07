@@ -38,8 +38,8 @@ namespace Geometry {
       double t = ((C.x - A.x) * (D.y - C.y) - (C.y - A.y) * (D.x - C.x)) / denominator;
 
       // Compute the intersection point.
-      LSMVector2 intersection { A.x + t * (B.x - A.x),
-                                A.y + t * (B.y - A.y) };
+      LSMVector2 intersection { static_cast<float>(A.x + t * (B.x - A.x)),
+                                static_cast<float>(A.y + t * (B.y - A.y)) };
       return intersection;
   }
 
@@ -95,8 +95,8 @@ namespace Geometry {
 
       // If we reach here, the line (or its extension) intersects the box.
       // Compute the new endpoints using the parameters t0 and t1.
-      LSMVector2 newP1 { p1.x + t0 * dx, p1.y + t0 * dy };
-      LSMVector2 newP2 { p1.x + t1 * dx, p1.y + t1 * dy };
+      LSMVector2 newP1 { static_cast<float>(p1.x + t0 * dx), static_cast<float>(p1.y + t0 * dy) };
+      LSMVector2 newP2 { static_cast<float>(p1.x + t1 * dx), static_cast<float>(p1.y + t1 * dy) };
 
       return std::make_optional(std::make_pair(newP1, newP2));
   }
