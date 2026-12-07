@@ -31,12 +31,27 @@ MapPtr Make(int rows, int cols, const std::function<float(int,int)> & f, double 
     return m;
 }
 
+// the names this file put in the catalog
+std::vector<std::string> & NamedMaps() { static std::vector<std::string> n; return n; }
+
 // a map in the catalog (for the tools that take maps by name)
 std::string Named(const std::string & name, int rows, int cols, const std::function<float(int,int)> & f)
 {
     GetDataCatalog().Add<GeoMapf>(Make(rows,cols,f).release(),name);
+    NamedMaps().push_back(name);
     return name;
 }
+
+// takes the maps of Named out of the catalog at the end of a test: the catalog is a global object, and maps left in it
+// would only be deleted when the program ends, after GDAL and PROJ may already be gone (a crash on exit)
+struct NamedCleanup
+{
+    ~NamedCleanup()
+    {
+        for(const std::string & n : NamedMaps()) GetDataCatalog().Remove(n);
+        NamedMaps().clear();
+    }
+};
 
 struct TRes
 {
@@ -101,6 +116,7 @@ TEST(GisMoreSuite, Landscape)
 
 TEST(GisMoreSuite, Classification)
 {
+    NamedCleanup cleanup;
     std::mt19937 rg(3);
     std::normal_distribution<double> nd(0,1);
     std::vector<float> n1(6400), n2(6400);
@@ -126,6 +142,7 @@ TEST(GisMoreSuite, Classification)
 
 TEST(GisMoreSuite, FuzzyRules)
 {
+    NamedCleanup cleanup;
     Named("fz_slope",20,20,[](int, int c) { return (float)(c); });          // 0 to 19 degrees
     Named("fz_wet",20,20,[](int r, int) { return (float)(r); });            // 0 to 19
     TRes f = Tool("FuzzyRules",{{"variables",std::string("slope = fz_slope, wet = fz_wet")},
