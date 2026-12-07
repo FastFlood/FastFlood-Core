@@ -140,9 +140,10 @@ inline ShapeFile * AS_SaveThisVector(const std::string & name)
         }
         std::error_code ec;
         std::filesystem::path parent = std::filesystem::path(p).parent_path();
-        if(!parent.empty() && !std::filesystem::exists(parent,ec))
+        //(a missing folder is made, as for maps)
+        if(!parent.empty() && !std::filesystem::exists(parent,ec) && !std::filesystem::create_directories(parent,ec))
         {
-            throw std::runtime_error("The folder to save the vector data in does not exist: " + parent.string());
+            throw std::runtime_error("The folder to save the vector data in could not be made: " + parent.string() + (ec? " (" + ec.message() + ")" : std::string()));
         }
         SaveVector(s,p);
     };
@@ -160,9 +161,10 @@ inline void AS_SaveVectorFile(ShapeFile * s, const std::string & name)
     }
     std::error_code ec;
     std::filesystem::path parent = std::filesystem::path(path).parent_path();
-    if(!parent.empty() && !std::filesystem::exists(parent,ec))
+    //(a missing folder is made, as for maps)
+    if(!parent.empty() && !std::filesystem::exists(parent,ec) && !std::filesystem::create_directories(parent,ec))
     {
-        throw std::runtime_error("The folder to save the vector data in does not exist: " + parent.string());
+        throw std::runtime_error("The folder to save the vector data in could not be made: " + parent.string() + (ec? " (" + ec.message() + ")" : std::string()));
     }
     SaveVector(s,path);
 }

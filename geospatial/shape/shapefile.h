@@ -54,7 +54,7 @@ public:
     ShapeFile               (ShapeFile&& other)=default;
     ~ShapeFile              ()=default;
     ShapeFile&         operator=           (ShapeFile const& other)=delete;
-    ShapeFile&         operator=           (ShapeFile&& other)=default;
+    ShapeFile&         operator=           (ShapeFile&& other)=delete;   //(the reference count can not be moved)
 
 
 

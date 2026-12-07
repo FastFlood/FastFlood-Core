@@ -418,7 +418,13 @@ void WriteBands(const std::string & file, const std::vector<Grid> & g)
     GDALDataset * d = drv->Create(file.c_str(),g[0].w,g[0].h,(int)(g.size()),GDT_Float32,nullptr);
     double gt[6] = {150000.0,10.0,0.0,450000.0,0.0,-10.0};
     d->SetGeoTransform(gt);
-    for(size_t b = 0; b < g.size(); b++) d->GetRasterBand((int)(b) + 1)->RasterIO(GF_Write,0,0,g[b].w,g[b].h,(void *)(g[b].v.data()),g[b].w,g[b].h,GDT_Float32,0,0);
+    for(size_t b = 0; b < g.size(); b++)
+    {
+        if(d->GetRasterBand((int)(b) + 1)->RasterIO(GF_Write,0,0,g[b].w,g[b].h,(void *)(g[b].v.data()),g[b].w,g[b].h,GDT_Float32,0,0) != CE_None)
+        {
+            ADD_FAILURE() << "Could not write band " << b + 1 << " of " << file;
+        }
+    }
     GDALClose(d);
 }
 Grid ReadBand(const std::string & file, int band, std::string * description = nullptr)
@@ -427,7 +433,12 @@ Grid ReadBand(const std::string & file, int band, std::string * description = nu
     if(d == nullptr) return Grid();
     Grid g(d->GetRasterXSize(),d->GetRasterYSize());
     GDALRasterBand * b = d->GetRasterBand(band);
-    b->RasterIO(GF_Read,0,0,g.w,g.h,g.v.data(),g.w,g.h,GDT_Float32,0,0);
+    if(b == nullptr || b->RasterIO(GF_Read,0,0,g.w,g.h,g.v.data(),g.w,g.h,GDT_Float32,0,0) != CE_None)
+    {
+        ADD_FAILURE() << "Could not read band " << band << " of " << file;
+        GDALClose(d);
+        return Grid();
+    }
     if(description) *description = b->GetDescription();
     GDALClose(d);
     return g;

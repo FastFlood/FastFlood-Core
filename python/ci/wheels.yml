@@ -29,11 +29,11 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           path-type: inherit
           install: >-
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-curl
-            mingw-w64-x86_64-gdal mingw-w64-x86_64-proj mingw-w64-x86_64-openssl mingw-w64-x86_64-opencv
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-gdal mingw-w64-ucrt-x86_64-proj mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-opencv
       - name: Wheel
         env:
           CMAKE_GENERATOR: Ninja

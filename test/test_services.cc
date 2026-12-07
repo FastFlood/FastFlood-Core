@@ -584,7 +584,14 @@ TEST(Server, SafetyChecks)
 
 namespace
 {
-std::string OnnxModel(const std::string & f) { return std::string(FH_TEST_DATA_DIR) + "/../test/data/onnx/" + f; }
+std::string OnnxModel(const std::string & f)
+{
+    //(appended in place: "string(...) + ... + f" makes GCC 14 warn -Wstringop-overflow, a false positive)
+    std::string p(FH_TEST_DATA_DIR);
+    p += "/../test/data/onnx/";
+    p += f;
+    return p;
+}
 bool HaveOnnx()
 {
 #ifdef _WIN32

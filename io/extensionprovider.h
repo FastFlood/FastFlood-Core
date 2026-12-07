@@ -198,7 +198,7 @@ inline static bool GetGDALDriverForRasterFileBandCountSupport(std::string file, 
     {
         if(FFEndsWithNoCase(file,extensions.at(i)))
         {
-            if(!bands == 3)
+            if(bands != 3 && bands != 1)   //(drivers that take only 3 or 1 bands can not write other band counts)
             {
                 return mlsup.at(i) && !mlsup31.at(i);
             }else {

@@ -591,7 +591,7 @@ inline static std::string BeautifyScript(std::string script)
                     }else
                     {
                         script.insert(i + token_length,";");
-                        length_next_change + 1;
+                        length_next_change += 1;
                         jumplength += 1;
                     }
                     //add newline with propert number of tabs
@@ -642,7 +642,7 @@ inline static std::string BeautifyScript(std::string script)
                     }else
                     {
                         script.insert(i + token_length,":");
-                        length_next_change + 1;
+                        length_next_change += 1;
                         jumplength += 1;
                     }
                     //add newline with propert number of tabs

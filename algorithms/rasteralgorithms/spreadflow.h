@@ -1,7 +1,6 @@
 #ifndef FF_SPREADFLOWH
 #define FF_SPREADFLOWH
 
-//standard headers keep C++ linkage, also when this file is included inside an extern "C" block (dtmfilter.h)
 extern "C++"
 {
 #include <vector>
@@ -10,8 +9,6 @@ extern "C++"
 #include <algorithm>
 }
 
-extern "C"
-{
     
     
     
@@ -4573,6 +4570,5 @@ inline GeoMapf * SpreadFlowMD2Variance(GeoMapf * source ,GeoMapf * source_acc, G
 }
 
 
-}
 
 #endif

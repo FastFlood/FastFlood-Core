@@ -2044,6 +2044,25 @@ inline ShapeLayer* AS_ShapeLayerFactory()
 // opened in the background (nullptr: none)
 inline thread_local std::function<void(double)> * g_ff_vector_read_progress = nullptr;
 
+// OGR field and layer definitions are sealed since GDAL 3.9 (they can only be changed after Unseal); before 3.9
+// there is no sealing, and nothing to do
+inline void FHUnsealOGR(OGRFeatureDefn * d)
+{
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,9,0)
+    d->Unseal(true);
+#else
+    (void)(d);
+#endif
+}
+inline void FHUnsealOGR(OGRFieldDefn * f)
+{
+#if GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,9,0)
+    f->Unseal();
+#else
+    (void)(f);
+#endif
+}
+
 inline ShapeLayer* FromGDALLayer(OGRLayer * d)
 {
     ShapeLayer * l = new ShapeLayer();
@@ -2087,7 +2106,7 @@ inline ShapeLayer* FromGDALLayer(OGRLayer * d)
     int error = d->GetExtent(&Envelope,true);
 
     OGRFeatureDefn *poFDefn = d->GetLayerDefn();
-    poFDefn->Unseal(true);
+    FHUnsealOGR(poFDefn);
 
     FF::cout << "field count " << poFDefn->GetFieldCount() << std::endl;
 
@@ -2095,7 +2114,7 @@ inline ShapeLayer* FromGDALLayer(OGRLayer * d)
     for( int iField = 0; iField < poFDefn->GetFieldCount(); iField++ )
     {
         OGRFieldDefn *poFieldDefn = poFDefn->GetFieldDefn( iField );
-        poFieldDefn->Unseal();
+        FHUnsealOGR(poFieldDefn);
 
         if(!(std::string(poFieldDefn->GetNameRef()).rfind("OBJECTID",0) == 0))
         {
@@ -2276,7 +2295,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         if(al->m_type == ATTRIBUTE_TYPE_STRING)
         {
             OGRFieldDefn oField( alname.data(), OFTString );
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
@@ -2285,7 +2304,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         }else if(al->m_type == ATTRIBUTE_TYPE_BOOL)
         {
             OGRFieldDefn oField( alname.data(), OFTInteger);
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION);
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
@@ -2295,7 +2314,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         }else if(al->m_type == ATTRIBUTE_TYPE_INT32)
         {
             OGRFieldDefn oField( alname.data(), OFTInteger);
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION);
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
@@ -2305,7 +2324,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         }else if(al->m_type == ATTRIBUTE_TYPE_INT64)
         {
             OGRFieldDefn oField( alname.data(), OFTInteger64 );
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION);
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
@@ -2315,7 +2334,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         }else if(al->m_type == ATTRIBUTE_TYPE_FLOAT64)
         {
             OGRFieldDefn oField( alname.data(), OFTReal );
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION);
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
@@ -2325,7 +2344,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         }else if(al->m_type == ATTRIBUTE_TYPE_UNKNOWN)
         {
             OGRFieldDefn oField( alname.data(), OFTString );
-            oField.Unseal();
+            FHUnsealOGR(&oField);
             oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {

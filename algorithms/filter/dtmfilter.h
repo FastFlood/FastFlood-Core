@@ -1,8 +1,6 @@
 #pragma once
 
 
-extern "C"
-{
 
 #include "../geospatial/map/map.h"
 #include "../algorithms/rasteralgorithms/derivatives.h"
@@ -2414,4 +2412,3 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_dtmfilter(float * data_dem, float * ret
 
 }
 
-}

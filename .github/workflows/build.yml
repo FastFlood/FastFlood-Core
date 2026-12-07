@@ -45,7 +45,7 @@ jobs:
           - { name: linux-gcc,         os: ubuntu-24.04,   shell: bash,        cc: gcc,     cxx: g++ }
           - { name: linux-clang,       os: ubuntu-24.04,   shell: bash,        cc: clang,   cxx: clang++ }
           - { name: linux-gcc-ubuntu22, os: ubuntu-22.04,  shell: bash,        cc: gcc-12,  cxx: g++-12 }
-          - { name: windows-mingw64,   os: windows-latest, shell: "msys2 {0}", cc: gcc,     cxx: g++ }
+          - { name: windows-ucrt64,    os: windows-latest, shell: "msys2 {0}", cc: gcc,     cxx: g++ }
           - { name: macos-arm64,       os: macos-14,       shell: bash,        cc: clang,   cxx: clang++ }
     defaults:
       run:
@@ -68,12 +68,12 @@ jobs:
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          # (UCRT64: MSYS2 no longer builds GDAL, PROJ and OpenCV for MINGW64)
+          msystem: UCRT64
           update: true
-          install: >-
-            git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-ccache
-            mingw-w64-x86_64-gdal mingw-w64-x86_64-proj mingw-w64-x86_64-curl mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-opencv mingw-w64-x86_64-python
+          install: git
+          pacboy: >-
+            gcc:p cmake:p ninja:p ccache:p gdal:p proj:p curl:p openssl:p opencv:p python:p
       - name: Libraries (macOS)
         if: runner.os == 'macOS'
         run: brew install ninja ccache gdal proj curl openssl opencv nlohmann-json libomp

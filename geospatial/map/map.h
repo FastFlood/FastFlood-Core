@@ -1296,7 +1296,7 @@ inline void GeoMap<T>::MakeMap(
         {
           data[r][c] = value;
         }
-  m_BoundingBox = BoundingBox(west,west + cellSizeX()*((double)(nrCols())),north,north + cellSizeY()*((double)(nrRows())));
+  m_BoundingBox = BoundingBox(west(),west() + cellSizeX()*((double)(nrCols())),north(),north() + cellSizeY()*((double)(nrRows())));
 
 }
 template<typename T>

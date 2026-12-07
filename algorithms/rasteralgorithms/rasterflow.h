@@ -1676,7 +1676,7 @@ inline GeoMapf * DynamicWaveSuspendedTransport(GeoMapf * SI, GeoMapf * DEM,GeoMa
     delete VY;
     delete S;
 
-    return {SN};
+    return SN;
 }
 
 

@@ -38,11 +38,13 @@ cmake --build build
 
 ## Windows (MSYS2, MinGW-w64)
 
-Install [MSYS2](https://www.msys2.org) and open the **MSYS2 MINGW64** shell.
+Install [MSYS2](https://www.msys2.org) and open the **MSYS2 UCRT64** shell (MSYS2 no longer has GDAL, PROJ and OpenCV for
+MINGW64).
 
 ```bash
-pacman -S --needed git mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-gdal \
-    mingw-w64-x86_64-proj mingw-w64-x86_64-curl mingw-w64-x86_64-openssl mingw-w64-x86_64-opencv
+pacman -S --needed git mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+    mingw-w64-ucrt-x86_64-gdal mingw-w64-ucrt-x86_64-proj mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-openssl \
+    mingw-w64-ucrt-x86_64-opencv
 git clone https://github.com/FastFlood/FastFlood-Core.git
 cd FastFlood-Core
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -50,7 +52,7 @@ cmake --build build
 ./build/app/fh.exe
 ```
 
-The programs use the DLLs of MSYS2: run them from the MINGW64 shell, or put `C:\msys64\mingw64\bin` on the PATH.
+The programs use the DLLs of MSYS2: run them from the UCRT64 shell, or put `C:\msys64\ucrt64\bin` on the PATH.
 
 ## Options
 

@@ -35,7 +35,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build &
 
 ## Building
 
-CMake 3.21 or newer, Ninja (or make) and a C++20 compiler (MinGW-w64 GCC in the MSYS2 MINGW64 shell on Windows, GCC
+CMake 3.21 or newer, Ninja (or make) and a C++20 compiler (MinGW-w64 GCC in the MSYS2 UCRT64 shell on Windows, GCC
 or Clang on Linux and macOS). The same commands on every platform, from the folder of this repository:
 
 ```bash
