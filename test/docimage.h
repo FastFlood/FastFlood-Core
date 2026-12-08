@@ -1,6 +1,7 @@
 // pictures of maps and shapes for the documentation (test_docimages.cc): panels of rasters (a colour ramp or classes,
 // with the relief of the elevation), shapes over the relief, a title above and a colour bar below every panel, the
-// inputs left and the results right of an arrow; written as png through GDAL
+// inputs left and the results right of an arrow; and the charts of functions (the FHChart of the Charts panel: lines,
+// points, bars, areas, bands, a second axis, log axes) in the house style; written as png through GDAL
 #ifndef DOCIMAGE_H
 #define DOCIMAGE_H
 
@@ -15,6 +16,7 @@
 #include <map>
 #include "gdal_priv.h"
 #include "visualization/fhgisutil.h"
+#include "visualization/fhchartdata.h"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #define STBTT_STATIC
@@ -913,6 +915,276 @@ private:
         }
     }
 };
+
+// --- charts --------------------------------------------------------------------------------------------------------------
+
+// the colours of the series: the house style (blue, orange, navy, sky, steel), then the categories
+inline RGB SeriesColor(size_t i, uint32_t own)
+{
+    if(own != 0) return Hex(own >> 8);
+    static const unsigned int c[] = {0x2d729f,0xff6600,0x0e2a4e,0x2a97de,0x8aa3ba,0x6fa6d2,0xd94701,0x3f7baa};
+    return Hex(c[i % (sizeof(c) / sizeof(c[0]))]);
+}
+
+// "nice" ticks of an axis: steps of 1, 2 or 5 times a power of ten; on a log axis the powers of ten (and 2 and 5 between
+// them when there are few)
+inline std::vector<double> AxisTicks(double lo, double hi, bool log, int want = 6)
+{
+    std::vector<double> t;
+    if(!(hi > lo)) { t.push_back(lo); return t; }
+    if(log)
+    {
+        int a = (int)(std::floor(std::log10(lo))), b = (int)(std::ceil(std::log10(hi)));
+        bool fine = b - a <= 2;
+        for(int k = a; k <= b; k++) for(double m : fine? std::vector<double>{1,2,5} : std::vector<double>{1})
+        {
+            double v = m * std::pow(10.0,k);
+            if(v >= lo * 0.999 && v <= hi * 1.001) t.push_back(v);
+        }
+        return t;
+    }
+    double raw = (hi - lo) / std::max(1,want), p = std::pow(10.0,std::floor(std::log10(raw))), f = raw / p;
+    double step = (f < 1.5? 1 : (f < 3.5? 2 : (f < 7.5? 5 : 10))) * p;
+    for(double v = std::ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 * step; v += step) t.push_back(std::fabs(v) < 1e-12 * step? 0.0 : v);
+    return t;
+}
+
+inline std::string TickText(double v)
+{
+    char b[32];
+    double a = std::fabs(v);
+    if(a != 0 && (a >= 1e6 || a < 1e-3)) std::snprintf(b,32,"%.0e",v);
+    else if(a >= 1000 || v == std::floor(v)) std::snprintf(b,32,"%.0f",v);
+    else if(a >= 10) std::snprintf(b,32,"%.1f",v);
+    else if(a >= 1) std::snprintf(b,32,"%.2g",v);
+    else std::snprintf(b,32,"%.2g",v);
+    std::string s = b;
+    if(s.find('.') != std::string::npos && s.find('e') == std::string::npos) { while(s.back() == '0') s.pop_back(); if(s.back() == '.') s.pop_back(); }
+    return s;
+}
+
+// draws a chart (as the Charts panel shows it) to a png: the title above, the legend under it, the plot with its axes,
+// the labels of the axes and the note under the plot
+inline bool RenderChart(const FHChart & ch, const Font & font, const std::string & file, int W = 760, int H = 400)
+{
+    const RGB navy = Hex(0x0e2a4e), text = Hex(0x222222), soft = Hex(0x666666), grid = Hex(0xe3e9ef), axis = Hex(0x9aa7b4);
+    bool y2 = false;
+    for(const FHChartSeries & s : ch.series) if(s.y2 && !s.y.empty()) y2 = true;
+    //the ranges of the axes (from the data, the bands and the reference lines)
+    double x0 = INFINITY, x1 = -INFINITY, a0 = INFINITY, a1 = -INFINITY, b0 = INFINITY, b1 = -INFINITY;
+    bool anybar = ch.bars;
+    for(const FHChartSeries & s : ch.series)
+    {
+        if(s.kind == FHChartKind::Bars) anybar = true;
+        for(size_t i = 0; i < s.x.size() && i < s.y.size(); i++)
+        {
+            double x = s.x[i];
+            if(!std::isfinite(x) || (ch.logx && x <= 0)) continue;
+            x0 = std::min(x0,x); x1 = std::max(x1,x);
+            for(double y : {s.y[i],i < s.lo.size()? s.lo[i] : NAN,i < s.hi.size()? s.hi[i] : NAN})
+            {
+                if(!std::isfinite(y) || (ch.logy && y <= 0)) continue;
+                if(s.y2) { b0 = std::min(b0,y); b1 = std::max(b1,y); } else { a0 = std::min(a0,y); a1 = std::max(a1,y); }
+            }
+        }
+    }
+    for(const FHChartLine & l : ch.lines) if(std::isfinite(l.y)) { if(l.y2) { b0 = std::min(b0,l.y); b1 = std::max(b1,l.y); } else { a0 = std::min(a0,l.y); a1 = std::max(a1,l.y); } }
+    if(!std::isfinite(x0) || !std::isfinite(a0)) return false;
+    auto pad = [](double & lo, double & hi, bool log, bool zero) {
+        if(log) { if(!(hi > lo)) { lo /= 2; hi *= 2; } lo /= 1.15; hi *= 1.15; return; }
+        if(!(hi > lo)) { double d = std::fabs(lo) > 0? 0.5 * std::fabs(lo) : 1.0; lo -= d; hi += d; }
+        double d = 0.06 * (hi - lo);
+        if(zero && lo >= 0 && lo < 0.35 * hi) lo = 0; else lo -= d;
+        hi += d;
+    };
+    //(bars stand on zero; a category axis gets half a bar of room at both ends)
+    pad(a0,a1,ch.logy,true);
+    if(y2) pad(b0,b1,ch.logy,true);
+    if(anybar || !ch.ticks.empty())
+    {
+        double step = INFINITY;
+        if(!ch.series.empty()) for(size_t i = 1; i < ch.series[0].x.size(); i++) step = std::min(step,std::fabs(ch.series[0].x[i] - ch.series[0].x[i - 1]));
+        if(!std::isfinite(step) || step <= 0) step = x1 > x0? (x1 - x0) / 10 : 1;
+        x0 -= 0.6 * step; x1 += 0.6 * step;
+    }else if(!ch.logx && !(x1 > x0)) { x0 -= 1; x1 += 1; }
+    //the layout
+    std::vector<size_t> shown;
+    for(size_t i = 0; i < ch.series.size(); i++) if(!ch.series[i].y.empty()) shown.push_back(i);
+    bool legend = shown.size() > 1 || !ch.lines.empty();
+    bool axis_labels = !ch.ylabel.empty() || (y2 && !ch.y2label.empty());
+    int top = 14 + (ch.title.empty()? 0 : 26) + (legend? 22 : 0) + (axis_labels? 20 : 0);
+    int left = 74, right = y2? 74 : 26, bottom = 52 + (ch.note.empty()? 0 : 22);
+    int pw = W - left - right, ph = H - top - bottom;
+    if(pw < 100 || ph < 80) return false;
+    Image img;
+    img.Init(W,H,Hex(0xffffff));
+    auto X = [&](double x) { return left + (ch.logx? (std::log10(x) - std::log10(x0)) / (std::log10(x1) - std::log10(x0)) : (x - x0) / (x1 - x0)) * pw; };
+    auto Ya = [&](double y, bool second) {
+        double lo = second? b0 : a0, hi = second? b1 : a1;
+        double t = ch.logy? (std::log10(y) - std::log10(lo)) / (std::log10(hi) - std::log10(lo)) : (y - lo) / (hi - lo);
+        return top + (1.0 - t) * ph;
+    };
+    //title and legend
+    if(!ch.title.empty()) font.Draw(img,left,14 + 17,ch.title,17,navy);
+    if(legend)
+    {
+        double lx = left;
+        int ly = top - 12 - (axis_labels? 20 : 0);
+        for(size_t k = 0; k < shown.size(); k++)
+        {
+            const FHChartSeries & s = ch.series[shown[k]];
+            RGB c = SeriesColor(k,s.color);
+            std::string name = s.name + (s.y2 && y2? " (right)" : "");
+            double need = 26 + font.Width(name,12) + 14;
+            if(lx + need > W - right) break;
+            if(s.kind == FHChartKind::Bars || ch.bars) img.Rect((int)(lx),ly - 9,(int)(lx) + 16,ly + 1,c);
+            else if(s.kind == FHChartKind::Points) img.Disc(lx + 8,ly - 4,3.2,c);
+            else img.Line(lx,ly - 4,lx + 18,ly - 4,c,2.6);
+            font.Draw(img,lx + 23,ly,name,12,text);
+            lx += need;
+        }
+        for(const FHChartLine & l : ch.lines)
+        {
+            if(l.label.empty()) continue;
+            double need = 26 + font.Width(l.label,12) + 14;
+            if(lx + need > W - right) break;
+            for(int d = 0; d < 18; d += 6) img.Line(lx + d,ly - 4,lx + d + 3.5,ly - 4,Hex(0xff6600),1.8);
+            font.Draw(img,lx + 23,ly,l.label,12,text);
+            lx += need;
+        }
+    }
+    //grid and ticks
+    std::vector<double> ty = AxisTicks(a0,a1,ch.logy);
+    for(double v : ty)
+    {
+        double y = Ya(v,false);
+        if(y < top - 0.5 || y > top + ph + 0.5) continue;
+        img.Line(left,y,left + pw,y,grid,1.0);
+        std::string s = TickText(v);
+        font.Draw(img,left - 8 - font.Width(s,12),y + 4,s,12,soft);
+    }
+    if(y2)
+    {
+        for(double v : AxisTicks(b0,b1,ch.logy))
+        {
+            double y = Ya(v,true);
+            if(y < top - 0.5 || y > top + ph + 0.5) continue;
+            img.Line(left + pw,y,left + pw + 5,y,axis,1.0);
+            font.Draw(img,left + pw + 8,y + 4,TickText(v),12,soft);
+        }
+    }
+    std::vector<std::pair<double,std::string>> tx;
+    if(!ch.ticks.empty() && !ch.series.empty())
+    {
+        const std::vector<double> & xs = ch.series[0].x;
+        size_t every = std::max<size_t>(1,(size_t)(std::ceil(ch.ticks.size() * 60.0 / pw)));
+        for(size_t i = 0; i < xs.size() && i < ch.ticks.size(); i += every) tx.push_back({xs[i],ch.ticks[i]});
+    }else for(double v : AxisTicks(x0,x1,ch.logx,7)) tx.push_back({v,TickText(v)});
+    for(auto & t : tx)
+    {
+        double x = X(t.first);
+        if(x < left - 0.5 || x > left + pw + 0.5) continue;
+        img.Line(x,top,x,top + ph,grid,1.0);
+        std::string s = t.second;
+        while(s.size() > 3 && font.Width(s,12) > 90) s = s.substr(0,s.size() - 4) + "...";
+        font.Draw(img,x - 0.5 * font.Width(s,12),top + ph + 17,s,12,soft);
+    }
+    //the series: bands, areas and bars first, then lines and points
+    std::vector<size_t> bar_series;
+    for(size_t k = 0; k < shown.size(); k++) if(ch.series[shown[k]].kind == FHChartKind::Bars || ch.bars) bar_series.push_back(k);
+    double bar_step = INFINITY;
+    for(size_t k : bar_series) { const std::vector<double> & xs = ch.series[shown[k]].x; for(size_t i = 1; i < xs.size(); i++) bar_step = std::min(bar_step,std::fabs(X(xs[i]) - X(xs[i - 1]))); }
+    if(!std::isfinite(bar_step)) bar_step = pw / 10.0;
+    double group = 0.8 * bar_step, bw = group / std::max<size_t>(1,bar_series.size());
+    for(int pass = 0; pass < 2; pass++) for(size_t k = 0; k < shown.size(); k++)
+    {
+        const FHChartSeries & s = ch.series[shown[k]];
+        RGB c = SeriesColor(k,s.color);
+        bool second = s.y2 && y2;
+        bool bars = s.kind == FHChartKind::Bars || ch.bars;
+        auto ok = [&](size_t i) { return i < s.x.size() && i < s.y.size() && std::isfinite(s.x[i]) && std::isfinite(s.y[i]) && !(ch.logx && s.x[i] <= 0) && !(ch.logy && s.y[i] <= 0); };
+        if(pass == 0)
+        {
+            //(the uncertainty band)
+            if(!s.lo.empty() && s.lo.size() == s.y.size() && s.hi.size() == s.y.size())
+            {
+                for(size_t i = 1; i < s.x.size(); i++)
+                {
+                    if(!ok(i) || !ok(i - 1) || !std::isfinite(s.lo[i]) || !std::isfinite(s.hi[i]) || !std::isfinite(s.lo[i - 1]) || !std::isfinite(s.hi[i - 1])) continue;
+                    double xa = X(s.x[i - 1]), xb = X(s.x[i]);
+                    for(int px = (int)(std::floor(std::min(xa,xb))); px <= (int)(std::ceil(std::max(xa,xb))); px++)
+                    {
+                        double t = xb != xa? std::clamp((px + 0.5 - xa) / (xb - xa),0.0,1.0) : 0.0;
+                        double lo = s.lo[i - 1] + t * (s.lo[i] - s.lo[i - 1]), hi = s.hi[i - 1] + t * (s.hi[i] - s.hi[i - 1]);
+                        if(ch.logy && lo <= 0) continue;
+                        img.Rect(px,(int)(Ya(hi,second)),px + 1,(int)(Ya(lo,second)),c,0.18f);
+                    }
+                }
+            }
+            if(s.kind == FHChartKind::Area)
+            {
+                double base = Ya(ch.logy? (second? b0 : a0) : std::max(second? b0 : a0,0.0),second);
+                for(size_t i = 1; i < s.x.size(); i++)
+                {
+                    if(!ok(i) || !ok(i - 1)) continue;
+                    double xa = X(s.x[i - 1]), xb = X(s.x[i]);
+                    for(int px = (int)(std::floor(std::min(xa,xb))); px <= (int)(std::ceil(std::max(xa,xb))); px++)
+                    {
+                        double t = xb != xa? std::clamp((px + 0.5 - xa) / (xb - xa),0.0,1.0) : 0.0;
+                        double y = Ya(s.y[i - 1] + t * (s.y[i] - s.y[i - 1]),second);
+                        img.Rect(px,(int)(std::min(y,base)),px + 1,(int)(std::max(y,base)),c,0.28f);
+                    }
+                }
+            }
+            if(bars)
+            {
+                size_t slot = std::find(bar_series.begin(),bar_series.end(),k) - bar_series.begin();
+                double base = Ya(ch.logy? (second? b0 : a0) : std::clamp(0.0,second? b0 : a0,second? b1 : a1),second);
+                for(size_t i = 0; i < s.x.size(); i++)
+                {
+                    if(!ok(i)) continue;
+                    double cx = X(s.x[i]) - 0.5 * group + (slot + 0.5) * bw, y = Ya(s.y[i],second);
+                    img.Rect((int)(std::lround(cx - 0.5 * bw + 1)),(int)(std::lround(std::min(y,base))),(int)(std::lround(cx + 0.5 * bw - 1)),(int)(std::lround(std::max(y,base))),c,0.9f);
+                }
+            }
+            continue;
+        }
+        if(bars) continue;
+        if(s.kind == FHChartKind::Points)
+        {
+            size_t n = s.x.size();
+            double r = n > 2000? 1.6 : (n > 300? 2.2 : 3.2);
+            float a = n > 2000? 0.35f : (n > 300? 0.6f : 0.95f);
+            for(size_t i = 0; i < n; i++) if(ok(i)) img.Disc(X(s.x[i]),Ya(s.y[i],second),r,c,a);
+            continue;
+        }
+        for(size_t i = 1; i < s.x.size(); i++) if(ok(i) && ok(i - 1)) img.Line(X(s.x[i - 1]),Ya(s.y[i - 1],second),X(s.x[i]),Ya(s.y[i],second),c,2.4);
+        if(s.x.size() <= 30) for(size_t i = 0; i < s.x.size(); i++) if(ok(i)) img.Disc(X(s.x[i]),Ya(s.y[i],second),2.6,c);
+    }
+    //reference lines (dashed, orange) with their labels
+    for(const FHChartLine & l : ch.lines)
+    {
+        if(!std::isfinite(l.y) || (ch.logy && l.y <= 0)) continue;
+        double y = Ya(l.y,l.y2 && y2);
+        for(double x = left; x < left + pw; x += 10) img.Line(x,y,std::min(x + 6,(double)(left + pw)),y,Hex(0xff6600),1.8);
+    }
+    //the frame of the plot, the labels of the axes and the note
+    img.Line(left,top + ph,left + pw,top + ph,axis,1.2);
+    img.Line(left,top,left,top + ph,axis,1.2);
+    if(y2) img.Line(left + pw,top,left + pw,top + ph,axis,1.2);
+    if(!ch.xlabel.empty()) font.Draw(img,left + 0.5 * pw - 0.5 * font.Width(ch.xlabel,13),top + ph + 38,ch.xlabel,13,text);
+    std::string yl = ch.ylabel, y2l = ch.y2label;
+    if(!yl.empty()) font.Draw(img,8,top - 6,yl,12,text);
+    if(y2 && !y2l.empty()) font.Draw(img,W - 8 - font.Width(y2l,12),top - 6,y2l,12,text);
+    if(!ch.note.empty())
+    {
+        std::string n = ch.note;
+        while(n.size() > 4 && font.Width(n,12) > W - 2 * left) n = n.substr(0,n.size() - 4) + "...";
+        font.Draw(img,left,H - 10,n,12,soft);
+    }
+    img.Frame(0,0,W,H,Hex(0xdde3ea));
+    return img.SavePng(file);
+}
 
 } // namespace fhdocimg
 

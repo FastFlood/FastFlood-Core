@@ -10,7 +10,8 @@ Thank you for helping to improve FastHazard and FastFlood.
 
 ## Pull requests
 - One subject per pull request, with tests (`test/`) for new functions, tools and script functions, and documentation
-  (see "Documentation" in ARCHITECTURE.md).
+  (see "Documentation" in ARCHITECTURE.md). A new tool: [documentation/adding-a-tool.md](documentation/adding-a-tool.md)
+  goes through every step, from the code to the scripts, Python and the documentation.
 - Run the tests: `cmake --build <build> --target check` (or `ctest -L unit`), see test/README.md.
 - Never commit API keys, tokens or `tmp.json`. `python tools/release/check_secrets.py`
   checks the files of the repository.

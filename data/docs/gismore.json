@@ -146,6 +146,12 @@
    "title": "Clusters (Gaussian mixture)",
    "sections": [
     {
+     "header": "Example",
+     "text": "Five clusters of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain) as a mixture of Gaussians.",
+     "image": "examples/GaussianMixture.png",
+     "generated": "doc_images"
+    },
+    {
      "header": "How it works",
      "text": "A sample of the cells with all bands is clustered with expectation maximization: k Gaussians (each with its own mean, full covariance and weight) start at k-means++ seeds; each iteration gives every cell its probability of each Gaussian, then fits every Gaussian to the cells weighted by those probabilities, until the likelihood no longer grows. Then every cell gets its most probable cluster and the probability of it. The clusters are numbered by the mean of the first band; the report lists their weights and means."
     },
@@ -155,6 +161,10 @@
     }
    ],
    "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\narray<string>@ r = RunTool(\"GaussianMixture\", \"bands=red,nir,swir; classes=5\");"
+    },
     {
      "title": "In a script",
      "code": "DataAdd(\"b1\", LoadMap(\"valley_dem.tif\"));\nDataAdd(\"b2\", ConvergenceIndex(DataMap(\"b1\"), 2, false));\narray<string>@ r = RunTool(\"GaussianMixture\", \"bands=b1,b2; classes=4\");\nMap clusters = DataMap(r[0]);"
@@ -172,6 +182,12 @@
    "title": "Supervised classes with context (SMAP)",
    "sections": [
     {
+     "header": "Example",
+     "text": "The classes of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain) from training areas around the rain gauges, with the context of the neighbours.",
+     "image": "examples/ContextualClassification.png",
+     "generated": "doc_images"
+    },
+    {
      "header": "How it works",
      "text": "Every class of the training map becomes a Gaussian of the bands. Instead of deciding cell by cell, the likelihoods are summed over 2 × 2 blocks into a pyramid; the coarsest level is classified first, every next level starts from the classes of the level above and is then improved by iterated conditional modes: a cell takes the class that maximizes its likelihood plus beta times the number of its 8 neighbours with that class (a Potts prior). So a cell only differs from its surroundings when the bands clearly say so."
     },
@@ -181,6 +197,10 @@
     }
    ],
    "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\nMap training = landuse * (Rasterize(landuse * 0.0, Buffer(LoadVector(\"rain_gauges.geojson\"), 220.0), \"rain_mm\") > 0.0);   // training areas: the land use in circles around the 14 gauges\nDataAdd(\"training\", training);\narray<string>@ r = RunTool(\"ContextualClassification\", \"bands=red,nir,swir; training=training; beta=1.5\");"
+    },
     {
      "title": "In a script",
      "code": "// bands b1, b2 and a training map with class codes > 0 in the data catalog\narray<string>@ r = RunTool(\"ContextualClassification\", \"bands=b1,b2; training=training; beta=1.5; levels=4\");\nMap classes = DataMap(r[0]);"
@@ -198,6 +218,12 @@
    "title": "Fuzzy rule system",
    "sections": [
     {
+     "header": "Example",
+     "text": "Landforms of the example valley from fuzzy rules of the slope and the elevation: floodplain (flat and low), hillslope (steep) and plateau (flat and high), with the truth of the rule.",
+     "image": "examples/FuzzyRules.png",
+     "generated": "doc_images"
+    },
+    {
      "header": "How it works",
      "text": "Every variable (a map) gets fuzzy sets: trapezoids a b c d with membership 0 below a, rising to 1 at b, 1 until c, falling to 0 at d (3 numbers make a triangle). A rule combines sets with & (and: the minimum), | (or: the maximum), ! (not: 1 − x) and brackets into the truth of a class. Every cell gets the class of the rule with the highest truth, or 0 when no rule reaches the threshold, the truth of that rule, and a map of the truth of every rule (gradual transitions)."
     },
@@ -207,6 +233,10 @@
     }
    ],
    "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"slope\", Slope(dem) * 100.0);   // (%)\nDataAdd(\"height\", dem);\narray<string>@ r = RunTool(\"FuzzyRules\", \"variables=slope = slope, height = height; sets=slope: flat = 0 0 1.5 3, steep = 2.5 5 100 100 | height: low = 0 0 56 62, high = 60 70 500 500; rules=floodplain = slope.flat & height.low, hillslope = slope.steep, plateau = slope.flat & height.high\");"
+    },
     {
      "title": "In a script",
      "code": "DataAdd(\"slope\", Slope(LoadMap(\"valley_dem.tif\")));\nDataAdd(\"conv\", ConvergenceIndex(LoadMap(\"valley_dem.tif\"), 2, false));\narray<string>@ r = RunTool(\"FuzzyRules\", \"variables=slope=slope,conv=conv; sets=slope: flat = 0 0 3 8, steep = 10 25 90 90 | conv: in = -90 -90 -20 0; rules=floor = slope.flat & conv.in, side = slope.steep & !conv.in\");\nMap classes = DataMap(r[0]);"
@@ -730,6 +760,12 @@
    "title": "Fire spread (Rothermel)",
    "sections": [
     {
+     "header": "Example",
+     "text": "A fire of 12 hours on the example valley, started at one of the gauges, with a dry wind of 12 m/s from the south west: the arrival time of the fire and its intensity.",
+     "image": "examples/FireSpread.png",
+     "generated": "doc_images"
+    },
+    {
      "header": "How it works",
      "text": "Fuels: every cell gets a standard fuel model of Scott and Burgan (2005) from its land cover (ESA WorldCover) and, when fuel_climate is on, its WorldClim climate (annual rain, mean temperature, dry summers): grass models with more load where it rains more, chaparral (SH5) in dry summers, a heavy understory (TU5) in boreal forest, needle litter (TL8) in Mediterranean forest; or give the codes as a map. The loads are scaled by a flammability map, the herbs of the dynamic models cure into dead fuel. Moisture: the dead fuels from the temperature and humidity (Simard), wetter after rain. Rate of spread: Rothermel (1972) with the weighting of Albini, wind (brought to mid flame height) and slope as vectors, an elliptical fire (Anderson 1983). Arrival: the earliest time over a 16 neighbour stencil, the weather of the moment the fire leaves a cell (constant, or ECMWF frames; with fastwind every frame downscaled by FastWind). Checked against the fire behaviour aids (FM4: 75 ch/h, flames 19 ft) and the figures of Scott and Burgan."
     },
@@ -739,6 +775,10 @@
     }
    ],
    "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\n// the land use in ESA WorldCover codes: trees 10, grass 30, cropland 40, built-up 50, water 80\nDataAdd(\"cover\", (landuse == 1.0) * 10.0 + (landuse == 2.0) * 30.0 + (landuse == 5.0) * 40.0 + (landuse == 3.0) * 50.0 + (landuse == 4.0) * 80.0);\nDataAdd(\"dem\", dem);\nDataAdd(\"start\", Rasterize(dem * 0.0, Buffer(SelectByAttribute(LoadVector(\"rain_gauges.geojson\"), \"id = 2\"), 60.0), \"rain_mm\") > 0.0);   // a fire starts at gauge 3\narray<string>@ r = RunTool(\"FireSpread\", \"dem=dem; landcover=cover; ignition_map=start; duration=12; wind_speed=12; wind_from=225; humidity=10; curing=100\");"
+    },
     {
      "title": "In a script",
      "code": "Map dem = LoadMap(\"dem.tif\");\nMap cover = LoadMap(\"worldcover.tif\");          // ESA WorldCover codes\nMap ign = dem * 0.0; ign[200, 150] = 1.0;\nDataAdd(\"dem\", dem); DataAdd(\"cover\", cover); DataAdd(\"ign\", ign);\narray<string>@ r = RunTool(\"FireSpread\", \"dem=dem; landcover=cover; ignition_map=ign; duration=4; weather=forecast; run=latest; start_hour=12; curing=80; folder=fire\");\nMap arrival = DataMap(r[0]);   // hours"
@@ -825,6 +865,12 @@
    "title": "Urban growth (FUTURES)",
    "sections": [
     {
+     "header": "Example",
+     "text": "Ten steps of growth of the town of the example valley, as patches on open land where the potential (flat, low, near the town) is high.",
+     "image": "examples/UrbanGrowth.png",
+     "generated": "doc_images"
+    },
+    {
      "header": "How it works",
      "text": "The potential of every undeveloped cell: a logistic model of the predictor maps and the development pressure (developed cells around it, 1 / distance^gamma within a radius, recomputed every step). Its coefficients are fitted by iteratively reweighted least squares to the change from an earlier development map to the present one (all changed cells and a sample of the others, the intercept corrected for the sample), or given. Every step the demand is met by patches: a seed drawn with its potential, a patch size from a lognormal distribution, and growth into the neighbouring cell with the highest potential (with the chance compactness) or a random neighbour."
     },
@@ -834,6 +880,10 @@
     }
    ],
    "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"town\", landuse == 3.0);\nDataAdd(\"slope\", Slope(dem));\nDataAdd(\"height\", dem - 50.0);\nDataAdd(\"open\", (landuse == 2.0) + (landuse == 5.0));\n// the potential: flat, low and near the town; no growth on water and in the forest\narray<string>@ r = RunTool(\"UrbanGrowth\", \"developed=town; predictors=slope,height; coefficients=-2, -40, -0.05, 3; mask=open; steps=10; demand=150\");"
+    },
     {
      "title": "In a script",
      "code": "DataAdd(\"dist\", LoadMap(\"distance_to_roads.tif\"));\nDataAdd(\"slope\", Slope(LoadMap(\"dem.tif\")));\nDataAdd(\"now\", LoadMap(\"built_2020.tif\")); DataAdd(\"then\", LoadMap(\"built_2000.tif\"));\narray<string>@ r = RunTool(\"UrbanGrowth\", \"developed=now; earlier=then; predictors=dist,slope; steps=10; demand=500; folder=growth\");"

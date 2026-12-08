@@ -1717,37 +1717,15 @@ inline void UIScriptShowChart(const FHChart & ch)
     UIPost([&h](){ if(h.show_panel) h.show_panel("charts"); });
 }
 
-// a histogram in the Charts panel, with the mean and median as lines
+// a histogram in the Charts panel (FHChartHistogram: the number of values, the mean and the median in the note)
 inline bool UIScriptShowHistogramV(std::vector<double> v, const std::string & title, int bins, const std::string & xlabel)
 {
-    if(v.empty())
+    FHChart ch;
+    if(!FHChartHistogram(std::move(v),title,bins,xlabel,ch))
     {
         UIScriptError("ShowHistogram: there are no values");
         return false;
     }
-    bins = std::clamp(bins,1,1000);
-    double lo = *std::min_element(v.begin(),v.end()), hi = *std::max_element(v.begin(),v.end());
-    if(!(hi > lo)) hi = lo + 1.0;
-    double w = (hi - lo)/(double)(bins);
-    std::vector<double> x((size_t)(bins)), n((size_t)(bins),0.0);
-    for(int i = 0; i < bins; i++) x[(size_t)(i)] = lo + w * (i + 0.5);
-    double sum = 0.0;
-    for(double d : v)
-    {
-        n[(size_t)(std::min(bins - 1,(int)((d - lo)/w)))] += 1.0;
-        sum += d;
-    }
-    size_t mid = v.size()/2;
-    std::nth_element(v.begin(),v.begin() + (long)(mid),v.end());
-    FHChart ch;
-    ch.title = title.empty()? "Histogram" : title;
-    ch.xlabel = xlabel.empty()? "Value" : xlabel;
-    ch.ylabel = "Count";
-    ch.Add("Count",x,n,FHChartKind::Bars);
-    std::ostringstream o;
-    o.precision(5);
-    o << v.size() << " values, mean " << sum/(double)(v.size()) << ", median " << v[mid] << ", bin width " << w;
-    ch.note = o.str();
     UIScriptShowChart(ch);
     return true;
 }
@@ -1765,44 +1743,11 @@ inline bool UIScriptShowHistogramM(const GeoMapf * m, const std::string & title,
 // points of y against x with the straight line through them (at most 20000 points are drawn)
 inline bool UIScriptShowScatterV(const std::vector<double> & x, const std::vector<double> & y, const std::string & title, const std::string & xlabel, const std::string & ylabel)
 {
-    if(x.size() < 2 || x.size() != y.size())
+    FHChart ch;
+    if(!FHChartScatter(x,y,title,xlabel,ylabel,ch))
     {
         UIScriptError("ShowScatter: x and y need the same number of values (at least two)");
         return false;
-    }
-    std::vector<double> px, py;
-    size_t step = std::max<size_t>(1,x.size()/20000);
-    for(size_t i = 0; i < x.size(); i += step)
-    {
-        px.push_back(x[i]);
-        py.push_back(y[i]);
-    }
-    double mx = 0.0, my = 0.0;
-    for(size_t i = 0; i < x.size(); i++) { mx += x[i]; my += y[i]; }
-    mx /= (double)(x.size());
-    my /= (double)(x.size());
-    double sxy = 0.0, sxx = 0.0, syy = 0.0;
-    for(size_t i = 0; i < x.size(); i++)
-    {
-        sxy += (x[i] - mx) * (y[i] - my);
-        sxx += (x[i] - mx) * (x[i] - mx);
-        syy += (y[i] - my) * (y[i] - my);
-    }
-    FHChart ch;
-    ch.title = title.empty()? "Scatter" : title;
-    ch.xlabel = xlabel.empty()? "x" : xlabel;
-    ch.ylabel = ylabel.empty()? "y" : ylabel;
-    ch.Add("Values",px,py,FHChartKind::Points);
-    if(sxx > 0.0)
-    {
-        double b = sxy/sxx, a = my - b * mx;
-        double lo = *std::min_element(x.begin(),x.end()), hi = *std::max_element(x.begin(),x.end());
-        ch.Add("Fit",{lo,hi},{a + b * lo,a + b * hi},FHChartKind::Line);
-        std::ostringstream o;
-        o.precision(5);
-        o << x.size() << " values, y = " << a << " + " << b << " x, r = " << (syy > 0.0? sxy/std::sqrt(sxx * syy) : 0.0);
-        if(step > 1) o << " (every " << step << "th value drawn)";
-        ch.note = o.str();
     }
     UIScriptShowChart(ch);
     return true;

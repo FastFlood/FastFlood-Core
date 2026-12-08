@@ -86,7 +86,10 @@ body { font-family: var(--md-text-font-family); }
 
 /* ---- the home page --------------------------------------------------------------------------------------------- */
 .fh-hero {
-  position: relative; color: #FFFFFF; background: var(--fh-navy) url("../images/hero_navy.svg") center / cover no-repeat;
+  position: relative; color: #FFFFFF;
+  /* (a calm navy field behind the logo and the text, over the contours of the house style; the orange line runs under it) */
+  background: radial-gradient(ellipse 58% 62% at 42% 46%, rgba(14, 42, 78, .92) 0%, rgba(14, 42, 78, .78) 55%, rgba(14, 42, 78, 0) 100%),
+              var(--fh-navy) url("../images/hero_navy.svg") center / cover no-repeat;
   padding: 3.6rem 0 4.6rem;
 }
 .fh-hero::after {      /* the strip of the house style as the lower edge of the hero */
@@ -103,6 +106,13 @@ body { font-family: var(--md-text-font-family); }
 .fh-hero .md-button:hover { background: rgba(255, 255, 255, .12); color: #FFFFFF; }
 .fh-hero .md-button--primary { background: var(--fh-orange); border-color: var(--fh-orange); }
 .fh-hero .md-button--primary:hover { background: #E65C00; border-color: #E65C00; }
+.fh-hero p, .fh-hero h1 { text-shadow: 0 1px 12px rgba(14, 42, 78, .9); }
+
+/* the bar above the header: FastFlood online */
+.md-banner { background: var(--fh-navy); color: #DCE7F1; }
+.fh-announce { font-size: .72rem; }
+.fh-announce a { color: #FFFFFF; font-weight: 600; border-bottom: 2px solid var(--fh-orange); }
+.fh-announce a:hover { color: var(--fh-orange); }
 @media screen and (max-width: 44.9375em) {
   .fh-hero__inner { flex-direction: column; text-align: center; }
   .fh-hero h1 { font-size: 1.8rem; }
@@ -137,3 +147,9 @@ body { font-family: var(--md-text-font-family); }
 
 /* the house icon of a hazard model, beside the title of its page */
 .md-typeset img.fh-icon { float: right; width: 6.5rem; margin: -3.6rem 0 1rem 1.5rem; }
+
+/* links in the text: underlined lightly, so they stand out from the text */
+.md-typeset p a, .md-typeset li a, .md-typeset td a, .md-typeset dd a {
+  text-decoration: underline; text-decoration-color: rgba(45, 114, 159, .4); text-underline-offset: .18em;
+}
+.md-typeset p a:hover, .md-typeset li a:hover, .md-typeset td a:hover, .md-typeset dd a:hover { text-decoration-color: var(--fh-orange); }

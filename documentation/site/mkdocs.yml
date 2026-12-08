@@ -7,7 +7,7 @@ site_url: https://fastflood.github.io/FastFlood-Core/
 repo_url: https://github.com/FastFlood/FastFlood-Core
 repo_name: FastFlood/FastFlood-Core
 edit_uri: ""
-copyright: Copyright &copy; Fast Hazard B.V. &mdash; documentation generated from the repository
+copyright: Copyright &copy; Fast Hazard B.V. &mdash; <a href="https://www.fastflood.org">www.fastflood.org</a> &mdash; documentation generated from the repository
 docs_dir: @DOCS_DIR@
 
 theme:
@@ -87,7 +87,12 @@ validation:
 extra:
   generator: false
   social:
+    - icon: fontawesome/solid/water
+      link: https://www.fastflood.org
+      name: FastFlood online (www.fastflood.org)
     - icon: fontawesome/brands/github
       link: https://github.com/FastFlood/FastFlood-Core
+      name: The source on GitHub
     - icon: fontawesome/solid/globe
       link: https://www.fasthazard.com/
+      name: Fast Hazard B.V.

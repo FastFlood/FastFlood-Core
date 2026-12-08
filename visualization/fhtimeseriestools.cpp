@@ -444,9 +444,17 @@ void FHRegisterTimeSeriesTools()
             {
                 std::vector<size_t> idx(a.size());
                 std::iota(idx.begin(),idx.end(),0);
-                std::sort(idx.begin(),idx.end(),[&](size_t i, size_t j) { return a[i] < a[j]; });
+                //(missing values last: a NaN in the comparison breaks the sort, and a run of NaN never ends as ties)
+                std::sort(idx.begin(),idx.end(),[&](size_t i, size_t j) { bool fi = std::isfinite(a[i]), fj = std::isfinite(a[j]); return fi != fj? fi : (fi && a[i] < a[j]); });
                 std::vector<double> r(a.size(),NAN);
-                for(size_t k = 0; k < idx.size();) { size_t j = k; while(j < idx.size() && a[idx[j]] == a[idx[k]]) j++; for(size_t q = k; q < j; q++) if(std::isfinite(a[idx[q]])) r[idx[q]] = 0.5 * (double)(k + j - 1); k = j; }
+                for(size_t k = 0; k < idx.size();)
+                {
+                    if(!std::isfinite(a[idx[k]])) break;
+                    size_t j = k + 1;
+                    while(j < idx.size() && a[idx[j]] == a[idx[k]]) j++;
+                    for(size_t q = k; q < j; q++) r[idx[q]] = 0.5 * (double)(k + j - 1);
+                    k = j;
+                }
                 return r;
             };
             auto corr = [&](const std::vector<double> & a, const std::vector<double> & b) -> double

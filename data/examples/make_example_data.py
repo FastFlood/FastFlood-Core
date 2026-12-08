@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Makes the synthetic example data of the example scripts (data/examples): a small catchment with a river, hills, a town,
-# land use, buildings, roads, districts, rain gauges and a rain event. Only numpy is needed (the GeoTIFFs are written by
+# land use, buildings, roads, districts, rain gauges, a rain event, annual maxima and a daily record of 30 years. Only numpy is needed (the GeoTIFFs are written by
 # the small writer below). Run again to make the data again (the same data: the random numbers have a fixed seed).
 #
 #   python data/examples/make_example_data.py
@@ -213,7 +213,55 @@ def main():
             q = 40.0 + 12.0 * (-math.log(-math.log(rng.uniform(0.02, 0.98))))
             f.write("%d,%.1f\n" % (y, q))
 
+    write_daily_series(os.path.join(OUT, "daily_series.csv"))
     print("example data in", OUT)
+
+
+def write_daily_series(path):
+    """A daily record of 30 years at the outlet of the valley (for the tools of time series: IDF curves, extremes,
+    forecasts, quality checks, correlations): rain (a wet/dry Markov chain with gamma amounts, wetter in winter),
+    the air temperature (a season and day-to-day weather), the discharge (the rain through a linear reservoir with a
+    base flow) and the water level of a logger with the errors of a real record (error codes, spikes, a stuck sensor,
+    a gap). A random generator of its own: the other example data stay the same."""
+    import datetime
+    rng = np.random.default_rng(7)
+    start = datetime.date(1991, 1, 1)
+    days = (datetime.date(2021, 1, 1) - start).days
+    wet = False
+    store = 40.0
+    t_anom = 0.0
+    rows = []
+    for d in range(days):
+        day = start + datetime.timedelta(days=d)
+        season = math.cos(2.0 * math.pi * (day.timetuple().tm_yday - 15) / 365.25)    # 1 in winter, -1 in summer
+        p_wet = (0.55 if wet else 0.30) + 0.08 * season
+        wet = rng.uniform() < p_wet
+        rain = float(rng.gamma(0.75, 6.5 + 1.5 * season)) if wet else 0.0
+        if wet and rng.uniform() < 0.004:
+            rain += float(rng.gamma(2.0, 22.0))                                       # a few cloudbursts
+        t_anom = 0.75 * t_anom + rng.normal(0.0, 1.6)
+        temp = 10.5 - 7.5 * season + t_anom
+        store += rain * (0.45 if temp > 0 else 0.25)
+        q = 0.9 + 0.11 * store
+        store -= 0.11 * store
+        level = 0.35 * q ** 0.45
+        rows.append([day.isoformat(), rain, temp, q, level])
+    # the errors of the logger of the water level
+    n = len(rows)
+    for i in rng.choice(n, 6, replace=False):
+        rows[i][4] = -9999.0                                                          # error codes
+    for i in rng.choice(n, 4, replace=False):
+        rows[i][4] += 4.0                                                             # spikes
+    k = int(n * 0.62)
+    for i in range(k, k + 12):
+        rows[i][4] = rows[k][4]                                                       # a stuck sensor
+    for i in range(int(n * 0.81), int(n * 0.81) + 9):
+        rows[i][4] = None                                                             # a gap
+    with open(path, "w", newline="\n") as f:
+        f.write("date,rain_mm,temperature_c,discharge_m3s,level_raw_m\n")
+        for r in rows:
+            lv = "" if r[4] is None else ("%.0f" % r[4] if r[4] == -9999.0 else "%.3f" % r[4])
+            f.write("%s,%.1f,%.1f,%.2f,%s\n" % (r[0], r[1], r[2], r[3], lv))
 
 
 if __name__ == "__main__":

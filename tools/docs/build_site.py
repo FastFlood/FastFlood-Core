@@ -31,6 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "documentation" / "site"
 REPO_URL = "https://github.com/FastFlood/FastFlood-Core"
+FASTFLOOD = "https://www.fastflood.org"   # the website of FastFlood (only the root: the site is being rebuilt)
+ONLINE = f"[www.fastflood.org]({FASTFLOOD})"
 SITE_URL = "https://fastflood.github.io/FastFlood-Core/"
 MODULES = ["common", "util", "math", "geospatial", "io", "algorithms", "model", "web", "scripting", "visualization", "app"]
 MODULE_TEXT = {
@@ -53,6 +55,7 @@ REPO_PAGES = {
     "CONTRIBUTING.md": "develop/contributing.md",
     "styleguide.md": "develop/styleguide.md",
     "documentation/community-build.md": "develop/build.md",
+    "documentation/adding-a-tool.md": "develop/adding-a-tool.md",
     "SECURITY.md": "develop/security.md",
     "CODE_OF_CONDUCT.md": "develop/code-of-conduct.md",
     "CONTRIBUTORS.md": "develop/contributors.md",
@@ -63,6 +66,7 @@ DEV_TITLES = {
     "develop/build.md": "Building from source",
     "develop/architecture.md": "Architecture",
     "develop/code-map.md": "Code map",
+    "develop/adding-a-tool.md": "Adding a tool",
     "develop/api.md": "API reference",
     "develop/styleguide.md": "Style guide",
     "develop/contributing.md": "Contributing",
@@ -178,6 +182,12 @@ class Builder:
             L += [esc(e["summary"]), ""]
         elif tool and e.get("summary") and tool.get("description") and tool["description"] != e.get("summary"):
             L += [esc(tool["description"]), ""]
+        if e.get("kind") == "hazard":
+            L += [f'!!! tip "Online"', f"    Run this model for any area in your browser at {ONLINE}, or with the "
+                  "application, a script or its command line program below.", ""]
+        if e["key"] == "topic:getting-started":
+            L += [f'!!! tip "FastFlood online"', f"    The models also run in the browser, without installing anything: "
+                  f"{ONLINE}.", ""]
         for s in e.get("sections") or []:
             L += self.section(s, page)
         if tool:
@@ -201,7 +211,8 @@ class Builder:
         if e.get("kind") == "hazard" and e["key"] in self.cli_for_hazard:
             name = self.cli_for_hazard[e["key"]]
             L += ["## Command line program", "",
-                  f"The model as a program for batch runs and servers: [{name}]({rel(f'cli/{name}.md', page)}).", ""]
+                  f"The model as a program for batch runs and servers: [{name}]({rel(f'cli/{name}.md', page)}). "
+                  f"Online: {ONLINE}.", ""]
         if e.get("see_also"):
             L += ["## See also", "", " · ".join(self.link(k, page) for k in e["see_also"]), ""]
         return "\n".join(L)
@@ -210,7 +221,9 @@ class Builder:
         L = []
         if s.get("header"):
             L += [f"## {esc(s['header'])}", ""]
-        if s.get("text"):
+        if s.get("text") and s.get("preformatted"):
+            L += ["```text", s["text"].rstrip(), "```", ""]
+        elif s.get("text"):
             L += [esc(s["text"]), ""]
         if s.get("image"):
             img = f"assets/docs-images/{s['image']}"
@@ -252,7 +265,13 @@ class Builder:
                     extra.append(", ".join(flags))
                 if extra:
                     desc += " <br><small>" + "; ".join(extra) + "</small>"
-                default = f"`{p['default']}`" if str(p.get("default", "")) != "" else ""
+                dv = str(p.get("default", ""))
+                if p.get("type") in ("number", "integer"):
+                    try:
+                        dv = f"{float(dv):g}"       # (tools.json has 6 decimals: 2.000000 -> 2)
+                    except ValueError:
+                        pass
+                default = f"`{dv}`" if dv != "" else ""
                 L.append(f"| `{p['name']}` | {esc(typ)} | {default} | {desc} |")
             L.append("")
         if t.get("outputs"):
@@ -288,7 +307,8 @@ class Builder:
             {"Guides": self.index_page("guides/index.md", "Guides", "How to work with FastHazard, by subject.",
                                        [t for t in topics if t["key"] != "topic:getting-started"])},
             {"Hazard models": self.index_page("hazards/index.md", "Hazard models",
-                                              "The models: what they compute, the data they use, their equations and options.",
+                                              "The models: what they compute, the data they use, their equations and options. All of them "
+                                              f"also run online, for any area, at {ONLINE}.",
                                               hazards, sort=False)},
             {"Tools": self.tools_index(tools)},
             {"Scripting": self.index_page("scripting/index.md", "Scripting",
@@ -297,6 +317,7 @@ class Builder:
                                           script)},
             {"Command line": self.cli_nav()},
             {"For developers": self.build_develop()},
+            {"www.fastflood.org": FASTFLOOD},
         ]
         self.write_config()
         n_tools = len(set(self.tools) | documented)
@@ -326,7 +347,7 @@ class Builder:
         L = ["# Tools", "",
              "Every tool works on maps, vectors and tables, in the application (Tools), in scripts (as a function of "
              "the same name) and in parallel or on large rasters. Each page has the parameters, the outputs and, for "
-             "most tools, an example with its picture.", ""]
+             "most tools, an example with its picture. The hazard models themselves run online at " + ONLINE + ".", ""]
         if not self.tools:
             L += ['!!! note "Parameters"', "    This build of the documentation has no tools.json (the list of the "
                   "tools of the program); the parameters and categories are missing.", ""]
@@ -373,7 +394,8 @@ class Builder:
         path = "cli/index.md"
         L = ["# Command line programs", "",
              "Each hazard model is also a program, for batch runs, servers and other software. They download their "
-             "data (with an API key of FastHazard), or take your own; `-help` lists every option.", ""]
+             "data (with an API key of FastHazard), or take your own; `-help` lists every option. The same models run "
+             f"in the browser at {ONLINE}.", ""]
         for name, p in self.cli.items():
             L.append(f"- [{name}]({rel(p, path)})")
         L.append("")
@@ -420,11 +442,13 @@ class Builder:
         idx = ["# For developers", "",
                "FastHazard is built from source with CMake on Windows (MSYS2 UCRT64), Linux and macOS. Start with the "
                "overview and the build instructions; the architecture explains how the code is organised, the code "
-               "map lists every file with what it does.", "", '<div class="fh-cards">']
+               "map lists every file with what it does. A new tool: [Adding a tool](adding-a-tool.md) goes through every "
+               f"step. The models in use: {ONLINE}.", "", '<div class="fh-cards">']
         cards = [("develop/build.md", "icon_server.svg", "Building from source", "CMake, the libraries, the tests."),
                  ("develop/architecture.md", "icon_layers.svg", "Architecture", "The modules and how they fit together."),
                  ("develop/code-map.md", "icon_map.svg", "Code map", "Every module and file with what it does."),
                  ("develop/api.md", "icon_api.svg", "API reference", "Classes and functions (Doxygen)."),
+                 ("develop/adding-a-tool.md", "icon_wave.svg", "Adding a tool", "From the code to scripts, Python and these pages."),
                  ("develop/contributing.md", "icon_people.svg", "Contributing", "How to propose a change."),
                  ("develop/styleguide.md", "icon_chart.svg", "Style guide", "How the code is written.")]
         for p, icon, t, d in cards:
@@ -434,7 +458,7 @@ class Builder:
         idx += ["</div>", ""]
         write(self.src / "develop" / "index.md", "\n".join(idx))
         order = ["develop/overview.md", "develop/build.md", "develop/architecture.md", "develop/code-map.md",
-                 "develop/api.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
+                 "develop/api.md", "develop/adding-a-tool.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
                  "develop/code-of-conduct.md", "develop/contributors.md", "develop/third-party.md"]
         return ["develop/index.md"] + [{DEV_TITLES[p]: p} for p in order if (self.src / p).exists()]
 

@@ -22,6 +22,7 @@
 #include "visualization/fhhydrotools.h"
 #include "visualization/fhinterpolation.h"
 #include "visualization/fhstatstools.h"
+#include "visualization/fhchartdata.h"
 #include "visualization/fhgistools.h"
 #include "visualization/fhgisanalysis.h"
 #include "visualization/fhnetwork.h"
@@ -286,18 +287,18 @@ const std::map<std::string,Override> & Overrides()
         {"ResampleCascadeMax",O({},{{"#1","8"}})},
         {"ResampleCascadeMin",O({},{{"#1","8"}})},
         {"Spread",O({{"#0","built"},{"#1","manning"}})},
-        {"MaximumLikelihood",Skip("the bands are names in the data catalog")},
+        {"MaximumLikelihood",Skip("by hand: HandmadeExamples")},
         {"LandscapeMetrics",O({{"classes","landuse"}})},
         {"LandscapeWindow",O({{"classes","landuse"}})},
-        {"GaussianMixture",Skip("the bands are names in the data catalog")},
-        {"ContextualClassification",Skip("the bands are names in the data catalog")},
-        {"FuzzyRules",Skip("the variables are names in the data catalog")},
+        {"GaussianMixture",Skip("by hand: HandmadeExamples")},
+        {"ContextualClassification",Skip("by hand: HandmadeExamples")},
+        {"FuzzyRules",Skip("by hand: HandmadeExamples")},
         {"CostWeightedInterpolation",O({{"points","gauges"},{"cost","manning"}})},
         {"VisibilityNetwork",O({{"points","gauges"}},{{"observer","10"},{"target","10"}})},
         {"ReferenceET",O({{"tmax","tmax"}})},
         {"ForecastMaps",Skip("needs the forecast data online")},
-        {"FireSpread",Skip("needs a land cover in ESA WorldCover codes")},
-        {"UrbanGrowth",Skip("the predictors are names in the data catalog")},
+        {"FireSpread",Skip("by hand: HandmadeExamples")},
+        {"UrbanGrowth",Skip("by hand: HandmadeExamples")},
         {"LandscapeEvolution",O({},{{"years","200"},{"years_per_step","20"}})},
         {"Groundwater",O({{"top","dem"}},{{"layers","2"},{"conductivity","0.2"}})},
         {"AnimatedShading",O({},{{"frames","8"},{"folder","\"animation_shading\""}})},
@@ -367,9 +368,9 @@ const std::map<std::string,Override> & Overrides()
         {"LandslideSusceptibility",C(O({{"dem","steep"},{"inventory","slides"}},{{"units","\"cells\""},{"min_share","0.05"},{"model","\"logistic\""},{"safety","false"}}),{{1,"very low"},{2,"low"},{3,"moderate"},{4,"high"},{5,"very high"}})},
         {"SegmentStatistics",O({{"segments","segments"},{"map","dem"}},{},{},"band1_mean")},
         {"BurnCulverts",O({{"roads","roads"}},{{"width","20"},{"threshold","1000000"}})},
-        {"CloudMask",Skip("needs the scene classification of an image")},
-        {"SpectralIndices",Skip("needs the bands of a satellite image")},
-        {"TimeSeries",Skip("needs dated rasters")},
+        {"CloudMask",Skip("by hand: HandmadeExamples")},
+        {"SpectralIndices",Skip("by hand: HandmadeExamples")},
+        {"TimeSeries",Skip("by hand: HandmadeExamples")},
         {"NetworkTour",O({{"network","road_net"},{"stops","gauges"}})},
         {"NetworkSteiner",O({{"network","road_net"},{"points","gauges"}})},
         //(steps of the solvers of the flow models: they need the state of a model run, not data)
@@ -956,4 +957,602 @@ TEST(DocImages, ExamplesRunAndArePictured)
     for(const std::string & f : failed) std::cout << "[doc] FAILED " << f << std::endl;
     EXPECT_TRUE(failed.empty());
     EXPECT_GT(drawn,only.empty()? 40 : 0);
+}
+
+// --- charts, tables and maps of functions written by hand ---------------------------------------------------------------
+//
+// The functions whose result is not a map of their own: a chart (return periods, IDF curves, hydrographs, forecasts:
+// the chart the function shows in the Charts panel, drawn the same way), a table (a CSV the function writes) or the
+// text it prints, and tools whose maps or shapes are named in the data catalog (classifications of bands, the routes
+// of a road network). The test DocImages.ChartsTablesAndMaps runs them and writes doc_charts.json next to
+// doc_images.json (the same entries, with the caption, a table and the printed text); import_doc_images.mjs reads both.
+// In the code, @D/ is the folder of the example data and @W/ the folder of the results: as shown they are left out.
+
+namespace
+{
+
+struct Handmade
+{
+    std::string key, id, category;
+    std::string code;                                          // as shown (and run, with @D/ and @W/ filled in)
+    std::string hidden;                                        // run after the code, not shown (saves the results)
+    std::string text;                                          // the caption of the picture
+    std::vector<std::pair<std::string,std::string>> inputs;    // maps or shapes drawn left of the arrow (title, file)
+    std::vector<std::pair<std::string,std::string>> outputs;   // right of it
+    std::string table;                                         // a CSV the example writes, shown as a table
+    int table_rows = 12;                                       // rows of the table at most
+    bool printed = false;                                      // show what the example prints
+    std::string attribute;                                     // the result shapes coloured by this attribute
+    std::map<int,std::string> classes;
+    std::function<bool(std::vector<FHChart> &)> chart;         // a chart made here: for functions of the interface
+};
+
+std::string Fill(std::string s, const std::string & data, const std::string & work)
+{
+    for(size_t k; (k = s.find("@D/")) != std::string::npos;) s.replace(k,3,data + "/");
+    for(size_t k; (k = s.find("@W/")) != std::string::npos;) s.replace(k,3,work + "/");
+    return s;
+}
+
+std::string Shown(std::string s)
+{
+    for(const char * t : {"@D/","@W/"}) for(size_t k; (k = s.find(t)) != std::string::npos;) s.erase(k,3);
+    return s;
+}
+
+// the bands of a synthetic satellite image of the valley: reflectance of the land use (forest, grass, town, water,
+// crops) with a little texture of the terrain
+const char * kBands =
+    "Map dem = LoadMap(\"valley_dem.tif\");\n"
+    "Map landuse = LoadMap(\"landuse.tif\");\n"
+    "Map texture = Slope(dem) * 0.1;   // a little texture of the terrain\n"
+    "Map red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\n"
+    "Map nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\n"
+    "Map swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\n"
+    "DataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\n";
+
+std::vector<Handmade> HandmadeExamples()
+{
+    std::vector<Handmade> v;
+    auto add = [&](Handmade h) { v.push_back(h); };
+    const std::string series = "the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger)";
+    //--- charts of tools of rain, extremes and time series
+    {
+        Handmade h; h.key = h.id = "IDFCurves"; h.category = "Hydrology/Rainfall";
+        h.code = "array<string>@ r = RunTool(\"IDFCurves\", \"file=@D/daily_series.csv; column=rain_mm; durations=24,48,72,120,240; periods=2,5,10,25,50,100\");\nPrint(r[0]);";
+        h.text = "The intensity-duration-frequency curves of " + series + ". A daily record gives durations of a day and longer; with a record of 10 minutes the curves start at 10 minutes.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "ExtremeValues"; h.category = "Statistics/Extremes";
+        h.code = "array<string>@ r = RunTool(\"ExtremeValues\", \"file=@D/daily_series.csv; column=discharge_m3s; method=annual maxima gev\");\nPrint(r[0]);";
+        h.text = "The return levels of the discharge in " + series + ": the yearly maxima with the fitted GEV distribution.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "FrequencyAnalysis"; h.category = "Statistics";
+        h.code = "array<string>@ r = RunTool(\"FrequencyAnalysis\", \"file=@D/annual_maxima.csv; column=discharge_m3s\");\nPrint(r[0]);";
+        h.text = "Return periods of the yearly maximum discharge of 30 years (data/examples/data/annual_maxima.csv): the best of the fitted distributions, with its confidence bounds, and the values at their plotting positions.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "StochasticRainfall"; h.category = "Hydrology/Rainfall";
+        h.code = "array<string>@ r = RunTool(\"StochasticRainfall\", \"file=@D/daily_series.csv; column=rain_mm; start=2030-01-01; end=2060-01-01\");\nPrint(r[0]);";
+        h.text = "A synthetic series of 30 years from the rain of " + series + ".";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "SeriesForecast"; h.category = "Statistics/Time series";
+        h.code = "array<string>@ r = RunTool(\"SeriesForecast\", \"file=@D/daily_series.csv; column=temperature_c; horizon=60; period=365\");\nPrint(r[0]);";
+        h.text = "A forecast of 60 days of the daily temperature in " + series + ", with the band of 90 % confidence.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "SeriesQuality"; h.category = "Statistics/Time series";
+        h.code = "array<string>@ r = RunTool(\"SeriesQuality\", \"file=@D/daily_series.csv; column=level_raw_m; min=0; flat=6; replace=interpolate; output=@W/level_checked.csv\");\nPrint(r[0]);";
+        h.text = "The checks of the raw water level in " + series + ": error codes, spikes, a stuck sensor and a gap are found and filled.";
+        h.printed = true;
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Hydrograph"; h.category = "Hydrology/Rainfall";
+        h.code = "array<string>@ r = RunTool(\"Hydrograph\", \"area=25; tc=1.5; cn=75; output=@W/hydrograph.csv\");\nPrint(r[0]);";
+        h.text = "The discharge of a catchment of 25 km2 from a Chicago design storm of 3 hours (the default when no file of rain is given): the SCS unit hydrograph with a curve number of 75.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Statistics"; h.category = "Statistics";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\nRunTool(\"Statistics\", \"map=dem; bins=30\");";
+        h.text = "The histogram of the elevation of the example valley; the statistics are in the log of the run.";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "CorrelationMatrix"; h.category = "Statistics/Time series";
+        h.code = "array<string>@ r = RunTool(\"CorrelationMatrix\", \"file=@D/daily_series.csv; method=spearman; output=@W/correlations.csv\");";
+        h.text = "The correlations (Spearman) between the columns of " + series + ".";
+        h.table = "correlations.csv";
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "SunPosition"; h.category = "Terrain/Sun";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\narray<string>@ r = RunTool(\"SunPosition\", \"map=dem; date=2026-06-21; time=15:00\");\nPrint(r[0]);";
+        h.text = "The position of the sun over the example valley on the afternoon of the longest day.";
+        h.printed = true;
+        add(h);
+    }
+    //--- charts of functions of the interface (not run here: the chart is made as the function makes it)
+    {
+        Handmade h; h.key = "ShowHistogram"; h.id = "script.ShowHistogram"; h.category = "Statistics";
+        h.code = "ShowHistogram(LoadMap(\"valley_dem.tif\"), \"Elevation\", 40, \"m\");";
+        h.text = "The chart in the Charts panel: the histogram of the elevation of the example valley.";
+        h.chart = [](std::vector<FHChart> & out) {
+            std::unique_ptr<GeoMapf> m(readRaster(ExampleData() + "/valley_dem.tif",0));
+            if(!m) return false;
+            std::vector<double> v;
+            for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) v.push_back(m->data[r][c]);
+            FHChart ch;
+            if(!FHChartHistogram(v,"Elevation",40,"m",ch)) return false;
+            out.push_back(ch);
+            return true;
+        };
+        add(h);
+    }
+    {
+        Handmade h; h.key = "ShowScatter"; h.id = "script.ShowScatter"; h.category = "Statistics";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nShowScatter(dem, Slope(dem), \"Slope and elevation\", \"elevation (m)\", \"slope (m/m)\");";
+        h.text = "The chart in the Charts panel: the slope against the elevation of every cell of the example valley, with the straight line through them.";
+        h.chart = [](std::vector<FHChart> & out) {
+            std::unique_ptr<GeoMapf> m(readRaster(ExampleData() + "/valley_dem.tif",0));
+            if(!m) return false;
+            //(the slope as Slope computes it: the steepest of the central differences, m/m)
+            double dx = std::fabs(m->cellSizeX());
+            std::vector<double> x, y;
+            for(int r = 1; r + 1 < m->nrRows(); r++) for(int c = 1; c + 1 < m->nrCols(); c++)
+            {
+                float z = m->data[r][c], a = m->data[r][c - 1], b = m->data[r][c + 1], d = m->data[r - 1][c], e = m->data[r + 1][c];
+                if(pcr::isMV(z) || pcr::isMV(a) || pcr::isMV(b) || pcr::isMV(d) || pcr::isMV(e)) continue;
+                x.push_back(z);
+                y.push_back(std::sqrt(std::pow((b - a) / (2 * dx),2) + std::pow((e - d) / (2 * dx),2)));
+            }
+            FHChart ch;
+            if(!FHChartScatter(x,y,"Slope and elevation","elevation (m)","slope (m/m)",ch)) return false;
+            out.push_back(ch);
+            return true;
+        };
+        add(h);
+    }
+    {
+        Handmade h; h.key = "ChartShow"; h.id = "script.ChartShow"; h.category = "Interface";
+        h.code = "ChartShow(\"Rain and discharge\", \"hour,rain,discharge\\n0,0,1\\n1,12,3\\n2,30,9\\n3,8,15\\n4,0,11\\n5,0,7\\n6,0,4\", \"bars=rain; y2=discharge; xlabel=hour; ylabel=mm; y2label=m3/s\");";
+        h.text = "The chart in the Charts panel: the rain as bars on the left axis, the discharge as a line on the right axis.";
+        h.chart = [](std::vector<FHChart> & out) {
+            FHChart ch;
+            std::string err;
+            if(!FHChartFromCsv("Rain and discharge","hour,rain,discharge\n0,0,1\n1,12,3\n2,30,9\n3,8,15\n4,0,11\n5,0,7\n6,0,4","bars=rain; y2=discharge; xlabel=hour; ylabel=mm; y2label=m3/s",ch,err)) return false;
+            out.push_back(ch);
+            return true;
+        };
+        add(h);
+    }
+    //--- maps of tools that take names of the data catalog
+    const std::string img = "a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain)";
+    {
+        Handmade h; h.key = h.id = "KMeansClusters"; h.category = "Imagery";
+        h.code = std::string(kBands) + "array<string>@ r = RunTool(\"KMeansClusters\", \"bands=red,nir,swir; classes=5\");";
+        h.hidden = "DataSave(r[0], \"@W/classes.tif\");";
+        h.text = "Five clusters of " + img + ".";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"classes","@W/classes.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "PrincipalComponents"; h.category = "Imagery";
+        h.code = std::string(kBands) + "array<string>@ r = RunTool(\"PrincipalComponents\", \"bands=red,nir,swir; components=2\");";
+        h.hidden = "DataSave(r[0], \"@W/pc1.tif\"); DataSave(r[1], \"@W/pc2.tif\");";
+        h.text = "The first two principal components of " + img + ".";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"first component","@W/pc1.tif"},{"second component","@W/pc2.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Segmentation"; h.category = "Imagery";
+        h.code = std::string(kBands) + "array<string>@ r = RunTool(\"Segmentation\", \"bands=red,nir,swir; threshold=0.3; min_size=20\");";
+        h.hidden = "DataSave(r[0], \"@W/segments.tif\");";
+        h.text = "Objects of " + img + ".";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"segments","@W/segments.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "VegetationIndex"; h.category = "Imagery";
+        h.code = std::string(kBands) + "array<string>@ r = RunTool(\"VegetationIndex\", \"index=ndvi; red=red; nir=nir\");";
+        h.hidden = "DataSave(r[0], \"@W/ndvi.tif\");";
+        h.text = "The NDVI of " + img + ": high in the forest and the grass, low in the town, below zero on the water.";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"ndvi","@W/ndvi.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "SpectralIndices"; h.category = "Imagery/Remote sensing";
+        h.code = std::string(kBands) + "Map zero = red * 0.0;\nDataAdd(\"zero\", zero);\n// the 12 bands of Sentinel-2 L2A in their order: B1 B2 B3 B4 B5 B6 B7 B8 B8A B9 B11 B12\narray<string>@ r = RunTool(\"SpectralIndices\", \"bands=zero,zero,red,red,zero,zero,zero,nir,nir,zero,swir,swir; indices=ndvi,ndbi\");";
+        h.hidden = "DataSave(r[0], \"@W/ndvi.tif\"); DataSave(r[1], \"@W/ndbi.tif\");";
+        h.text = "The NDVI and the built-up index NDBI of " + img + " (the green band stands in for the red one).";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"ndvi","@W/ndvi.tif"},{"ndbi","@W/ndbi.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "ReclassifyByTable"; h.category = "Map/Classes";
+        h.code = "Map landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"landuse\", landuse);\narray<string>@ r = RunTool(\"ReclassifyByTable\", \"map=landuse; table=1=0.12\\n2=0.035\\n3=0.015\\n4=0.03\\n5=0.05; values=value\");";
+        h.hidden = "DataSave(r[0], \"@W/manning.tif\");";
+        h.text = "The Manning roughness of the land use of the example valley, from a table of the classes.";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"manning","@W/manning.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "SeriesStatistics"; h.category = "Statistics/Series";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\n// the rain of five years: more each year, and more higher up\nfor(int y = 0; y < 5; y++) DataAdd(\"rain\" + y, 600.0 + y * 25.0 + (dem - 50.0) * (2.0 + y * 0.4));\narray<string>@ r = RunTool(\"SeriesStatistics\", \"maps=rain0,rain1,rain2,rain3,rain4; method=slope\");";
+        h.hidden = "DataSave(\"rain0\", \"@W/rain0.tif\"); DataSave(r[0], \"@W/trend.tif\");";
+        h.text = "The trend per year of five maps of yearly rain on the example valley.";
+        h.inputs = {{"rain (first year)","@W/rain0.tif"}};
+        h.outputs = {{"trend","@W/trend.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "TimeSeries"; h.category = "Imagery/Time series";
+        h.code = "Map landuse = LoadMap(\"landuse.tif\");\nMap dem = LoadMap(\"valley_dem.tif\");\n"
+                 "// the NDVI of six summers: the crops dry out year after year, the forest stays green\n"
+                 "string names, dates;\nfor(int y = 0; y < 6; y++)\n{\n"
+                 "    DataAdd(\"ndvi\" + y, (landuse == 1.0) * 0.82 + (landuse == 2.0) * (0.65 - y * 0.01) + (landuse == 5.0) * (0.72 - y * 0.07) + (landuse == 3.0) * 0.2 + Slope(dem) * (0.5 + y * 0.2));\n"
+                 "    names += (y > 0? \",\" : \"\") + \"ndvi\" + y;\n    dates += (y > 0? \",\" : \"\") + (2020 + y) + \"-07-15\";\n}\n"
+                 "array<string>@ r = RunTool(\"TimeSeries\", \"maps=\" + names + \"; dates=\" + dates + \"; method=trend\");";
+        h.hidden = "DataSave(\"ndvi0\", \"@W/ndvi0.tif\"); DataSave(r[0], \"@W/trend.tif\");";
+        h.text = "The trend per year (Theil-Sen) of the NDVI of six summers on the example valley: the crops lose their green, the forest does not.";
+        h.inputs = {{"ndvi of 2020","@W/ndvi0.tif"}};
+        h.outputs = {{"trend (per year)","@W/trend.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "MultiCriteria"; h.category = "Statistics/Series";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"slope\", Slope(dem));\nDataAdd(\"height\", dem);\nDataAdd(\"open\", (landuse == 2.0) + (landuse == 5.0));\n// where to build: flat, high above the river, on open land\narray<string>@ r = RunTool(\"MultiCriteria\", \"maps=slope,height,open; weights=0.4,0.4,0.2; invert=slope\");";
+        h.hidden = "DataSave(r[0], \"@W/suitability.tif\");";
+        h.text = "The suitability for building in the example valley: flat (low slope), high above the river and on open land, weighted 0.4, 0.4 and 0.2.";
+        h.inputs = {{"dem","@D/valley_dem.tif"},{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"suitability","@W/suitability.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "FillMissing"; h.category = "Data/Interpolation";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nMap holes = ClipToPolygons(dem, Erase(LoadVector(\"districts.geojson\"), Buffer(LoadVector(\"rain_gauges.geojson\"), 250.0)));\nDataAdd(\"holes\", holes);\narray<string>@ r = RunTool(\"FillMissing\", \"map=holes; distance=50; smoothing=2\");";
+        h.hidden = "DataSave(\"holes\", \"@W/holes.tif\"); DataSave(r[0], \"@W/filled.tif\");";
+        h.text = "Holes of 250 m in the elevation of the example valley, filled from the values around them.";
+        h.inputs = {{"elevation with holes","@W/holes.tif"}};
+        h.outputs = {{"filled","@W/filled.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Interpolate"; h.category = "Data/Interpolation";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"gauges\", LoadVector(\"rain_gauges.geojson\"));\nDataAdd(\"grid\", dem * 0.0);\narray<string>@ r = RunTool(\"Interpolate\", \"points=gauges; attribute=rain_mm; reference=grid; method=inverse distance; radius=0\");";
+        h.hidden = "DataSave(r[0], \"@W/rain.tif\");";
+        h.text = "The rain of an event at the 14 rain gauges of the example valley, interpolated by inverse distance.";
+        h.inputs = {{"rain gauges","@D/rain_gauges.geojson"}};
+        h.outputs = {{"rain (mm)","@W/rain.tif"}};
+        h.attribute = "rain_mm";
+        add(h);
+    }
+    //--- classifications of the bands, with training areas from the land use
+    const std::string training = "Map training = landuse * (Rasterize(landuse * 0.0, Buffer(LoadVector(\"rain_gauges.geojson\"), 220.0), \"rain_mm\") > 0.0);   // training areas: the land use in circles around the 14 gauges\nDataAdd(\"training\", training);\n";
+    {
+        Handmade h; h.key = h.id = "GaussianMixture"; h.category = "Imagery/Classification";
+        h.code = std::string(kBands) + "array<string>@ r = RunTool(\"GaussianMixture\", \"bands=red,nir,swir; classes=5\");";
+        h.hidden = "DataSave(r[0], \"@W/classes.tif\");";
+        h.text = "Five clusters of " + img + " as a mixture of Gaussians.";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"classes","@W/classes.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "MaximumLikelihood"; h.category = "Imagery";
+        h.code = std::string(kBands) + training + "array<string>@ r = RunTool(\"MaximumLikelihood\", \"bands=red,nir,swir; training=training\");";
+        h.hidden = "DataSave(\"training\", \"@W/training.tif\"); DataSave(r[0], \"@W/classes.tif\");";
+        h.text = "The classes of " + img + " from training areas in circles around the rain gauges.";
+        h.inputs = {{"training areas","@W/training.tif"}};
+        h.outputs = {{"landuse","@W/classes.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "ContextualClassification"; h.category = "Imagery/Classification";
+        h.code = std::string(kBands) + training + "array<string>@ r = RunTool(\"ContextualClassification\", \"bands=red,nir,swir; training=training; beta=1.5\");";
+        h.hidden = "DataSave(\"training\", \"@W/training.tif\"); DataSave(r[0], \"@W/classes.tif\");";
+        h.text = "The classes of " + img + " from training areas around the rain gauges, with the context of the neighbours.";
+        h.inputs = {{"training areas","@W/training.tif"}};
+        h.outputs = {{"landuse","@W/classes.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "FuzzyRules"; h.category = "Imagery/Classification";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"slope\", Slope(dem) * 100.0);   // (%)\nDataAdd(\"height\", dem);\n"
+                 "array<string>@ r = RunTool(\"FuzzyRules\", \"variables=slope = slope, height = height; "
+                 "sets=slope: flat = 0 0 1.5 3, steep = 2.5 5 100 100 | height: low = 0 0 56 62, high = 60 70 500 500; "
+                 "rules=floodplain = slope.flat & height.low, hillslope = slope.steep, plateau = slope.flat & height.high\");";
+        h.hidden = "DataSave(r[0], \"@W/classes.tif\"); DataSave(r[1], \"@W/truth.tif\");";
+        h.text = "Landforms of the example valley from fuzzy rules of the slope and the elevation: floodplain (flat and low), hillslope (steep) and plateau (flat and high), with the truth of the rule.";
+        h.inputs = {{"dem","@D/valley_dem.tif"}};
+        h.outputs = {{"classes","@W/classes.tif"},{"truth","@W/truth.tif"}};
+        h.classes = {{1,"floodplain"},{2,"hillslope"},{3,"plateau"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "CloudMask"; h.category = "Imagery/Remote sensing";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\n"
+                 "Map cloud = Rasterize(dem * 0.0, Buffer(LoadVector(\"rain_gauges.geojson\"), 160.0), \"rain_mm\") > 0.0;   // clouds over the gauges\n"
+                 "DataAdd(\"blue\", 0.03 + (landuse == 3.0) * 0.08 + cloud * 0.5);\nDataAdd(\"green\", 0.05 + (landuse == 3.0) * 0.08 + cloud * 0.5);\n"
+                 "DataAdd(\"red\", 0.04 + (landuse == 3.0) * 0.12 + cloud * 0.5);\nDataAdd(\"nir\", 0.30 - (landuse == 4.0) * 0.28 + cloud * 0.3);\n"
+                 "array<string>@ r = RunTool(\"CloudMask\", \"kind=spectral; bands=blue,green,red,nir; buffer=40\");";
+        h.hidden = "DataSave(\"red\", \"@W/red.tif\"); DataSave(r[0], \"@W/mask.tif\");";
+        h.text = "Clouds found from the reflectances of a synthetic image of the example valley (bright and white is cloud), grown by 40 m.";
+        h.inputs = {{"red","@W/red.tif"}};
+        h.outputs = {{"cloud mask","@W/mask.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "UrbanGrowth"; h.category = "Landscape";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\n"
+                 "DataAdd(\"town\", landuse == 3.0);\nDataAdd(\"slope\", Slope(dem));\nDataAdd(\"height\", dem - 50.0);\nDataAdd(\"open\", (landuse == 2.0) + (landuse == 5.0));\n"
+                 "// the potential: flat, low and near the town; no growth on water and in the forest\n"
+                 "array<string>@ r = RunTool(\"UrbanGrowth\", \"developed=town; predictors=slope,height; coefficients=-2, -40, -0.05, 3; mask=open; steps=10; demand=150\");";
+        h.hidden = "DataSave(r[1], \"@W/developed.tif\"); DataSave(r[2], \"@W/potential.tif\"); DataSave(\"town\", \"@W/town.tif\");";
+        h.text = "Ten steps of growth of the town of the example valley, as patches on open land where the potential (flat, low, near the town) is high.";
+        h.inputs = {{"town now","@W/town.tif"}};
+        h.outputs = {{"developed","@W/developed.tif"},{"potential","@W/potential.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "GridExtremes"; h.category = "Statistics/Extremes";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nstring names;\n"
+                 "for(int y = 0; y < 25; y++)\n{\n    // the largest rain of a year: a Gumbel sample, more higher up\n"
+                 "    double u = ((y * 0.6180339 + 0.1) % 1.0) * 0.9 + 0.05;\n    double g = -log(-log(u));\n"
+                 "    DataAdd(\"max\" + y, (40.0 + 12.0 * g) * (1.0 + (dem - 50.0) * (0.01 + 0.0004 * y)));\n    names += (y > 0? \",\" : \"\") + \"max\" + y;\n}\n"
+                 "array<string>@ r = RunTool(\"GridExtremes\", \"maxima=\" + names + \"; dist=gumbel; periods=10,100; parameters=false\");";
+        h.hidden = "DataSave(\"max0\", \"@W/max0.tif\"); DataSave(r[0], \"@W/l10.tif\"); DataSave(r[1], \"@W/l100.tif\");";
+        h.text = "Maps of the 10 and 100 year rain from 25 maps of yearly maxima on the example valley (a Gumbel distribution per cell).";
+        h.inputs = {{"maximum of a year (mm)","@W/max0.tif"}};
+        h.outputs = {{"10 years (mm)","@W/l10.tif"},{"100 years (mm)","@W/l100.tif"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Correlation"; h.category = "Statistics";
+        h.code = "Map observed = LoadMap(\"valley_dem.tif\");\nMap modelled = observed * 0.98 + 1.5 + Slope(observed) * 30.0;   // a model with a bias that grows on slopes\n"
+                 "DataAdd(\"observed\", observed);\nDataAdd(\"modelled\", modelled);\narray<string>@ r = RunTool(\"Correlation\", \"a=observed; b=modelled\");\nPrint(r[0]);";
+        h.hidden = "DataSave(\"modelled\", \"@W/modelled.tif\"); DataSave(r[0], \"@W/difference.tif\");";
+        h.text = "A modelled elevation compared with the observed one, cell by cell: the statistics are printed, the difference is a map.";
+        h.inputs = {{"observed","@D/valley_dem.tif"},{"modelled","@W/modelled.tif"}};
+        h.outputs = {{"difference (b - a)","@W/difference.tif"}};
+        h.printed = true;
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "FireSpread"; h.category = "Hazard/Wildfire";
+        h.code = "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\n"
+                 "// the land use in ESA WorldCover codes: trees 10, grass 30, cropland 40, built-up 50, water 80\n"
+                 "DataAdd(\"cover\", (landuse == 1.0) * 10.0 + (landuse == 2.0) * 30.0 + (landuse == 5.0) * 40.0 + (landuse == 3.0) * 50.0 + (landuse == 4.0) * 80.0);\n"
+                 "DataAdd(\"dem\", dem);\n"
+                 "DataAdd(\"start\", Rasterize(dem * 0.0, Buffer(SelectByAttribute(LoadVector(\"rain_gauges.geojson\"), \"id = 2\"), 60.0), \"rain_mm\") > 0.0);   // a fire starts at gauge 3\n"
+                 "array<string>@ r = RunTool(\"FireSpread\", \"dem=dem; landcover=cover; ignition_map=start; duration=12; wind_speed=12; wind_from=225; humidity=10; curing=100\");";
+        h.hidden = "DataSave(\"cover\", \"@W/cover.tif\"); DataSave(r[0], \"@W/arrival.tif\"); DataSave(r[2], \"@W/intensity.tif\");";
+        h.text = "A fire of 12 hours on the example valley, started at one of the gauges, with a dry wind of 12 m/s from the south west: the arrival time of the fire and its intensity.";
+        h.inputs = {{"landuse","@D/landuse.tif"}};
+        h.outputs = {{"arrival (hours)","@W/arrival.tif"},{"intensity (kW/m)","@W/intensity.tif"}};
+        add(h);
+    }
+    //--- routes over the roads
+    const std::string net = "Shapes@ roads = CleanLines(LoadVector(\"roads.geojson\"));   // split where the roads cross, so they connect\nDataAdd(\"roads\", roads);\n";
+    {
+        Handmade h; h.key = h.id = "Route"; h.category = "Vector/Networks";
+        h.code = net + "array<string>@ r = RunTool(\"Route\", \"network=roads; from_x=690005; from_y=5699445; to_x=692775; to_y=5697095\");";
+        h.hidden = "DataSave(r[0], \"@W/route.gpkg\");";
+        h.text = "The fastest route over the roads of the example valley, from the west end of the valley road to the south end of the town street.";
+        h.inputs = {{"roads","@D/roads.geojson"}};
+        h.outputs = {{"route","@W/route.gpkg"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "TravelTime"; h.category = "Vector/Networks";
+        h.code = net + "DataAdd(\"stations\", LoadVector(\"outlets.geojson\"));\narray<string>@ r = RunTool(\"TravelTime\", \"network=roads; origins=stations\");";
+        h.hidden = "DataSave(r[0], \"@W/time.gpkg\");";
+        h.text = "The travel time over the roads of the example valley from the three stations along the river.";
+        h.inputs = {{"roads","@D/roads.geojson"},{"stations","@D/outlets.geojson"}};
+        h.outputs = {{"travel time","@W/time.gpkg"}};
+        add(h);
+    }
+    {
+        Handmade h; h.key = h.id = "Evacuation"; h.category = "Vector/Networks";
+        h.code = net + "DataAdd(\"shelters\", LoadVector(\"outlets.geojson\"));\nDataAdd(\"houses\", LoadVector(\"buildings.geojson\"));\n"
+                 "DataAdd(\"depth\", max(LoadMap(\"valley_dem.tif\") * 0.0, 56.0 - LoadMap(\"valley_dem.tif\")));   // a flood that blocks roads\n"
+                 "array<string>@ r = RunTool(\"Evacuation\", \"network=roads; hazard=depth; threshold=0.3; people=houses; shelters=shelters\");";
+        h.hidden = "DataSave(r[0], \"@W/people.gpkg\");";
+        h.text = "For every building of the town of the example valley: the travel time to the nearest of three shelters over the roads that a flood leaves open.";
+        h.inputs = {{"roads","@D/roads.geojson"},{"shelters","@D/outlets.geojson"}};
+        h.outputs = {{"travel time","@W/people.gpkg"}};
+        h.attribute = "time_min";
+        add(h);
+    }
+    return v;
+}
+
+// the first rows of a CSV file as a table (numbers with at most 3 decimals)
+nlohmann::json TableOf(const std::string & file, int rows)
+{
+    std::ifstream f(file);
+    std::string line;
+    nlohmann::json t = {{"columns",nlohmann::json::array()},{"rows",nlohmann::json::array()}};
+    auto cells = [](const std::string & l) { std::vector<std::string> c; std::stringstream ss(l); std::string x; while(std::getline(ss,x,',')) { while(!x.empty() && (x.back() == '\r' || x.back() == ' ')) x.pop_back(); c.push_back(x); } return c; };
+    if(!std::getline(f,line)) return t;
+    for(const std::string & c : cells(line)) t["columns"].push_back(c);
+    int n = 0;
+    while(n < rows && std::getline(f,line))
+    {
+        nlohmann::json r = nlohmann::json::array();
+        for(std::string c : cells(line))
+        {
+            char * end = nullptr;
+            double d = std::strtod(c.c_str(),&end);
+            if(!c.empty() && end != nullptr && *end == 0 && c.find('.') != std::string::npos)
+            {
+                char b[32];
+                std::snprintf(b,32,"%.3f",d);
+                c = b;
+                while(c.back() == '0') c.pop_back();
+                if(c.back() == '.') c.pop_back();
+            }
+            r.push_back(c);
+        }
+        t["rows"].push_back(r);
+        n++;
+    }
+    return t;
+}
+
+} // namespace
+
+void FHRegisterServiceTools();
+
+TEST(DocImages, ChartsTablesAndMaps)
+{
+    RegisterAll();
+    FHRegisterServiceTools();   // (the tools of time series, extremes and frequencies)
+    std::string dir = FHTestDir("doc_images");
+    std::string imgdir = dir + "/images";
+    std::filesystem::create_directories(imgdir);
+    fhdocimg::Font font;
+    font.Load((std::filesystem::path(FH_TEST_DATA_DIR) / "fonts" / "Inter-Regular.ttf").string());
+    ASSERT_TRUE(font.Ok());
+    std::unique_ptr<GeoMapf> relief(readRaster(ExampleData() + "/valley_dem.tif",0));
+    ASSERT_TRUE(relief != nullptr);
+    std::vector<std::string> only = Only();
+    //the charts of the tools: as the Charts panel gets them
+    auto charts = std::make_shared<std::vector<FHChart>>();
+    auto chart_mtx = std::make_shared<std::mutex>();
+    auto old_hook = fhstats::ChartHook();
+    fhstats::ChartHook() = [charts,chart_mtx](const std::string & t, const std::string & csv, const std::string & o) {
+        FHChart ch;
+        std::string err;
+        if(!FHChartFromCsv(t,csv,o,ch,err)) return;
+        std::lock_guard<std::mutex> l(*chart_mtx);
+        charts->push_back(ch);
+    };
+    nlohmann::json manifest = nlohmann::json::array();
+    std::vector<std::string> failed;
+    int drawn = 0;
+    for(const Handmade & h : HandmadeExamples())
+    {
+        if(!only.empty() && std::find(only.begin(),only.end(),h.key) == only.end()) continue;
+        std::string work = dir + "/work/hand_" + h.key;
+        std::filesystem::create_directories(work);
+        { std::lock_guard<std::mutex> l(*chart_mtx); charts->clear(); }
+        std::vector<FHChart> made;
+        std::string printed;
+        auto t0 = std::chrono::steady_clock::now();
+        if(h.chart)
+        {
+            if(!h.chart(made)) { failed.push_back(h.key + ": no chart"); continue; }
+        }else
+        {
+            std::string run = "void main()\n{\n" + Fill(h.code,ExampleData(),work) + "\n" + Fill(h.hidden,ExampleData(),work) + "\n}\n";
+            Ran r = RunScript(run,ExampleData());
+            if(!r.ok) { failed.push_back(h.key + ": " + r.errors + r.printed.substr(r.printed.size() > 400? r.printed.size() - 400 : 0)); continue; }
+            printed = r.printed;
+            std::lock_guard<std::mutex> l(*chart_mtx);
+            made = *charts;
+        }
+        double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        nlohmann::json images = nlohmann::json::array();
+        //the charts
+        for(size_t i = 0; i < made.size() && i < 2; i++)
+        {
+            std::string image = h.key + (i == 0? "" : "_" + std::to_string(i + 1)) + ".png";
+            if(fhdocimg::RenderChart(made[i],font,imgdir + "/" + image)) images.push_back(image);
+            else failed.push_back(h.key + ": the chart " + made[i].title + " was not drawn");
+        }
+        //the maps and shapes
+        if(!h.outputs.empty())
+        {
+            fhdocimg::Figure fig;
+            fig.font = &font;
+            fig.dem = relief.get();
+            std::vector<std::unique_ptr<GeoMapf>> maps;
+            std::vector<std::unique_ptr<ShapeFile>> shapes;
+            int ci = 0;
+            auto load = [&](const std::pair<std::string,std::string> & f, std::vector<fhdocimg::Panel> & list) {
+                std::string file = Fill(f.second,ExampleData(),work);
+                if(!std::filesystem::exists(file)) { failed.push_back(h.key + ": no file " + Shown(f.second)); return; }
+                fhdocimg::Panel p;
+                p.title = f.first;
+                p.color = ci++;
+                if(file.size() > 4 && file.substr(file.size() - 4) == ".tif")
+                {
+                    maps.emplace_back(readRaster(file,0));
+                    p.map = maps.back().get();
+                    if(p.map == nullptr) return;
+                    auto ic = InputClasses().find(f.first == "training areas"? "landuse" : f.first);
+                    if(ic != InputClasses().end()) p.class_names = ic->second;
+                    //(cells outside the training areas, 0 for the tool, are left blank in the picture)
+                    if(f.first == "training areas") { GeoMapf * t = maps.back().get(); for(int r = 0; r < t->nrRows(); r++) for(int c = 0; c < t->nrCols(); c++) if(t->data[r][c] == 0.0f) pcr::setMV(t->data[r][c]); }
+                }else
+                {
+                    shapes.emplace_back(LoadVector(file));
+                    p.shapes = shapes.back().get();
+                    if(p.shapes == nullptr) return;
+                    if(!h.attribute.empty() && AttributesOf(p.shapes).count(h.attribute)) p.attribute = h.attribute;
+                }
+                list.push_back(p);
+            };
+            for(const auto & f : h.inputs) load(f,fig.inputs);
+            for(const auto & f : h.outputs) load(f,fig.outputs);
+            for(fhdocimg::Panel & p : fig.outputs)
+            {
+                if(p.shapes == nullptr) continue;
+                for(const fhdocimg::Panel & q : fig.inputs) if(q.shapes != nullptr) { p.under = q.shapes; break; }
+                if(p.attribute.empty())
+                {
+                    for(const std::string & a : AttributesOf(p.shapes))
+                    {
+                        fhdocimg::AttributeColors ac = fhdocimg::ColorsOf(p.shapes,a);
+                        if(ac.numeric && !ac.colors.empty() && a != "fid" && a != "id") { p.attribute = a; break; }
+                    }
+                }
+            }
+            if(!h.classes.empty()) for(fhdocimg::Panel & p : fig.outputs) if(p.map != nullptr) p.class_names = h.classes;
+            std::string image = h.key + (images.empty()? "" : "_map") + ".png";
+            if(!fig.outputs.empty() && fig.Render(imgdir + "/" + image)) images.push_back(image);
+            else failed.push_back(h.key + ": no picture of the results");
+        }
+        nlohmann::json table;
+        if(!h.table.empty())
+        {
+            table = TableOf(work + "/" + h.table,h.table_rows);
+            if(table["rows"].empty()) failed.push_back(h.key + ": the table " + h.table + " is empty");
+        }
+        if(images.empty() && table.is_null() && !h.printed) { failed.push_back(h.key + ": nothing to show"); continue; }
+        nlohmann::json m = {{"key",h.key},{"id",h.id},{"category",h.category},{"code",Shown(h.code)},{"seconds",sec},{"lidar",false},{"text",h.text}};
+        if(const ToolInfo * t = GetToolRegistry().Find(h.id)) m["title"] = t->name;
+        if(!images.empty()) m["image"] = images[0];
+        if(images.size() > 1) m["images"] = images;
+        if(!table.is_null()) m["table"] = table;
+        if(h.printed)
+        {
+            std::string p = printed;
+            if(p.size() > 1500) p = p.substr(0,1500) + "\n...";
+            m["printed"] = p;
+        }
+        manifest.push_back(m);
+        drawn++;
+        std::cout << "[doc] " << h.key << " " << sec << " s, " << images.size() << " pictures" << std::endl;
+    }
+    fhstats::ChartHook() = old_hook;
+    std::ofstream(dir + "/doc_charts.json") << manifest.dump(1);
+    std::cout << "[doc] charts, tables and maps: " << drawn << ", failed: " << failed.size() << std::endl;
+    for(const std::string & f : failed) std::cout << "[doc] FAILED " << f << std::endl;
+    EXPECT_TRUE(failed.empty());
 }

@@ -353,6 +353,10 @@
    "summary": "A histogram in the Charts panel, with the number of values, the mean and the median.",
    "examples": [
     {
+     "title": "On the example data",
+     "code": "ShowHistogram(LoadMap(\"valley_dem.tif\"), \"Elevation\", 40, \"m\");"
+    },
+    {
      "title": "Of a map",
      "code": "ShowHistogram(LoadMap(\"dem.tif\"), \"Elevation\", 40, \"m\");"
     }
@@ -362,6 +366,14 @@
     "ShowScatter",
     "ChartShow",
     "topic:statistics"
+   ],
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The chart in the Charts panel: the histogram of the elevation of the example valley.",
+     "image": "examples/ShowHistogram.png",
+     "generated": "doc_images"
+    }
    ]
   },
   {
@@ -371,6 +383,10 @@
    "summary": "Points of y against x with the straight line through them and its equation (at most 20000 points are drawn, the fit uses all).",
    "examples": [
     {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nShowScatter(dem, Slope(dem), \"Slope and elevation\", \"elevation (m)\", \"slope (m/m)\");"
+    },
+    {
      "title": "Two maps",
      "code": "ShowScatter(LoadMap(\"slope.tif\"), LoadMap(\"susceptibility.tif\"), \"Susceptibility and slope\", \"slope\", \"susceptibility\");"
     }
@@ -379,6 +395,14 @@
     "StatLinearFit",
     "StatCorrelation",
     "topic:statistics"
+   ],
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The chart in the Charts panel: the slope against the elevation of every cell of the example valley, with the straight line through them.",
+     "image": "examples/ShowScatter.png",
+     "generated": "doc_images"
+    }
    ]
   },
   {
@@ -388,6 +412,10 @@
    "summary": "Shows a chart from comma separated values: a header line, the first column x, a column per series.",
    "examples": [
     {
+     "title": "On the example data",
+     "code": "ChartShow(\"Rain and discharge\", \"hour,rain,discharge\\n0,0,1\\n1,12,3\\n2,30,9\\n3,8,15\\n4,0,11\\n5,0,7\\n6,0,4\", \"bars=rain; y2=discharge; xlabel=hour; ylabel=mm; y2label=m3/s\");"
+    },
+    {
      "title": "Two series",
      "code": "ChartShow(\"Rain and discharge\", \"hour,rain,discharge\\n0,0,1\\n1,12,3\\n2,30,9\\n3,8,15\\n4,0,11\", \"bars=rain; y2=discharge; xlabel=hour; ylabel=mm; y2label=m3/s\");"
     }
@@ -395,6 +423,14 @@
    "see_also": [
     "ShowHistogram",
     "ShowScatter"
+   ],
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The chart in the Charts panel: the rain as bars on the left axis, the discharge as a line on the right axis.",
+     "image": "examples/ChartShow.png",
+     "generated": "doc_images"
+    }
    ]
   },
   {
@@ -2143,24 +2179,48 @@
   {
    "key": "SpectralIndices",
    "kind": "tool",
-   "title": "SpectralIndices",
+   "title": "Spectral indices",
    "summary": "Spectral indices of the bands of a sensor (maps, or a file of any size).",
    "see_also": [
     "topic:remote-sensing"
    ],
-   "sections": [],
-   "examples": []
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The NDVI and the built-up index NDBI of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain) (the green band stands in for the red one).",
+     "image": "examples/SpectralIndices.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\nMap zero = red * 0.0;\nDataAdd(\"zero\", zero);\n// the 12 bands of Sentinel-2 L2A in their order: B1 B2 B3 B4 B5 B6 B7 B8 B8A B9 B11 B12\narray<string>@ r = RunTool(\"SpectralIndices\", \"bands=zero,zero,red,red,zero,zero,zero,nir,nir,zero,swir,swir; indices=ndvi,ndbi\");"
+    }
+   ]
   },
   {
    "key": "CloudMask",
    "kind": "tool",
-   "title": "CloudMask",
+   "title": "Cloud mask",
    "summary": "Clouds and shadows from SCL, QA_PIXEL or reflectances.",
    "see_also": [
     "topic:remote-sensing"
    ],
-   "sections": [],
-   "examples": []
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Clouds found from the reflectances of a synthetic image of the example valley (bright and white is cloud), grown by 40 m.",
+     "image": "examples/CloudMask.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap cloud = Rasterize(dem * 0.0, Buffer(LoadVector(\"rain_gauges.geojson\"), 160.0), \"rain_mm\") > 0.0;   // clouds over the gauges\nDataAdd(\"blue\", 0.03 + (landuse == 3.0) * 0.08 + cloud * 0.5);\nDataAdd(\"green\", 0.05 + (landuse == 3.0) * 0.08 + cloud * 0.5);\nDataAdd(\"red\", 0.04 + (landuse == 3.0) * 0.12 + cloud * 0.5);\nDataAdd(\"nir\", 0.30 - (landuse == 4.0) * 0.28 + cloud * 0.3);\narray<string>@ r = RunTool(\"CloudMask\", \"kind=spectral; bands=blue,green,red,nir; buffer=40\");"
+    }
+   ]
   },
   {
    "key": "ChangeDetection",
@@ -2231,13 +2291,25 @@
   {
    "key": "TimeSeries",
    "kind": "tool",
-   "title": "TimeSeries",
+   "title": "Time series of images",
    "summary": "Composites, trends, anomalies and climatologies of dated rasters.",
    "see_also": [
     "topic:remote-sensing"
    ],
-   "sections": [],
-   "examples": []
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The trend per year (Theil-Sen) of the NDVI of six summers on the example valley: the crops lose their green, the forest does not.",
+     "image": "examples/TimeSeries.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nMap dem = LoadMap(\"valley_dem.tif\");\n// the NDVI of six summers: the crops dry out year after year, the forest stays green\nstring names, dates;\nfor(int y = 0; y < 6; y++)\n{\n    DataAdd(\"ndvi\" + y, (landuse == 1.0) * 0.82 + (landuse == 2.0) * (0.65 - y * 0.01) + (landuse == 5.0) * (0.72 - y * 0.07) + (landuse == 3.0) * 0.2 + Slope(dem) * (0.5 + y * 0.2));\n    names += (y > 0? \",\" : \"\") + \"ndvi\" + y;\n    dates += (y > 0? \",\" : \"\") + (2020 + y) + \"-07-15\";\n}\narray<string>@ r = RunTool(\"TimeSeries\", \"maps=\" + names + \"; dates=\" + dates + \"; method=trend\");"
+    }
+   ]
   },
   {
    "key": "BreachDepressions",
@@ -5785,6 +5857,547 @@
     {
      "title": "On the example data",
      "code": "Shapes@ buildings = LoadVector(\"buildings.geojson\");\nMap dem = LoadMap(\"valley_dem.tif\");\nShapes@ sampled = RasterValuesToShapes(buildings, dem, \"middle\", \"mean\", \"height\");"
+    }
+   ]
+  },
+  {
+   "key": "IDFCurves",
+   "kind": "tool",
+   "title": "Intensity-duration-frequency curves",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The intensity-duration-frequency curves of the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger). A daily record gives durations of a day and longer; with a record of 10 minutes the curves start at 10 minutes.",
+     "image": "examples/IDFCurves.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"IDFCurves\", \"file=daily_series.csv; column=rain_mm; durations=24,48,72,120,240; periods=2,5,10,25,50,100\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "ExtremeValues",
+   "kind": "tool",
+   "title": "Extreme values of a time series",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The return levels of the discharge in the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger): the yearly maxima with the fitted GEV distribution.",
+     "image": "examples/ExtremeValues.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"ExtremeValues\", \"file=daily_series.csv; column=discharge_m3s; method=annual maxima gev\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "FrequencyAnalysis",
+   "kind": "tool",
+   "title": "Frequency analysis (return periods)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Return periods of the yearly maximum discharge of 30 years (data/examples/data/annual_maxima.csv): the best of the fitted distributions, with its confidence bounds, and the values at their plotting positions.",
+     "image": "examples/FrequencyAnalysis.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"FrequencyAnalysis\", \"file=annual_maxima.csv; column=discharge_m3s\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "StochasticRainfall",
+   "kind": "tool",
+   "title": "Stochastic rainfall generator",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "A synthetic series of 30 years from the rain of the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger).",
+     "image": "examples/StochasticRainfall.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"StochasticRainfall\", \"file=daily_series.csv; column=rain_mm; start=2030-01-01; end=2060-01-01\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "SeriesForecast",
+   "kind": "tool",
+   "title": "Forecast of a time series",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "A forecast of 60 days of the daily temperature in the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger), with the band of 90 % confidence.",
+     "image": "examples/SeriesForecast.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"SeriesForecast\", \"file=daily_series.csv; column=temperature_c; horizon=60; period=365\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "SeriesQuality",
+   "kind": "tool",
+   "title": "Quality of sensor data",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The checks of the raw water level in the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger): error codes, spikes, a stuck sensor and a gap are found and filled.",
+     "image": "examples/SeriesQuality.png",
+     "generated": "doc_images"
+    },
+    {
+     "header": "What it prints",
+     "text": "10958 values: 10926 ok, 15 missing, 0 out of range, 5 spikes, 0 steps, 12 flat",
+     "preformatted": true,
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"SeriesQuality\", \"file=daily_series.csv; column=level_raw_m; min=0; flat=6; replace=interpolate; output=level_checked.csv\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "Hydrograph",
+   "kind": "tool",
+   "title": "Hydrograph of a catchment",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The discharge of a catchment of 25 km2 from a Chicago design storm of 3 hours (the default when no file of rain is given): the SCS unit hydrograph with a curve number of 75.",
+     "image": "examples/Hydrograph.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"Hydrograph\", \"area=25; tc=1.5; cn=75; output=hydrograph.csv\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "Statistics",
+   "kind": "tool",
+   "title": "Statistics and histogram",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The histogram of the elevation of the example valley; the statistics are in the log of the run.",
+     "image": "examples/Statistics.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\nRunTool(\"Statistics\", \"map=dem; bins=30\");"
+    }
+   ]
+  },
+  {
+   "key": "CorrelationMatrix",
+   "kind": "tool",
+   "title": "Correlation of columns",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The correlations (Spearman) between the columns of the daily record of 30 years at the outlet of the example valley (data/examples/data/daily_series.csv: rain, temperature, discharge and the raw water level of a logger).",
+     "generated": "doc_images"
+    },
+    {
+     "header": "Result",
+     "text": "The first rows of the table the example writes.",
+     "table": {
+      "columns": [
+       "column",
+       "rain_mm",
+       "temperature_c",
+       "discharge_m3s",
+       "level_raw_m"
+      ],
+      "rows": [
+       [
+        "rain_mm",
+        "1",
+        "-0.148",
+        "0.387",
+        "0.384"
+       ],
+       [
+        "temperature_c",
+        "-0.148",
+        "1",
+        "-0.463",
+        "-0.461"
+       ],
+       [
+        "discharge_m3s",
+        "0.387",
+        "-0.463",
+        "1",
+        "0.998"
+       ],
+       [
+        "level_raw_m",
+        "0.384",
+        "-0.461",
+        "0.998",
+        "1"
+       ]
+      ]
+     },
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "array<string>@ r = RunTool(\"CorrelationMatrix\", \"file=daily_series.csv; method=spearman; output=correlations.csv\");"
+    }
+   ]
+  },
+  {
+   "key": "SunPosition",
+   "kind": "tool",
+   "title": "Position of the sun",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The position of the sun over the example valley on the afternoon of the longest day.",
+     "generated": "doc_images"
+    },
+    {
+     "header": "What it prints",
+     "text": "azimuth 253.43 degrees, elevation 42.57 degrees\nsolar noon 11:39, sunrise 03:20, sunset 19:57 (UTC+0.00)\nday length 16.62 hours",
+     "preformatted": true,
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"dem\", dem);\narray<string>@ r = RunTool(\"SunPosition\", \"map=dem; date=2026-06-21; time=15:00\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "KMeansClusters",
+   "kind": "tool",
+   "title": "Unsupervised classes (k-means)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Five clusters of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain).",
+     "image": "examples/KMeansClusters.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\narray<string>@ r = RunTool(\"KMeansClusters\", \"bands=red,nir,swir; classes=5\");"
+    }
+   ]
+  },
+  {
+   "key": "PrincipalComponents",
+   "kind": "tool",
+   "title": "Principal components",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The first two principal components of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain).",
+     "image": "examples/PrincipalComponents.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\narray<string>@ r = RunTool(\"PrincipalComponents\", \"bands=red,nir,swir; components=2\");"
+    }
+   ]
+  },
+  {
+   "key": "Segmentation",
+   "kind": "tool",
+   "title": "Segmentation into objects",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Objects of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain).",
+     "image": "examples/Segmentation.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\narray<string>@ r = RunTool(\"Segmentation\", \"bands=red,nir,swir; threshold=0.3; min_size=20\");"
+    }
+   ]
+  },
+  {
+   "key": "VegetationIndex",
+   "kind": "tool",
+   "title": "Vegetation and water index",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The NDVI of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain): high in the forest and the grass, low in the town, below zero on the water.",
+     "image": "examples/VegetationIndex.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\narray<string>@ r = RunTool(\"VegetationIndex\", \"index=ndvi; red=red; nir=nir\");"
+    }
+   ]
+  },
+  {
+   "key": "ReclassifyByTable",
+   "kind": "tool",
+   "title": "Values from a class table",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The Manning roughness of the land use of the example valley, from a table of the classes.",
+     "image": "examples/ReclassifyByTable.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"landuse\", landuse);\narray<string>@ r = RunTool(\"ReclassifyByTable\", \"map=landuse; table=1=0.12\\n2=0.035\\n3=0.015\\n4=0.03\\n5=0.05; values=value\");"
+    }
+   ]
+  },
+  {
+   "key": "SeriesStatistics",
+   "kind": "tool",
+   "title": "Statistics of a series of maps",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The trend per year of five maps of yearly rain on the example valley.",
+     "image": "examples/SeriesStatistics.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\n// the rain of five years: more each year, and more higher up\nfor(int y = 0; y < 5; y++) DataAdd(\"rain\" + y, 600.0 + y * 25.0 + (dem - 50.0) * (2.0 + y * 0.4));\narray<string>@ r = RunTool(\"SeriesStatistics\", \"maps=rain0,rain1,rain2,rain3,rain4; method=slope\");"
+    }
+   ]
+  },
+  {
+   "key": "MultiCriteria",
+   "kind": "tool",
+   "title": "Multi criteria analysis",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The suitability for building in the example valley: flat (low slope), high above the river and on open land, weighted 0.4, 0.4 and 0.2.",
+     "image": "examples/MultiCriteria.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nDataAdd(\"slope\", Slope(dem));\nDataAdd(\"height\", dem);\nDataAdd(\"open\", (landuse == 2.0) + (landuse == 5.0));\n// where to build: flat, high above the river, on open land\narray<string>@ r = RunTool(\"MultiCriteria\", \"maps=slope,height,open; weights=0.4,0.4,0.2; invert=slope\");"
+    }
+   ]
+  },
+  {
+   "key": "FillMissing",
+   "kind": "tool",
+   "title": "Fill missing values",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Holes of 250 m in the elevation of the example valley, filled from the values around them.",
+     "image": "examples/FillMissing.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap holes = ClipToPolygons(dem, Erase(LoadVector(\"districts.geojson\"), Buffer(LoadVector(\"rain_gauges.geojson\"), 250.0)));\nDataAdd(\"holes\", holes);\narray<string>@ r = RunTool(\"FillMissing\", \"map=holes; distance=50; smoothing=2\");"
+    }
+   ]
+  },
+  {
+   "key": "Interpolate",
+   "kind": "tool",
+   "title": "Interpolate values",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The rain of an event at the 14 rain gauges of the example valley, interpolated by inverse distance.",
+     "image": "examples/Interpolate.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nDataAdd(\"gauges\", LoadVector(\"rain_gauges.geojson\"));\nDataAdd(\"grid\", dem * 0.0);\narray<string>@ r = RunTool(\"Interpolate\", \"points=gauges; attribute=rain_mm; reference=grid; method=inverse distance; radius=0\");"
+    }
+   ]
+  },
+  {
+   "key": "Route",
+   "kind": "tool",
+   "title": "Fastest route",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The fastest route over the roads of the example valley, from the west end of the valley road to the south end of the town street.",
+     "image": "examples/Route.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ roads = CleanLines(LoadVector(\"roads.geojson\"));   // split where the roads cross, so they connect\nDataAdd(\"roads\", roads);\narray<string>@ r = RunTool(\"Route\", \"network=roads; from_x=690005; from_y=5699445; to_x=692775; to_y=5697095\");"
+    }
+   ]
+  },
+  {
+   "key": "TravelTime",
+   "kind": "tool",
+   "title": "Travel time (service areas)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The travel time over the roads of the example valley from the three stations along the river.",
+     "image": "examples/TravelTime.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ roads = CleanLines(LoadVector(\"roads.geojson\"));   // split where the roads cross, so they connect\nDataAdd(\"roads\", roads);\nDataAdd(\"stations\", LoadVector(\"outlets.geojson\"));\narray<string>@ r = RunTool(\"TravelTime\", \"network=roads; origins=stations\");"
+    }
+   ]
+  },
+  {
+   "key": "MaximumLikelihood",
+   "kind": "tool",
+   "title": "Supervised classes (maximum likelihood)",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "The classes of a synthetic satellite image of the example valley (red, near infrared and short wave infrared from the land use, with a little texture of the terrain) from training areas in circles around the rain gauges.",
+     "image": "examples/MaximumLikelihood.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nMap landuse = LoadMap(\"landuse.tif\");\nMap texture = Slope(dem) * 0.1;   // a little texture of the terrain\nMap red = (landuse == 1.0) * 0.03 + (landuse == 2.0) * 0.06 + (landuse == 3.0) * 0.16 + (landuse == 4.0) * 0.04 + (landuse == 5.0) * 0.09 + texture;\nMap nir = (landuse == 1.0) * 0.38 + (landuse == 2.0) * 0.30 + (landuse == 3.0) * 0.20 + (landuse == 4.0) * 0.02 + (landuse == 5.0) * 0.26 + texture;\nMap swir = (landuse == 1.0) * 0.14 + (landuse == 2.0) * 0.22 + (landuse == 3.0) * 0.26 + (landuse == 4.0) * 0.01 + (landuse == 5.0) * 0.24 + texture;\nDataAdd(\"red\", red); DataAdd(\"nir\", nir); DataAdd(\"swir\", swir);   // the bands in the data catalog, by name\nMap training = landuse * (Rasterize(landuse * 0.0, Buffer(LoadVector(\"rain_gauges.geojson\"), 220.0), \"rain_mm\") > 0.0);   // training areas: the land use in circles around the 14 gauges\nDataAdd(\"training\", training);\narray<string>@ r = RunTool(\"MaximumLikelihood\", \"bands=red,nir,swir; training=training\");"
+    }
+   ]
+  },
+  {
+   "key": "GridExtremes",
+   "kind": "tool",
+   "title": "Extremes of maps of yearly maxima",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "Maps of the 10 and 100 year rain from 25 maps of yearly maxima on the example valley (a Gumbel distribution per cell).",
+     "image": "examples/GridExtremes.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map dem = LoadMap(\"valley_dem.tif\");\nstring names;\nfor(int y = 0; y < 25; y++)\n{\n    // the largest rain of a year: a Gumbel sample, more higher up\n    double u = ((y * 0.6180339 + 0.1) % 1.0) * 0.9 + 0.05;\n    double g = -log(-log(u));\n    DataAdd(\"max\" + y, (40.0 + 12.0 * g) * (1.0 + (dem - 50.0) * (0.01 + 0.0004 * y)));\n    names += (y > 0? \",\" : \"\") + \"max\" + y;\n}\narray<string>@ r = RunTool(\"GridExtremes\", \"maxima=\" + names + \"; dist=gumbel; periods=10,100; parameters=false\");"
+    }
+   ]
+  },
+  {
+   "key": "Correlation",
+   "kind": "tool",
+   "title": "Correlation and errors",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "A modelled elevation compared with the observed one, cell by cell: the statistics are printed, the difference is a map.",
+     "image": "examples/Correlation.png",
+     "generated": "doc_images"
+    },
+    {
+     "header": "",
+     "text": "",
+     "image": "examples/Correlation_map.png",
+     "generated": "doc_images"
+    },
+    {
+     "header": "What it prints",
+     "text": "difference",
+     "preformatted": true,
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Map observed = LoadMap(\"valley_dem.tif\");\nMap modelled = observed * 0.98 + 1.5 + Slope(observed) * 30.0;   // a model with a bias that grows on slopes\nDataAdd(\"observed\", observed);\nDataAdd(\"modelled\", modelled);\narray<string>@ r = RunTool(\"Correlation\", \"a=observed; b=modelled\");\nPrint(r[0]);"
+    }
+   ]
+  },
+  {
+   "key": "Evacuation",
+   "kind": "tool",
+   "title": "Evacuation to shelters",
+   "sections": [
+    {
+     "header": "Example",
+     "text": "For every building of the town of the example valley: the travel time to the nearest of three shelters over the roads that a flood leaves open.",
+     "image": "examples/Evacuation.png",
+     "generated": "doc_images"
+    }
+   ],
+   "examples": [
+    {
+     "title": "On the example data",
+     "code": "Shapes@ roads = CleanLines(LoadVector(\"roads.geojson\"));   // split where the roads cross, so they connect\nDataAdd(\"roads\", roads);\nDataAdd(\"shelters\", LoadVector(\"outlets.geojson\"));\nDataAdd(\"houses\", LoadVector(\"buildings.geojson\"));\nDataAdd(\"depth\", max(LoadMap(\"valley_dem.tif\") * 0.0, 56.0 - LoadMap(\"valley_dem.tif\")));   // a flood that blocks roads\narray<string>@ r = RunTool(\"Evacuation\", \"network=roads; hazard=depth; threshold=0.3; people=houses; shelters=shelters\");"
     }
    ]
   }
