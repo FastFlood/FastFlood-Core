@@ -964,8 +964,9 @@ TEST(DocImages, ExamplesRunAndArePictured)
 // The functions whose result is not a map of their own: a chart (return periods, IDF curves, hydrographs, forecasts:
 // the chart the function shows in the Charts panel, drawn the same way), a table (a CSV the function writes) or the
 // text it prints, and tools whose maps or shapes are named in the data catalog (classifications of bands, the routes
-// of a road network). The test DocImages.ChartsTablesAndMaps runs them and writes doc_charts.json next to
-// doc_images.json (the same entries, with the caption, a table and the printed text); import_doc_images.mjs reads both.
+// of a road network). The test DocImages.ChartsTablesAndMaps runs them and writes doc_charts/doc_charts.json (the
+// entries of doc_images.json, with the caption, a table and the printed text); import_doc_images.mjs reads both. A
+// folder of its own: ctest runs the two tests at the same time, and FHTestDir empties the folder it is given.
 // In the code, @D/ is the folder of the example data and @W/ the folder of the results: as shown they are left out.
 
 namespace
@@ -1422,7 +1423,7 @@ TEST(DocImages, ChartsTablesAndMaps)
 {
     RegisterAll();
     FHRegisterServiceTools();   // (the tools of time series, extremes and frequencies)
-    std::string dir = FHTestDir("doc_images");
+    std::string dir = FHTestDir("doc_charts");
     std::string imgdir = dir + "/images";
     std::filesystem::create_directories(imgdir);
     fhdocimg::Font font;

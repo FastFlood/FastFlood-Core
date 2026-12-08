@@ -1,22 +1,26 @@
 // Puts the pictures and examples of the tests DocImages (test_docimages.cc) into the documentation:
 //   the pictures to data/docs/images/examples/<function>.png, and for every function a section "Example" with the
 //   picture and the example script in its page, in whichever file of data/docs the page is (a page is made in
-//   functions.json when the function has none yet). doc_images.json has the maps of the tools; doc_charts.json (when
-//   it is there) the charts, tables, printed text and maps of the examples written by hand, each with its caption.
-// Run the test first (test_suite --gtest_filter=DocImages.*), then from the root of the repository:
-//   node tools/docs/import_doc_images.mjs [build/test_output/doc_images] [--prune] && node tools/docs/embed_docs.mjs
+//   functions.json when the function has none yet). The two tests write to folders of their own (ctest runs them at
+//   the same time): doc_images/doc_images.json has the maps of the tools, doc_charts/doc_charts.json the charts,
+//   tables, printed text and maps of the examples written by hand, each with its caption.
+// Run the tests first (test_suite --gtest_filter=DocImages.*), then from the root of the repository:
+//   node tools/docs/import_doc_images.mjs [build/test_output] [--prune] && node tools/docs/embed_docs.mjs
 // Sections and examples made by an earlier run are replaced; everything else of a page stays as it is.
 import fs from 'fs';
 import path from 'path';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const src = args[0] ?? 'build/test_output/doc_images';
+const out = args[0] ?? 'build/test_output';
 const docs = args[1] ?? 'data/docs';
 const manifest = [];
-for (const f of ['doc_images.json', 'doc_charts.json']) {
+//(the folder of the test output, or one of the two folders in it)
+for (const [dir, f] of [['doc_images', 'doc_images.json'], ['doc_charts', 'doc_charts.json'], ['.', 'doc_images.json'], ['.', 'doc_charts.json']]) {
+    const src = path.join(out, dir);
     const p = path.join(src, f);
-    if (fs.existsSync(p)) manifest.push(...JSON.parse(fs.readFileSync(p, 'utf8')));
+    if (fs.existsSync(p)) for (const m of JSON.parse(fs.readFileSync(p, 'utf8'))) manifest.push({ ...m, src });
 }
+if (manifest.length === 0) { console.error('no doc_images.json or doc_charts.json in ' + out); process.exit(1); }
 const imgdir = path.join(docs, 'images', 'examples');
 fs.mkdirSync(imgdir, { recursive: true });
 
@@ -42,7 +46,7 @@ for (const m of manifest) {
     const sections = [];
     const images = m.images ?? (m.image ? [m.image] : []);
     images.forEach((im, i) => {
-        fs.copyFileSync(path.join(src, 'images', im), path.join(docs, 'images', 'examples', im));
+        fs.copyFileSync(path.join(m.src, 'images', im), path.join(docs, 'images', 'examples', im));
         keep.add(im);
         copied++;
         const text = i > 0 ? '' : (m.text ?? 'The inputs (left) and the result (right) of the example below, ' + where(m) + '.');

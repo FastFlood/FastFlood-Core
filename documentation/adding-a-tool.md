@@ -205,7 +205,7 @@ Run the tests for your tool, put the pictures in the documentation and embed it 
 
 ```bash
 FH_DOC_IMAGES=TopographicPosition build/test/test_suite --gtest_filter=DocImages.*
-node tools/docs/import_doc_images.mjs build/test_output/doc_images
+node tools/docs/import_doc_images.mjs build/test_output
 node tools/docs/embed_docs.mjs
 ```
 
