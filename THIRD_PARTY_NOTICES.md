@@ -84,8 +84,8 @@ This software is based in part on the work of the Independent JPEG Group.
 
 The pages for the browser (`wasm/`) also contain `coi-serviceworker.js` (coi-serviceworker, Guido Zuidhof and
 contributors, MIT) and, in the toolbox, MapLibre GL JS 4.7.1 (`wasm/toolbox/vendor`, MapLibre contributors, BSD
-3-clause, its licence next to it). The base maps of the toolbox are loaded from their providers when chosen (CARTO and
-OpenStreetMap contributors, Esri), with their attribution on the map.
+3-clause, its licence next to it). The base maps of the toolbox are loaded from their providers when chosen (OpenStreetMap
+contributors, OpenTopoMap, Esri, EOX Sentinel-2 cloudless), with their attribution on the map.
 
 ## 2. Linked libraries
 

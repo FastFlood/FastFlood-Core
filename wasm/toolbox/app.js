@@ -3,7 +3,8 @@
 // their progress, and their results come back as layers; a layer exports as GeoTIFF, COG, GeoPackage, GeoJSON or a
 // zipped shapefile. Rasters are shown in web mercator (GDAL reprojects them, worker command raster with EPSG:3857),
 // vectors in longitude and latitude (EPSG:4326).
-import { RAMP_NAMES, CLASSES, guessRamp, guessRelief, percentiles, paint, rampCss, fmt } from './raster.js';
+import { RAMPS, RAMP_NAMES, CLASSES, guessRamp, guessRelief, percentiles, histogram, paint, rampCss, fmt } from './raster.js';
+import { rasterStats, classCounts, vectorFields, geometryStats, measure, lengthText, areaText } from './stats.js';
 
 // (MapLibre is loaded by the page from vendor/: without it nothing below can work, so the page says so)
 if (typeof maplibregl === 'undefined') {
@@ -12,19 +13,22 @@ if (typeof maplibregl === 'undefined') {
 }
 
 // --- the worker ----------------------------------------------------------------------------------------------------
-const worker = new Worker('worker.js');
+// The module needs threads, and threads need a cross-origin isolated page: on the first visit coi-serviceworker.js
+// installs itself and reloads the page once, so the worker starts only on an isolated page (start(), at the end).
+let worker = null;
 const pending = new Map();
 let nextId = 1;
 let ready = false;
 
 function request(cmd, data = {}, transfer = []) {
+    if (!worker) return Promise.reject(new Error('the module has not started'));
     const id = nextId++;
     return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
         worker.postMessage(Object.assign({ id, cmd }, data), transfer);
     });
 }
-worker.onmessage = (e) => {
+function onWorkerMessage(e) {
     const m = e.data;
     if (m.type === 'status') return setStatus(m.text + ' …');
     if (m.type === 'log') return log(m.text);
@@ -35,7 +39,7 @@ worker.onmessage = (e) => {
     if (!p) return;
     pending.delete(m.id);
     m.ok ? p.resolve(m.result) : p.reject(new Error(m.error));
-};
+}
 
 // --- small things --------------------------------------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
@@ -79,13 +83,23 @@ function onEvent(m) {
     else { f.classList.add('busy'); f.style.width = ''; }
     $('progress-text').textContent = (m.text || 'Working') + (m.value >= 0 ? `  ${Math.round(100 * m.value)}%` : '');
 }
-$('cancel').onclick = () => { worker.postMessage({ cmd: 'cancel' }); $('progress-text').textContent = 'Stopping …'; };
+$('cancel').onclick = () => { if (worker) worker.postMessage({ cmd: 'cancel' }); $('progress-text').textContent = 'Stopping …'; };
 
 // --- the map -------------------------------------------------------------------------------------------------------
+// base maps that need no key and allow other pages to load them (CORS, which the isolated page requires): choose one
+// in the bar; the choice is remembered in this browser
 const BASEMAPS = {
-    light: { tiles: ['a', 'b', 'c', 'd'].map((s) => `https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`), attribution: '© OpenStreetMap contributors © CARTO' },
-    streets: { tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution: '© OpenStreetMap contributors' },
-    satellite: { tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
+    osm: { label: 'OpenStreetMap', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], max: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' },
+    topo: { label: 'Topographic (OpenTopoMap)', tiles: ['a', 'b', 'c'].map((s) => `https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`), max: 17,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM; style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' },
+    esri_imagery: { label: 'Satellite (Esri)', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], max: 19,
+        attribution: 'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community' },
+    esri_topo: { label: 'Topographic (Esri)', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'], max: 19,
+        attribution: '© Esri and its partners' },
+    sentinel: { label: 'Sentinel-2 mosaic (EOX)', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'], max: 15,
+        attribution: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2020)' },
+    none: { label: 'No base map' },
 };
 const map = new maplibregl.Map({
     container: 'map',
@@ -97,17 +111,29 @@ map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
 const mapReady = new Promise((r) => map.on('load', r));
 
 async function setBasemap(name) {
+    if (!BASEMAPS[name]) name = 'osm';
+    $('basemap').value = name;
+    try { localStorage.setItem('fh-basemap', name); } catch (e) { }
     await mapReady;
     if (map.getLayer('basemap')) map.removeLayer('basemap');
     if (map.getSource('basemap')) map.removeSource('basemap');
-    document.querySelectorAll('.basemaps button').forEach((b) => { b.classList.toggle('on', b.dataset.base === name); b.setAttribute('aria-checked', b.dataset.base === name); });
     const b = BASEMAPS[name];
-    if (!b) return;
-    map.addSource('basemap', { type: 'raster', tiles: b.tiles, tileSize: 256, attribution: b.attribution, maxzoom: 19 });
-    map.addLayer({ id: 'basemap', type: 'raster', source: 'basemap' }, map.getStyle().layers[1] ? map.getStyle().layers[1].id : undefined);
+    if (!b.tiles) return;
+    map.addSource('basemap', { type: 'raster', tiles: b.tiles, tileSize: 256, attribution: b.attribution, maxzoom: b.max });
+    const above = map.getStyle().layers.find((l) => l.id !== 'background');
+    map.addLayer({ id: 'basemap', type: 'raster', source: 'basemap' }, above ? above.id : undefined);
 }
-document.querySelectorAll('.basemaps button').forEach((b) => b.onclick = () => setBasemap(b.dataset.base));
-setBasemap('light');
+// (a base map that does not load, offline or refused, is said once; the layers work without it)
+let basemapWarned = '';
+map.on('error', (e) => {
+    if (e.sourceId === 'basemap' && basemapWarned !== $('basemap').value) {
+        basemapWarned = $('basemap').value;
+        setStatus(`The base map ${BASEMAPS[basemapWarned].label} did not load (offline, or refused): choose another in the bar`);
+    }
+});
+for (const [k, b] of Object.entries(BASEMAPS)) $('basemap').append(el('option', { value: k, textContent: b.label }));
+$('basemap').onchange = () => setBasemap($('basemap').value);
+setBasemap((() => { try { return localStorage.getItem('fh-basemap'); } catch (e) { return null; } })() || 'osm');
 
 // --- layers --------------------------------------------------------------------------------------------------------
 // layer: {id, name, path, kind ('loading', 'raster', 'vector'), visible, opacity, placed, info, values, ramp, relief,
@@ -151,7 +177,13 @@ async function addLayer(path, name) {
         restack();
         renderLayers();
         if (!l.placed) setStatus(`${name} has no coordinate system: it can not be placed on the map (it is still there for tools)`);
-        else { setStatus('Added ' + name); if (layers.filter((x) => x.placed).length === 1) zoomTo(l); }
+        else {
+            setStatus('Added ' + name);
+            // (the first layer, and a layer that is not in view, are zoomed to: it would not be seen otherwise)
+            const v = map.getBounds(), b = l.lonlat;
+            const inView = b && b[0] < v.getEast() && b[2] > v.getWest() && b[1] < v.getNorth() && b[3] > v.getSouth();
+            if (layers.filter((x) => x.placed).length === 1 || !inView) zoomTo(l);
+        }
         return l;
     } catch (e) {
         layers.splice(layers.indexOf(l), 1);
@@ -186,31 +218,83 @@ async function drawVector(l) {
     for (const f of l.geojson.features) if (f.geometry) (f.geometry.type === 'GeometryCollection' ? f.geometry.geometries : [f.geometry]).forEach((g) => walk(g.coordinates));
     l.lonlat = b;
     const id = l.id;
+    // (every feature its number as id: the map, the table and the selection refer to it)
+    l.geojson.features.forEach((f, k) => { f.id = k; });
+    l.fields = vectorFields(l.geojson);
     map.addSource(`v${id}`, { type: 'geojson', data: l.geojson });
     map.addLayer({ id: `f${id}`, type: 'fill', source: `v${id}`, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': l.color, 'fill-opacity': 0.25 * l.opacity } });
     map.addLayer({ id: `l${id}`, type: 'line', source: `v${id}`, filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': l.color, 'line-width': 1.8, 'line-opacity': l.opacity } });
     map.addLayer({ id: `p${id}`, type: 'circle', source: `v${id}`, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': l.color, 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-opacity': l.opacity } });
 }
 
-function styleVector(l) {
-    map.setPaintProperty(`f${l.id}`, 'fill-color', l.color); map.setPaintProperty(`f${l.id}`, 'fill-opacity', 0.25 * l.opacity);
-    map.setPaintProperty(`l${l.id}`, 'line-color', l.color); map.setPaintProperty(`l${l.id}`, 'line-opacity', l.opacity);
-    map.setPaintProperty(`p${l.id}`, 'circle-color', l.color); map.setPaintProperty(`p${l.id}`, 'circle-opacity', l.opacity);
+// the colour of the features: one colour, or by a field (numbers along a ramp, text as classes)
+function featureColor(l) {
+    const f = l.colorBy && l.fields.find((x) => x.name === l.colorBy);
+    if (!f) return l.color;
+    if (f.kind === 'number') {
+        const stops = RAMPS[l.vramp] || RAMPS.viridis;
+        const e = ['interpolate', ['linear'], ['to-number', ['get', f.name], f.min]];
+        stops.forEach((c, k) => e.push(f.min + (f.max - f.min || 1) * k / (stops.length - 1), c));
+        return f.max > f.min ? e : stops[0];
+    }
+    const e = ['match', ['to-string', ['get', f.name]]];
+    f.distinct.slice(0, CLASSES.length).forEach(([v], k) => e.push(String(v), CLASSES[k]));
+    e.push('#9AA7B4');
+    return f.distinct.length ? e : l.color;
 }
+function styleVector(l) {
+    const c = featureColor(l);
+    map.setPaintProperty(`f${l.id}`, 'fill-color', c); map.setPaintProperty(`f${l.id}`, 'fill-opacity', (l.fill ?? 0.25) * l.opacity);
+    map.setPaintProperty(`l${l.id}`, 'line-color', c); map.setPaintProperty(`l${l.id}`, 'line-opacity', l.opacity);
+    map.setPaintProperty(`l${l.id}`, 'line-width', l.width || 1.8);
+    map.setPaintProperty(`p${l.id}`, 'circle-color', c); map.setPaintProperty(`p${l.id}`, 'circle-opacity', l.opacity);
+    legend();
+}
+
+// --- selection: features of a vector layer (tapped on the map or in its table), shown on top in cyan --------------------
+let selection = null;   // {layer, ids: Set}
+async function setupSelection() {
+    await mapReady;
+    map.addSource('selection', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'sel-fill', type: 'fill', source: 'selection', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#00E5FF', 'fill-opacity': 0.25 } });
+    map.addLayer({ id: 'sel-line', type: 'line', source: 'selection', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': '#00B8D4', 'line-width': 4 } });
+    map.addLayer({ id: 'sel-point', type: 'circle', source: 'selection', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#00E5FF', 'circle-radius': 8, 'circle-stroke-color': '#0E2A4E', 'circle-stroke-width': 2 } });
+}
+setupSelection();
+function select(l, ids, zoom = false) {
+    selection = l && ids.length ? { layer: l, ids: new Set(ids) } : null;
+    const feats = selection ? l.geojson.features.filter((f) => selection.ids.has(f.id)) : [];
+    if (map.getSource('selection')) map.getSource('selection').setData({ type: 'FeatureCollection', features: feats });
+    // (the selection stays on top of the layers)
+    for (const id of ['sel-fill', 'sel-line', 'sel-point']) if (map.getLayer(id)) map.moveLayer(id);
+    if (zoom && feats.length) {
+        let b = null;
+        const add = (c) => { b = b ? [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])] : [c[0], c[1], c[0], c[1]]; };
+        const walk = (c) => typeof c[0] === 'number' ? add(c) : c.forEach(walk);
+        feats.forEach((f) => f.geometry && walk(f.geometry.coordinates || []));
+        if (b) zoomTo({ lonlat: b }, 17);   // (a single feature: in view with its surroundings)
+    }
+    if (l && selected === l && l.tab === 'table') renderDetail();
+}
+
 function removeFromMap(l) {
+    if (selection && selection.layer === l) select(null, []);
     for (const id of mapIds(l)) if (map.getLayer(id)) map.removeLayer(id);
     for (const id of [`r${l.id}`, `v${l.id}`]) if (map.getSource(id)) map.removeSource(id);
 }
 // the order of the map is that of the list (the first on top)
 function restack() {
     for (let k = layers.length - 1; k >= 0; k--) for (const id of mapIds(layers[k])) if (map.getLayer(id)) map.moveLayer(id);
+    for (const id of ['sel-fill', 'sel-line', 'sel-point']) if (map.getLayer(id)) map.moveLayer(id);
     for (const l of layers) for (const id of mapIds(l)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', l.visible ? 'visible' : 'none');
 }
-function zoomTo(l) {
+function zoomTo(l, maxZoom = 18) {
     const list = l ? [l] : layers.filter((x) => x.lonlat);
     let b = null;
     for (const x of list) if (x.lonlat) b = b ? [Math.min(b[0], x.lonlat[0]), Math.min(b[1], x.lonlat[1]), Math.max(b[2], x.lonlat[2]), Math.max(b[3], x.lonlat[3])] : x.lonlat.slice();
-    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { left: 340, right: 380, top: 80, bottom: 80 }, maxZoom: 18, duration: 600 });
+    const small = window.innerWidth < 900;
+    const padding = small ? { left: 20, right: 20, top: 70, bottom: Math.round(window.innerHeight * 0.5) + 10 } : { left: 340, right: 380, top: 80, bottom: 80 };
+    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding, maxZoom, duration: 600 });
 }
 function removeLayer(l) {
     removeFromMap(l);
@@ -225,43 +309,99 @@ function renderLayers() {
     for (const l of layers) {
         const vis = el('input', { type: 'checkbox', checked: l.visible, title: 'Show', ariaLabel: 'Show ' + l.name });
         vis.onclick = (e) => { e.stopPropagation(); l.visible = vis.checked; restack(); legend(); };
-        const swatch = l.kind === 'raster' ? el('span', { className: 'swatch', style: `background:${rampCss(l.ramp)}` })
-            : l.kind === 'vector' ? el('span', { className: 'swatch', style: `background:${l.color}` }) : null;
+        const swatch = l.kind === 'raster' ? el('span', { className: 'swatch', style: `background:${rampCss(l.ramp, l.reverse)}` })
+            : l.kind === 'vector' ? el('span', { className: 'swatch', style: `background:${l.color}` }) : el('span');
+        const grip = el('span', { className: 'grip', textContent: '⠿', tabIndex: 0, title: 'Drag to change the order (or the arrow keys)', ariaLabel: 'Move ' + l.name });
         const li = el('li', { className: (l === selected ? 'on ' : '') + (l.kind === 'loading' ? 'loading' : '') },
-            vis, el('span', { className: 'name', textContent: l.kind === 'loading' ? l.name + ' …' : l.name, title: l.path }), swatch);
+            grip, vis, el('span', { className: 'name', textContent: l.kind === 'loading' ? l.name + ' …' : l.name, title: l.path }), swatch);
         li.onclick = () => { if (l.kind !== 'loading') { selected = l; renderLayers(); } };
         li.ondblclick = () => zoomTo(l);
+        grip.onclick = (e) => e.stopPropagation();
+        grip.onkeydown = (e) => {
+            const k = layers.indexOf(l), to = e.key === 'ArrowUp' ? k - 1 : e.key === 'ArrowDown' ? k + 1 : -1;
+            if (to < 0 || to >= layers.length) return;
+            e.preventDefault();
+            moveLayer(l, to);
+            ul.children[to].querySelector('.grip').focus();
+        };
+        grip.onpointerdown = (e) => dragLayer(e, l, li);
         ul.append(li);
     }
     renderDetail();
     legend();
 }
 
+function moveLayer(l, to) {
+    layers.splice(layers.indexOf(l), 1);
+    layers.splice(to, 0, l);
+    restack();
+    renderLayers();
+}
+
+// the order of the layers by dragging their grip, with a mouse or a finger: the row follows the pointer, and where it
+// is let go is the new place (the first of the list is drawn on top)
+function dragLayer(e, l, li) {
+    e.preventDefault();
+    e.stopPropagation();
+    const ul = $('layers');
+    const rows = [...ul.children];
+    const start = e.clientY;
+    const from = layers.indexOf(l);
+    let to = from;
+    // (the middles of the rows where they were: the others move aside while one is dragged)
+    const mids = rows.map((r) => r.getBoundingClientRect().top + r.offsetHeight / 2);
+    li.classList.add('dragging');
+    li.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+        const dy = ev.clientY - start;
+        li.style.transform = `translateY(${dy}px)`;
+        const mid = mids[from] + dy;
+        to = rows.filter((r, k) => r !== li && mids[k] < mid).length;
+        rows.forEach((r, k) => {
+            if (r === li) return;
+            const shift = (k < from && k >= to) ? li.offsetHeight : (k > from && k <= to) ? -li.offsetHeight : 0;
+            r.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+    };
+    const up = () => {
+        li.releasePointerCapture(e.pointerId);
+        li.removeEventListener('pointermove', move);
+        li.removeEventListener('pointerup', up);
+        li.removeEventListener('pointercancel', up);
+        rows.forEach((r) => { r.style.transform = ''; });
+        li.classList.remove('dragging');
+        if (to !== from) moveLayer(l, to);
+    };
+    li.addEventListener('pointermove', move);
+    li.addEventListener('pointerup', up);
+    li.addEventListener('pointercancel', up);
+}
+
+// (a raster is painted again at most once a frame while a control moves)
+const repaint = new Set();
+function scheduleRaster(l) {
+    if (!repaint.size) requestAnimationFrame(() => { for (const x of repaint) drawRaster(x); repaint.clear(); legend(); });
+    repaint.add(l);
+}
+
+// the details of the selected layer: its style, its statistics and its table, as tabs; opacity and actions below
 function renderDetail() {
     const d = $('detail');
     d.textContent = '';
     const l = selected;
     if (!l || l.kind === 'loading' || !layers.includes(l)) return;
+    l.tab ||= 'style';
     d.append(el('h3', { textContent: l.name }));
-    const crs = (l.info.epsg ? `EPSG:${l.info.epsg}` : l.info.crs ? 'own coordinate system' : 'no coordinate system');
-    if (l.kind === 'raster') {
-        const i = l.info;
-        d.append(el('div', { className: 'meta', textContent: `${i.full_width} × ${i.full_height} cells, ${i.bands} band${i.bands > 1 ? 's' : ''}, ${i.data_type}; ` +
-            `values ${fmt(i.min)} to ${fmt(i.max)}, mean ${fmt(i.mean)}; ${crs}.` }));
-        const ramp = el('select');
-        for (const n of RAMP_NAMES) ramp.append(el('option', { value: n, textContent: n }));
-        ramp.value = l.ramp;
-        ramp.onchange = () => { l.ramp = ramp.value; drawRaster(l); renderLayers(); };
-        const relief = el('input', { type: 'checkbox', checked: l.relief });
-        relief.onchange = () => { l.relief = relief.checked; drawRaster(l); };
-        d.append(el('label', {}, 'Colours', ramp), el('label', {}, 'Relief', el('span', {}, relief)));
-    } else {
-        const ly = l.info.layers || [];
-        d.append(el('div', { className: 'meta', textContent: ly.map((x) => `${x.name}: ${x.features} ${x.geometry.toLowerCase()} features`).join('; ') + `; ${crs}.` }));
-        const col = el('input', { type: 'color', value: l.color });
-        col.oninput = () => { l.color = col.value; styleVector(l); renderLayers(); };
-        d.append(el('label', {}, 'Colour', col));
+    const tabs = el('div', { className: 'subtabs', role: 'tablist' });
+    for (const [k, t] of [['style', 'Style'], ['stats', 'Stats'], ['table', l.kind === 'vector' ? 'Attributes' : 'Classes']]) {
+        const b = el('button', { textContent: t, className: l.tab === k ? 'on' : '', role: 'tab', ariaSelected: l.tab === k });
+        b.onclick = () => { l.tab = k; renderDetail(); };
+        tabs.append(b);
     }
+    d.append(tabs);
+    if (l.tab === 'stats') d.append(l.kind === 'raster' ? rasterStatsView(l) : vectorStatsView(l));
+    else if (l.tab === 'table') d.append(l.kind === 'raster' ? classTable(l) : attributeTable(l));
+    else d.append(...(l.kind === 'raster' ? rasterStyle(l) : vectorStyle(l)));
     const op = el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: l.opacity });
     op.oninput = () => {
         l.opacity = +op.value;
@@ -273,12 +413,258 @@ function renderDetail() {
     d.append(el('div', { className: 'actions' },
         btn('Export', () => openExport(l), 'primary'),
         btn('Zoom to', () => zoomTo(l)),
-        btn('Move up', () => { const k = layers.indexOf(l); if (k > 0) { layers.splice(k, 1); layers.splice(k - 1, 0, l); restack(); renderLayers(); } }),
         btn('Remove', () => removeLayer(l))));
+}
+
+function crsText(l) { return l.info.epsg ? `EPSG:${l.info.epsg}` : l.info.crs ? 'own coordinate system' : 'no coordinate system'; }
+
+function rasterStyle(l) {
+    const i = l.info;
+    const out = [el('div', { className: 'meta', textContent: `${i.full_width} × ${i.full_height} cells, ${i.bands} band${i.bands > 1 ? 's' : ''}, ${i.data_type}; ${crsText(l)}.` })];
+    out.push(rampPicker(l), rangeEditor(l));
+    const reverse = el('input', { type: 'checkbox', checked: !!l.reverse });
+    reverse.onchange = () => { l.reverse = reverse.checked; scheduleRaster(l); renderLayers(); };
+    const stretch = el('select');
+    for (const [v, t] of [['linear', 'linear'], ['log', 'logarithmic']]) stretch.append(el('option', { value: v, textContent: t }));
+    stretch.value = l.stretch || 'linear';
+    stretch.onchange = () => { l.stretch = stretch.value; scheduleRaster(l); };
+    const clip = el('input', { type: 'checkbox', checked: !!l.clip });
+    clip.onchange = () => { l.clip = clip.checked; scheduleRaster(l); };
+    const relief = el('input', { type: 'checkbox', checked: l.relief });
+    relief.onchange = () => { l.relief = relief.checked; scheduleRaster(l); };
+    out.push(el('div', { className: 'checks' }, el('label', {}, reverse, 'Reversed'), el('label', {}, clip, 'Only the range'), el('label', {}, relief, 'Relief')),
+        el('label', {}, 'Scale', stretch));
+    return out;
+}
+
+function vectorStyle(l) {
+    const ly = l.info.layers || [];
+    const out = [el('div', { className: 'meta', textContent: ly.map((x) => `${x.name}: ${x.features} ${x.geometry.toLowerCase()} features`).join('; ') + `; ${crsText(l)}.` })];
+    const by = el('select');
+    by.append(el('option', { value: '', textContent: 'one colour' }));
+    for (const f of l.fields) by.append(el('option', { value: f.name, textContent: f.name + (f.kind === 'number' ? ' (number)' : '') }));
+    by.value = l.colorBy || '';
+    by.onchange = () => { l.colorBy = by.value; styleVector(l); renderDetail(); };
+    out.push(el('label', {}, 'Colour by', by));
+    const f = l.colorBy && l.fields.find((x) => x.name === l.colorBy);
+    if (!f) {
+        const col = el('input', { type: 'color', value: l.color });
+        col.oninput = () => { l.color = col.value; styleVector(l); renderLayers(); };
+        out.push(el('label', {}, 'Colour', col));
+    } else if (f.kind === 'number') {
+        // (the ramps of the rasters, along the values of the field)
+        const box = el('div', { className: 'ramps' });
+        for (const n of Object.keys(RAMPS)) {
+            const b = el('button', { className: 'ramp-pick' + (n === (l.vramp || 'viridis') ? ' on' : ''), title: n, ariaLabel: n, style: `background:${rampCss(n)}` });
+            b.onclick = () => { l.vramp = n; styleVector(l); renderDetail(); };
+            box.append(b);
+        }
+        out.push(box);
+    }
+    const width = el('input', { type: 'range', min: 0.5, max: 8, step: 0.5, value: l.width || 1.8 });
+    width.oninput = () => { l.width = +width.value; styleVector(l); };
+    const fill = el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: l.fill ?? 0.25 });
+    fill.oninput = () => { l.fill = +fill.value; styleVector(l); };
+    out.push(el('label', {}, 'Line', width), el('label', {}, 'Fill', fill));
+    return out;
+}
+
+// a table of name and value rows
+function kv(rows) {
+    const t = el('table', { className: 'kv' });
+    for (const [k, v] of rows) if (v !== undefined) t.append(el('tr', {}, el('th', { textContent: k }), el('td', { textContent: v })));
+    return t;
+}
+
+function rasterStatsView(l) {
+    const s = l.stats ||= rasterStats(l.values);
+    const i = l.info;
+    const box = el('div', { className: 'stats' });
+    if (!s.count) { box.append(el('p', { className: 'hint', textContent: 'No values.' })); return box; }
+    box.append(kv([
+        ['Cells with a value', `${s.count.toLocaleString()} (${(100 * s.count / (s.count + s.nodata)).toFixed(1)}%)`],
+        ['Minimum', fmt(s.min)], ['2nd percentile', fmt(s.p2)], ['25th percentile', fmt(s.p25)], ['Median', fmt(s.median)],
+        ['Mean', fmt(s.mean)], ['75th percentile', fmt(s.p75)], ['98th percentile', fmt(s.p98)], ['Maximum', fmt(s.max)],
+        ['Standard deviation', fmt(s.std)],
+    ]));
+    box.append(el('p', { className: 'hint', textContent: i.width * i.height < i.full_width * i.full_height || i.reprojected
+        ? `Of the raster as shown (${i.width} × ${i.height} cells${i.reprojected ? ', reprojected' : ''}); of the whole file: from ${fmt(i.min)} to ${fmt(i.max)}, mean ${fmt(i.mean)}. Tools work on the whole file.`
+        : 'Of every cell of the file.' }));
+    return box;
+}
+
+function vectorStatsView(l) {
+    const g = l.gstats ||= geometryStats(l.geojson);
+    const box = el('div', { className: 'stats' });
+    box.append(kv([
+        ['Features', g.features.toLocaleString()],
+        ['Points', g.points ? g.points.toLocaleString() : undefined],
+        ['Lines', g.lines ? g.lines.toLocaleString() : undefined],
+        ['Polygons', g.polygons ? g.polygons.toLocaleString() : undefined],
+        ['Total length', g.length ? lengthText(g.length) : undefined],
+        ['Total area', g.area ? areaText(g.area) : undefined],
+    ]));
+    for (const f of l.fields) {
+        box.append(el('h4', { textContent: f.name }));
+        box.append(f.kind === 'number'
+            ? kv([['Count', f.count.toLocaleString()], ['Minimum', fmt(f.min)], ['Mean', fmt(f.mean)], ['Maximum', fmt(f.max)], ['Sum', fmt(f.sum)]])
+            : kv([['Count', f.count.toLocaleString()], ['Distinct values', f.distinct.length >= 1000 ? '1000 or more' : String(f.distinct.length)],
+                ['Most common', f.distinct.slice(0, 3).map(([v, n]) => `${v} (${n})`).join(', ')]]));
+    }
+    if (l.geojson.features.length >= 50000) box.append(el('p', { className: 'hint', textContent: 'Of the first 50 000 features.' }));
+    return box;
+}
+
+// the features with their attributes: filtered by text, a tap selects (and zooms to) a feature; the selection of the
+// map is marked; at most 300 rows are shown
+function attributeTable(l) {
+    const box = el('div', { className: 'table-box' });
+    const q = el('input', { type: 'search', placeholder: 'Filter the features', value: l.filter || '' });
+    const fields = l.fields.map((f) => f.name);
+    const wrap = el('div', { className: 'table-wrap' });
+    const count = el('p', { className: 'hint' });
+    const draw = () => {
+        l.filter = q.value;
+        const t = q.value.toLowerCase();
+        const rows = l.geojson.features.filter((f) => !t || Object.values(f.properties || {}).some((v) => String(v).toLowerCase().includes(t)));
+        const table = el('table', { className: 'attrs' });
+        table.append(el('tr', {}, el('th', { textContent: '#' }), ...fields.map((n) => el('th', { textContent: n })), el('th', { textContent: 'size' })));
+        for (const f of rows.slice(0, 300)) {
+            const m = measure(f.geometry);
+            const tr = el('tr', { className: selection && selection.layer === l && selection.ids.has(f.id) ? 'on' : '' },
+                el('td', { textContent: String(f.id + 1) }), ...fields.map((n) => el('td', { textContent: f.properties[n] ?? '' })),
+                el('td', { textContent: m.area ? areaText(m.area) : m.length ? lengthText(m.length) : '' }));
+            tr.onclick = () => select(l, [f.id], true);
+            table.append(tr);
+        }
+        wrap.textContent = '';
+        wrap.append(table);
+        count.textContent = `${rows.length.toLocaleString()} of ${l.geojson.features.length.toLocaleString()} features` + (rows.length > 300 ? ', the first 300 shown' : '');
+        selAll.disabled = !rows.length;
+        selAll.onclick = () => select(l, rows.map((f) => f.id), true);
+    };
+    const selAll = el('button', { textContent: 'Select these' });
+    const clear = el('button', { textContent: 'Clear selection' });
+    clear.onclick = () => { select(null, []); draw(); };
+    q.oninput = draw;
+    box.append(el('div', { className: 'row' }, q), el('div', { className: 'row' }, selAll, clear), count, wrap);
+    draw();
+    return box;
+}
+
+// the classes of a raster with their cells and share; a tap shows that class alone (the others faint)
+function classTable(l) {
+    const box = el('div', { className: 'table-box' });
+    if (l.ramp !== 'classes') {
+        box.append(el('p', { className: 'hint', textContent: 'The values are continuous: no classes. Choose the range of values in Style (with "Only the range" for a selection), or the classes colours for rasters with few whole numbers.' }));
+        return box;
+    }
+    const counts = l.ccounts ||= classCounts(l.values);
+    const order = new Map((l.classes || []).map((v, k) => [v, k]));
+    const table = el('table', { className: 'attrs' });
+    table.append(el('tr', {}, el('th', { textContent: '' }), el('th', { textContent: 'Value' }), el('th', { textContent: 'Cells' }), el('th', { textContent: 'Share' })));
+    for (const c of counts) {
+        const tr = el('tr', { className: l.selectValue === c.value ? 'on' : '' },
+            el('td', {}, el('i', { className: 'dot', style: `background:${CLASSES[(order.get(c.value) ?? 0) % CLASSES.length]}` })),
+            el('td', { textContent: String(c.value) }), el('td', { textContent: c.count.toLocaleString() }), el('td', { textContent: (100 * c.share).toFixed(1) + '%' }));
+        tr.onclick = () => { l.selectValue = l.selectValue === c.value ? undefined : c.value; scheduleRaster(l); renderDetail(); };
+        table.append(tr);
+    }
+    box.append(el('p', { className: 'hint', textContent: 'Tap a class to show it alone; tap it again for all.' }), el('div', { className: 'table-wrap' }, table));
+    return box;
+}
+
+// the colour ramps as swatches to tap
+function rampPicker(l) {
+    const box = el('div', { className: 'ramps', role: 'radiogroup', ariaLabel: 'Colours' });
+    for (const n of RAMP_NAMES) {
+        const b = el('button', { className: 'ramp-pick' + (n === l.ramp ? ' on' : ''), title: n, ariaLabel: n, role: 'radio', ariaChecked: n === l.ramp,
+            style: `background:${rampCss(n, l.reverse)}` });
+        b.onclick = () => { l.ramp = n; scheduleRaster(l); renderLayers(); };
+        box.append(b);
+    }
+    return box;
+}
+
+// the range of the colours: the histogram of the values with two handles to drag (mouse or finger), the two values to
+// type, and the automatic (2nd to 98th percentile) and full ranges
+function rangeEditor(l) {
+    if (l.ramp === 'classes') return el('span');
+    l.hist ||= histogram(l.values);
+    const h = l.hist;
+    const wrap = el('div', { className: 'range' });
+    const cv = el('canvas', { className: 'hist', height: 56 });
+    const lo = el('input', { type: 'number', step: 'any', value: +l.lo.toPrecision(6), ariaLabel: 'From' });
+    const hi = el('input', { type: 'number', step: 'any', value: +l.hi.toPrecision(6), ariaLabel: 'To' });
+    const btn = (t, f) => { const b = el('button', { textContent: t }); b.onclick = f; return b; };
+    const set = (a, b) => {
+        if (!(b > a)) return;
+        l.lo = a; l.hi = b;
+        lo.value = +a.toPrecision(6); hi.value = +b.toPrecision(6);
+        draw();
+        scheduleRaster(l);
+    };
+    const x = (v) => (v - h.lo) / (h.hi - h.lo) * cv.width;
+    const v = (px) => h.lo + Math.min(1, Math.max(0, px / cv.width)) * (h.hi - h.lo);
+    function draw() {
+        cv.width = Math.max(100, Math.round(cv.clientWidth * devicePixelRatio)) || 300;
+        cv.height = Math.round((cv.clientHeight || 56) * devicePixelRatio);
+        const g = cv.getContext('2d'), W = cv.width, H = cv.height, n = h.counts.length;
+        const top = Math.max(1, ...h.counts);
+        g.clearRect(0, 0, W, H);
+        const a = x(l.lo), b = x(l.hi);
+        g.fillStyle = 'rgba(42, 151, 222, .12)';
+        g.fillRect(a, 0, b - a, H);
+        for (let k = 0; k < n; k++) {
+            const bh = Math.sqrt(h.counts[k] / top) * (H - 6);
+            const c = h.lo + (k + 0.5) / n * (h.hi - h.lo);
+            g.fillStyle = c >= l.lo && c <= l.hi ? '#2D729F' : '#B8C6D3';
+            g.fillRect(k / n * W + 0.5, H - bh, W / n - 1, bh);
+        }
+        g.fillStyle = '#FF6600';
+        for (const p of [a, b]) { g.fillRect(p - 1.5 * devicePixelRatio, 0, 3 * devicePixelRatio, H); }
+    }
+    // (the handle nearer to where the pointer goes down follows it)
+    cv.onpointerdown = (e) => {
+        cv.setPointerCapture(e.pointerId);
+        const px = (ev) => (ev.clientX - cv.getBoundingClientRect().left) * devicePixelRatio;
+        const which = Math.abs(px(e) - x(l.lo)) < Math.abs(px(e) - x(l.hi)) ? 'lo' : 'hi';
+        const move = (ev) => {
+            const val = v(px(ev));
+            if (which === 'lo') set(Math.min(val, l.hi - (h.hi - h.lo) / 1000), l.hi);
+            else set(l.lo, Math.max(val, l.lo + (h.hi - h.lo) / 1000));
+        };
+        move(e);
+        cv.onpointermove = move;
+        cv.onpointerup = cv.onpointercancel = () => { cv.onpointermove = null; };
+    };
+    lo.onchange = () => set(+lo.value, l.hi);
+    hi.onchange = () => set(l.lo, +hi.value);
+    wrap.append(cv, el('div', { className: 'row' }, lo, hi,
+        btn('Auto', () => { const [a, b] = percentiles(l.values); set(a, b); }),
+        btn('Full', () => set(h.lo, h.hi))));
+    requestAnimationFrame(draw);
+    return wrap;
 }
 
 function legend() {
     const lg = $('legend');
+    // (a vector layer coloured by a field: its legend)
+    const v = selected && selected.kind === 'vector' && selected.colorBy && layers.includes(selected) ? selected : null;
+    const vf = v && v.fields.find((x) => x.name === v.colorBy);
+    if (vf) {
+        lg.textContent = '';
+        lg.hidden = false;
+        lg.append(el('div', { className: 'title', textContent: `${v.name}: ${vf.name}` }));
+        if (vf.kind === 'number') {
+            lg.append(el('div', { className: 'ramp', style: `background:${rampCss(v.vramp || 'viridis')}` }),
+                el('div', { className: 'ends' }, el('span', { textContent: fmt(vf.min) }), el('span', { textContent: fmt(vf.max) })));
+        } else {
+            for (const [k, [val]] of vf.distinct.slice(0, CLASSES.length).entries()) lg.append(el('div', { className: 'cls' }, el('i', { style: `background:${CLASSES[k]}` }), String(val)));
+            if (vf.distinct.length > CLASSES.length) lg.append(el('div', { className: 'cls' }, el('i', { style: 'background:#9AA7B4' }), 'other'));
+        }
+        return;
+    }
     const l = selected && selected.kind === 'raster' && layers.includes(selected) && selected.visible ? selected : layers.find((x) => x.kind === 'raster' && x.visible);
     if (!l) { lg.hidden = true; return; }
     lg.textContent = '';
@@ -288,8 +674,9 @@ function legend() {
         for (const [i, v] of l.classes.slice(0, 16).entries()) lg.append(el('div', { className: 'cls' }, el('i', { style: `background:${CLASSES[i % CLASSES.length]}` }), String(v)));
         return;
     }
-    lg.append(el('div', { className: 'ramp', style: `background:${rampCss(l.ramp)}` }));
-    lg.append(el('div', { className: 'ends' }, el('span', { textContent: fmt(l.lo) }), el('span', { textContent: fmt(l.hi) })));
+    lg.append(el('div', { className: 'ramp', style: `background:${rampCss(l.ramp, l.reverse)}` }));
+    lg.append(el('div', { className: 'ends' }, el('span', { textContent: fmt(l.lo) }),
+        l.stretch === 'log' ? el('span', { textContent: 'logarithmic' }) : null, el('span', { textContent: fmt(l.hi) })));
 }
 
 // the values under a click: of every visible raster, and the attributes of the feature on top
@@ -310,7 +697,12 @@ map.on('click', (e) => {
         const l = layers.find((x) => mapIds(x).includes(f.layer.id));
         out.push(el('div', {}, el('b', { textContent: (l ? l.name : 'feature') + ': ' }),
             Object.entries(f.properties).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(', ') || 'no attributes'));
-    }
+        // (a tap on a feature selects it, and shows it in the table of its layer)
+        if (l && f.id !== undefined) {
+            if (selected !== l) { selected = l; l.tab = 'table'; renderLayers(); }
+            select(l, [f.id]);
+        }
+    } else if (selection) select(null, []);
     const box = $('inspect');
     box.textContent = '';
     box.append(el('div', { style: 'color:var(--soft)', textContent: `${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)}` }), ...out);
@@ -598,6 +990,31 @@ async function toolForm(t) {
     };
 }
 
-// (the page is ready for threads only when cross-origin isolated: the service worker reloads it once to be)
-if (!self.crossOriginIsolated) setStatus('Preparing the page for threads (it reloads once) …');
+// --- panels on small screens: one at a time, as a sheet at the bottom ---------------------------------------------
+function showPanel(name) {
+    document.body.dataset.panel = name;
+    document.querySelectorAll('.panels button').forEach((b) => b.classList.toggle('on', b.dataset.panel === name));
+}
+document.querySelectorAll('.panels button').forEach((b) => b.onclick = () => showPanel(document.body.dataset.panel === b.dataset.panel ? 'none' : b.dataset.panel));
+showPanel('layers');
+
+// --- start ---------------------------------------------------------------------------------------------------------
+function start() {
+    worker = new Worker('worker.js');
+    worker.onmessage = onWorkerMessage;
+    worker.onerror = (e) => { setStatus('The module could not start: ' + (e.message || 'error in the worker')); log(e.message || String(e), 'err'); };
+}
+if (self.crossOriginIsolated) {
+    start();
+} else {
+    // (the service worker reloads the page once to make it isolated; if it can not, say so, with a way to try again)
+    setStatus('Preparing the page for threads (it reloads once) …');
+    setTimeout(() => {
+        if (self.crossOriginIsolated) return;
+        const again = el('button', { className: 'link', textContent: 'Try again' });
+        again.onclick = () => location.reload();
+        $('status').textContent = 'This browser did not allow the threads the toolbox needs (a recent Chrome, Edge, Firefox or Safari does). ';
+        $('status').append(again);
+    }, 6000);
+}
 renderLayers();

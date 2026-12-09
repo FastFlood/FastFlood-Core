@@ -8,8 +8,11 @@ computer, with nothing to install. Two pages:
   data, local files (open them, or drop them anywhere; shapefiles as their parts or zipped) or the web (`https://`,
   `s3://`, `gs://`, `az://`: the server has to allow other pages, CORS). Run any of the 400+ tools as a form, or a
   script; their progress shows while they run and they can be stopped; their results come back as layers and in the
-  history. Export a layer as GeoTIFF, cloud optimized GeoTIFF, GeoPackage, GeoJSON or a zipped shapefile. Base maps:
-  CARTO, OpenStreetMap, Esri imagery (online), or none.
+  history. Export a layer as GeoTIFF, cloud optimized GeoTIFF, GeoPackage, GeoJSON or a zipped shapefile. Base maps
+  without keys: OpenStreetMap, OpenTopoMap, Esri imagery and topography, the Sentinel-2 cloudless mosaic of EOX, or
+  none. Layers are ordered by dragging (mouse or finger); a raster gets its colours from a ramp to tap, reversed or
+  not, linear or logarithmic, in a range chosen on its histogram or typed, with what is outside it hidden or not, and
+  relief; a vector its colour, line and fill. On a phone the panels are a sheet below the map.
 - **Program** (`app/`): the FastHazard program itself, its window drawn by WebGL 2 in the page.
 
 Not in the browser: the GPU solvers (compute shaders: WebGL 2 has none). The hazard models with the data of the whole
@@ -63,8 +66,9 @@ Every part has one job, and each fact is in one place:
 | `fasthazard_web.cpp` | the module of the toolbox: the commands (`Dispatch`, documented at the top of the file), the engine thread, the events, `fh_cancel` |
 | `toolbox/fhclient.js` | the commands as promises (`post`, `json`): shared by the worker of the page and by node |
 | `toolbox/worker.js` | loads the module and the example data; passes the commands of the page on, in order; reads and writes the file system; downloads |
-| `toolbox/app.js` | the page: the map, layers, tools, script, history, export, progress |
+| `toolbox/app.js` | the page: the map, layers (style, stats, attributes and classes, selection), tools, script, history, export, progress |
 | `toolbox/raster.js` | the colours of rasters: ramps, classes, the guess of the right one, relief, the picture |
+| `toolbox/stats.js` | the statistics of the layers: raster values and classes, the fields of vectors, lengths and areas |
 | `toolbox/index.html`, `toolbox/style.css` | the layout and the house style; `toolbox/vendor/`: MapLibre GL JS 4.7.1 (BSD-3) |
 | `app/index.html` | the page of the program: the canvas, the start screen |
 | `glfw_web.cpp` | the window of the program follows the size of the page |
@@ -101,8 +105,9 @@ The CMake option `FH_MAX_COMPATIBILITY` (always on for Emscripten) switches a de
 the CI builds and tests Linux that way (`linux-portable`), so a registration that would fail in the browser fails there
 first. `tools/wasm/convert_script_registrations.py --check` (in the CI) fails when a native-only registration is added.
 
-**Threads.** Everything is compiled with `-pthread`. A module makes a pool of workers at the start (three per core,
-at least 12: the tools start and join threads of their own), each with 8 MB of stack as on Linux. The thread that
+**Threads.** Everything is compiled with `-pthread`. A module makes a pool of workers at the start (the cores and four
+more, at least 8; more are made when the tools need them), each with 8 MB of stack as on Linux; memory grows up to
+2 GB (shared memory reserves its maximum, and phones refuse more). The thread that
 loaded the module never waits: Emscripten gives the workers of threads that end back to the pool, and frees their
 memory, on that thread, so a call that blocked it would run out of workers and memory after a few tools. Hence the
 engine thread of the toolbox, and the frames of the program as callbacks of the browser (below).

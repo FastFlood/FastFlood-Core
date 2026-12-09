@@ -1,16 +1,22 @@
 # The documentation site (GitHub Pages): the pages generated from the sources (tools/docs/build_site.py) and the API
 # reference (Doxygen). Called by ci.yml after the build: every pull request builds the site (a broken link fails the
-# check), every push to main also publishes it. By hand (Actions > docs > Run workflow) it builds and publishes main.
+# check); a push to main, release/** or docs/** also publishes it as a version of the site, chosen in the menu at the
+# top of every page (docs-publish.yml):
+#   main        <site>/main/          the current documentation; the site opens there
+#   release/1.2 <site>/release-1.2/   a release: stays until removed by hand (Actions > docs-publish > Run workflow)
+#   docs/intro  <site>/docs-intro/    a preview of new documentation: removed with its branch (docs-cleanup.yml)
+# By hand (Actions > docs > Run workflow, on any branch) it builds and publishes that branch, without the parameter
+# tables of the tools and without the playground (they come from the build of ci.yml): use it for previews, not for main.
 #
-# FastHazard in the browser (wasm.yml, the artifact wasm-web) is published in playground/ when it was built.
+# FastHazard in the browser (wasm.yml, the artifact wasm-web) is published in playground/ of each version when it was built.
 #
 # The parameters and categories of the tools come from tools.json, which the test suite writes (ToolDocsSuite); the
-# linux-gcc job of build.yml keeps it as the artifact tool-docs. Without it (a run by hand) the tool pages have no
-# parameter tables.
+# linux-gcc job of build.yml keeps it as the artifact tool-docs.
 #
 # Once: Settings > Pages > Build and deployment > Source: GitHub Actions, then the repository variable DOCS_PUBLISH = true
-# (Settings > Secrets and variables > Actions > Variables), which lets ci.yml publish. Pages of a private repository needs
-# a paid plan, and its site is public anyway (except on Enterprise Cloud): wait until the repository is public.
+# (Settings > Secrets and variables > Actions > Variables), which lets ci.yml publish. The versions are kept in the branch
+# gh-pages (one commit, replaced at every publication). Pages of a private repository needs a paid plan, and its site is
+# public anyway (except on Enterprise Cloud): wait until the repository is public.
 name: docs
 
 on:
@@ -73,45 +79,54 @@ jobs:
           mkdir -p build/docs_api       # (Doxygen creates its output folder, but not the folders above it)
           doxygen documentation/site/Doxyfile
 
+      # (a published version: its folder and name in the version menu, from the branch; release/1.2 -> release-1.2)
+      - name: Version
+        id: version
+        if: inputs.deploy
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          folder=$(printf '%s' "$BRANCH" | tr '/' '-' | tr -c 'A-Za-z0-9._-' '-')
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+          echo "title=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Version: $BRANCH, published in $folder/"
+
       - name: Site
+        env:
+          FOLDER: ${{ steps.version.outputs.folder }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           set -o pipefail   # (a failure of the build is a failure of this step, not of the upload after it)
+          version=()
+          if [ -n "$FOLDER" ]; then version=(--version "$FOLDER" --version-title "$BRANCH" --ref "$BRANCH"); fi
           python3 tools/docs/build_site.py --tools-json build/tool_docs/tools.json --api build/docs_api/html \
-            --playground build/wasm_web --build --strict 2>&1 | tee site.log
+            --playground build/wasm_web "${version[@]}" --build --strict 2>&1 | tee site.log
           {
             echo "### Documentation site"
             grep '^pages:' site.log || true
             echo "Size: $(du -sh build/docs_site/html | cut -f1)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Keep the site (for Pages)
-        if: inputs.deploy
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/docs_site/html
-
-      - name: Keep the site (to look at)
-        if: ${{ !inputs.deploy }}
+      - name: Keep the site
         uses: actions/upload-artifact@v4
         with:
           name: docs-site
           path: build/docs_site/html
           retention-days: 7
 
-  deploy:
-    name: publish on GitHub Pages
+    outputs:
+      folder: ${{ steps.version.outputs.folder }}
+      title: ${{ steps.version.outputs.title }}
+
+  publish:
+    name: publish
     if: inputs.deploy
     needs: build
-    runs-on: ubuntu-24.04
+    uses: ./.github/workflows/docs-publish.yml
     permissions:
+      contents: write
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - id: pages
-        uses: actions/deploy-pages@v4
+    with:
+      version: ${{ needs.build.outputs.folder }}
+      title: ${{ needs.build.outputs.title }}

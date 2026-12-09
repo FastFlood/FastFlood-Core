@@ -1,12 +1,13 @@
-# Every pull request and every push to main: the repository checks, then the build matrix with the unit and smoke
-# tests (build.yml), then the documentation site (docs.yml: built for a pull request, published for main).
+# Every pull request and every push to main, release/** and docs/**: the repository checks, then the build matrix with
+# the unit and smoke tests (build.yml), then the documentation site (docs.yml: built for a pull request, published as a
+# version of the site for a push: main, a release, a preview of new documentation).
 # Make the jobs of this workflow required checks of the branch rules of main.
 name: ci
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "release/**", "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -45,10 +46,10 @@ jobs:
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     uses: ./.github/workflows/docs.yml
     permissions:
-      contents: read
+      contents: write   # (the versions of the site are kept in the branch gh-pages)
       pages: write
       id-token: write
     with:
       # (published only when the repository variable DOCS_PUBLISH is true: Settings > Secrets and variables > Actions >
       # Variables; set it once GitHub Pages is on. Without it the site is built and kept as the artifact docs-site.)
-      deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCS_PUBLISH == 'true' }}
+      deploy: ${{ github.event_name == 'push' && vars.DOCS_PUBLISH == 'true' }}

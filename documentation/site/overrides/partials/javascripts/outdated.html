@@ -1,0 +1,4 @@
+{#- The bar of a version other than main (overrides/main.html, block outdated), shown at once when it was shown before in
+    this tab. As the one of MkDocs Material, but with the address of the site relative to the page (base_url is
+    relative: new URL("..") alone is an error). -#}
+<script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("{{ base_url }}",location),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>

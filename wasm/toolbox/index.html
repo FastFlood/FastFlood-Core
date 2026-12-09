@@ -14,13 +14,12 @@
 <div id="map" class="map"></div>
 
 <header class="bar">
-  <a class="brand" href="./"><span class="mark" aria-hidden="true"></span><strong>FastHazard</strong> Toolbox</a>
+  <a class="brand" href="./"><span class="mark" aria-hidden="true"></span><strong>FastHazard</strong><span class="word"> Toolbox</span></a>
   <span class="status" id="status" role="status">Starting</span>
-  <div class="basemaps" role="radiogroup" aria-label="Base map">
-    <button data-base="light" class="on" role="radio" aria-checked="true">Light</button>
-    <button data-base="streets" role="radio" aria-checked="false">Streets</button>
-    <button data-base="satellite" role="radio" aria-checked="false">Satellite</button>
-    <button data-base="none" role="radio" aria-checked="false">None</button>
+  <select id="basemap" class="basemap" aria-label="Base map"></select>
+  <div class="panels" role="group" aria-label="Panels">
+    <button data-panel="layers" class="on">Layers</button>
+    <button data-panel="tools">Tools</button>
   </div>
   <a class="other" href="https://www.fastflood.org" target="_blank" rel="noopener">www.fastflood.org</a>
 </header>

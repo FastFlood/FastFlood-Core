@@ -113,6 +113,10 @@ body { font-family: var(--md-text-font-family); }
 .fh-announce { font-size: .72rem; }
 .fh-announce a { color: #FFFFFF; font-weight: 600; border-bottom: 2px solid var(--fh-orange); }
 .fh-announce a:hover { color: var(--fh-orange); }
+/* the bar of a version other than main (a release, a preview of a branch): orange, with the way back to main */
+.md-banner--warning { background: var(--fh-orange); color: #FFFFFF; font-size: .72rem; }
+.md-banner--warning a { margin-left: .4em; color: #FFFFFF; border-bottom: 2px solid #FFFFFF; }
+.md-banner--warning a:hover { color: var(--fh-navy); border-color: var(--fh-navy); }
 @media screen and (max-width: 44.9375em) {
   .fh-hero__inner { flex-direction: column; text-align: center; }
   .fh-hero h1 { font-size: 1.8rem; }

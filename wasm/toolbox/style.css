@@ -23,9 +23,9 @@ code, pre, textarea { font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, 
 .brand strong { font-weight: 650; }
 .mark { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--orange) 0 25%, var(--sky) 0 60%, #fff 0); }
 .status { flex: 1; color: #C9D8E6; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.basemaps { display: flex; padding: 2px; border-radius: 7px; background: rgba(255, 255, 255, .1); }
-.basemaps button { padding: 4px 10px; border: 0; border-radius: 5px; background: none; color: #DCE7F1; cursor: pointer; }
-.basemaps button.on { background: #fff; color: var(--navy); font-weight: 600; }
+.basemap { max-width: 210px; padding: 5px 8px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .14); color: #fff; }
+.basemap option { color: var(--text); }
+.panels { display: none; }
 .other { color: #fff; text-decoration: none; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 7px; white-space: nowrap; }
 .other:hover { border-color: var(--orange); }
 
@@ -55,7 +55,12 @@ select, input[type=url], input[type=search], input[type=number], input[type=text
 
 /* layers */
 .layers { list-style: none; margin: 0; padding: 0 6px; overflow: auto; }
-.layers li { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 7px; cursor: pointer; }
+.layers li { display: grid; grid-template-columns: 18px 20px 1fr auto; align-items: center; gap: 6px; padding: 7px 8px 7px 2px; border-radius: 7px;
+  cursor: pointer; background: var(--card); }
+.layers li.dragging { position: relative; z-index: 2; box-shadow: var(--shadow); transition: none; }
+.layers li:not(.dragging) { transition: transform .12s; }
+.grip { display: grid; place-items: center; height: 28px; color: var(--soft); cursor: grab; touch-action: none; user-select: none; font-size: 15px; }
+.grip:active { cursor: grabbing; }
 .layers li:hover { background: var(--hover); }
 .layers li.on { background: #fff; box-shadow: inset 3px 0 0 var(--sky), 0 0 0 1px var(--line); }
 .layers .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -68,10 +73,37 @@ select, input[type=url], input[type=search], input[type=number], input[type=text
 .layers:not(:empty) + .dropzone span { display: none; }
 .detail { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); overflow: auto; }
 .detail:empty { display: none; }
+.detail > * { flex-shrink: 0; }
 .detail h3 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .detail .meta { color: var(--soft); font-size: 12.5px; line-height: 1.5; }
 .detail label { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; }
 .detail .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.detail .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.detail .checks label { display: flex; align-items: center; gap: 6px; }
+.ramps { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.ramp-pick { height: 22px; padding: 0; border: 2px solid transparent; border-radius: 5px; }
+.ramp-pick.on { border-color: var(--navy); box-shadow: 0 0 0 1px #fff inset; }
+.range { display: flex; flex-direction: column; gap: 6px; }
+.subtabs { display: flex; gap: 4px; padding: 2px; border-radius: 7px; background: #EAF1F7; }
+.subtabs button { flex: 1; padding: 5px 6px; border: 0; border-radius: 5px; background: none; color: var(--soft); }
+.subtabs button.on { background: #fff; color: var(--navy); font-weight: 600; box-shadow: 0 1px 2px rgba(14, 42, 78, .15); }
+.stats h4 { margin: 10px 0 4px; font-size: 13px; color: var(--blue); }
+table.kv { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.kv th { padding: 3px 8px 3px 0; text-align: left; font-weight: 400; color: var(--soft); white-space: nowrap; }
+table.kv td { padding: 3px 0; text-align: right; }
+table.kv tr + tr { border-top: 1px solid var(--line); }
+.table-box { display: flex; flex-direction: column; gap: 6px; }
+.table-box .row input { flex: 1; min-width: 0; }
+.table-wrap { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+table.attrs { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 100%; }
+table.attrs th { position: sticky; top: 0; padding: 5px 8px; background: #EAF1F7; text-align: left; white-space: nowrap; font-weight: 600; }
+table.attrs td { padding: 5px 8px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }
+table.attrs tr:not(:first-child) { cursor: pointer; }
+table.attrs tr:not(:first-child):hover { background: var(--hover); }
+table.attrs tr.on { background: #D9F7FC; box-shadow: inset 3px 0 0 #00B8D4; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+.hist { width: 100%; height: 56px; border-radius: 5px; background: #F2F6FA; cursor: ew-resize; touch-action: none; }
+.range .row input { width: 0; flex: 1; }
 
 /* tools */
 .tabs { display: flex; padding: 4px 8px 0; border-bottom: 1px solid var(--line); }
@@ -137,11 +169,46 @@ dialog::backdrop { background: rgba(14, 42, 78, .35); }
 .maplibregl-ctrl-bottom-right { right: 374px; }
 .maplibregl-ctrl-top-right { top: 60px; right: 368px; }
 
+/* small screens: the map above, one panel at a time below it as a sheet (Layers or Tools, the buttons in the bar) */
 @media (max-width: 900px) {
-  .layers-card { width: auto; right: 12px; max-height: 38%; }
-  .tools-card { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; height: 42%; }
-  .legend, .inspect, .log { left: 12px; }
-  .basemaps, .other { display: none; }
-  .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { right: 12px; }
+  .bar { top: 8px; left: 8px; right: 8px; gap: 8px; height: 42px; padding: 0 6px 0 10px; }
+  .brand { font-size: 15px; }
+  .status { font-size: 12px; }
+  .brand .word { display: none; }
+  .table-wrap { max-height: none; }
+  table.attrs td, table.attrs th { padding: 8px 10px; }
+  .ramp-pick { height: 30px; }
+  .hist { height: 64px; }
+  .layers li { padding-top: 9px; padding-bottom: 9px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+  .basemap { max-width: 96px; font-size: 13px; }
+  .layers { max-height: 30%; overflow: auto; }
+  .detail { flex: 1; }
+  .other { display: none; }
+  .panels { display: flex; padding: 2px; border-radius: 7px; background: rgba(255, 255, 255, .1); }
+  .panels button { padding: 4px 9px; border: 0; border-radius: 5px; background: none; color: #DCE7F1; }
+  .panels button.on { background: #fff; color: var(--navy); font-weight: 600; }
+  .card { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 48vh; max-height: none; border-radius: 12px 12px 0 0; }
+  .layers-card, .tools-card { left: 0; right: 0; width: auto; height: 48vh; }
+  body:not([data-panel="layers"]) .layers-card, body:not([data-panel="tools"]) .tools-card { display: none; }
+  .layers { flex: 0 1 auto; }
+  .run { bottom: calc(48vh + 10px); min-width: 0; max-width: 92%; }
+  body[data-panel="none"] .run { bottom: 16px; }
+  .legend { left: 8px; right: auto; top: 58px; bottom: auto; min-width: 150px; }
+  .inspect { left: auto; right: 8px; top: 58px; max-width: 60%; }
+  .log { left: 8px; right: 8px; bottom: calc(48vh + 64px); max-height: 22%; }
+  .maplibregl-ctrl-top-right { top: 54px; right: 0; }
+  .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: none; }
+  .maplibregl-ctrl-bottom-right { right: 0; bottom: 48vh; }
+  body[data-panel="none"] .maplibregl-ctrl-bottom-right { bottom: 0; }
+  dialog { width: min(360px, 92vw); }
 }
+@media (max-width: 480px) {
+  /* (the status goes below the bar: there is no room in it) */
+  .status { position: absolute; left: 6px; right: 6px; top: 46px; padding: 3px 8px; border-radius: 6px; background: rgba(14, 42, 78, .85); }
+  .status:empty { display: none; }
+  .legend, .inspect { top: 80px; }
+}
+/* (on a touch screen files come from Open: there is nothing to drop) */
+@media (hover: none) and (pointer: coarse) { .dropzone { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fill.busy { animation: none; width: 100%; opacity: .5; } .fill { transition: none; } }

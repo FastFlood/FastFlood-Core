@@ -35,4 +35,36 @@ comments in the code.
 ## Publishing
 
 `.github/workflows/docs.yml` builds the site for every pull request (a broken link fails the check) and publishes it
-for every push to main, after the build that writes `tools.json`. Once: Settings > Pages > Source: GitHub Actions.
+for every push to main, `release/**` and `docs/**`, after the build that writes `tools.json`. Once: Settings > Pages >
+Source: GitHub Actions, and the repository variable `DOCS_PUBLISH` = `true`.
+
+### Versions
+
+Every published branch is a version of the site, chosen in the menu next to the name in the header. The site opens on
+main; a page keeps its place when another version is chosen (when the page is there too).
+
+| Branch | Address | Stays |
+|---|---|---|
+| `main` | `<site>/main/` | always: the current documentation |
+| `release/1.2` | `<site>/release-1.2/` | until removed by hand: a fixed release |
+| `docs/intro` | `<site>/docs-intro/` | until the branch is deleted (`docs-cleanup.yml`): a preview of new documentation |
+
+- **A release**: push a branch `release/<version>` (from main when it is released). Its documentation stays as it was.
+- **A preview**: push a branch `docs/<name>` with the changes; the site of that branch is in the menu a few minutes after
+  the build. Merge it into main and delete the branch: the preview leaves the menu.
+- **Remove a version**: Actions > docs-publish > Run workflow, with its folder (`release-1.2`). main can not be removed.
+- Any other branch can be published by hand (Actions > docs > Run workflow on that branch), without the parameter
+  tables of the tools and the playground (they come from the build of `ci.yml`).
+
+Other versions than main have an orange bar above the header with the way back to main. Old links from before the
+versions (`<site>/tools/x/`) go to the same page in main (`404.html`).
+
+`tools/docs/publish_versions.py` puts the versions together (in the branch `gh-pages`: one commit, replaced at every
+publication) with `versions.json` for the menu. GitHub Pages allows 1 GB for the whole site; each version is about
+100-200 MB (with the playground and the API reference), so keep a few releases: the publication fails above 1 GB and
+says so.
+
+Build a version yourself (the menu needs the versions next to it, so serve the folder of all versions):
+
+    python3 tools/docs/build_site.py --version release-1.2 --version-title release/1.2 --ref release/1.2 --build
+    python3 tools/docs/publish_versions.py --site build/docs_versions --add build/docs_site/html --version release-1.2 --title release/1.2

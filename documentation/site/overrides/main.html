@@ -1,7 +1,14 @@
-{#- Every page: the bar above the header points to FastFlood online (only the root of the site: it is being rebuilt). -#}
+{#- Every page: the bar above the header points to FastFlood online (only the root of the site: it is being rebuilt).
+    In a version of the site other than main (a release or a preview of a branch; build_site.py --version), a bar
+    says which one it is, with a link to main. -#}
 {% extends "base.html" %}
 
 {% block announce %}
   <span class="fh-announce">The models run in your browser, for any area on Earth:
     <a href="https://www.fastflood.org">www.fastflood.org</a></span>
+{% endblock %}
+
+{% block outdated %}
+  This is the documentation of <strong>{{ config.extra.version_title }}</strong>.
+  <a href="{{ '../' ~ base_url }}"><strong>Go to the current documentation (main).</strong></a>
 {% endblock %}

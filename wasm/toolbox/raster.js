@@ -1,7 +1,13 @@
 // The colours of rasters: ramps and classes, a guess of the right one from the name and the values, the range shown
-// (2nd to 98th percentile), relief, and the picture of a raster as a canvas. No state: used by app.js.
+// (2nd to 98th percentile, or chosen), how values map into it (linear or logarithmic, reversed, hidden outside it),
+// relief, the histogram, and the picture of a raster as a canvas. No state: used by app.js.
 
 export const RAMPS = {
+    turbo: ['#30123b', '#4686fb', '#1be5b5', '#a2fc3c', '#fb8022', '#7a0403'],
+    spectral: ['#9e0142', '#f46d43', '#fee08b', '#e6f598', '#66c2a5', '#5e4fa2'],
+    blues: ['#f7fbff', '#c6dbef', '#6baed6', '#2171b5', '#08306b'],
+    greens: ['#f7fcf5', '#c7e9c0', '#74c476', '#238b45', '#00441b'],
+    reds: ['#fff5f0', '#fcbba1', '#fb6a4a', '#cb181d', '#67000d'],
     viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
     terrain: ['#1a6b3a', '#6aa84f', '#d9c27a', '#a86f3c', '#ffffff'],
     water: ['#eaf4fb', '#9ecae1', '#4292c6', '#2D729F', '#0E2A4E'],
@@ -59,7 +65,36 @@ export function percentiles(values) {
     return hi > lo ? [lo, hi] : [s[0], s[s.length - 1] > s[0] ? s[s.length - 1] : s[0] + 1];
 }
 
-// the picture of a raster: {canvas, classes}. layer: {info: {width, height, bounds}, values, ramp, lo, hi, relief}
+// where a value is in the range of the colours, 0 to 1 (outside it below 0 or above 1): linear, or logarithmic for
+// values that span orders of magnitude (flow accumulation, discharge)
+export function position(layer) {
+    const lo = layer.lo, hi = layer.hi;
+    if (layer.stretch === 'log') {
+        const off = lo <= 0 ? 1 - lo : 0;
+        const a = Math.log(lo + off), b = Math.log(hi + off) - a || 1;
+        return (v) => v + off <= 0 ? -1 : (Math.log(v + off) - a) / b;
+    }
+    const span = hi - lo || 1;
+    return (v) => (v - lo) / span;
+}
+
+// the histogram of the values: {lo, hi, counts} (64 bins between the smallest and the largest value)
+export function histogram(values, bins = 64) {
+    let lo = Infinity, hi = -Infinity;
+    const step = Math.max(1, Math.floor(values.length / 200000));
+    for (let i = 0; i < values.length; i += step) { const v = values[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const counts = new Uint32Array(bins);
+    if (!(hi > lo)) return { lo, hi: lo + 1, counts };
+    for (let i = 0; i < values.length; i += step) {
+        const v = values[i];
+        if (Number.isNaN(v)) continue;
+        counts[Math.min(bins - 1, Math.floor((v - lo) / (hi - lo) * bins))]++;
+    }
+    return { lo, hi, counts };
+}
+
+// the picture of a raster: {canvas, classes}. layer: {info: {width, height, bounds}, values, ramp, lo, hi, relief,
+// reverse, clip, stretch, selectValue (a class shown alone)}
 export function paint(layer) {
     const { info, values } = layer;
     const w = info.width, h = info.height;
@@ -83,13 +118,21 @@ export function paint(layer) {
         }
     }
     const stops = RAMPS[layer.ramp] || RAMPS.viridis;
-    const span = layer.hi - layer.lo || 1;
+    const t = position(layer);
     for (let i = 0; i < w * h; i++) {
         const v = values[i];
         if (Number.isNaN(v)) continue;
-        const c = classes ? hexRgb(CLASSES[index.get(v) % CLASSES.length] || '#999999') : rampColor(stops, (v - layer.lo) / span);
+        let c;
+        if (classes) c = hexRgb(CLASSES[index.get(v) % CLASSES.length] || '#999999');
+        else {
+            const f = t(v);
+            if (f < 0 || f > 1) { if (layer.clip) continue; }
+            c = rampColor(stops, layer.reverse ? 1 - f : f);
+        }
         const s = shade ? shade[i] : 1;
-        img.data[i * 4] = c[0] * s; img.data[i * 4 + 1] = c[1] * s; img.data[i * 4 + 2] = c[2] * s; img.data[i * 4 + 3] = 255;
+        img.data[i * 4] = c[0] * s; img.data[i * 4 + 1] = c[1] * s; img.data[i * 4 + 2] = c[2] * s;
+        // (a selected class: the others faint)
+        img.data[i * 4 + 3] = layer.selectValue === undefined || layer.selectValue === v ? 255 : 40;
     }
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
@@ -97,10 +140,12 @@ export function paint(layer) {
     return { canvas, classes };
 }
 
-// a CSS background of a ramp (for swatches and legends)
-export function rampCss(name) {
+// a CSS background of a ramp (for swatches, the picker and legends)
+export function rampCss(name, reverse = false) {
     if (name === 'classes') return `conic-gradient(${CLASSES.slice(0, 4).join(',')})`;
-    return `linear-gradient(90deg,${(RAMPS[name] || RAMPS.viridis).join(',')})`;
+    const stops = (RAMPS[name] || RAMPS.viridis).slice();
+    if (reverse) stops.reverse();
+    return `linear-gradient(90deg,${stops.join(',')})`;
 }
 
 export function fmt(v) {

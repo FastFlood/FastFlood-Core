@@ -17,6 +17,8 @@ One source for the help in the application and for the site:
     python3 tools/docs/build_site.py --build --api build/docs_api/html  # with the API reference of Doxygen
 
 --build runs mkdocs (pip install mkdocs-material) into build/docs_site/html; --strict fails on warnings (broken links).
+--version builds one version of the published site (main, a release branch, a preview of the documentation), with the
+version menu in the header; tools/docs/publish_versions.py puts the versions together (see docs.yml).
 """
 import argparse
 import json
@@ -31,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "documentation" / "site"
 REPO_URL = "https://github.com/FastFlood/FastFlood-Core"
+REF = "main"   # the branch the links to the source point to (--ref)
 FASTFLOOD = "https://www.fastflood.org"   # the website of FastFlood (only the root: the site is being rebuilt)
 ONLINE = f"[www.fastflood.org]({FASTFLOOD})"
 SITE_URL = "https://fastflood.github.io/FastFlood-Core/"
@@ -138,6 +141,8 @@ class Builder:
                 self.tools[t["id"]] = t
         self.api_url = api_url
         self.playground = False             # the page in the browser (wasm/) is part of the site
+        self.version = None                 # the folder of this version of the site (--version), with its menu
+        self.version_title = None
         self.pages = {}                     # key -> page path
         for e in self.entries:
             self.pages[e["key"]] = page_of(e)
@@ -342,7 +347,7 @@ class Builder:
             "Every example of these pages that runs on the example data is in its list of examples. The hazard models "
             f"with the data of the whole world run at {ONLINE}.", "",
             "How it is built (Emscripten, threads, the calls of scripts to C++): "
-            f"[wasm/README.md]({REPO_URL}/blob/main/wasm/README.md).", ""]))
+            f"[wasm/README.md]({REPO_URL}/blob/{REF}/wasm/README.md).", ""]))
         idx = self.src / "index.md"
         text = idx.read_text(encoding="utf-8")
         card = ('  <a class="fh-card" href="playground/"><img src="assets/images/icon_chart.svg" alt=""><strong>In the browser</strong>'
@@ -444,7 +449,7 @@ class Builder:
             if target in REPO_PAGES:
                 return f"[{label}]({rel(REPO_PAGES[target], page)}{'#' + frag if frag else ''})"
             kind = "tree" if (ROOT / target).is_dir() else "blob"
-            return f"[{label}]({REPO_URL}/{kind}/main/{target}{'#' + frag if frag else ''})"
+            return f"[{label}]({REPO_URL}/{kind}/{REF}/{target}{'#' + frag if frag else ''})"
         return re.sub(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)", repl, text)
 
     def build_develop(self):
@@ -509,7 +514,7 @@ class Builder:
                 L += ["| File | What it is |", "|---|---|"]
                 for p in by_dir[folder]:
                     r = p.relative_to(ROOT).as_posix()
-                    L.append(f"| [{p.name}]({REPO_URL}/blob/main/{r}) | {esc(first_comment(p))} |")
+                    L.append(f"| [{p.name}]({REPO_URL}/blob/{REF}/{r}) | {esc(first_comment(p))} |")
                 L.append("")
         write(self.src / page, "\n".join(L))
 
@@ -517,6 +522,13 @@ class Builder:
     def write_config(self):
         cfg = (SITE / "mkdocs.yml").read_text(encoding="utf-8")
         cfg = cfg.replace("@DOCS_DIR@", "src").replace("@OVERRIDES@", str(SITE / "overrides").replace("\\", "/"))
+        if self.version:
+            # (one version of the site: published in its own folder, <site_url>/<version>/, next to the others and
+            # versions.json, which the version menu of the header reads; publish_versions.py puts it there)
+            cfg = re.sub(r"^site_url: (\S+?)/?$", lambda m: f"site_url: {m.group(1)}/{self.version}/", cfg, count=1, flags=re.M)
+            title = self.version_title.replace('"', "'")
+            # (default: the versions without the bar of another version; a pattern, so only main itself)
+            cfg = cfg.replace("\nextra:\n", f'\nextra:\n  version:\n    provider: mike\n    default: "^main$"\n  version_title: "{title}"\n', 1)
         cfg += "\nnav:\n" + yaml_nav(self.nav, 1)
         write(self.out / "mkdocs.yml", cfg)
 
@@ -602,6 +614,10 @@ def main():
     ap.add_argument("--api", help="the folder of the Doxygen HTML (copied to api/ in the site)")
     ap.add_argument("--build", action="store_true", help="run mkdocs build")
     ap.add_argument("--strict", action="store_true", help="mkdocs: warnings (broken links) are errors")
+    ap.add_argument("--version", help="build one version of the site, published in <site_url>/<version>/ with the version "
+                    "menu in the header (main, release-1.2, ...; see publish_versions.py)")
+    ap.add_argument("--version-title", help="the name of the version in the menu (default: --version)")
+    ap.add_argument("--ref", default="main", help="the branch or tag the links to the source on GitHub point to")
     ap.add_argument("--playground", help="the folder of the page for the browser (build-wasm/wasm/toolbox, copied to playground/)")
     args = ap.parse_args()
     out = Path(args.out)
@@ -613,6 +629,9 @@ def main():
     if args.playground and not pg:
         print(f"no {args.playground}/fasthazard.wasm: the site without the page in the browser")
     b.playground = pg is not None
+    global REF
+    REF = args.ref
+    b.version, b.version_title = args.version, args.version_title or args.version
     b.build()
     if args.build:
         cmd = [sys.executable, "-m", "mkdocs", "build", "-f", str(out / "mkdocs.yml"), "-d", str(out / "html")]

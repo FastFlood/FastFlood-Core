@@ -1,0 +1,111 @@
+# Publishes one version of the documentation site, or removes one, and puts all versions on GitHub Pages
+# (tools/docs/publish_versions.py). The versions are kept in the branch gh-pages: one commit, replaced every time (the
+# old sites are not kept in its history).
+#   docs.yml           after building a version (the artifact docs-site of the same run): adds or replaces it
+#   docs-cleanup.yml   when a docs/** branch is deleted: removes its preview
+#   by hand            (Actions > docs-publish > Run workflow) removes a version: the folder in the menu address,
+#                      release-1.2 or docs-intro; main can not be removed
+name: docs-publish
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The folder of the version (main, release-1.2, docs-intro)
+        type: string
+        required: true
+      title:
+        description: Its name in the version menu (the branch)
+        type: string
+        default: ""
+      remove:
+        description: Remove the version instead of adding it
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to remove (its folder, as in the address of the site, release-1.2 or docs-intro)
+        type: string
+        required: true
+      remove:
+        description: Remove it
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish on GitHub Pages
+    runs-on: ubuntu-24.04
+    # (one publication at a time: each one starts from the gh-pages of the one before)
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The built version
+        if: ${{ !inputs.remove }}
+        uses: actions/download-artifact@v4
+        with:
+          name: docs-site
+          path: build/new_version
+
+      - name: The published versions (gh-pages)
+        run: |
+          mkdir -p build/site
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch --depth 1 origin gh-pages
+            git archive FETCH_HEAD | tar -x -C build/site
+          else
+            echo "No branch gh-pages yet: the first version."
+          fi
+
+      - name: Versions
+        env:
+          VERSION: ${{ inputs.version }}
+          TITLE: ${{ inputs.title }}
+          REMOVE: ${{ inputs.remove }}
+        run: |
+          set -o pipefail
+          if [ "$REMOVE" = "true" ]; then
+            args=(--remove "$VERSION")
+          else
+            args=(--add build/new_version --version "$VERSION" --title "${TITLE:-$VERSION}")
+          fi
+          python3 tools/docs/publish_versions.py --site build/site "${args[@]}" 2>&1 | tee versions.log
+          { echo "### Documentation versions"; sed 's/^/    /' versions.log; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the versions (gh-pages)
+        env:
+          VERSION: ${{ inputs.version }}
+          REMOVE: ${{ inputs.remove }}
+          GH_TOKEN: ${{ github.token }}
+        working-directory: build/site
+        run: |
+          if [ "$REMOVE" = "true" ]; then what="remove $VERSION"; else what="publish $VERSION"; fi
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Documentation: $what (${GITHUB_SHA::8})"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          rm -rf .git
+
+      - name: Keep the site (for Pages)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+      - id: pages
+        uses: actions/deploy-pages@v4

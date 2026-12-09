@@ -29,11 +29,12 @@ function(fh_wasm_module target folder name)
     FH::math FH::io FH::web FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS})
   set_target_properties(${target} PROPERTIES OUTPUT_NAME ${name} SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${FH_WASM_OUT}/${folder}")
   target_link_options(${target} PRIVATE
-    # memory: it grows with the data; threads: made at the start, more than the cores (the tools start and join their
-    # own threads, and a worker made later takes a moment); 8 MB of stack for every thread, as on Linux (the
-    # recursion of the hydrology: a smaller stack overruns the memory below it)
-    "-sALLOW_MEMORY_GROWTH=1" "-sINITIAL_MEMORY=268435456" "-sMAXIMUM_MEMORY=4294967296"
-    "-sPTHREAD_POOL_SIZE=Math.max(12,3*(navigator.hardwareConcurrency||2)+6)" "-sPTHREAD_POOL_SIZE_STRICT=0"
+    # memory: it grows with the data, up to 2 GB (shared memory reserves its maximum: phones refuse more); threads:
+    # the cores and a few more made at the start, others when they are needed (the thread of the page stays free for
+    # that); 8 MB of stack for every thread, as on Linux (the recursion of the hydrology: a smaller stack overruns the
+    # memory below it)
+    "-sALLOW_MEMORY_GROWTH=1" "-sINITIAL_MEMORY=268435456" "-sMAXIMUM_MEMORY=2147483648"
+    "-sPTHREAD_POOL_SIZE=Math.max(8,(navigator.hardwareConcurrency||2)+4)" "-sPTHREAD_POOL_SIZE_STRICT=0"
     "-sSTACK_SIZE=8388608" "-sDEFAULT_PTHREAD_STACK_SIZE=8388608"
     "-sEXIT_RUNTIME=0" "-sFORCE_FILESYSTEM=1"
     # (a function no library has stops the module when it is called, and is listed when linking)
