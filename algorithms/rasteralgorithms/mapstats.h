@@ -14,6 +14,16 @@
 // operators on two floats: min/max/+/-
 
 
+// adds to an atomic double (std::atomic<double>::operator+= is of C++20, and not in every standard library, such as
+// that of Emscripten): a compare-and-swap loop, as the library does it
+inline void MapStatsAtomicAdd(std::atomic<double> & x, double y)
+{
+    double cur = x.load(std::memory_order_relaxed);
+    while(!x.compare_exchange_weak(cur,cur + y,std::memory_order_relaxed))
+    {
+    }
+}
+
 //c++ had std::atomic<float>::fetch_min and fetch_max
 //we are not using these yet, but they should be interesting
 
@@ -592,7 +602,7 @@ inline double MapTotalRed(const GeoMapf * map)
 {
     return MapReduceByOperatorMultiThreaded(map,
         [](const float &x, const float &y){return x+y;},
-        [](std::atomic<double>&x, const double &y){ x += y;}
+        [](std::atomic<double>&x, const double &y){ MapStatsAtomicAdd(x,y);}
     );
 }
 inline double MapAverageRed(const GeoMapf * map)
@@ -600,7 +610,7 @@ inline double MapAverageRed(const GeoMapf * map)
     size_t count = 0;
     double total = MapReduceByOperatorMultiThreadedCounted(map,
         [](const float &x, const float &y){return x+y;},
-        [](std::atomic<double>&x, const double &y){ x += y;},
+        [](std::atomic<double>&x, const double &y){ MapStatsAtomicAdd(x,y);},
             count
     );
     return total/((double)(std::max((size_t)1,count)));
@@ -672,7 +682,7 @@ inline double MapVarianceRed(const GeoMapf * map)
     size_t count = 0;
     double total = MapReduceByOperatorMultiThreadedCounted(map,
         [&](const float &x, const float &y){return x+(y-avg)*(y-avg);},
-        [&](std::atomic<double>&x, const double &y){ x += y;},
+        [&](std::atomic<double>&x, const double &y){ MapStatsAtomicAdd(x,y);},
         count
     );
     return total/((double)(std::max((size_t)1,count)));

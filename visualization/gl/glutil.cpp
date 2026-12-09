@@ -4,6 +4,12 @@
 #if FF_HAS_VISUAL
 
 #include "glutil.h"
+#include "glslportable.h"
+
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <mutex>
 
 #include <iostream>
 #include <fstream>
@@ -312,21 +318,111 @@ shaders_t loadShaders(const char * vert_path, const char * frag_path) {
 //macOS has GLSL 4.10 at most: shaders written for 4.x are compiled as 4.10 core, without the extensions it lacks
 static std::string FHPortableShader(const char * src)
 {
-    std::string out;
-    std::istringstream in(src);
-    std::string line;
-    while(std::getline(in,line))
+    return fhglsl::PortableShaderSource(src,2,fhglsl::Dialect::MacOS);
+}
+#endif
+
+#if defined(__EMSCRIPTEN__)
+namespace
+{
+PFNGLSHADERSOURCEPROC g_DriverShaderSource = nullptr;
+PFNGLLINKPROGRAMPROC g_DriverLinkProgram = nullptr;
+std::mutex g_UniformInitsMutex;
+std::map<GLuint,std::vector<fhglsl::UniformInit>> g_UniformInits;
+
+void APIENTRY PortableShaderSource(GLuint shader, GLsizei count, const GLchar * const * string, const GLint * length)
+{
+    std::string src;
+    for(GLsizei i = 0; i < count; i++)
     {
-        if(line.rfind("#version 4",0) == 0)
-        {
-            line = "#version 410 core";
-        }else if(line.find("GL_ARB_explicit_uniform_location") != std::string::npos || line.find("GL_ARB_separate_shader_objects") != std::string::npos)
-        {
-            continue;
-        }
-        out += line + "\n";
+        if(string[i] == nullptr) continue;
+        src.append(string[i],(length != nullptr && length[i] >= 0)? (size_t)(length[i]) : std::strlen(string[i]));
     }
-    return out;
+    GLint type = 0;
+    glGetShaderiv(shader,GL_SHADER_TYPE,&type);
+    int stage = type == GL_VERTEX_SHADER? 0 : type == GL_FRAGMENT_SHADER? 1 : 2;
+    std::vector<fhglsl::UniformInit> inits;
+    std::string out = fhglsl::PortableShaderSource(src,stage,fhglsl::Target(),&inits);
+    {
+        std::lock_guard<std::mutex> l(g_UniformInitsMutex);
+        g_UniformInits[shader] = inits;
+    }
+    const GLchar * p = out.c_str();
+    g_DriverShaderSource(shader,1,&p,nullptr);
+}
+
+// the values that uniforms had in the shader (uniform float a = 1.0;), set once the program is linked
+void APIENTRY PortableLinkProgram(GLuint program)
+{
+    g_DriverLinkProgram(program);
+    GLint ok = 0;
+    glGetProgramiv(program,GL_LINK_STATUS,&ok);
+    if(!ok) return;
+    GLuint shaders[8];
+    GLsizei n = 0;
+    glGetAttachedShaders(program,8,&n,shaders);
+    std::vector<fhglsl::UniformInit> inits;
+    {
+        std::lock_guard<std::mutex> l(g_UniformInitsMutex);
+        for(GLsizei i = 0; i < n; i++)
+        {
+            auto it = g_UniformInits.find(shaders[i]);
+            if(it != g_UniformInits.end()) inits.insert(inits.end(),it->second.begin(),it->second.end());
+        }
+    }
+    if(inits.empty()) return;
+    GLint current = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM,&current);
+    glUseProgram(program);
+    for(const fhglsl::UniformInit & u : inits)
+    {
+        GLint loc = glGetUniformLocation(program,u.name.c_str());
+        if(loc < 0) continue;
+        //(the numbers of the value: 1.0, vec3(1.0, 0.5, 0.0), true)
+        std::vector<float> v;
+        std::string t = u.value;
+        size_t open = t.find('(');
+        if(open != std::string::npos) t = t.substr(open + 1,t.rfind(')') - open - 1);
+        std::istringstream ts(t);
+        std::string part;
+        while(std::getline(ts,part,','))
+        {
+            part.erase(0,part.find_first_not_of(" \t"));
+            v.push_back(part.rfind("true",0) == 0? 1.0f : part.rfind("false",0) == 0? 0.0f : std::strtof(part.c_str(),nullptr));
+        }
+        if(v.empty()) continue;
+        if(u.type == "float") glUniform1f(loc,v[0]);
+        else if(u.type == "int" || u.type == "bool" || u.type == "uint") glUniform1i(loc,(GLint)(v[0]));
+        else if(u.type.size() == 4 && u.type.rfind("vec",0) == 0)
+        {
+            size_t k = (size_t)(u.type[3] - '0');
+            v.resize(k,v.size() == 1? v[0] : 0.0f);
+            if(k == 2) glUniform2fv(loc,1,v.data()); else if(k == 3) glUniform3fv(loc,1,v.data()); else glUniform4fv(loc,1,v.data());
+        }else if(u.type.size() == 5 && u.type.rfind("ivec",0) == 0)
+        {
+            size_t k = (size_t)(u.type[4] - '0');
+            std::vector<GLint> iv;
+            for(float x : v) iv.push_back((GLint)(x));
+            iv.resize(k,iv.size() == 1? iv[0] : 0);
+            if(k == 2) glUniform2iv(loc,1,iv.data()); else if(k == 3) glUniform3iv(loc,1,iv.data()); else glUniform4iv(loc,1,iv.data());
+        }
+    }
+    glUseProgram((GLuint)(current));
+}
+} // namespace
+
+void InstallPortableShaders()
+{
+    //(again after every load of glad, which puts the functions of the driver back)
+    if(glad_glShaderSource == nullptr || glad_glShaderSource == PortableShaderSource) return;
+    g_DriverShaderSource = glad_glShaderSource;
+    g_DriverLinkProgram = glad_glLinkProgram;
+    glad_glShaderSource = PortableShaderSource;
+    glad_glLinkProgram = PortableLinkProgram;
+}
+#else
+void InstallPortableShaders()
+{
 }
 #endif
 

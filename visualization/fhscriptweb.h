@@ -28,6 +28,7 @@
 #include "fhgisanalysis.h"
 #include "fhparallel.h"
 #include "../scripting/extensions/scriptvector.h"
+#include "fhscriptcall.h"
 
 namespace fhweb
 {
@@ -301,18 +302,18 @@ inline void FHRegisterWebScripting(const FHScriptReg & reg)
     using namespace fhweb;
     Guard();
     const char * cat = "Data/Web";
-    reg("string Download(const string &in url, const string &in file = \"\", const array<string> &in headers = array<string>())",asFUNCTION(Download),cat,"Downloads a file (http, https, ftp, ...) to a file or folder (empty: a cache) and returns the file. Headers: \"Name: value\", for example \"Authorization: Bearer ...\".");
-    reg("string DownloadText(const string &in url, const array<string> &in headers = array<string>())",asFUNCTION(DownloadText),cat,"The text at an address (a web page, JSON, CSV).");
-    reg("string HttpRequest(const string &in method, const string &in url, const string &in body = \"\", const array<string> &in headers = array<string>())",asFUNCTION(HttpRequest),cat,"A web request (GET, POST, PUT, PATCH, DELETE, HEAD) with a body and headers (for example \"Content-Type: application/json\"); returns the answer. Fails on answers 400 and above.");
-    reg("Map@+ DownloadMap(const string &in url, int band = 1, bool refresh = false)",asFUNCTION(DownloadMap),cat,"A raster file of the web as a map (GeoTIFF, COG, NetCDF, ... any GDAL format, also in a zip). Kept in a cache: a second call reads the copy unless refresh is true.");
-    reg("Shapes@+ DownloadShapes(const string &in url, bool refresh = false)",asFUNCTION(DownloadShapes),cat,"A vector file of the web as shapes (GeoJSON, GeoPackage, KML, a zipped shapefile, ...). Kept in a cache as DownloadMap.");
-    reg("uint64 DownloadAsync(const string &in url, const string &in file = \"\", const array<string> &in headers = array<string>())",asFUNCTION(DownloadAsync),cat,"Starts a download in the background and returns its number (see DownloadProgress, DownloadState, DownloadWait, DownloadResult, DownloadCancel).");
-    reg("double DownloadProgress(uint64 download)",asFUNCTION(DownloadProgress),cat,"The part of a download that arrived (0 to 1; -1 when the size is not known).");
-    reg("string DownloadState(uint64 download)",asFUNCTION(DownloadState),cat,"running, done, failed or cancelled.");
-    reg("string DownloadResult(uint64 download)",asFUNCTION(DownloadResult),cat,"The file of a download that is done, else the reason it failed.");
-    reg("string DownloadResultText(uint64 download, double max_mb = 16)",asFUNCTION(DownloadResultText),cat,"The text of a download that is done (an answer of a web service; at most max_mb megabytes).");
-    reg("bool DownloadWait(uint64 download, double seconds = -1)",asFUNCTION(DownloadWait),cat,"Waits until a download ends (at most seconds; -1: as long as it takes); true when it is done.");
-    reg("void DownloadCancel(uint64 download)",asFUNCTION(DownloadCancel),cat,"Stops a download.");
+    reg("string Download(const string &in url, const string &in file = \"\", const array<string> &in headers = array<string>())",FH_SCRIPT_PTR_FUNCTION(Download),cat,"Downloads a file (http, https, ftp, ...) to a file or folder (empty: a cache) and returns the file. Headers: \"Name: value\", for example \"Authorization: Bearer ...\".");
+    reg("string DownloadText(const string &in url, const array<string> &in headers = array<string>())",FH_SCRIPT_PTR_FUNCTION(DownloadText),cat,"The text at an address (a web page, JSON, CSV).");
+    reg("string HttpRequest(const string &in method, const string &in url, const string &in body = \"\", const array<string> &in headers = array<string>())",FH_SCRIPT_PTR_FUNCTION(HttpRequest),cat,"A web request (GET, POST, PUT, PATCH, DELETE, HEAD) with a body and headers (for example \"Content-Type: application/json\"); returns the answer. Fails on answers 400 and above.");
+    reg("Map@+ DownloadMap(const string &in url, int band = 1, bool refresh = false)",FH_SCRIPT_PTR_FUNCTION(DownloadMap),cat,"A raster file of the web as a map (GeoTIFF, COG, NetCDF, ... any GDAL format, also in a zip). Kept in a cache: a second call reads the copy unless refresh is true.");
+    reg("Shapes@+ DownloadShapes(const string &in url, bool refresh = false)",FH_SCRIPT_PTR_FUNCTION(DownloadShapes),cat,"A vector file of the web as shapes (GeoJSON, GeoPackage, KML, a zipped shapefile, ...). Kept in a cache as DownloadMap.");
+    reg("uint64 DownloadAsync(const string &in url, const string &in file = \"\", const array<string> &in headers = array<string>())",FH_SCRIPT_PTR_FUNCTION(DownloadAsync),cat,"Starts a download in the background and returns its number (see DownloadProgress, DownloadState, DownloadWait, DownloadResult, DownloadCancel).");
+    reg("double DownloadProgress(uint64 download)",FH_SCRIPT_PTR_FUNCTION(DownloadProgress),cat,"The part of a download that arrived (0 to 1; -1 when the size is not known).");
+    reg("string DownloadState(uint64 download)",FH_SCRIPT_PTR_FUNCTION(DownloadState),cat,"running, done, failed or cancelled.");
+    reg("string DownloadResult(uint64 download)",FH_SCRIPT_PTR_FUNCTION(DownloadResult),cat,"The file of a download that is done, else the reason it failed.");
+    reg("string DownloadResultText(uint64 download, double max_mb = 16)",FH_SCRIPT_PTR_FUNCTION(DownloadResultText),cat,"The text of a download that is done (an answer of a web service; at most max_mb megabytes).");
+    reg("bool DownloadWait(uint64 download, double seconds = -1)",FH_SCRIPT_PTR_FUNCTION(DownloadWait),cat,"Waits until a download ends (at most seconds; -1: as long as it takes); true when it is done.");
+    reg("void DownloadCancel(uint64 download)",FH_SCRIPT_PTR_FUNCTION(DownloadCancel),cat,"Stops a download.");
 }
 
 #endif // FHSCRIPTWEB_H

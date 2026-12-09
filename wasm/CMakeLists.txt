@@ -1,0 +1,94 @@
+# FastHazard in the browser (cmake/Emscripten.cmake, README.md): two pages, each ready to be served from
+# <build>/wasm (wasm/run.sh, run.command or run.bat: built when needed, served and opened):
+#
+#   toolbox/   fasthazard_web: the tools and the scripting language in a worker, around a map of MapLibre (toolbox/)
+#   app/       fasthazard_app: the program itself, its window drawn by WebGL 2 in the page (app/)
+#
+# Both link the same libraries with the same options (fh_wasm_module below); they differ in how the page calls them.
+
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+set(FH_WASM_OUT "${CMAKE_CURRENT_BINARY_DIR}")
+
+# the libraries of FastHazard as archives, for weaken_omp_locks.py
+get_property(_fh_targets GLOBAL PROPERTY FH_ALL_TARGETS)
+set(_fh_archives)
+foreach(_t IN LISTS _fh_targets)
+  if(TARGET FH_${_t})
+    get_target_property(_type FH_${_t} TYPE)
+    if(_type STREQUAL "STATIC_LIBRARY")
+      list(APPEND _fh_archives "$<TARGET_FILE:FH_${_t}>")
+    endif()
+  endif()
+endforeach()
+
+# what every module of FastHazard for the browser has: the libraries, threads, memory, the network, names of functions
+function(fh_wasm_module target folder name)
+  target_include_directories(${target} PRIVATE "${FH_BUNDLED_INCLUDE}")
+  target_link_libraries(${target} PRIVATE
+    FH::app FH::visualization FH::scripting FH::common FH::util FH::external FH::geospatial FH::model FH::algorithms
+    FH::math FH::io FH::web FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS})
+  set_target_properties(${target} PROPERTIES OUTPUT_NAME ${name} SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${FH_WASM_OUT}/${folder}")
+  target_link_options(${target} PRIVATE
+    # memory: it grows with the data; threads: made at the start, more than the cores (the tools start and join their
+    # own threads, and a worker made later takes a moment); 8 MB of stack for every thread, as on Linux (the
+    # recursion of the hydrology: a smaller stack overruns the memory below it)
+    "-sALLOW_MEMORY_GROWTH=1" "-sINITIAL_MEMORY=268435456" "-sMAXIMUM_MEMORY=4294967296"
+    "-sPTHREAD_POOL_SIZE=Math.max(12,3*(navigator.hardwareConcurrency||2)+6)" "-sPTHREAD_POOL_SIZE_STRICT=0"
+    "-sSTACK_SIZE=8388608" "-sDEFAULT_PTHREAD_STACK_SIZE=8388608"
+    "-sEXIT_RUNTIME=0" "-sFORCE_FILESYSTEM=1"
+    # (a function no library has stops the module when it is called, and is listed when linking)
+    "-sERROR_ON_UNDEFINED_SYMBOLS=0" "-sWARN_ON_UNDEFINED_SYMBOLS=1"
+    # the network: the transfers of libcurl through the fetch of the browser (fhwebnet.cpp)
+    "-Wl,--wrap=curl_easy_setopt" "-Wl,--wrap=curl_easy_perform" "-Wl,--wrap=curl_easy_getinfo"
+    "-Wl,--wrap=curl_easy_cleanup" "-Wl,--wrap=curl_easy_reset" "-Wl,--wrap=curl_easy_duphandle"
+    "-Wl,--wrap=curl_multi_add_handle" "-Wl,--wrap=curl_multi_remove_handle" "-Wl,--wrap=curl_multi_perform"
+    "-Wl,--wrap=curl_multi_info_read" "-Wl,--wrap=curl_multi_poll" "-Wl,--wrap=curl_multi_wait"
+    "-Wl,--wrap=curl_multi_cleanup"
+    # the names of the functions in the module: the stack of an error says where it happened (a few MB)
+    "--profiling-funcs"
+    "$<$<CONFIG:Release>:-O3>")
+  # the locks of "omp critical" (.gomp_critical_user_*): common symbols on other platforms, but in every object of
+  # WebAssembly a definition of its own, which wasm-ld refuses as duplicates. They are made weak before the link
+  # (weaken_omp_locks.py): the linker takes one, and every critical section uses that same lock, as it should.
+  add_custom_command(TARGET ${target} PRE_LINK
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/weaken_omp_locks.py" ${_fh_archives} "$<TARGET_OBJECTS:${target}>"
+    COMMAND_EXPAND_LISTS
+    COMMENT "The locks of omp critical as weak symbols")
+  # the files of the page, and the service worker that makes it cross-origin isolated (threads)
+  file(GLOB _page LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${folder}/*")
+  add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_page} "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js"
+            "${FH_WASM_OUT}/${folder}/"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html" "${FH_WASM_OUT}/index.html")
+endfunction()
+
+# --- the toolbox: the commands of fasthazard_web.cpp, in a worker of the page --------------------------------------
+add_executable(fasthazard_web fasthazard_web.cpp fhwebnet.cpp)
+fh_wasm_module(fasthazard_web toolbox fasthazard)
+target_link_options(fasthazard_web PRIVATE
+  # a module made by a function (the worker of the page loads it; node too, for the tests)
+  "-sMODULARIZE=1" "-sEXPORT_NAME=FastHazardModule" "-sENVIRONMENT=web,worker,node"
+  "-sEXPORTED_FUNCTIONS=_fh_post,_fh_cancel,_malloc,_free"
+  "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,UTF8ToString")
+# (the example data and the database of PROJ next to it; the list of the files and the examples of the documentation)
+set(_tb "${FH_WASM_OUT}/toolbox")
+file(GLOB _fh_example_files LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/data/examples/data/*")
+add_custom_command(TARGET fasthazard_web POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${_tb}/data" "${_tb}/proj"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_fh_example_files} "${_tb}/data/"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FH_WASM_DEPS}/share/proj/proj.db" "${_tb}/proj/proj.db"
+  COMMAND ${CMAKE_COMMAND} -DDIR=${_tb}/data -P "${CMAKE_CURRENT_SOURCE_DIR}/manifest.cmake"
+  COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/examples.py" "${CMAKE_SOURCE_DIR}/data/docs" "${_tb}/examples.json"
+  COMMENT "The toolbox in ${_tb}")
+
+# --- the program: app/fh/main.cpp, its window in the canvas of the page --------------------------------------------
+# (the frames are callbacks of the browser on the thread of the page, FFApp::MainLoop; the example data and proj.db are
+# packed with it into fasthazard_app.data)
+add_executable(fasthazard_app "${CMAKE_SOURCE_DIR}/app/fh/main.cpp" fhwebnet.cpp glfw_web.cpp)
+fh_wasm_module(fasthazard_app app fasthazard_app)
+target_link_libraries(fasthazard_app PRIVATE glfw OpenGL::GL)
+target_link_options(fasthazard_app PRIVATE
+  "-sENVIRONMENT=web,worker" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2"
+  "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain"
+  "--preload-file" "${CMAKE_SOURCE_DIR}/data/examples/data@/examples"
+  "--preload-file" "${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db")

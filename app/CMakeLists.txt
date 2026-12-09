@@ -73,6 +73,11 @@ target_compile_features(FH_app PUBLIC cxx_std_20)
 get_property(targets GLOBAL PROPERTY FH_ALL_TARGETS)
 list(APPEND targets app)
 set_property(GLOBAL PROPERTY FH_ALL_TARGETS "${targets}")
+
+# (WebAssembly: only the library; the module for the browser is wasm/CMakeLists.txt, there are no programs)
+if(EMSCRIPTEN)
+  return()
+endif()
 message("${FH_ALL_LIBS}")
 # ---------------------------------------------------------------------------
 # 3.  Pull in the lists prepared by the top-level CMakeLists.txt

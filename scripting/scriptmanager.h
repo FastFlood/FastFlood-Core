@@ -41,6 +41,7 @@
 #include "extensions/scriptfilenames.h"
 #include "extensions/scriptstats.h"
 #include "extensions/scriptfield3d.h"
+#include "fhscriptcall.h"
 
 inline std::mutex g_ScriptEngineMutex;
 inline std::shared_ptr<ScriptEngine> g_ScriptEngine = nullptr;
@@ -112,39 +113,28 @@ inline void print(const int &s){       AS_PRINT_STRING(to_string<int>(s));      
 
 inline void RegisterScriptLogging_Native(asIScriptEngine *engine)
 {
-    int r =engine->RegisterGlobalFunction("void _grab(bool)", asFUNCTIONPR(grab, (bool), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab(int)", asFUNCTIONPR(grab, (int), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab(uint)", asFUNCTIONPR(grab, (asUINT), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab(float)", asFUNCTIONPR(grab, (float), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab(double)", asFUNCTIONPR(grab, (double), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab()", asFUNCTIONPR(grab, (void), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void _grab(const string &in)", asFUNCTIONPR(grab, (const std::string&), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void Print(const string &in)", asFUNCTIONPR(print, (const std::string&), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void Print(const double &in)", asFUNCTIONPR(print, (const double&), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void Print(const int &in)", asFUNCTIONPR(print, (const int&), void), asCALL_CDECL); assert(r >= 0);
+    int r =engine->RegisterGlobalFunction("void _grab(bool)", FH_SCRIPT_FUNCTIONPR(grab, (bool), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab(int)", FH_SCRIPT_FUNCTIONPR(grab, (int), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab(uint)", FH_SCRIPT_FUNCTIONPR(grab, (asUINT), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab(float)", FH_SCRIPT_FUNCTIONPR(grab, (float), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab(double)", FH_SCRIPT_FUNCTIONPR(grab, (double), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab()", FH_SCRIPT_FUNCTIONPR(grab, (void), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void _grab(const string &in)", FH_SCRIPT_FUNCTIONPR(grab, (const std::string&), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void Print(const string &in)", FH_SCRIPT_FUNCTIONPR(print, (const std::string&), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void Print(const double &in)", FH_SCRIPT_FUNCTIONPR(print, (const double&), void)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void Print(const int &in)", FH_SCRIPT_FUNCTIONPR(print, (const int&), void)); assert(r >= 0);
     //r = engine->RegisterGlobalFunction("void Print(const vec3 &in)", asFUNCTIONPR(print, (const LSMVector3&), void), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("string ToString(float x)", asFUNCTIONPR(to_string<float>, (float), std::string), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("string ToString(int x)", asFUNCTIONPR(to_string<int>, (int), std::string), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("string ToString(bool x)", asFUNCTIONPR(to_string<bool>, (bool), std::string), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("string ToString(double x)", asFUNCTIONPR(to_string<double>, (double), std::string), asCALL_CDECL); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("string ToString(float x)", FH_SCRIPT_FUNCTIONPR(to_string<float>, (float), std::string)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("string ToString(int x)", FH_SCRIPT_FUNCTIONPR(to_string<int>, (int), std::string)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("string ToString(bool x)", FH_SCRIPT_FUNCTIONPR(to_string<bool>, (bool), std::string)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("string ToString(double x)", FH_SCRIPT_FUNCTIONPR(to_string<double>, (double), std::string)); assert(r >= 0);
 
 }
 
-inline void RegisterScriptLogging_Generic(asIScriptEngine *engine)
-{
-
-}
-
+// (natively, or through the generic wrappers of fhscriptcall.h where AngelScript has no native calls)
 inline void RegisterScriptLogging(asIScriptEngine *engine)
 {
-    if( strstr(asGetLibraryOptions(), "AS_MAX_PORTABILITY") )
-    {
-        RegisterScriptLogging_Generic(engine);
-    }
-    else
-    {
-        RegisterScriptLogging_Native(engine);
-    }
+    RegisterScriptLogging_Native(engine);
 }
 
 inline void SetASDefaultPath(std::string path, std::thread::id id, bool org = true)
@@ -156,6 +146,28 @@ inline void SetASDefaultPath(std::string path, std::thread::id id, bool org = tr
 }
 
 void RegisterScriptShapes(asIScriptEngine *engine);
+
+// the errors of registering functions and types with the engine (empty when every registration succeeded): a native
+// registration left in a build without native calls (WebAssembly, FH_MAX_COMPATIBILITY), a declaration that does not
+// parse, a name registered twice. The test ScriptPortability.EveryRegistrationSucceeds checks it.
+inline std::vector<std::string> & ScriptRegistrationErrors()
+{
+    static std::vector<std::string> errors;
+    return errors;
+}
+inline std::mutex & ScriptRegistrationErrorsMutex()
+{
+    static std::mutex m;
+    return m;
+}
+inline void ScriptRegistrationMessage(const asSMessageInfo * msg, void *)
+{
+    if(msg != nullptr && msg->type == asMSGTYPE_ERROR)
+    {
+        std::lock_guard<std::mutex> l(ScriptRegistrationErrorsMutex());
+        ScriptRegistrationErrors().push_back(std::string(msg->section != nullptr? msg->section : "") + ": " + (msg->message != nullptr? msg->message : ""));
+    }
+}
 
 inline static std::shared_ptr<ScriptEngine> GetorInitGlobalScriptEngine()
 {
@@ -169,6 +181,8 @@ inline static std::shared_ptr<ScriptEngine> GetorInitGlobalScriptEngine()
         {
             asUnprepareMultithread();
         });
+        //(the errors of the registrations below are kept; a ScriptManager sets its own callback for compiling)
+        g_ScriptEngine->SetMessageCallback(asFUNCTION(ScriptRegistrationMessage),nullptr,asCALL_CDECL);
 
         //register all of our stuff to the scripting engine
 
@@ -454,6 +468,10 @@ public:
             {
                 m_CurrentCompilation->m_CallBackCompileError(msg);
             }
+        }else
+        {
+            //(no script is compiled: a registration made later, of the interface or of a tool)
+            ScriptRegistrationMessage(msg,nullptr);
         }
     }
 

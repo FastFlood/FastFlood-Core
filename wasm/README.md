@@ -1,7 +1,135 @@
-# WebAssembly build of the FastFlood algorithms
+# FastHazard in the browser (WebAssembly)
 
-`fastflood_wasm.cpp` exposes the flood model and a set of terrain algorithms to JavaScript (Emscripten). It needs
-OpenCV (core, imgproc) built for WebAssembly, which is not part of this repository: build it with Emscripten
+FastHazard compiled with [Emscripten](https://emscripten.org) to WebAssembly: the same C++ as the program (GDAL, PROJ,
+GEOS, the tools, the scripting language, the interface), nothing rewritten, running in a page on all the cores of the
+computer, with nothing to install. Two pages:
+
+- **Toolbox** (`toolbox/`): the algorithms on a map of [MapLibre](https://maplibre.org). Add layers from the example
+  data, local files (open them, or drop them anywhere; shapefiles as their parts or zipped) or the web (`https://`,
+  `s3://`, `gs://`, `az://`: the server has to allow other pages, CORS). Run any of the 400+ tools as a form, or a
+  script; their progress shows while they run and they can be stopped; their results come back as layers and in the
+  history. Export a layer as GeoTIFF, cloud optimized GeoTIFF, GeoPackage, GeoJSON or a zipped shapefile. Base maps:
+  CARTO, OpenStreetMap, Esri imagery (online), or none.
+- **Program** (`app/`): the FastHazard program itself, its window drawn by WebGL 2 in the page.
+
+Not in the browser: the GPU solvers (compute shaders: WebGL 2 has none). The hazard models with the data of the whole
+world run at [www.fastflood.org](https://www.fastflood.org).
+
+## Run it
+
+```bash
+wasm/run.sh            # Linux        (toolbox | app: straight to one of the pages)
+wasm/run.command       # macOS        (also a double click in Finder)
+wasm\run.bat           # Windows      (also a double click)
+```
+
+They build what is not built yet (Emscripten on the PATH: the first time takes a while), serve `build-wasm/wasm` on
+http://localhost:8000 with the headers threads need, and open the browser (`run.py --help`: port, build folder). Any
+static server works too: the pages make themselves cross-origin isolated (`coi-serviceworker.js`).
+
+## Build
+
+```bash
+# Emscripten (once): https://emscripten.org/docs/getting_started/downloads.html
+git clone https://github.com/emscripten-core/emsdk && cd emsdk && ./emsdk install 3.1.51 && ./emsdk activate 3.1.51
+source ./emsdk_env.sh && cd ..
+
+# FastHazard (the libraries for WebAssembly are prebuilt in external/wasm-deps)
+emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-wasm --target fasthazard_web fasthazard_app
+
+# the tests (node): a script, a tool and a raster; every example of the documentation
+node wasm/smoke_test.mjs build-wasm/wasm/toolbox
+node wasm/run_examples.mjs build-wasm/wasm/toolbox [part of a title]
+```
+
+`build-wasm/wasm` is then what is served: `index.html` (the choice), `toolbox/` (its page, `fasthazard.js` and
+`.wasm`, the example data in `data/`, `proj/proj.db`, `examples.json`) and `app/` (its page, `fasthazard_app.js`,
+`.wasm` and `.data`: the example data and `proj.db` packed).
+
+## How the toolbox fits together
+
+```
+ page (app.js)  --postMessage-->  worker (worker.js)  --fh_post-->  engine thread (fasthazard_web.cpp)
+    MapLibre, layers,               the module, its file             the commands, one after the other; the tools
+    tools, script  <--answers----   system, fetch        <--fhAnswer, start and join threads of their own
+                   <--progress-----                     <--fhEvent--  (print, progress)
+```
+
+Every part has one job, and each fact is in one place:
+
+| File | What it is |
+|---|---|
+| `fasthazard_web.cpp` | the module of the toolbox: the commands (`Dispatch`, documented at the top of the file), the engine thread, the events, `fh_cancel` |
+| `toolbox/fhclient.js` | the commands as promises (`post`, `json`): shared by the worker of the page and by node |
+| `toolbox/worker.js` | loads the module and the example data; passes the commands of the page on, in order; reads and writes the file system; downloads |
+| `toolbox/app.js` | the page: the map, layers, tools, script, history, export, progress |
+| `toolbox/raster.js` | the colours of rasters: ramps, classes, the guess of the right one, relief, the picture |
+| `toolbox/index.html`, `toolbox/style.css` | the layout and the house style; `toolbox/vendor/`: MapLibre GL JS 4.7.1 (BSD-3) |
+| `app/index.html` | the page of the program: the canvas, the start screen |
+| `glfw_web.cpp` | the window of the program follows the size of the page |
+| `index.html`, `coi-serviceworker.js` | the choice of the two pages; cross-origin isolation (threads need `SharedArrayBuffer`) on hosts that can not send the headers, such as GitHub Pages ([coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker), MIT) |
+| `run.py`, `run.sh`, `run.command`, `run.bat` | build when needed, serve, open |
+| `CMakeLists.txt` | the targets `fasthazard_web` and `fasthazard_app`, with what they share in `fh_wasm_module` (threads, memory, network, the files of the page) |
+| `../cmake/Emscripten.cmake` | everything else that differs from a desktop build: the libraries, max compatibility, threads, exceptions, OpenMP, GEOS, WebGL, GLFW and ImGui for GL ES |
+| `fhwebnet.cpp` | libcurl over the fetch of the browser (`--wrap`): the downloads of the code work unchanged |
+| `weaken_omp_locks.py` | makes the locks of `omp critical` weak symbols before the link (wasm-ld refuses them as duplicates) |
+| `examples.py`, `manifest.cmake` | `examples.json` (the examples of the documentation that run on the example data) and `data/files.json` |
+| `fhnode.mjs`, `smoke_test.mjs`, `run_examples.mjs` | the module under node, for the CI |
+| `deps/build_deps.sh`, `deps/package_deps.sh` | the libraries (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL, the OpenMP runtime of LLVM), built and copied with their licences to `external/wasm-deps` |
+
+**Adding a command** (something the toolbox asks of the C++): a function and a line in `Dispatch` in
+`fasthazard_web.cpp`, a line in `handle` in `toolbox/worker.js`, and `request('name', {...})` in `app.js`. Long work
+calls `ctx.Progress` (tools) and is shown and stopped by the page without anything more.
+
+## What is different in WebAssembly, and where
+
+All of it is switched on by the compiler or by `cmake/Emscripten.cmake`; the code of the program is the same, and the
+desktop builds behave as before.
+
+**Scripts calling C++.** AngelScript calls C++ natively, with code of its own for every processor; WebAssembly has
+none, so there every function is called through the generic convention. `scripting/fhscriptcall.h` makes those wrappers
+at compile time from the same registrations:
+
+```cpp
+engine->RegisterGlobalFunction("Map@ Slope(const Map &in)", FH_SCRIPT_FUNCTIONPR(Slope,(const Map &),Map *));
+// native:   asFUNCTIONPR(Slope,(const Map &),Map *), asCALL_CDECL
+// generic:  asFUNCTION(fhscriptcall::CDecl<static_cast<Map *(*)(const Map &)>(Slope)>::Call), asCALL_GENERIC
+```
+
+The CMake option `FH_MAX_COMPATIBILITY` (always on for Emscripten) switches a desktop build to the generic calls too:
+the CI builds and tests Linux that way (`linux-portable`), so a registration that would fail in the browser fails there
+first. `tools/wasm/convert_script_registrations.py --check` (in the CI) fails when a native-only registration is added.
+
+**Threads.** Everything is compiled with `-pthread`. A module makes a pool of workers at the start (three per core,
+at least 12: the tools start and join threads of their own), each with 8 MB of stack as on Linux. The thread that
+loaded the module never waits: Emscripten gives the workers of threads that end back to the pool, and frees their
+memory, on that thread, so a call that blocked it would run out of workers and memory after a few tools. Hence the
+engine thread of the toolbox, and the frames of the program as callbacks of the browser (below).
+
+**The main loop of the program.** On the desktop the frames run on a thread of their own and the input on the main
+thread. `FFApp::Frame()` (`app/fh/app.cpp`) is one frame; the desktop thread calls it in its loop, as before, and in
+the browser `FFApp::MainLoop` hands it to `emscripten_set_main_loop`, so the browser calls it for every frame of the
+display and gives the input to GLFW in between. `main` then returns (`app/fh/main.cpp`); the program keeps running.
+
+**OpenMP.** The `#pragma omp` loops run in parallel with the OpenMP runtime of LLVM, built for WebAssembly by
+`deps/build_deps.sh` with one change (the outlined function of a parallel region is called with its own type, as
+WebAssembly checks the type of an indirect call; up to 64 shared variables).
+
+**Shaders.** `visualization/gl/glslportable.h` rewrites the desktop GLSL of the program (330 to 430) for GLSL ES 3.00
+as it reaches the driver (glad's `glShaderSource` and `glLinkProgram` are replaced by `InstallPortableShaders()` after
+glad is loaded): version and precisions, interface blocks as single variables, the values of uniforms set after the
+link, double as float, the functions of old GLSL. The shaders compile and link in the WebGL 2 of Chrome
+(`test/test_glslportable.cc` keeps what GLSL ES refuses out of them); desktop builds are unchanged. ImGui uses its own
+GL ES 3 backend (`IMGUI_IMPL_OPENGL_ES3`).
+
+**Network.** libcurl is linked with `-Wl,--wrap` of its transfer functions to `fhwebnet.cpp`, which does them with
+synchronous XMLHttpRequest (allowed in workers). Only servers that allow other pages (CORS) can be read.
+
+## The flood model for fastflood.org (`fastflood_wasm.cpp`)
+
+The older module of the website: the flood model and a set of terrain algorithms with a C interface. It needs OpenCV
+(core, imgproc) built for WebAssembly, which is not part of this repository: build it with Emscripten
 (`python opencv/platforms/js/build_js.py build_wasm --build_wasm`) or use your own copy.
 
 ```bash
@@ -12,5 +140,4 @@ set OPENCV_WASM=C:\path\to\opencv-wasm && build_wasm.bat # Windows
 
 `OPENCV_WASM` is a folder with the OpenCV headers (`opencv2/...`) and `libopencv_core.a`, `libopencv_imgproc.a`
 (directly in it, or in its `lib/`). The output is `fastflood.js`, `fastflood.wasm` and `fastflood.worker.js` here.
-
 The official builds use the prebuilt OpenCV of FastFlood-Core-Private (`external/wasm`).

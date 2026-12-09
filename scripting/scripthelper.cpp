@@ -8,6 +8,7 @@
 #include <fstream>
 #include <set>
 #include <stdlib.h>
+#include "fhscriptcall.h"
 
 
 //#include "error.h"
@@ -997,8 +998,8 @@ void RegisterExceptionRoutines(asIScriptEngine *engine)
 	// The string type must be available
 	assert(engine->GetTypeInfoByDecl("string"));
 
-	r = engine->RegisterGlobalFunction("void throw(const string &in)", asFUNCTION(ScriptThrow), asCALL_CDECL); assert(r >= 0);
-	r = engine->RegisterGlobalFunction("string getExceptionInfo()", asFUNCTION(ScriptGetExceptionInfo), asCALL_CDECL); assert(r >= 0);
+	r = engine->RegisterGlobalFunction("void throw(const string &in)", FH_SCRIPT_FUNCTION(ScriptThrow)); assert(r >= 0);
+	r = engine->RegisterGlobalFunction("string getExceptionInfo()", FH_SCRIPT_FUNCTION(ScriptGetExceptionInfo)); assert(r >= 0);
 }
 
 // Load the entire script file into a string buffer

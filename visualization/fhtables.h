@@ -31,6 +31,7 @@
 #include "../scripting/workingdirectory.h"
 #include "../util/platform/pathutils.h"
 #include "../geospatial/shape/shapefile.h"
+#include "fhscriptcall.h"
 
 class FHTable
 {
@@ -713,60 +714,60 @@ inline void FHRegisterTableScripting(asIScriptEngine * engine, const REG & reg)
 {
     using namespace fhtable;
     int r = engine->RegisterObjectType("Table",0,asOBJ_REF); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_FACTORY,"Table@ f()",asFUNCTION(Make),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_FACTORY,"Table@ f(const array<string> &in columns)",asFUNCTION(MakeCols),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_ADDREF,"void f()",asMETHOD(FHTable,AddRef),asCALL_THISCALL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_RELEASE,"void f()",asMETHOD(FHTable,Release),asCALL_THISCALL); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_FACTORY,"Table@ f()",FH_SCRIPT_FUNCTION(Make)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_FACTORY,"Table@ f(const array<string> &in columns)",FH_SCRIPT_FUNCTION(MakeCols)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(FHTable,AddRef)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Table",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(FHTable,Release)); assert(r >= 0);
     auto m = [&](const char * decl, const asSFuncPtr & f)
     {
-        int q = engine->RegisterObjectMethod("Table",decl,f,asCALL_CDECL_OBJLAST);
+        int q = engine->RegisterObjectMethod("Table",decl,f,FH_SCRIPT_CONV_OBJLAST);
         assert(q >= 0);
         (void)(q);
     };
-    m("Table & opAssign(const Table &in other)",asFUNCTION(Assign));
-    m("int Rows() const",asFUNCTION(Rows));
-    m("int Cols() const",asFUNCTION(Cols));
-    m("array<string>@ Columns() const",asFUNCTION(Columns));
-    m("bool HasColumn(const string &in column) const",asFUNCTION(HasColumn));
-    m("string & opIndex(int row, int column)",asFUNCTION(IndexRC));
-    m("string & opIndex(int row, const string &in column)",asFUNCTION(IndexRN));
-    m("string Get(int row, int column) const",asFUNCTION(GetRC));
-    m("string Get(int row, const string &in column) const",asFUNCTION(GetRN));
-    m("double Number(int row, int column) const",asFUNCTION(NumRC));
-    m("double Number(int row, const string &in column) const",asFUNCTION(NumRN));
-    m("void Set(int row, int column, const string &in value)",asFUNCTION(SetRCs));
-    m("void Set(int row, const string &in column, const string &in value)",asFUNCTION(SetRNs));
-    m("void Set(int row, int column, double value)",asFUNCTION(SetRCd));
-    m("void Set(int row, const string &in column, double value)",asFUNCTION(SetRNd));
-    m("array<double>@ Column(const string &in column) const",asFUNCTION(ColumnNums));
-    m("array<string>@ ColumnText(const string &in column) const",asFUNCTION(ColumnTexts));
-    m("array<string>@ Row(int row) const",asFUNCTION(RowTexts));
-    m("void AddColumn(const string &in column, const string &in fill = \"\")",asFUNCTION(AddColumnS));
-    m("void AddColumn(const string &in column, const array<double> &in values)",asFUNCTION(AddColumnN));
-    m("void AddColumn(const string &in column, const array<string> &in values)",asFUNCTION(AddColumnT));
-    m("void RemoveColumn(const string &in column)",asFUNCTION(RemoveColumn));
-    m("void RenameColumn(const string &in column, const string &in new_name)",asFUNCTION(RenameColumn));
-    m("int AddRow()",asFUNCTION(AddRowEmpty));
-    m("int AddRow(const array<string> &in values)",asFUNCTION(AddRowValues));
-    m("void RemoveRow(int row)",asFUNCTION(RemoveRow));
-    m("Table@ Query(const string &in sql) const",asFUNCTION(SqlS));
-    m("Table@ Filter(const string &in where) const",asFUNCTION(FilterS));
-    m("array<int>@ Where(const string &in where) const",asFUNCTION(WhereS));
-    m("void Calculate(const string &in column, const string &in expression)",asFUNCTION(CalculateS));
-    m("Table@ Sort(const string &in column, bool ascending = true) const",asFUNCTION(SortS));
-    m("Table@ Select(const array<string> &in columns) const",asFUNCTION(SelectS));
-    m("double Stat(const string &in column, const string &in statistic = \"mean\") const",asFUNCTION(StatS));
-    m("Table@ Describe() const",asFUNCTION(DescribeS));
-    m("double Correlation(const string &in a, const string &in b) const",asFUNCTION(CorrelationS));
-    m("Table@ GroupBy(const string &in key, const string &in column, const string &in statistic = \"mean\") const",asFUNCTION(GroupByS));
-    m("Table@ Join(const Table &in other, const string &in key, const string &in other_key) const",asFUNCTION(JoinS));
-    m("Table@ Copy() const",asFUNCTION(Copy));
-    m("string ToText(int max_rows = 20) const",asFUNCTION(ToText));
-    reg("Table@ LoadTable(const string &in file, const string &in options = \"\")",asFUNCTION(Load),"Data/Tables","A table from a CSV file (the separator , ; tab or | is found; options header=false, separator=;) or a spreadsheet: Excel .xlsx (.xls when GDAL has its driver) or .ods (options sheet=name or number). The first row has the names of the columns. t[row, \"column\"] or t[row, column] (from 0) is a cell, t.Number(row, \"column\") a number, t.Column(\"column\") all numbers of a column.");
-    reg("bool SaveTable(const Table &in table, const string &in file, const string &in options = \"\")",asFUNCTION(Save),"Data/Tables","Saves a table as CSV (.csv, .tsv; options separator=;) or a spreadsheet (.xlsx, .ods; options sheet=name). Columns of numbers are numbers in a spreadsheet.");
-    reg("Table@ AttributeTable(const Shapes &in shapes)",asFUNCTION(AttributesS),"Data/Tables","The attributes of shapes as a table (a row per feature, of the first layer).");
-    reg("bool SetAttributeTable(Shapes &inout shapes, const Table &in table)",asFUNCTION(SetAttributesS),"Data/Tables","Writes the columns of a table into the attributes of shapes (a row per feature, in the same order); new columns become new attributes.");
-    reg("array<int>@ FeaturesWhere(const Shapes &in shapes, const string &in where)",asFUNCTION(FeaturesWhereS),"Data/Tables","The features (from 0) whose attributes match an SQL condition (SQLite: traffic > 500 AND type = 'primary'); MapSelectFeatures(layer, FeaturesWhere(shapes, where)) selects them on the map.");
+    m("Table & opAssign(const Table &in other)",FH_SCRIPT_PTR_OBJLAST(Assign));
+    m("int Rows() const",FH_SCRIPT_PTR_OBJLAST(Rows));
+    m("int Cols() const",FH_SCRIPT_PTR_OBJLAST(Cols));
+    m("array<string>@ Columns() const",FH_SCRIPT_PTR_OBJLAST(Columns));
+    m("bool HasColumn(const string &in column) const",FH_SCRIPT_PTR_OBJLAST(HasColumn));
+    m("string & opIndex(int row, int column)",FH_SCRIPT_PTR_OBJLAST(IndexRC));
+    m("string & opIndex(int row, const string &in column)",FH_SCRIPT_PTR_OBJLAST(IndexRN));
+    m("string Get(int row, int column) const",FH_SCRIPT_PTR_OBJLAST(GetRC));
+    m("string Get(int row, const string &in column) const",FH_SCRIPT_PTR_OBJLAST(GetRN));
+    m("double Number(int row, int column) const",FH_SCRIPT_PTR_OBJLAST(NumRC));
+    m("double Number(int row, const string &in column) const",FH_SCRIPT_PTR_OBJLAST(NumRN));
+    m("void Set(int row, int column, const string &in value)",FH_SCRIPT_PTR_OBJLAST(SetRCs));
+    m("void Set(int row, const string &in column, const string &in value)",FH_SCRIPT_PTR_OBJLAST(SetRNs));
+    m("void Set(int row, int column, double value)",FH_SCRIPT_PTR_OBJLAST(SetRCd));
+    m("void Set(int row, const string &in column, double value)",FH_SCRIPT_PTR_OBJLAST(SetRNd));
+    m("array<double>@ Column(const string &in column) const",FH_SCRIPT_PTR_OBJLAST(ColumnNums));
+    m("array<string>@ ColumnText(const string &in column) const",FH_SCRIPT_PTR_OBJLAST(ColumnTexts));
+    m("array<string>@ Row(int row) const",FH_SCRIPT_PTR_OBJLAST(RowTexts));
+    m("void AddColumn(const string &in column, const string &in fill = \"\")",FH_SCRIPT_PTR_OBJLAST(AddColumnS));
+    m("void AddColumn(const string &in column, const array<double> &in values)",FH_SCRIPT_PTR_OBJLAST(AddColumnN));
+    m("void AddColumn(const string &in column, const array<string> &in values)",FH_SCRIPT_PTR_OBJLAST(AddColumnT));
+    m("void RemoveColumn(const string &in column)",FH_SCRIPT_PTR_OBJLAST(RemoveColumn));
+    m("void RenameColumn(const string &in column, const string &in new_name)",FH_SCRIPT_PTR_OBJLAST(RenameColumn));
+    m("int AddRow()",FH_SCRIPT_PTR_OBJLAST(AddRowEmpty));
+    m("int AddRow(const array<string> &in values)",FH_SCRIPT_PTR_OBJLAST(AddRowValues));
+    m("void RemoveRow(int row)",FH_SCRIPT_PTR_OBJLAST(RemoveRow));
+    m("Table@ Query(const string &in sql) const",FH_SCRIPT_PTR_OBJLAST(SqlS));
+    m("Table@ Filter(const string &in where) const",FH_SCRIPT_PTR_OBJLAST(FilterS));
+    m("array<int>@ Where(const string &in where) const",FH_SCRIPT_PTR_OBJLAST(WhereS));
+    m("void Calculate(const string &in column, const string &in expression)",FH_SCRIPT_PTR_OBJLAST(CalculateS));
+    m("Table@ Sort(const string &in column, bool ascending = true) const",FH_SCRIPT_PTR_OBJLAST(SortS));
+    m("Table@ Select(const array<string> &in columns) const",FH_SCRIPT_PTR_OBJLAST(SelectS));
+    m("double Stat(const string &in column, const string &in statistic = \"mean\") const",FH_SCRIPT_PTR_OBJLAST(StatS));
+    m("Table@ Describe() const",FH_SCRIPT_PTR_OBJLAST(DescribeS));
+    m("double Correlation(const string &in a, const string &in b) const",FH_SCRIPT_PTR_OBJLAST(CorrelationS));
+    m("Table@ GroupBy(const string &in key, const string &in column, const string &in statistic = \"mean\") const",FH_SCRIPT_PTR_OBJLAST(GroupByS));
+    m("Table@ Join(const Table &in other, const string &in key, const string &in other_key) const",FH_SCRIPT_PTR_OBJLAST(JoinS));
+    m("Table@ Copy() const",FH_SCRIPT_PTR_OBJLAST(Copy));
+    m("string ToText(int max_rows = 20) const",FH_SCRIPT_PTR_OBJLAST(ToText));
+    reg("Table@ LoadTable(const string &in file, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Load),"Data/Tables","A table from a CSV file (the separator , ; tab or | is found; options header=false, separator=;) or a spreadsheet: Excel .xlsx (.xls when GDAL has its driver) or .ods (options sheet=name or number). The first row has the names of the columns. t[row, \"column\"] or t[row, column] (from 0) is a cell, t.Number(row, \"column\") a number, t.Column(\"column\") all numbers of a column.");
+    reg("bool SaveTable(const Table &in table, const string &in file, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Save),"Data/Tables","Saves a table as CSV (.csv, .tsv; options separator=;) or a spreadsheet (.xlsx, .ods; options sheet=name). Columns of numbers are numbers in a spreadsheet.");
+    reg("Table@ AttributeTable(const Shapes &in shapes)",FH_SCRIPT_PTR_FUNCTION(AttributesS),"Data/Tables","The attributes of shapes as a table (a row per feature, of the first layer).");
+    reg("bool SetAttributeTable(Shapes &inout shapes, const Table &in table)",FH_SCRIPT_PTR_FUNCTION(SetAttributesS),"Data/Tables","Writes the columns of a table into the attributes of shapes (a row per feature, in the same order); new columns become new attributes.");
+    reg("array<int>@ FeaturesWhere(const Shapes &in shapes, const string &in where)",FH_SCRIPT_PTR_FUNCTION(FeaturesWhereS),"Data/Tables","The features (from 0) whose attributes match an SQL condition (SQLite: traffic > 500 AND type = 'primary'); MapSelectFeatures(layer, FeaturesWhere(shapes, where)) selects them on the map.");
 }
 
 #endif // FHTABLES_H

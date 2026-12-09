@@ -36,7 +36,7 @@
 namespace
 {
 
-std::string ExampleData() { return (std::filesystem::path(FH_TEST_DATA_DIR) / "examples" / "data").string(); }
+std::string ExampleData() { return (std::filesystem::path(FH_TEST_DATA_DIR) / "examples" / "data").generic_string(); }   // (forward slashes: the folder goes into scripts, where a backslash starts an escape)
 
 // --- the inputs of the examples ----------------------------------------------------------------------------------------
 

@@ -269,6 +269,17 @@ inline void RegisterDefaultDataTypes()
         return writeRaster(*m,path,driver.empty()? GDALDriverForPath(path,true,"GTiff") : driver) >= 0;
     };
     map.describe = [](const DataItem & item){ return DescribeMap(item.As<GeoMapf>()); };
+    //(many algorithms make their result with the size and cells of an input but not its coordinate system)
+    map.inherit_reference = [](void * out, const void * like) {
+        GeoMapf * o = static_cast<GeoMapf *>(out);
+        const GeoMapf * l = static_cast<const GeoMapf *>(like);
+        if(!o->projectionstring().empty() || l->projectionstring().empty()) return false;
+        auto same = [](double a, double b) { return std::fabs(a - b) <= 1e-6 * std::max(1.0,std::fabs(a)); };
+        if(o->nrRows() != l->nrRows() || o->nrCols() != l->nrCols() || !same(o->cellSizeX(),l->cellSizeX()) ||
+           !same(o->cellSizeY(),l->cellSizeY()) || !same(o->west(),l->west()) || !same(o->north(),l->north())) return false;
+        o->setprojectionstring(l->projectionstring());
+        return true;
+    };
     DataTypeRegistry::Get().Register(map);
 
     //large vector files before the others: they stay on disk and are drawn from a display cache (fhlargevector.h); the

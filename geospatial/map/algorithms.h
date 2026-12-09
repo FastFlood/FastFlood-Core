@@ -7,8 +7,13 @@
 #include "../algorithms/rasteralgorithms/rasterize.h"
 #include "../io/iogdal.h"
 
+#if FF_HAS_OPENCV
 #include <opencv2/opencv.hpp>
+#else
+#include <cmath>
+#endif
 
+#if FF_HAS_OPENCV
 inline static GeoMapf * BilateralFilter(GeoMapf * Map, int size,  float sigma_space, float sigma_val)
 {
 
@@ -46,6 +51,45 @@ inline static GeoMapf * BilateralFilter(GeoMapf * Map, int size,  float sigma_sp
     return res;
 
 }
+#else
+// the bilateral filter without OpenCV (WebAssembly, builds without it): as cv::bilateralFilter, a window of size cells
+// (diameter), weights of the distance (sigma_space, cells) and of the difference of the values (sigma_val); missing
+// cells take no part and stay missing
+inline static GeoMapf * BilateralFilter(GeoMapf * Map, int size,  float sigma_space, float sigma_val)
+{
+    GeoMapf * res = Map->GetCopy0();
+    int rad = std::max(1,size/2);
+    double ss = 2.0 * std::max(1e-6f,sigma_space) * std::max(1e-6f,sigma_space), sv = 2.0 * std::max(1e-6f,sigma_val) * std::max(1e-6f,sigma_val);
+    int rows = Map->nrRows(), cols = Map->nrCols();
+    #pragma omp parallel for
+    for(int r = 0; r < rows; r++)
+    {
+        for(int c = 0; c < cols; c++)
+        {
+            float v = Map->data[r][c];
+            if(pcr::isMV(v)) { pcr::setMV(res->data[r][c]); continue; }
+            double sw = 0.0, sum = 0.0;
+            for(int dr = -rad; dr <= rad; dr++)
+            {
+                int rr = r + dr;
+                if(rr < 0 || rr >= rows) continue;
+                for(int dc = -rad; dc <= rad; dc++)
+                {
+                    int cc = c + dc;
+                    if(cc < 0 || cc >= cols) continue;
+                    float w2 = Map->data[rr][cc];
+                    if(pcr::isMV(w2)) continue;
+                    double w = std::exp(-(dr * dr + dc * dc)/ss - (double)(w2 - v) * (w2 - v)/sv);
+                    sw += w;
+                    sum += w * w2;
+                }
+            }
+            res->data[r][c] = (float)(sw > 0.0? sum/sw : v);
+        }
+    }
+    return res;
+}
+#endif
 
 
 inline static void RasterWarp(GeoMapf * target, std::vector<GeoMapf *> inputmaps, std::string interpolation)

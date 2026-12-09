@@ -10,7 +10,7 @@
 #include <stdio.h>
 
 #include "../external/angelscript/scriptarray.h"
-#include "../external/angelscript/datetime.h"
+#include "../../../scripting/extensions/datetime.h"   // (FastHazard: the one copy of the datetime add-on)
 
 BEGIN_AS_NAMESPACE
 

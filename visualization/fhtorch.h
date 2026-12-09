@@ -35,6 +35,7 @@
 #include "fhparallel.h"
 #include "fhml.h"
 #include "fhmltools.h"
+#include "fhscriptcall.h"
 
 namespace fhtorch
 {
@@ -1178,15 +1179,15 @@ void FHRegisterTorchTools();
 inline void FHRegisterTorchScripting(const FHScriptReg & reg)
 {
     using namespace fhtorchapi;
-    reg("string TorchInfo()",asFUNCTION(TorchInfo),"Deep learning","The Python and PyTorch that are used (searched again): the version, the device (CUDA, MPS or CPU), or what was tried.");
-    reg("bool TorchSetPython(const string &in python)",asFUNCTION(TorchSetPython),"Deep learning","Uses this Python (the program, for example C:/miniconda3/envs/torch/python.exe); true when it has PyTorch.");
-    reg("string TorchDataset(const array<Map@> &in predictors, const Map &in labels, const string &in folder, const string &in options = \"\")",asFUNCTION(TorchDataset),"Deep learning","Cuts patches of predictor maps and labels (missing: no label) into a folder (.npy, dataset.json, fh_torch.py) with a spatial validation split. options: patch=256, stride=128, min_labels=0.01, validation=0.2, task=auto|binary|classes|regression|count, names=a,b,c, seed.");
-    reg("string TorchTrain(const string &in folder, const string &in options = \"\")",asFUNCTION(TorchTrain),"Deep learning","Trains on a dataset with PyTorch: options arch=unet|resunet|fcn|pixel (or your own in fh_torch.py), epochs=50, batch=16, rate=0.001, base=32, depth=4, dropout, augment=true, device=auto|cuda|mps|cpu, seed. The best model (validation loss) is model.pt in the folder.");
-    reg("Map@+ TorchPredict(const string &in folder, const array<Map@> &in predictors, const string &in options = \"\")",asFUNCTION(TorchPredict),"Deep learning","A map from a trained model: tiles of the patch size, overlapping (overlap=patch/4) and blended; output=probability with class=k for the probability of a class; device, batch.");
-    reg("string TorchPredictFiles(const string &in folder, const string &in inputs, const string &in output, const string &in options = \"\")",asFUNCTION(TorchPredictFiles),"Deep learning","Predicts for rasters of any size (files separated by ;) block by block (block=4096, overlap=patch/2) into a GeoTIFF/COG.");
-    reg("string TorchGraphFromLines(const Shapes &in lines, const array<Map@> &in maps, const string &in folder, const string &in attribute = \"\", const string &in options = \"\")",asFUNCTION(TorchGraphFromLines),"Deep learning","A graph of a line network (rivers, roads, pipes): the vertices are nodes (joined within snap= distance) with the values of the maps (and x, y) as features, the segments edges; the attribute of a line is the label of its nodes.");
-    reg("string TorchGraphTrain(const string &in folder, const string &in options = \"\")",asFUNCTION(TorchGraphTrain),"Deep learning","Trains a graph convolutional network on a graph (TorchGraphFromLines): options epochs=200, base=64, depth=3, rate=0.01, validation=0.2.");
-    reg("array<double>@ TorchGraphPredict(const string &in folder)",asFUNCTION(TorchGraphPredict),"Deep learning","The prediction of the graph network for every node (in the order of the nodes of graph.json).");
+    reg("string TorchInfo()",FH_SCRIPT_PTR_FUNCTION(TorchInfo),"Deep learning","The Python and PyTorch that are used (searched again): the version, the device (CUDA, MPS or CPU), or what was tried.");
+    reg("bool TorchSetPython(const string &in python)",FH_SCRIPT_PTR_FUNCTION(TorchSetPython),"Deep learning","Uses this Python (the program, for example C:/miniconda3/envs/torch/python.exe); true when it has PyTorch.");
+    reg("string TorchDataset(const array<Map@> &in predictors, const Map &in labels, const string &in folder, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchDataset),"Deep learning","Cuts patches of predictor maps and labels (missing: no label) into a folder (.npy, dataset.json, fh_torch.py) with a spatial validation split. options: patch=256, stride=128, min_labels=0.01, validation=0.2, task=auto|binary|classes|regression|count, names=a,b,c, seed.");
+    reg("string TorchTrain(const string &in folder, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchTrain),"Deep learning","Trains on a dataset with PyTorch: options arch=unet|resunet|fcn|pixel (or your own in fh_torch.py), epochs=50, batch=16, rate=0.001, base=32, depth=4, dropout, augment=true, device=auto|cuda|mps|cpu, seed. The best model (validation loss) is model.pt in the folder.");
+    reg("Map@+ TorchPredict(const string &in folder, const array<Map@> &in predictors, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchPredict),"Deep learning","A map from a trained model: tiles of the patch size, overlapping (overlap=patch/4) and blended; output=probability with class=k for the probability of a class; device, batch.");
+    reg("string TorchPredictFiles(const string &in folder, const string &in inputs, const string &in output, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchPredictFiles),"Deep learning","Predicts for rasters of any size (files separated by ;) block by block (block=4096, overlap=patch/2) into a GeoTIFF/COG.");
+    reg("string TorchGraphFromLines(const Shapes &in lines, const array<Map@> &in maps, const string &in folder, const string &in attribute = \"\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchGraphFromLines),"Deep learning","A graph of a line network (rivers, roads, pipes): the vertices are nodes (joined within snap= distance) with the values of the maps (and x, y) as features, the segments edges; the attribute of a line is the label of its nodes.");
+    reg("string TorchGraphTrain(const string &in folder, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TorchGraphTrain),"Deep learning","Trains a graph convolutional network on a graph (TorchGraphFromLines): options epochs=200, base=64, depth=3, rate=0.01, validation=0.2.");
+    reg("array<double>@ TorchGraphPredict(const string &in folder)",FH_SCRIPT_PTR_FUNCTION(TorchGraphPredict),"Deep learning","The prediction of the graph network for every node (in the order of the nodes of graph.json).");
 }
 
 #endif // FHTORCH_H

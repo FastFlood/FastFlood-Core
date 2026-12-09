@@ -32,6 +32,7 @@
 #include "fhpointtools.h"
 #include "fhgisutil.h"
 #include "fhparallel.h"
+#include "fhscriptcall.h"
 
 namespace fhnetx
 {
@@ -353,25 +354,25 @@ inline void FHRegisterNetworkScripting(asIScriptEngine * engine, const FHScriptR
 {
     using namespace fhnetx;
     int r = engine->RegisterObjectType("Network",0,asOBJ_REF); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Network",asBEHAVE_ADDREF,"void f()",asMETHOD(Network,AddRef),asCALL_THISCALL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Network",asBEHAVE_RELEASE,"void f()",asMETHOD(Network,Release),asCALL_THISCALL); assert(r >= 0);
-    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Network",decl,f,asCALL_CDECL_OBJLAST); assert(q >= 0); (void)(q); };
-    m("int Nodes()",asFUNCTION(NNodes));
-    m("int Edges()",asFUNCTION(NEdges));
-    m("double X(int node)",asFUNCTION(NX));
-    m("double Y(int node)",asFUNCTION(NY));
-    m("int Degree(int node)",asFUNCTION(NDegree));
-    m("int Nearest(double x, double y)",asFUNCTION(NNearest));
-    m("void Block(const Map &in hazard, double threshold)",asFUNCTION(NBlock));
-    m("void Unblock()",asFUNCTION(NUnblock));
-    m("int BlockedEdges()",asFUNCTION(NBlockedEdges));
-    m("array<double>@ Times(int from)",asFUNCTION(NTimes));
-    m("double Time(int from, int to)",asFUNCTION(NTime));
-    m("array<int>@ Route(int from, int to)",asFUNCTION(NRoute));
-    m("Shapes@ RouteShape(int from, int to)",asFUNCTION(NRouteShape));
-    m("array<int>@ Components()",asFUNCTION(NComponents));
-    m("array<double>@ Betweenness(int sample = 0)",asFUNCTION(NBetweenness));
-    reg("Network@ NetworkOf(const Shapes &in lines, const string &in mode = \"drive\")",asFUNCTION(NetworkOf),"Network","A network of lines (roads; mode drive or walk) for routes and travel times in scripts: n.Nearest(x, y), n.Route(a, b), n.Time(a, b) (s), n.Times(a), n.RouteShape(a, b), n.Block(flood, 0.3) (segments above the threshold closed), n.Unblock(), n.Components(), n.Betweenness(), n.Degree(node), n.X(node), n.Y(node).");
+    r = engine->RegisterObjectBehaviour("Network",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(Network,AddRef)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Network",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(Network,Release)); assert(r >= 0);
+    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Network",decl,f,FH_SCRIPT_CONV_OBJLAST); assert(q >= 0); (void)(q); };
+    m("int Nodes()",FH_SCRIPT_PTR_OBJLAST(NNodes));
+    m("int Edges()",FH_SCRIPT_PTR_OBJLAST(NEdges));
+    m("double X(int node)",FH_SCRIPT_PTR_OBJLAST(NX));
+    m("double Y(int node)",FH_SCRIPT_PTR_OBJLAST(NY));
+    m("int Degree(int node)",FH_SCRIPT_PTR_OBJLAST(NDegree));
+    m("int Nearest(double x, double y)",FH_SCRIPT_PTR_OBJLAST(NNearest));
+    m("void Block(const Map &in hazard, double threshold)",FH_SCRIPT_PTR_OBJLAST(NBlock));
+    m("void Unblock()",FH_SCRIPT_PTR_OBJLAST(NUnblock));
+    m("int BlockedEdges()",FH_SCRIPT_PTR_OBJLAST(NBlockedEdges));
+    m("array<double>@ Times(int from)",FH_SCRIPT_PTR_OBJLAST(NTimes));
+    m("double Time(int from, int to)",FH_SCRIPT_PTR_OBJLAST(NTime));
+    m("array<int>@ Route(int from, int to)",FH_SCRIPT_PTR_OBJLAST(NRoute));
+    m("Shapes@ RouteShape(int from, int to)",FH_SCRIPT_PTR_OBJLAST(NRouteShape));
+    m("array<int>@ Components()",FH_SCRIPT_PTR_OBJLAST(NComponents));
+    m("array<double>@ Betweenness(int sample = 0)",FH_SCRIPT_PTR_OBJLAST(NBetweenness));
+    reg("Network@ NetworkOf(const Shapes &in lines, const string &in mode = \"drive\")",FH_SCRIPT_PTR_FUNCTION(NetworkOf),"Network","A network of lines (roads; mode drive or walk) for routes and travel times in scripts: n.Nearest(x, y), n.Route(a, b), n.Time(a, b) (s), n.Times(a), n.RouteShape(a, b), n.Block(flood, 0.3) (segments above the threshold closed), n.Unblock(), n.Components(), n.Betweenness(), n.Degree(node), n.X(node), n.Y(node).");
 }
 
 // (defined in fhnetworkimpact.cpp: the tools are registered in one file, not compiled in every file that includes

@@ -42,8 +42,13 @@ public:
     inline bool IsInitialized(){ return m_Initialized;}
     FFApp();
     ~FFApp();
+    // the program: the frames on a thread of their own, the input on the calling thread (AwaitUserQuit). In the
+    // browser the frames are callbacks of the browser instead (MainLoop returns at once, the page keeps running)
     virtual int MainLoop();
     bool AwaitUserQuit();
+    // one frame: the interface drawn, the events and the resources of the graphics processed (with the context of the
+    // window current); false when the window is closing
+    bool Frame();
 
     inline Ref<EventDispatcher> GetEventDispatcher()
     {

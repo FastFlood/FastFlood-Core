@@ -20,6 +20,7 @@
 #include "fh3dtools.h"
 #include "fhparallel.h"
 #include "../scripting/extensions/scriptfield3d.h"
+#include "fhscriptcall.h"
 
 namespace fh3ds
 {
@@ -348,26 +349,26 @@ inline void FHRegisterModel3DScripting(asIScriptEngine * engine, const FHScriptR
 {
     using namespace fh3ds;
     int r = engine->RegisterObjectType("Model3D",0,asOBJ_REF); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Model3D",asBEHAVE_ADDREF,"void f()",asMETHOD(Model3D,AddRef),asCALL_THISCALL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Model3D",asBEHAVE_RELEASE,"void f()",asMETHOD(Model3D,Release),asCALL_THISCALL); assert(r >= 0);
-    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Model3D",decl,f,asCALL_CDECL_OBJLAST); assert(q >= 0); (void)(q); };
-    m("bool AddTerrain(const Map &in dem, const string &in options = \"\")",asFUNCTION(MTerrain));
-    m("bool AddTerrainDraped(const Map &in dem, const Map &in drape, const string &in options = \"\")",asFUNCTION(MTerrainDraped));
-    m("bool AddWater(const Map &in dem, const Map &in water, const string &in options = \"\")",asFUNCTION(MWater));
-    m("bool AddBuildings(const Shapes &in buildings, const Map &in dem, const string &in options = \"\")",asFUNCTION(MBuildings));
-    m("bool AddTrees(const Shapes &in trees, const Map &in dem, const string &in options = \"\")",asFUNCTION(MTrees));
-    m("bool AddTreeCover(const Map &in cover, const Map &in dem, const string &in options = \"\")",asFUNCTION(MTreeCover));
-    m("bool AddIsosurface(const Field3D &in field, double value, const string &in options = \"\")",asFUNCTION(MIsosurface));
-    m("bool Save(const string &in file)",asFUNCTION(MSave));
-    m("int Meshes()",asFUNCTION(MMeshes));
-    m("int Triangles()",asFUNCTION(MTriangles));
-    m("Map@+ Surface(const Map &in reference)",asFUNCTION(MSurfaceRef));
-    m("Map@+ Surface(double cell_size)",asFUNCTION(MSurfaceCell));
-    m("Map@+ Base(const Map &in reference)",asFUNCTION(MBaseRef));
+    r = engine->RegisterObjectBehaviour("Model3D",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(Model3D,AddRef)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Model3D",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(Model3D,Release)); assert(r >= 0);
+    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Model3D",decl,f,FH_SCRIPT_CONV_OBJLAST); assert(q >= 0); (void)(q); };
+    m("bool AddTerrain(const Map &in dem, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MTerrain));
+    m("bool AddTerrainDraped(const Map &in dem, const Map &in drape, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MTerrainDraped));
+    m("bool AddWater(const Map &in dem, const Map &in water, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MWater));
+    m("bool AddBuildings(const Shapes &in buildings, const Map &in dem, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MBuildings));
+    m("bool AddTrees(const Shapes &in trees, const Map &in dem, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MTrees));
+    m("bool AddTreeCover(const Map &in cover, const Map &in dem, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MTreeCover));
+    m("bool AddIsosurface(const Field3D &in field, double value, const string &in options = \"\")",FH_SCRIPT_PTR_OBJLAST(MIsosurface));
+    m("bool Save(const string &in file)",FH_SCRIPT_PTR_OBJLAST(MSave));
+    m("int Meshes()",FH_SCRIPT_PTR_OBJLAST(MMeshes));
+    m("int Triangles()",FH_SCRIPT_PTR_OBJLAST(MTriangles));
+    m("Map@+ Surface(const Map &in reference)",FH_SCRIPT_PTR_OBJLAST(MSurfaceRef));
+    m("Map@+ Surface(double cell_size)",FH_SCRIPT_PTR_OBJLAST(MSurfaceCell));
+    m("Map@+ Base(const Map &in reference)",FH_SCRIPT_PTR_OBJLAST(MBaseRef));
     const char * c = "3D";
-    reg("Model3D@ Model3DNew(double exaggeration = 1)",asFUNCTION(New),c,"A 3D model to build part by part and save as glTF (.glb, .gltf): m.AddTerrain(dem, \"image=photo.tif; max_cells=1000000\"), m.AddTerrainDraped(dem, map), m.AddWater(dem, depth, \"min=0.05; level=false; color=#1f73cc; opacity=0.65\"), m.AddBuildings(polygons, dem, \"height=height; default=8\"), m.AddTrees(points, dem, \"height=12; attribute=height\"), m.AddTreeCover(cover, dem, \"spacing=10; height=12\"), m.AddIsosurface(field, value, \"color=#e4572e; opacity=0.6\"), m.Save(file), m.Surface(reference) (the highest surface as a map), m.Base(reference), m.Meshes(), m.Triangles().");
-    reg("Model3D@ Model3DLoad(const string &in file, const string &in options = \"\")",asFUNCTION(Load),c,"A glTF model (.glb, .gltf). A model of another program is placed with origin_x=; origin_y=; origin_z=; crs=EPSG:xxxx (metres, y up); one made here knows its place. Its Surface gives a surface model on a grid.");
-    reg("bool Field3DIsosurfaces(const Field3D &in field, const array<double> &in values, const string &in file, const string &in options = \"\")",asFUNCTION(Field3DIsosurfaces),c,"The surfaces where a 3D field has values (isosurfaces, marching tetrahedra) into a glTF file, colored from blue to red, the inner ones transparent. Options: exaggeration=; opacity=.");
+    reg("Model3D@ Model3DNew(double exaggeration = 1)",FH_SCRIPT_PTR_FUNCTION(New),c,"A 3D model to build part by part and save as glTF (.glb, .gltf): m.AddTerrain(dem, \"image=photo.tif; max_cells=1000000\"), m.AddTerrainDraped(dem, map), m.AddWater(dem, depth, \"min=0.05; level=false; color=#1f73cc; opacity=0.65\"), m.AddBuildings(polygons, dem, \"height=height; default=8\"), m.AddTrees(points, dem, \"height=12; attribute=height\"), m.AddTreeCover(cover, dem, \"spacing=10; height=12\"), m.AddIsosurface(field, value, \"color=#e4572e; opacity=0.6\"), m.Save(file), m.Surface(reference) (the highest surface as a map), m.Base(reference), m.Meshes(), m.Triangles().");
+    reg("Model3D@ Model3DLoad(const string &in file, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Load),c,"A glTF model (.glb, .gltf). A model of another program is placed with origin_x=; origin_y=; origin_z=; crs=EPSG:xxxx (metres, y up); one made here knows its place. Its Surface gives a surface model on a grid.");
+    reg("bool Field3DIsosurfaces(const Field3D &in field, const array<double> &in values, const string &in file, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Field3DIsosurfaces),c,"The surfaces where a 3D field has values (isosurfaces, marching tetrahedra) into a glTF file, colored from blue to red, the inner ones transparent. Options: exaggeration=; opacity=.");
 }
 
 #endif // FH3DSCRIPT_H

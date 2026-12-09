@@ -31,6 +31,7 @@
 #include <atomic>
 #include <functional>
 #include <tuple>
+#include <typeindex>
 #include <utility>
 #include <limits>
 #include <sstream>
@@ -169,6 +170,8 @@ inline ToolOutputInfo ToolOutput(const std::string & name, const std::string & d
 class ToolArgs
 {
     std::map<std::string,std::any> m_Values;
+    // the datasets the tool asked for (GetData), for the georeference of its outputs (ToolContext::Output)
+    mutable std::vector<std::pair<std::type_index,const void *>> m_Used;
 
 public:
     void Set(const std::string & name, std::any value) { m_Values[name] = std::move(value); }
@@ -184,6 +187,7 @@ public:
         return (it == m_Values.end() || !it->second.has_value())? nullptr : &it->second;
     }
     const std::map<std::string,std::any> & All() const { return m_Values; }
+    const std::vector<std::pair<std::type_index,const void *>> & Used() const { return m_Used; }
 
     // text of a value (numbers, bools, texts, data item names)
     std::string GetText(const std::string & name, const std::string & def = "") const;
@@ -262,11 +266,16 @@ inline T * ToolArgs::GetData(const std::string & name) const
     {
         return nullptr;
     }
-    if(const std::shared_ptr<DataItem> * d = std::any_cast<std::shared_ptr<DataItem>>(a)) return (*d)? (*d)->As<T>() : nullptr;
-    if(T * const * p = std::any_cast<T*>(a)) return *p;
-    if(const T * const * p = std::any_cast<const T*>(a)) return const_cast<T*>(*p);
-    if(const std::string * s = std::any_cast<std::string>(a)) return GetDataCatalog().FindData<T>(*s);
-    return nullptr;
+    T * out = nullptr;
+    if(const std::shared_ptr<DataItem> * d = std::any_cast<std::shared_ptr<DataItem>>(a)) out = (*d)? (*d)->As<T>() : nullptr;
+    else if(T * const * p = std::any_cast<T*>(a)) out = *p;
+    else if(const T * const * p = std::any_cast<const T*>(a)) out = const_cast<T*>(*p);
+    else if(const std::string * s = std::any_cast<std::string>(a)) out = GetDataCatalog().FindData<T>(*s);
+    if(out != nullptr)
+    {
+        m_Used.emplace_back(std::type_index(typeid(T)),out);
+    }
+    return out;
 }
 
 // conversion of a stored value to an argument type, specialize for new types
@@ -310,6 +319,19 @@ inline T ToolArgs::Get(const std::string & name, T def) const
 
 // --- running a tool ----------------------------------------------------------------------------------------------------
 
+// what a whole program sees of the tools that run (the page of the browser: a progress bar and a cancel button, for the
+// tools a script runs too): every Progress of every tool is passed on, and a cancel of all stops every tool that asks
+struct ToolObserver
+{
+    std::atomic<void (*)(double fraction, const char * status)> progress{nullptr};
+    std::atomic<bool> cancel_all{false};
+};
+inline ToolObserver & GetToolObserver()
+{
+    static ToolObserver o;
+    return o;
+}
+
 class ToolContext
 {
     mutable std::mutex m_Mutex;
@@ -347,8 +369,12 @@ public:
             std::lock_guard<std::mutex> lock(m_Mutex);
             m_Status = status;
         }
+        if(auto f = GetToolObserver().progress.load())
+        {
+            f(progress,status.c_str());
+        }
     }
-    bool Cancelled() const { return cancel; }
+    bool Cancelled() const { return cancel || GetToolObserver().cancel_all; }
 
     std::string Status() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Status; }
     std::vector<std::string> LogLines(size_t from = 0) const
@@ -384,6 +410,15 @@ public:
         if(data == nullptr)
         {
             return nullptr;
+        }
+        //(an output on the grid of an input, that the algorithm left without a coordinate system, gets that of the input)
+        const DataTypeInfo * type = DataTypeRegistry::Get().Find(std::type_index(typeid(T)));
+        if(type != nullptr && type->inherit_reference)
+        {
+            for(const auto & used : args.Used())
+            {
+                if(used.first == std::type_index(typeid(T)) && used.second != data && type->inherit_reference(data,used.second)) break;
+            }
         }
         auto nk = DataTypeNameKind<T>();
         auto item = std::make_shared<TypedDataItem<T>>(DataHolder<T>(data),nk.first,nk.second);

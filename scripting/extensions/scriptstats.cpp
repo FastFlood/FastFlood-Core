@@ -9,6 +9,7 @@
 #include "../../external/angelscript/scriptarray.h"
 #include "../../geospatial/map/map.h"
 #include <Eigen/Dense>
+#include "fhscriptcall.h"
 
 // the tests of the statistics tool box (external/stats/stb_stats_impl.c)
 extern "C"
@@ -861,7 +862,7 @@ void RegisterScriptStats(asIScriptEngine * engine)
     docs.clear();
     auto reg = [engine, &docs](const std::string & decl, const asSFuncPtr & f, const char * cat, const char * desc)
     {
-        int r = engine->RegisterGlobalFunction(decl.c_str(),f,asCALL_CDECL);
+        int r = engine->RegisterGlobalFunction(decl.c_str(),f,FH_SCRIPT_CONV_CDECL);
         if(r >= 0)
         {
             docs.push_back({decl,cat,desc});
@@ -877,8 +878,8 @@ void RegisterScriptStats(asIScriptEngine * engine)
     {
         std::string t = k == 0? "const array<double> &in values" : "const Map &in map";
         #define FH_ONE(NAME, FUNC, DESC) \
-            if(k == 0) reg("double " NAME "(" + t + ")",asFUNCTIONPR(FUNC<A>,(const A *),double),cs,DESC); \
-            else reg("double " NAME "(" + t + ")",asFUNCTIONPR(FUNC<M>,(const M *),double),cs,DESC);
+            if(k == 0) reg("double " NAME "(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(FUNC<A>,(const A *),double),cs,DESC); \
+            else reg("double " NAME "(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(FUNC<M>,(const M *),double),cs,DESC);
         FH_ONE("StatCount",SCount,"The number of values (cells with a value).")
         FH_ONE("StatMean",SMean,"The mean.")
         FH_ONE("StatStd",SStd,"The standard deviation (of a sample, n - 1).")
@@ -892,20 +893,20 @@ void RegisterScriptStats(asIScriptEngine * engine)
         #undef FH_ONE
         if(k == 0)
         {
-            reg("double StatPercentile(" + t + ", double percent)",asFUNCTIONPR(SPercentile<A>,(const A *,double),double),cs,"The value below which the given percentage of the values lies (0 to 100), interpolated.");
-            reg("array<double>@ StatQuartiles(" + t + ")",asFUNCTIONPR(SQuartiles<A>,(const A *),A *),cs,"Minimum, first quartile, median, third quartile and maximum.");
-            reg("string StatDescribe(" + t + ")",asFUNCTIONPR(SDescribe<A>,(const A *),std::string),cs,"A summary as text: count, mean, standard deviation, minimum, quartiles and maximum.");
-            reg("array<double>@ StatHistogram(" + t + ", int bins = 20, double min = 0, double max = 0)",asFUNCTIONPR(SHistogram<A>,(const A *,int,double,double),A *),cs,"The number of values in each of the bins between min and max (min = max: the range of the values).");
-            reg("array<double>@ StatHistogramEdges(" + t + ", int bins = 20, double min = 0, double max = 0)",asFUNCTIONPR(SHistogramEdges<A>,(const A *,int,double,double),A *),cs,"The edges of the bins of StatHistogram (bins + 1 values).");
-            reg("array<double>@ StatNormality(" + t + ")",asFUNCTIONPR(SNormality<A>,(const A *),A *),cs,"Anderson-Darling test: A and p (a small p, below 0.05, means the values are not normally distributed). At most 5000 values are used.");
+            reg("double StatPercentile(" + t + ", double percent)",FH_SCRIPT_PTR_FUNCTIONPR(SPercentile<A>,(const A *,double),double),cs,"The value below which the given percentage of the values lies (0 to 100), interpolated.");
+            reg("array<double>@ StatQuartiles(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SQuartiles<A>,(const A *),A *),cs,"Minimum, first quartile, median, third quartile and maximum.");
+            reg("string StatDescribe(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SDescribe<A>,(const A *),std::string),cs,"A summary as text: count, mean, standard deviation, minimum, quartiles and maximum.");
+            reg("array<double>@ StatHistogram(" + t + ", int bins = 20, double min = 0, double max = 0)",FH_SCRIPT_PTR_FUNCTIONPR(SHistogram<A>,(const A *,int,double,double),A *),cs,"The number of values in each of the bins between min and max (min = max: the range of the values).");
+            reg("array<double>@ StatHistogramEdges(" + t + ", int bins = 20, double min = 0, double max = 0)",FH_SCRIPT_PTR_FUNCTIONPR(SHistogramEdges<A>,(const A *,int,double,double),A *),cs,"The edges of the bins of StatHistogram (bins + 1 values).");
+            reg("array<double>@ StatNormality(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SNormality<A>,(const A *),A *),cs,"Anderson-Darling test: A and p (a small p, below 0.05, means the values are not normally distributed). At most 5000 values are used.");
         }else
         {
-            reg("double StatPercentile(" + t + ", double percent)",asFUNCTIONPR(SPercentile<M>,(const M *,double),double),cs,"The value below which the given percentage of the cells lies (0 to 100), interpolated.");
-            reg("array<double>@ StatQuartiles(" + t + ")",asFUNCTIONPR(SQuartiles<M>,(const M *),A *),cs,"Minimum, first quartile, median, third quartile and maximum of the cells.");
-            reg("string StatDescribe(" + t + ")",asFUNCTIONPR(SDescribe<M>,(const M *),std::string),cs,"A summary of the cells as text: count, mean, standard deviation, minimum, quartiles and maximum.");
-            reg("array<double>@ StatHistogram(" + t + ", int bins = 20, double min = 0, double max = 0)",asFUNCTIONPR(SHistogram<M>,(const M *,int,double,double),A *),cs,"The number of cells in each of the bins between min and max (min = max: the range of the values).");
-            reg("array<double>@ StatHistogramEdges(" + t + ", int bins = 20, double min = 0, double max = 0)",asFUNCTIONPR(SHistogramEdges<M>,(const M *,int,double,double),A *),cs,"The edges of the bins of StatHistogram (bins + 1 values).");
-            reg("array<double>@ StatNormality(" + t + ")",asFUNCTIONPR(SNormality<M>,(const M *),A *),cs,"Anderson-Darling test of the cells: A and p (a small p means not normally distributed). At most 5000 cells are used.");
+            reg("double StatPercentile(" + t + ", double percent)",FH_SCRIPT_PTR_FUNCTIONPR(SPercentile<M>,(const M *,double),double),cs,"The value below which the given percentage of the cells lies (0 to 100), interpolated.");
+            reg("array<double>@ StatQuartiles(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SQuartiles<M>,(const M *),A *),cs,"Minimum, first quartile, median, third quartile and maximum of the cells.");
+            reg("string StatDescribe(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SDescribe<M>,(const M *),std::string),cs,"A summary of the cells as text: count, mean, standard deviation, minimum, quartiles and maximum.");
+            reg("array<double>@ StatHistogram(" + t + ", int bins = 20, double min = 0, double max = 0)",FH_SCRIPT_PTR_FUNCTIONPR(SHistogram<M>,(const M *,int,double,double),A *),cs,"The number of cells in each of the bins between min and max (min = max: the range of the values).");
+            reg("array<double>@ StatHistogramEdges(" + t + ", int bins = 20, double min = 0, double max = 0)",FH_SCRIPT_PTR_FUNCTIONPR(SHistogramEdges<M>,(const M *,int,double,double),A *),cs,"The edges of the bins of StatHistogram (bins + 1 values).");
+            reg("array<double>@ StatNormality(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(SNormality<M>,(const M *),A *),cs,"Anderson-Darling test of the cells: A and p (a small p means not normally distributed). At most 5000 cells are used.");
         }
     }
 
@@ -914,8 +915,8 @@ void RegisterScriptStats(asIScriptEngine * engine)
     {
         std::string t = k == 0? "const array<double> &in x, const array<double> &in y" : "const Map &in x, const Map &in y";
         #define FH_TWO(RET, NAME, FUNC, RT, DESC) \
-            if(k == 0) reg(RET " " NAME "(" + t + ")",asFUNCTIONPR(FUNC<A>,(const A *,const A *),RT),cs,DESC); \
-            else reg(RET " " NAME "(" + t + ")",asFUNCTIONPR(FUNC<M>,(const M *,const M *),RT),cs,DESC);
+            if(k == 0) reg(RET " " NAME "(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(FUNC<A>,(const A *,const A *),RT),cs,DESC); \
+            else reg(RET " " NAME "(" + t + ")",FH_SCRIPT_PTR_FUNCTIONPR(FUNC<M>,(const M *,const M *),RT),cs,DESC);
         FH_TWO("double","StatCorrelation",SCorrelation,double,"Pearson correlation coefficient (-1 to 1).")
         FH_TWO("double","StatSpearman",SSpearman,double,"Spearman rank correlation (-1 to 1; also for relations that are not straight lines).")
         FH_TWO("array<double>@","StatKendall",SKendall,A *,"Kendall rank correlation: tau, z and p (at most 4000 pairs are used).")
@@ -923,14 +924,14 @@ void RegisterScriptStats(asIScriptEngine * engine)
         FH_TWO("array<double>@","StatTTest",STTest,A *,"t-test of the difference of the means of x and y: t and p (a small p: the means differ).")
         FH_TWO("array<double>@","StatMannWhitney",SMannWhitney,A *,"Mann-Whitney U test (whether the values of one tend to be larger, without assuming a distribution): U and p.")
         #undef FH_TWO
-        if(k == 0) reg("array<double>@ StatPolyFit(" + t + ", int degree = 2)",asFUNCTIONPR(SPolyFit<A>,(const A *,const A *,int),A *),cs,"The polynomial y = c0 + c1 x + c2 x^2 + ... through the values (least squares): c0, c1, ...");
-        else reg("array<double>@ StatPolyFit(" + t + ", int degree = 2)",asFUNCTIONPR(SPolyFit<M>,(const M *,const M *,int),A *),cs,"The polynomial y = c0 + c1 x + c2 x^2 + ... through the cells (least squares): c0, c1, ...");
+        if(k == 0) reg("array<double>@ StatPolyFit(" + t + ", int degree = 2)",FH_SCRIPT_PTR_FUNCTIONPR(SPolyFit<A>,(const A *,const A *,int),A *),cs,"The polynomial y = c0 + c1 x + c2 x^2 + ... through the values (least squares): c0, c1, ...");
+        else reg("array<double>@ StatPolyFit(" + t + ", int degree = 2)",FH_SCRIPT_PTR_FUNCTIONPR(SPolyFit<M>,(const M *,const M *,int),A *),cs,"The polynomial y = c0 + c1 x + c2 x^2 + ... through the cells (least squares): c0, c1, ...");
     }
-    reg("double StatPolyValue(const array<double> &in coefficients, double x)",asFUNCTION(SPolyValue),cs,"The value of a polynomial (coefficients c0, c1, ... as from StatPolyFit) at x.");
-    reg("array<double>@ StatGumbelFit(const array<double> &in annual_maxima)",asFUNCTION(SGumbelFit),cs,"Fits the Gumbel distribution of extremes to yearly maxima: location and scale.");
-    reg("double StatGumbelLevel(double location, double scale, double return_period)",asFUNCTION(GumbelLevel),cs,"The value that is reached once in the return period (years) on average, from a Gumbel fit.");
-    reg("array<double>@ StatReturnLevels(const array<double> &in annual_maxima, const array<double> &in return_periods)",asFUNCTION(SReturnLevels),cs,"The levels for return periods (years) from yearly maxima (Gumbel fit).");
-    reg("array<double>@ MapValues(const Map &in map, int max_count = 0)",asFUNCTION(SMapValues),cs,"The values of the cells that have one, row after row (max_count > 0: evenly thinned to at most that many).");
+    reg("double StatPolyValue(const array<double> &in coefficients, double x)",FH_SCRIPT_PTR_FUNCTION(SPolyValue),cs,"The value of a polynomial (coefficients c0, c1, ... as from StatPolyFit) at x.");
+    reg("array<double>@ StatGumbelFit(const array<double> &in annual_maxima)",FH_SCRIPT_PTR_FUNCTION(SGumbelFit),cs,"Fits the Gumbel distribution of extremes to yearly maxima: location and scale.");
+    reg("double StatGumbelLevel(double location, double scale, double return_period)",FH_SCRIPT_PTR_FUNCTION(GumbelLevel),cs,"The value that is reached once in the return period (years) on average, from a Gumbel fit.");
+    reg("array<double>@ StatReturnLevels(const array<double> &in annual_maxima, const array<double> &in return_periods)",FH_SCRIPT_PTR_FUNCTION(SReturnLevels),cs,"The levels for return periods (years) from yearly maxima (Gumbel fit).");
+    reg("array<double>@ MapValues(const Map &in map, int max_count = 0)",FH_SCRIPT_PTR_FUNCTION(SMapValues),cs,"The values of the cells that have one, row after row (max_count > 0: evenly thinned to at most that many).");
 
     //Matrix
     int r = engine->RegisterObjectType("Matrix",0,asOBJ_REF);
@@ -938,55 +939,55 @@ void RegisterScriptStats(asIScriptEngine * engine)
     {
         return;
     }
-    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_FACTORY,"Matrix@ f()",asFUNCTION(MatF0),asCALL_CDECL);
-    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_FACTORY,"Matrix@ f(int rows, int cols, double value = 0)",asFUNCTION(MatF1),asCALL_CDECL);
-    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_ADDREF,"void f()",asMETHOD(FHScriptMatrix,AddRef),asCALL_THISCALL);
-    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_RELEASE,"void f()",asMETHOD(FHScriptMatrix,Release),asCALL_THISCALL);
+    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_FACTORY,"Matrix@ f()",FH_SCRIPT_FUNCTION(MatF0));
+    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_FACTORY,"Matrix@ f(int rows, int cols, double value = 0)",FH_SCRIPT_FUNCTION(MatF1));
+    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(FHScriptMatrix,AddRef));
+    engine->RegisterObjectBehaviour("Matrix",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(FHScriptMatrix,Release));
     docs.push_back({"Matrix(int rows, int cols, double value = 0)",cl,"A matrix of numbers. m[r, c] or Get/Set for elements (from 0); + - * with matrices and numbers; Times for element by element."});
     auto met = [engine, &docs, cl](const char * decl, const asSFuncPtr & f, const char * desc)
     {
-        int rr = engine->RegisterObjectMethod("Matrix",decl,f,asCALL_CDECL_OBJFIRST);
+        int rr = engine->RegisterObjectMethod("Matrix",decl,f,FH_SCRIPT_CONV_OBJFIRST);
         if(rr >= 0 && desc != nullptr)
         {
             docs.push_back({std::string("Matrix.") + decl,cl,desc});
         }
     };
-    met("int Rows() const",asFUNCTION(MatRows),"The number of rows.");
-    met("int Cols() const",asFUNCTION(MatCols),"The number of columns.");
-    met("double Get(int row, int col) const",asFUNCTION(MatGet),"An element (from 0).");
-    met("void Set(int row, int col, double value)",asFUNCTION(MatSet),"Sets an element (from 0).");
-    met("double & opIndex(int row, int col)",asFUNCTION(MatIndex),nullptr);
-    met("Matrix@ opAdd(const Matrix &in) const",asFUNCTION(MatAdd),nullptr);
-    met("Matrix@ opSub(const Matrix &in) const",asFUNCTION(MatSub),nullptr);
-    met("Matrix@ opMul(const Matrix &in) const",asFUNCTION(MatMul),nullptr);
-    met("Matrix@ opAdd(double) const",asFUNCTION(MatAddS),nullptr);
-    met("Matrix@ opAdd_r(double) const",asFUNCTION(MatAddS),nullptr);
-    met("Matrix@ opSub(double) const",asFUNCTION(MatSubS),nullptr);
-    met("Matrix@ opMul(double) const",asFUNCTION(MatMulS),nullptr);
-    met("Matrix@ opMul_r(double) const",asFUNCTION(MatMulS),nullptr);
-    met("Matrix@ opDiv(double) const",asFUNCTION(MatDivS),nullptr);
-    met("Matrix@ opNeg() const",asFUNCTION(MatNeg),nullptr);
-    met("Matrix@ Times(const Matrix &in other) const",asFUNCTION(MatTimes),"Element by element product.");
-    met("Matrix@ Transpose() const",asFUNCTION(MatTranspose),"Rows become columns.");
-    met("Matrix@ Inverse() const",asFUNCTION(MatInverse),"The inverse of a square matrix (an error when it is singular).");
-    met("Matrix@ PseudoInverse() const",asFUNCTION(MatPseudoInverse),"The Moore-Penrose pseudo inverse (any matrix).");
-    met("double Determinant() const",asFUNCTION(MatDeterminant),"The determinant of a square matrix.");
-    met("double Trace() const",asFUNCTION(MatTrace),"The sum of the diagonal.");
-    met("double Norm() const",asFUNCTION(MatNorm),"The Frobenius norm (square root of the sum of squares).");
-    met("double Sum() const",asFUNCTION(MatSum),"The sum of the elements.");
-    met("int Rank() const",asFUNCTION(MatRank),"The rank.");
-    met("Matrix@ Solve(const Matrix &in b) const",asFUNCTION(MatSolve),"x of A x = b; least squares when A has more rows than columns.");
-    met("array<double>@ Eigenvalues() const",asFUNCTION(MatEigenvalues),"The eigenvalues from small to large (real parts; all are real for a symmetric matrix).");
-    met("Matrix@ Eigenvectors() const",asFUNCTION(MatEigenvectors),"The eigenvectors of a symmetric matrix as columns, in the order of Eigenvalues.");
-    met("array<double>@ SingularValues() const",asFUNCTION(MatSingularValues),"The singular values from large to small.");
-    met("Matrix@ Row(int row) const",asFUNCTION(MatRow),"One row as a 1 x n matrix.");
-    met("Matrix@ Col(int col) const",asFUNCTION(MatCol),"One column as an n x 1 matrix.");
-    met("Matrix@ Block(int row, int col, int rows, int cols) const",asFUNCTION(MatBlock),"A part of the matrix.");
-    met("Matrix@ Covariance() const",asFUNCTION(MatCovariance),"The covariance of the columns (variables) over the rows (samples).");
-    met("string ToString() const",asFUNCTION(MatToString),"The matrix as text (the first 20 rows and 12 columns).");
-    met("array<double>@ ToArray() const",asFUNCTION(MatToArray),"The elements row after row.");
-    reg("Matrix@ Identity(int n)",asFUNCTION(MatIdentity),cl,"The n x n identity matrix.");
-    reg("Matrix@ MatrixFromArray(const array<double> &in values, int rows, int cols)",asFUNCTION(MatFromArray),cl,"A matrix from values row after row.");
-    reg("Matrix@ MatrixFromMap(const Map &in map)",asFUNCTION(MatFromMap),cl,"The cells of a map as a matrix (rows x columns; missing values become NaN).");
-    reg("Map@ MatrixToMap(const Matrix &in m, const Map &in grid)",asFUNCTION(MatToMap),cl,"A map on the grid of another map from a matrix of the same size (NaN becomes a missing value).");
+    met("int Rows() const",FH_SCRIPT_PTR_OBJFIRST(MatRows),"The number of rows.");
+    met("int Cols() const",FH_SCRIPT_PTR_OBJFIRST(MatCols),"The number of columns.");
+    met("double Get(int row, int col) const",FH_SCRIPT_PTR_OBJFIRST(MatGet),"An element (from 0).");
+    met("void Set(int row, int col, double value)",FH_SCRIPT_PTR_OBJFIRST(MatSet),"Sets an element (from 0).");
+    met("double & opIndex(int row, int col)",FH_SCRIPT_PTR_OBJFIRST(MatIndex),nullptr);
+    met("Matrix@ opAdd(const Matrix &in) const",FH_SCRIPT_PTR_OBJFIRST(MatAdd),nullptr);
+    met("Matrix@ opSub(const Matrix &in) const",FH_SCRIPT_PTR_OBJFIRST(MatSub),nullptr);
+    met("Matrix@ opMul(const Matrix &in) const",FH_SCRIPT_PTR_OBJFIRST(MatMul),nullptr);
+    met("Matrix@ opAdd(double) const",FH_SCRIPT_PTR_OBJFIRST(MatAddS),nullptr);
+    met("Matrix@ opAdd_r(double) const",FH_SCRIPT_PTR_OBJFIRST(MatAddS),nullptr);
+    met("Matrix@ opSub(double) const",FH_SCRIPT_PTR_OBJFIRST(MatSubS),nullptr);
+    met("Matrix@ opMul(double) const",FH_SCRIPT_PTR_OBJFIRST(MatMulS),nullptr);
+    met("Matrix@ opMul_r(double) const",FH_SCRIPT_PTR_OBJFIRST(MatMulS),nullptr);
+    met("Matrix@ opDiv(double) const",FH_SCRIPT_PTR_OBJFIRST(MatDivS),nullptr);
+    met("Matrix@ opNeg() const",FH_SCRIPT_PTR_OBJFIRST(MatNeg),nullptr);
+    met("Matrix@ Times(const Matrix &in other) const",FH_SCRIPT_PTR_OBJFIRST(MatTimes),"Element by element product.");
+    met("Matrix@ Transpose() const",FH_SCRIPT_PTR_OBJFIRST(MatTranspose),"Rows become columns.");
+    met("Matrix@ Inverse() const",FH_SCRIPT_PTR_OBJFIRST(MatInverse),"The inverse of a square matrix (an error when it is singular).");
+    met("Matrix@ PseudoInverse() const",FH_SCRIPT_PTR_OBJFIRST(MatPseudoInverse),"The Moore-Penrose pseudo inverse (any matrix).");
+    met("double Determinant() const",FH_SCRIPT_PTR_OBJFIRST(MatDeterminant),"The determinant of a square matrix.");
+    met("double Trace() const",FH_SCRIPT_PTR_OBJFIRST(MatTrace),"The sum of the diagonal.");
+    met("double Norm() const",FH_SCRIPT_PTR_OBJFIRST(MatNorm),"The Frobenius norm (square root of the sum of squares).");
+    met("double Sum() const",FH_SCRIPT_PTR_OBJFIRST(MatSum),"The sum of the elements.");
+    met("int Rank() const",FH_SCRIPT_PTR_OBJFIRST(MatRank),"The rank.");
+    met("Matrix@ Solve(const Matrix &in b) const",FH_SCRIPT_PTR_OBJFIRST(MatSolve),"x of A x = b; least squares when A has more rows than columns.");
+    met("array<double>@ Eigenvalues() const",FH_SCRIPT_PTR_OBJFIRST(MatEigenvalues),"The eigenvalues from small to large (real parts; all are real for a symmetric matrix).");
+    met("Matrix@ Eigenvectors() const",FH_SCRIPT_PTR_OBJFIRST(MatEigenvectors),"The eigenvectors of a symmetric matrix as columns, in the order of Eigenvalues.");
+    met("array<double>@ SingularValues() const",FH_SCRIPT_PTR_OBJFIRST(MatSingularValues),"The singular values from large to small.");
+    met("Matrix@ Row(int row) const",FH_SCRIPT_PTR_OBJFIRST(MatRow),"One row as a 1 x n matrix.");
+    met("Matrix@ Col(int col) const",FH_SCRIPT_PTR_OBJFIRST(MatCol),"One column as an n x 1 matrix.");
+    met("Matrix@ Block(int row, int col, int rows, int cols) const",FH_SCRIPT_PTR_OBJFIRST(MatBlock),"A part of the matrix.");
+    met("Matrix@ Covariance() const",FH_SCRIPT_PTR_OBJFIRST(MatCovariance),"The covariance of the columns (variables) over the rows (samples).");
+    met("string ToString() const",FH_SCRIPT_PTR_OBJFIRST(MatToString),"The matrix as text (the first 20 rows and 12 columns).");
+    met("array<double>@ ToArray() const",FH_SCRIPT_PTR_OBJFIRST(MatToArray),"The elements row after row.");
+    reg("Matrix@ Identity(int n)",FH_SCRIPT_PTR_FUNCTION(MatIdentity),cl,"The n x n identity matrix.");
+    reg("Matrix@ MatrixFromArray(const array<double> &in values, int rows, int cols)",FH_SCRIPT_PTR_FUNCTION(MatFromArray),cl,"A matrix from values row after row.");
+    reg("Matrix@ MatrixFromMap(const Map &in map)",FH_SCRIPT_PTR_FUNCTION(MatFromMap),cl,"The cells of a map as a matrix (rows x columns; missing values become NaN).");
+    reg("Map@ MatrixToMap(const Matrix &in m, const Map &in grid)",FH_SCRIPT_PTR_FUNCTION(MatToMap),cl,"A map on the grid of another map from a matrix of the same size (NaN becomes a missing value).");
 }

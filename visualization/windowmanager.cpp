@@ -58,6 +58,7 @@
 #include "../common/threading/background.h"
 #include "../common/threading/fhprogress.h"
 #include "fhframepacing.h"
+#include "fhscriptcall.h"
 
 // the char callback of glfw is chained: the interface gets the characters, then nanogui
 static GLFWcharfun s_PrevCharCallback = nullptr;
@@ -3323,32 +3324,32 @@ void FFUIWindow::setupScriptHost()
 
     //functions only the window has
     std::shared_ptr<ScriptEngine> e = GetorInitGlobalScriptEngine();
-    e->RegisterGlobalFunction("void OpenFile(const string &in path)",asFUNCTION(UIScriptOpenFile),asCALL_CDECL);
+    e->RegisterGlobalFunction("void OpenFile(const string &in path)",FH_SCRIPT_FUNCTION(UIScriptOpenFile));
     UIScriptDocs().push_back({"void OpenFile(const string &in path)","Interface/Data","Opens a file: data is added to the catalog and shown on the map, scripts open in the editor."});
-    e->RegisterGlobalFunction("array<string>@ CrsSearch(const string &in text, int max = 50)",asFUNCTION(UIScriptCrsSearch),asCALL_CDECL);
-    e->RegisterGlobalFunction("bool Field3DShow(const array<string> &in maps, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Field\", bool terrain_following = true)",asFUNCTION(UIScriptField3DShow),asCALL_CDECL);
+    e->RegisterGlobalFunction("array<string>@ CrsSearch(const string &in text, int max = 50)",FH_SCRIPT_FUNCTION(UIScriptCrsSearch));
+    e->RegisterGlobalFunction("bool Field3DShow(const array<string> &in maps, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Field\", bool terrain_following = true)",FH_SCRIPT_FUNCTION(UIScriptField3DShow));
     UIScriptDocs().push_back({"bool Field3DShow(const array<string> &in maps, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Field\", bool terrain_following = true)","Interface/Map","Shows a three-dimensional field in the 3D field window: one map (name or file) for every level from the lowest, with its height in meters (above the ground when terrain_following, as the layers of FastWind, else above sea level), and the elevation as the ground. The window has horizontal slices, vertical transects and volume rendering."});
-    e->RegisterGlobalFunction("bool Field3DShow(const Field3D &in field, const string &in name = \"\")",asFUNCTION(UIScriptField3DShowField),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool Field3DShow(const Field3D &in field, const string &in name = \"\")",FH_SCRIPT_FUNCTION(UIScriptField3DShowField));
     UIScriptDocs().push_back({"bool Field3DShow(const Field3D &in field, const string &in name = \"\")","Interface/Map","Shows a Field3D in the 3D field window (slices, transects, volume rendering); with a ground (SetGround) the levels are drawn above it."});
-    e->RegisterGlobalFunction("bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)",asFUNCTION(UIScriptField3DShowVectors),asCALL_CDECL);
-    e->RegisterGlobalFunction("bool MapCompare(const string &in a, const string &in b, const string &in mode = \"swipe\")",asFUNCTION(UIScriptMapCompare),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)",FH_SCRIPT_FUNCTION(UIScriptField3DShowVectors));
+    e->RegisterGlobalFunction("bool MapCompare(const string &in a, const string &in b, const string &in mode = \"swipe\")",FH_SCRIPT_FUNCTION(UIScriptMapCompare));
     UIScriptDocs().push_back({"bool MapCompare(const string &in a, const string &in b, const string &in mode = \"swipe\")","Interface/Map","Compares two layers on the map: mode swipe (a divider, A on one side and B on the other), lens (B in a circle around the cursor), side (two panes that move together) or difference (the difference of two rasters, computed live on the GPU: also while a simulation runs). The settings with MapCompareSet; MapCompareOff stops."});
-    e->RegisterGlobalFunction("void MapCompareOff()",asFUNCTION(UIScriptMapCompareOff),asCALL_CDECL);
+    e->RegisterGlobalFunction("void MapCompareOff()",FH_SCRIPT_FUNCTION(UIScriptMapCompareOff));
     UIScriptDocs().push_back({"void MapCompareOff()","Interface/Map","Stops comparing layers on the map (MapCompare)."});
-    e->RegisterGlobalFunction("bool MapCompareSet(const string &in settings)",asFUNCTION(UIScriptMapCompareSet),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool MapCompareSet(const string &in settings)",FH_SCRIPT_FUNCTION(UIScriptMapCompareSet));
     UIScriptDocs().push_back({"bool MapCompareSet(const string &in settings)","Interface/Map","The settings of the comparison on the map, as key=value; ...: mode (swipe, lens, side, difference), diff (difference, percent, ratio, categories, expression), expr (an expression of A and B, such as A > 0.3 && B < 0.3), hide (smaller changes are not shown), range (auto or a number), wet (categories: wet from), nodata0 (on: no data counts as 0), opacity, split (the divider, 0 to 1), vertical (on/off), lens (radius in pixels), preset (flood, wind, landslide, heat, risk, climate)."});
-    e->RegisterGlobalFunction("string MapCompareSave()",asFUNCTION(UIScriptMapCompareSave),asCALL_CDECL);
+    e->RegisterGlobalFunction("string MapCompareSave()",FH_SCRIPT_FUNCTION(UIScriptMapCompareSave));
     UIScriptDocs().push_back({"string MapCompareSave()","Interface/Map","Saves the difference of the comparison on the map (MapCompare with mode difference and its settings) for the whole raster on the grid of A as a new layer; returns its name (it is made in the background)."});
-    e->RegisterGlobalFunction("string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")",asFUNCTION(UIScriptLayerExpression),asCALL_CDECL);
+    e->RegisterGlobalFunction("string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")",FH_SCRIPT_FUNCTION(UIScriptLayerExpression));
     UIScriptDocs().push_back({"string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")","Interface/Map","Map algebra of two rasters A and B (data names) on the grid of A: the expression of A and B (numbers, + - * / ^, < > <= >= == !=, && || !, c ? x : y, abs sqrt log log10 exp floor ceil round sign min max pow clamp), the same as the expression of the live difference on the map. Returns the name of the new raster in the data (shown on the map)."});
     UIScriptDocs().push_back({"bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)","Interface/Map","Shows a three-dimensional vector field (such as the wind of FastWind) in the 3D field window: for every level from the lowest a map of the component towards the east (u), the north (v) and up (w; the array may be empty), the heights of the levels, the elevation as the ground. The values shown are the speed; the window adds arrows and streamlines (Field3DView(\"mode=streamlines\"), \"arrows=on\", \"streamlines=all\", ...) to the slices, transects and volume rendering."});
-    e->RegisterGlobalFunction("bool Field3DView(const string &in settings)",asFUNCTION(UIScriptField3DView),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool Field3DView(const string &in settings)",FH_SCRIPT_FUNCTION(UIScriptField3DView));
     UIScriptDocs().push_back({"bool Field3DView(const string &in settings)","Interface/Map","Settings of the 3D field window as name=value;...: slice (a level index, or off), transect (x:0.5, y:0.3, angle:0.5 or off), angle (degrees), volume (on/off), opacity, threshold (0 to 1), exaggeration, min, max, colors (Turbo, Viridis, Inferno, Blue to red, Greys), box, ground, yaw, pitch (degrees), distance; for vector fields arrows (on, slice, all, off), arrow_spacing (cells), arrow_size, streamlines (on, slice, all, off), stream_spacing (cells); mode (slice, volume, arrows, streamlines) sets them together."});
-    e->RegisterGlobalFunction("array<string>@ ServiceLayers(const string &in url)",asFUNCTION(UIScriptServiceLayers),asCALL_CDECL);
+    e->RegisterGlobalFunction("array<string>@ ServiceLayers(const string &in url)",FH_SCRIPT_FUNCTION(UIScriptServiceLayers));
     UIScriptDocs().push_back({"array<string>@ ServiceLayers(const string &in url)","Data/Sources","The layers of a web service (WMS, WMTS, WFS, OGC API Features, ArcGIS REST MapServer, ImageServer, FeatureServer or services directory), as \"kind | title | name | address\" lines; kind is tiles (an image layer), features (vector data) or service (a service or folder of a directory)."});
-    e->RegisterGlobalFunction("bool ServiceAddLayer(const string &in url, const string &in layer)",asFUNCTION(UIScriptServiceAdd),asCALL_CDECL);
+    e->RegisterGlobalFunction("bool ServiceAddLayer(const string &in url, const string &in layer)",FH_SCRIPT_FUNCTION(UIScriptServiceAdd));
     UIScriptDocs().push_back({"bool ServiceAddLayer(const string &in url, const string &in layer)","Data/Sources","Adds an image layer of a web service (by its name or title) to the map, drawn as tiles."});
-    e->RegisterGlobalFunction("string ServiceDownload(const string &in url, const string &in layer, const string &in file = \"\")",asFUNCTION(UIScriptServiceDownload),asCALL_CDECL);
+    e->RegisterGlobalFunction("string ServiceDownload(const string &in url, const string &in layer, const string &in file = \"\")",FH_SCRIPT_FUNCTION(UIScriptServiceDownload));
     UIScriptDocs().push_back({"string ServiceDownload(const string &in url, const string &in layer, const string &in file = \"\")","Data/Sources","Downloads the features of a layer of a web service (WFS, OGC API Features, ArcGIS) in the area in view to a GeoPackage (a temporary file when file is empty), opens it and returns its path; at most 50000 features."});
     UIScriptDocs().push_back({"array<string>@ CrsSearch(const string &in text, int max = 50)","Interface/Data","Searches the coordinate systems of the PROJ database (EPSG, ESRI, IGNF) by code, name or area (every word must match); returns \"EPSG:32631  WGS 84 / UTM zone 31N\" lines, the best first."});
 }

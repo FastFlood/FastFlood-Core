@@ -5,6 +5,7 @@
 #include <string.h>
 #include <assert.h>
 #include <new>
+#include "fhscriptcall.h"
 
 using namespace std;
 using namespace std::chrono;
@@ -203,48 +204,47 @@ static void ConstructSet(CDateTime *mem, asUINT year, asUINT month, asUINT day, 
 {
 	new(mem) CDateTime(year, month, day, hour, minute, second);
 }
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__EMSCRIPTEN__)   // (their high_resolution_clock is not the system clock)
     std::chrono::time_point<std::chrono::system_clock> StartTime;
 #else
     std::chrono::time_point<std::chrono::high_resolution_clock> StartTime;
 #endif
 void RegisterScriptDateTime(asIScriptEngine *engine)
 {
-	// TODO: Add support for generic calling convention
-	assert(strstr(asGetLibraryOptions(), "AS_MAX_PORTABILITY") == 0);
+	// (native calls, or generic wrappers where AngelScript has no native calls: fhscriptcall.h)
 
 	int r = engine->RegisterObjectType("datetime", sizeof(CDateTime), asOBJ_VALUE | asOBJ_POD | asGetTypeTraits<CDateTime>()); assert(r >= 0);
 
-	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f()", asFUNCTION(Construct), asCALL_CDECL_OBJLAST); assert(r >= 0);
-	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f(const datetime &in)", asFUNCTION(ConstructCopy), asCALL_CDECL_OBJFIRST); assert(r >= 0);
-	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f(uint, uint, uint, uint = 0, uint = 0, uint = 0)", asFUNCTION(ConstructSet), asCALL_CDECL_OBJFIRST); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime &opAssign(const datetime &in)", asMETHOD(CDateTime, operator=), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_year() const", asMETHOD(CDateTime, getYear), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_month() const", asMETHOD(CDateTime, getMonth), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_day() const", asMETHOD(CDateTime, getDay), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_hour() const", asMETHOD(CDateTime, getHour), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_minute() const", asMETHOD(CDateTime, getMinute), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "uint get_second() const", asMETHOD(CDateTime, getSecond), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "bool setDate(uint year, uint month, uint day)", asMETHOD(CDateTime, setDate), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "bool setTime(uint hour, uint minute, uint second)", asMETHOD(CDateTime, setTime), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "int64 opSub(const datetime &in) const", asMETHODPR(CDateTime, operator-, (const CDateTime &other) const, asINT64), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime opAdd(int64 seconds) const", asMETHOD(CDateTime, operator+), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime opAdd_r(int64 seconds) const", asFUNCTIONPR(operator+, (asINT64 seconds, const CDateTime &other), CDateTime), asCALL_CDECL_OBJLAST); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime &opAddAssign(int64 seconds)", asMETHOD(CDateTime, operator+=), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime opSub(int64 seconds) const", asMETHODPR(CDateTime, operator-, (asINT64) const, CDateTime), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime opSub_r(int64 seconds) const", asFUNCTIONPR(operator-, (asINT64 seconds, const CDateTime &other), CDateTime), asCALL_CDECL_OBJLAST); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "datetime &opSubAssign(int64 seconds)", asMETHOD(CDateTime, operator-=), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "bool opEquals(const datetime &in) const", asMETHODPR(CDateTime, operator==, (const CDateTime &other) const, bool), asCALL_THISCALL); assert(r >= 0);
-	r = engine->RegisterObjectMethod("datetime", "int opCmp(const datetime &in) const", asFUNCTION(opCmp), asCALL_CDECL_OBJFIRST); assert(r >= 0);
+	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f()", FH_SCRIPT_OBJLAST(Construct)); assert(r >= 0);
+	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f(const datetime &in)", FH_SCRIPT_OBJFIRST(ConstructCopy)); assert(r >= 0);
+	r = engine->RegisterObjectBehaviour("datetime", asBEHAVE_CONSTRUCT, "void f(uint, uint, uint, uint = 0, uint = 0, uint = 0)", FH_SCRIPT_OBJFIRST(ConstructSet)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime &opAssign(const datetime &in)", FH_SCRIPT_METHOD(CDateTime, operator=)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_year() const", FH_SCRIPT_METHOD(CDateTime, getYear)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_month() const", FH_SCRIPT_METHOD(CDateTime, getMonth)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_day() const", FH_SCRIPT_METHOD(CDateTime, getDay)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_hour() const", FH_SCRIPT_METHOD(CDateTime, getHour)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_minute() const", FH_SCRIPT_METHOD(CDateTime, getMinute)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "uint get_second() const", FH_SCRIPT_METHOD(CDateTime, getSecond)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "bool setDate(uint year, uint month, uint day)", FH_SCRIPT_METHOD(CDateTime, setDate)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "bool setTime(uint hour, uint minute, uint second)", FH_SCRIPT_METHOD(CDateTime, setTime)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "int64 opSub(const datetime &in) const", FH_SCRIPT_METHODPR(CDateTime, operator-, (const CDateTime &other) const, asINT64)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime opAdd(int64 seconds) const", FH_SCRIPT_METHOD(CDateTime, operator+)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime opAdd_r(int64 seconds) const", FH_SCRIPT_OBJLASTPR(operator+, (asINT64 seconds, const CDateTime &other), CDateTime)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime &opAddAssign(int64 seconds)", FH_SCRIPT_METHOD(CDateTime, operator+=)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime opSub(int64 seconds) const", FH_SCRIPT_METHODPR(CDateTime, operator-, (asINT64) const, CDateTime)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime opSub_r(int64 seconds) const", FH_SCRIPT_OBJLASTPR(operator-, (asINT64 seconds, const CDateTime &other), CDateTime)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "datetime &opSubAssign(int64 seconds)", FH_SCRIPT_METHOD(CDateTime, operator-=)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "bool opEquals(const datetime &in) const", FH_SCRIPT_METHODPR(CDateTime, operator==, (const CDateTime &other) const, bool)); assert(r >= 0);
+	r = engine->RegisterObjectMethod("datetime", "int opCmp(const datetime &in) const", FH_SCRIPT_OBJFIRST(opCmp)); assert(r >= 0);
 
 
 
     StartTime = std::chrono::system_clock::now();
 
-    r = engine->RegisterGlobalFunction("double GetAppTime()", asFUNCTION(
-                                         GetTimeInSeconds), asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void Sleep(double seconds)", asFUNCTION(
-                                         AS_Sleep), asCALL_CDECL); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("double GetAppTime()", FH_SCRIPT_FUNCTION(
+                                         GetTimeInSeconds)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void Sleep(double seconds)", FH_SCRIPT_FUNCTION(
+                                         AS_Sleep)); assert(r >= 0);
 
 
 

@@ -128,7 +128,14 @@ interface.
 
 Functions that are not tools (small functions of numbers, arrays and maps, such as `StatLinearFit`) are registered
 directly with AngelScript, as in `FHRegisterStatsExtraScripting` (`visualization/fhstatsextra.h`); they need a page in
-`data/docs/functions.json` of their own.
+`data/docs/functions.json` of their own. Register them with the macros of `scripting/fhscriptcall.h`, not with
+`asFUNCTION(f), asCALL_CDECL`: the same line then also works where AngelScript has no native calls (WebAssembly, the
+build `FH_MAX_COMPATIBILITY`), and the CI checks it (`tools/wasm/convert_script_registrations.py --check`).
+
+```cpp
+engine->RegisterGlobalFunction("double StatMedian(const array<double> &in values)", FH_SCRIPT_FUNCTION(StatMedian));
+engine->RegisterObjectMethod("Table", "int Rows() const", FH_SCRIPT_METHOD(FHTable,Rows));
+```
 
 ## 4. In Python
 

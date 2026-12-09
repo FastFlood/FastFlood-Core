@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <cassert>
+#include "fhscriptcall.h"
 
 namespace fs = std::filesystem;
 
@@ -138,27 +139,27 @@ double Lerp(double a, double b, double x) { return a + (b - a) * x; }
 void FHRegisterAnimationScripting(asIScriptEngine * engine, const FHScriptReg & reg)
 {
     int r = engine->RegisterObjectType("Animation",0,asOBJ_REF); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_FACTORY,"Animation@ f(const string &in folder, double start = 0, double end = 1, int frames = 25)",asFUNCTION(Make),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_ADDREF,"void f()",asMETHOD(FHAnimation,AddRef),asCALL_THISCALL); assert(r >= 0);
-    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_RELEASE,"void f()",asMETHOD(FHAnimation,Release),asCALL_THISCALL); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_FACTORY,"Animation@ f(const string &in folder, double start = 0, double end = 1, int frames = 25)",FH_SCRIPT_FUNCTION(Make)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(FHAnimation,AddRef)); assert(r >= 0);
+    r = engine->RegisterObjectBehaviour("Animation",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(FHAnimation,Release)); assert(r >= 0);
     r = engine->RegisterFuncdef("array<Map@>@ AnimationFrameFunction(double t)"); assert(r >= 0);
-    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Animation",decl,f,asCALL_CDECL_OBJLAST); assert(q >= 0); (void)(q); };
-    m("void Key(const string &in track, double t, double value, const string &in easing = \"linear\")",asFUNCTION(Key));
-    m("void AngleTrack(const string &in track)",asFUNCTION(AngleTrack));
-    m("double Value(const string &in track, double t)",asFUNCTION(Value));
-    m("double Time(int frame)",asFUNCTION(Time));
-    m("int Frames()",asFUNCTION(Frames));
-    m("array<double>@ Times()",asFUNCTION(Times));
-    m("void SetTimeEasing(const string &in easing)",asFUNCTION(SetTimeEasing));
-    m("void SetLayers(const string &in names)",asFUNCTION(SetLayers));
-    m("bool AddMap(double t, const string &in layer, const Map &in map)",asFUNCTION(AddMap));
-    m("bool AddFrame(double t, const array<Map@> &in maps)",asFUNCTION(AddFrame));
-    m("int Render(AnimationFrameFunction@ f, int threads = 0)",asFUNCTION(Render));
-    m("string Save()",asFUNCTION(Save));
-    m("string Folder()",asFUNCTION(Folder));
-    m("int FramesWritten()",asFUNCTION(FrameCount));
-    reg("double Ease(const string &in easing, double x)",asFUNCTION(EaseS),"Animation","An easing curve from 0 (x = 0) to 1 (x = 1): linear, in, out, in_out, smooth, step, sine, back, elastic or bounce.");
-    reg("double Lerp(double a, double b, double x)",asFUNCTION(Lerp),"Animation","a + (b - a) x: between two values (with Ease for a curve).");
+    auto m = [&](const char * decl, const asSFuncPtr & f) { int q = engine->RegisterObjectMethod("Animation",decl,f,FH_SCRIPT_CONV_OBJLAST); assert(q >= 0); (void)(q); };
+    m("void Key(const string &in track, double t, double value, const string &in easing = \"linear\")",FH_SCRIPT_PTR_OBJLAST(Key));
+    m("void AngleTrack(const string &in track)",FH_SCRIPT_PTR_OBJLAST(AngleTrack));
+    m("double Value(const string &in track, double t)",FH_SCRIPT_PTR_OBJLAST(Value));
+    m("double Time(int frame)",FH_SCRIPT_PTR_OBJLAST(Time));
+    m("int Frames()",FH_SCRIPT_PTR_OBJLAST(Frames));
+    m("array<double>@ Times()",FH_SCRIPT_PTR_OBJLAST(Times));
+    m("void SetTimeEasing(const string &in easing)",FH_SCRIPT_PTR_OBJLAST(SetTimeEasing));
+    m("void SetLayers(const string &in names)",FH_SCRIPT_PTR_OBJLAST(SetLayers));
+    m("bool AddMap(double t, const string &in layer, const Map &in map)",FH_SCRIPT_PTR_OBJLAST(AddMap));
+    m("bool AddFrame(double t, const array<Map@> &in maps)",FH_SCRIPT_PTR_OBJLAST(AddFrame));
+    m("int Render(AnimationFrameFunction@ f, int threads = 0)",FH_SCRIPT_PTR_OBJLAST(Render));
+    m("string Save()",FH_SCRIPT_PTR_OBJLAST(Save));
+    m("string Folder()",FH_SCRIPT_PTR_OBJLAST(Folder));
+    m("int FramesWritten()",FH_SCRIPT_PTR_OBJLAST(FrameCount));
+    reg("double Ease(const string &in easing, double x)",FH_SCRIPT_PTR_FUNCTION(EaseS),"Animation","An easing curve from 0 (x = 0) to 1 (x = 1): linear, in, out, in_out, smooth, step, sine, back, elastic or bounce.");
+    reg("double Lerp(double a, double b, double x)",FH_SCRIPT_PTR_FUNCTION(Lerp),"Animation","a + (b - a) x: between two values (with Ease for a curve).");
 }
 
 void FHRegisterAnimationTools()

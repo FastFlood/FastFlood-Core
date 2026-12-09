@@ -28,6 +28,7 @@
 #include "../../common/registry/toolregistry.h"
 #include "../../io/datasetio.h"
 #include "../../geospatial/shape/boundingbox.h"
+#include "fhscriptcall.h"
 
 // --- helpers -----------------------------------------------------------------------------------------------------------
 
@@ -836,21 +837,21 @@ inline int RegisterScriptFunctionTools(ScriptEngine * engine)
 inline void RegisterScriptRegistry(ScriptEngine * engine)
 {
     int r = 0;
-    r = engine->RegisterGlobalFunction("void Assert(bool condition, const string &in message = \"\")",asFUNCTION(ScriptAssert),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("void DataAdd(const string &in name, const Map &in data, const string &in category = \"\")",asFUNCTION(ScriptDataAddMap),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("void DataAdd(const string &in name, const Shapes &in data, const string &in category = \"\")",asFUNCTION(ScriptDataAddShapes),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("Map@ DataMap(const string &in name)",asFUNCTION(ScriptDataMap),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("Shapes@ DataShapes(const string &in name)",asFUNCTION(ScriptDataShapes),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("array<string>@ DataSearch(const string &in query = \"\")",asFUNCTION(ScriptDataSearch),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("string DataInfo(const string &in name)",asFUNCTION(ScriptDataInfo),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("bool DataSave(const string &in name, const string &in path, const string &in format = \"\")",asFUNCTION(ScriptDataSave),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("string DataLoad(const string &in path, const string &in name = \"\", const string &in category = \"\")",asFUNCTION(ScriptDataLoad),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("bool DataRemove(const string &in name)",asFUNCTION(ScriptDataRemove),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("bool ProjectSave(const string &in path)",asFUNCTION(ScriptProjectSave),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("int ProjectLoad(const string &in path)",asFUNCTION(ScriptProjectLoad),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("array<string>@ ToolSearch(const string &in query = \"\")",asFUNCTION(ScriptToolSearch),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("string ToolHelp(const string &in id)",asFUNCTION(ScriptToolHelp),asCALL_CDECL);
-    r = engine->RegisterGlobalFunction("array<string>@ RunTool(const string &in id, const string &in args = \"\")",asFUNCTION(ScriptRunTool),asCALL_CDECL);
+    r = engine->RegisterGlobalFunction("void Assert(bool condition, const string &in message = \"\")",FH_SCRIPT_FUNCTION(ScriptAssert));
+    r = engine->RegisterGlobalFunction("void DataAdd(const string &in name, const Map &in data, const string &in category = \"\")",FH_SCRIPT_FUNCTION(ScriptDataAddMap));
+    r = engine->RegisterGlobalFunction("void DataAdd(const string &in name, const Shapes &in data, const string &in category = \"\")",FH_SCRIPT_FUNCTION(ScriptDataAddShapes));
+    r = engine->RegisterGlobalFunction("Map@ DataMap(const string &in name)",FH_SCRIPT_FUNCTION(ScriptDataMap));
+    r = engine->RegisterGlobalFunction("Shapes@ DataShapes(const string &in name)",FH_SCRIPT_FUNCTION(ScriptDataShapes));
+    r = engine->RegisterGlobalFunction("array<string>@ DataSearch(const string &in query = \"\")",FH_SCRIPT_FUNCTION(ScriptDataSearch));
+    r = engine->RegisterGlobalFunction("string DataInfo(const string &in name)",FH_SCRIPT_FUNCTION(ScriptDataInfo));
+    r = engine->RegisterGlobalFunction("bool DataSave(const string &in name, const string &in path, const string &in format = \"\")",FH_SCRIPT_FUNCTION(ScriptDataSave));
+    r = engine->RegisterGlobalFunction("string DataLoad(const string &in path, const string &in name = \"\", const string &in category = \"\")",FH_SCRIPT_FUNCTION(ScriptDataLoad));
+    r = engine->RegisterGlobalFunction("bool DataRemove(const string &in name)",FH_SCRIPT_FUNCTION(ScriptDataRemove));
+    r = engine->RegisterGlobalFunction("bool ProjectSave(const string &in path)",FH_SCRIPT_FUNCTION(ScriptProjectSave));
+    r = engine->RegisterGlobalFunction("int ProjectLoad(const string &in path)",FH_SCRIPT_FUNCTION(ScriptProjectLoad));
+    r = engine->RegisterGlobalFunction("array<string>@ ToolSearch(const string &in query = \"\")",FH_SCRIPT_FUNCTION(ScriptToolSearch));
+    r = engine->RegisterGlobalFunction("string ToolHelp(const string &in id)",FH_SCRIPT_FUNCTION(ScriptToolHelp));
+    r = engine->RegisterGlobalFunction("array<string>@ RunTool(const string &in id, const string &in args = \"\")",FH_SCRIPT_FUNCTION(ScriptRunTool));
     (void)(r);
 
     //every tool (also the ones registered later) as a function

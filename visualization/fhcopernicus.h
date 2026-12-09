@@ -34,6 +34,7 @@
 #include "fhonnx.h"
 #include "fhgisanalysis.h"
 #include "fhparallel.h"
+#include "fhscriptcall.h"
 
 namespace fhcop
 {
@@ -574,18 +575,18 @@ inline void FHRegisterCopernicusScripting(const FHScriptReg & reg)
 {
     using namespace fhcop;
     const char * c = "Open data/Copernicus";
-    reg("bool CopernicusLogin(const string &in client_id, const string &in client_secret)",asFUNCTION(CopernicusLogin),c,
+    reg("bool CopernicusLogin(const string &in client_id, const string &in client_secret)",FH_SCRIPT_PTR_FUNCTION(CopernicusLogin),c,
         "Signs in with an OAuth client of your Copernicus Data Space account (dashboard of the account > OAuth clients); also the variables FH_CDSE_CLIENT_ID and FH_CDSE_CLIENT_SECRET.");
-    reg("string CopernicusData()",asFUNCTION(CopernicusData),c,"The data of Copernicus that can be loaded (name, what it is, its bands), and whether an OAuth client is set.");
-    reg("array<Map@>@ CopernicusLoad(const string &in data, const Region &in area, const string &in dates, const string &in options = \"\")",asFUNCTION(CopernicusLoad),c,
+    reg("string CopernicusData()",FH_SCRIPT_PTR_FUNCTION(CopernicusData),c,"The data of Copernicus that can be loaded (name, what it is, its bands), and whether an OAuth client is set.");
+    reg("array<Map@>@ CopernicusLoad(const string &in data, const Region &in area, const string &in dates, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(CopernicusLoad),c,
         "Maps of Copernicus data (s2-mosaic, s2-l2a, s2-l1c, s1-grd, dem, dem90) for an area in degrees (west, east, south, north), in UTM of its middle (crs=EPSG:xxxx for another): one map per band. "
         "Dates: 2024-Q2, 2024-06, 2024, 2024-06-15 or a/b. Options: bands=B04,B03,B02, res= (m), cloud= (%), order=leastCC or mostRecent, type= and bands= for any other collection.");
-    reg("array<Map@>@ CopernicusLoadFor(const string &in data, const Map &in domain, const string &in dates, const string &in options = \"\")",asFUNCTION(CopernicusLoadFor),c,
+    reg("array<Map@>@ CopernicusLoadFor(const string &in data, const Map &in domain, const string &in dates, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(CopernicusLoadFor),c,
         "Maps of Copernicus data on the grid of a map (its coordinate system, cells, rows and columns exactly).");
-    reg("array<Map@>@ Sentinel2Model(const Region &in area, const string &in dates, const string &in model, const string &in options = \"\")",asFUNCTION(Sentinel2ModelArea),"AI models",
+    reg("array<Map@>@ Sentinel2Model(const Region &in area, const string &in dates, const string &in model, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Sentinel2ModelArea),"AI models",
         "Sentinel-2 for an area (degrees) with a model of the catalog of models in one step: land use (eurosat-rgb), super resolution (s2-esrgan-x4, s2-carn-x2), ... The bands the model needs, "
         "from the quarterly mosaic (dates a quarter: 2024-Q2) or the least cloudy L2A scenes, converted to its range (stretch= for 8-bit colour models). Options: source=, cloud=, keep_bands=true, output=all, and the options of OnnxApply.");
-    reg("array<Map@>@ Sentinel2Model(const Map &in domain, const string &in dates, const string &in model, const string &in options = \"\")",asFUNCTION(Sentinel2ModelFor),"AI models",
+    reg("array<Map@>@ Sentinel2Model(const Map &in domain, const string &in dates, const string &in model, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(Sentinel2ModelFor),"AI models",
         "As Sentinel2Model for an area, over the extent of a domain map (at 10 m, or res=; the coordinate system of the map).");
 }
 

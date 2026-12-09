@@ -225,6 +225,9 @@ struct DataTypeInfo
     std::function<std::string(const DataItem & item)> describe;
     // an item around a pointer to data of this type (for data that comes from the scripting language)
     std::function<std::shared_ptr<DataItem>(void * raw)> wrap;
+    // the georeference of an output that an algorithm left without one, from an input on the same grid (out and like
+    // are of this type; returns whether it was taken). Called for the outputs of every tool, see ToolContext::Output.
+    std::function<bool(void * out, const void * like)> inherit_reference;
 };
 
 class DataTypeRegistry

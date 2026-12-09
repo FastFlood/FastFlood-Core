@@ -16,6 +16,7 @@
 #include "scriptmap.h"
 #include "../../io/iogdal.h"
 #include "../../util/platform/pathutils.h"
+#include "fhscriptcall.h"
 
 inline std::string AS_FileNamePath(const std::string & name)
 {
@@ -56,7 +57,7 @@ inline GeoMapf * AS_SaveThisMap(const std::string & name)
 
 inline void RegisterScriptFileNames(ScriptEngine * engine)
 {
-    int r = engine->RegisterGlobalFunction("Map@ SaveThisMap(const string &in file)",asFUNCTION(AS_SaveThisMap),asCALL_CDECL); assert(r >= 0);
+    int r = engine->RegisterGlobalFunction("Map@ SaveThisMap(const string &in file)",FH_SCRIPT_FUNCTION(AS_SaveThisMap)); assert(r >= 0);
     (void)r;
 }
 

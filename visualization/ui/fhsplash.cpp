@@ -7,6 +7,7 @@
 #include <cmath>
 #include <filesystem>
 #include "../../external/glad/include/glad/glad.h"
+#include "../gl/glutil.h"
 #include <GLFW/glfw3.h>
 #include "../../external/nanovg/stb_image.h"
 #include "../../util/platform/executablepath.h"
@@ -147,6 +148,7 @@ void FHSplashShow()
         s.window = nullptr;
         return;
     }
+    InstallPortableShaders();
     //a shader for the textured and coloured rectangles
     const char * vs = "#version 330 core\nlayout(location=0) in vec2 p; layout(location=1) in vec2 uv; out vec2 t;\nvoid main(){ t = uv; gl_Position = vec4(p,0.0,1.0); }\n";
     const char * fs = "#version 330 core\nin vec2 t; out vec4 o; uniform sampler2D tex; uniform int textured; uniform vec4 color;\nvoid main(){ o = textured == 1? texture(tex,t) : color; }\n";
@@ -231,5 +233,6 @@ void FHSplashClose(double min_seconds)
         glfwMakeContextCurrent(prev);
         //(the functions of OpenGL of the main window again)
         gladLoadGLLoader((GLADloadproc)(glfwGetProcAddress));
+        InstallPortableShaders();
     }
 }

@@ -7,6 +7,7 @@
 #include <vector>
 #include "fhunicode.h"
 #include "fhparallel.h"
+#include "fhscriptcall.h"
 
 namespace fhutf8s
 {
@@ -58,15 +59,15 @@ inline void FHRegisterUnicodeScripting(const FHScriptReg & reg)
 {
     using namespace fhutf8s;
     const char * c = "Text";
-    reg("int Utf8Length(const string &in text)",asFUNCTION(Utf8Length),c,"The number of characters of a text (length() counts bytes; letters outside English take 2 to 4 bytes).");
-    reg("string Utf8Substr(const string &in text, int start, int count = -1)",asFUNCTION(Utf8Substr),c,"Characters of a text from start (0 is the first; negative: from the end), count of them (-1: to the end).");
-    reg("string Utf8Upper(const string &in text)",asFUNCTION(Utf8Upper),c,"The text in upper case (Latin with accents, Greek, Cyrillic, Armenian).");
-    reg("string Utf8Lower(const string &in text)",asFUNCTION(Utf8Lower),c,"The text in lower case.");
-    reg("bool Utf8Valid(const string &in text)",asFUNCTION(Utf8Valid),c,"True when the text is valid UTF-8.");
-    reg("string Utf8Fix(const string &in text)",asFUNCTION(Utf8Fix),c,"The text with invalid bytes replaced by the replacement character.");
-    reg("array<string>@ Utf8Chars(const string &in text)",asFUNCTION(Utf8Chars),c,"The characters of a text.");
-    reg("array<int>@ Utf8Codes(const string &in text)",asFUNCTION(Utf8Codes),c,"The Unicode code points of a text.");
-    reg("string Utf8FromCodes(const array<int> &in codes)",asFUNCTION(Utf8FromCodes),c,"A text of Unicode code points.");
+    reg("int Utf8Length(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Length),c,"The number of characters of a text (length() counts bytes; letters outside English take 2 to 4 bytes).");
+    reg("string Utf8Substr(const string &in text, int start, int count = -1)",FH_SCRIPT_PTR_FUNCTION(Utf8Substr),c,"Characters of a text from start (0 is the first; negative: from the end), count of them (-1: to the end).");
+    reg("string Utf8Upper(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Upper),c,"The text in upper case (Latin with accents, Greek, Cyrillic, Armenian).");
+    reg("string Utf8Lower(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Lower),c,"The text in lower case.");
+    reg("bool Utf8Valid(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Valid),c,"True when the text is valid UTF-8.");
+    reg("string Utf8Fix(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Fix),c,"The text with invalid bytes replaced by the replacement character.");
+    reg("array<string>@ Utf8Chars(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Chars),c,"The characters of a text.");
+    reg("array<int>@ Utf8Codes(const string &in text)",FH_SCRIPT_PTR_FUNCTION(Utf8Codes),c,"The Unicode code points of a text.");
+    reg("string Utf8FromCodes(const array<int> &in codes)",FH_SCRIPT_PTR_FUNCTION(Utf8FromCodes),c,"A text of Unicode code points.");
 }
 
 #endif // FHUNICODESCRIPT_H

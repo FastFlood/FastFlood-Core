@@ -1,0 +1,12 @@
+# Writes files.json in DIR: the names of the files in it (the page fetches the example data with it).
+file(GLOB _files RELATIVE "${DIR}" "${DIR}/*")
+list(REMOVE_ITEM _files files.json)
+list(SORT _files)
+set(_json "[")
+set(_sep "")
+foreach(_f IN LISTS _files)
+  string(APPEND _json "${_sep}\"${_f}\"")
+  set(_sep ",")
+endforeach()
+string(APPEND _json "]")
+file(WRITE "${DIR}/files.json" "${_json}\n")

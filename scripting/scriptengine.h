@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include "iostream"
 #include "../external/angelscript/as_scriptengine.h"
+#include "fhscriptcall.h"
 
 // Base class for all functions so that we can store all functions
 // in a single container.
@@ -816,7 +817,7 @@ public:
     {
          ASSTDBasicFunction<R,Args...> *f = new ASSTDBasicFunction<R,Args...>(funcPointer);
          m_ASSTDFuncs.push_back(f);
-         int r =this->RegisterGlobalFunction(declaration, asMETHOD(decltype(funcPointer), operator()), asCALL_THISCALL_ASGLOBAL, &f->function);
+         int r =this->RegisterGlobalFunction(declaration, FH_SCRIPT_METHOD_ASGLOBAL(decltype(funcPointer), operator()), &f->function);
          if(r < 0)
          {
              FF_DEBUG("Error in registering global function: " + std::string(declaration));
@@ -832,7 +833,7 @@ public:
     {
          ASSTDBasicFunction<R,Args...> *f = new ASSTDBasicFunction<R,Args...>(funcPointer);
          m_ASSTDFuncs.push_back(f);
-         int r =this->RegisterGlobalFunction(declaration, asMETHOD(decltype(funcPointer), operator()), asCALL_THISCALL_ASGLOBAL, &f->function);
+         int r =this->RegisterGlobalFunction(declaration, FH_SCRIPT_METHOD_ASGLOBAL(decltype(funcPointer), operator()), &f->function);
          if(r < 0)
          {
              FF_DEBUG("Error in registering global function: " + std::string(declaration));
@@ -847,7 +848,13 @@ public:
     {
         ASSTDBasicFunction<R,Args...> *f = new ASSTDBasicFunction<R,Args...>(funcPointer);
         m_ASSTDFuncs.push_back(f);
-        int r = this->RegisterObjectMethod(obj,declaration, asMETHOD(decltype(funcPointer), operator()),  asCALL_CDECL_OBJFIRST);
+        //(not used: the std::function is not the object of the method, so this is not portable; generic it is refused)
+#if FH_SCRIPT_GENERIC_CALLS
+        (void)(f);
+        int r = asNOT_SUPPORTED;
+#else
+        int r = this->RegisterObjectMethod(obj,declaration, asMETHOD(decltype(funcPointer), operator()),  asCALL_CDECL_OBJFIRST); // fhscriptcall: native only
+#endif
         if( r < 0)
         {
             FF_DEBUG("Error in registering object method: " + std::string(obj) + " " + std::string(declaration));

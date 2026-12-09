@@ -47,6 +47,9 @@ add_executable(
   test_webservices.cc
   test_agent.cc
   test_scripting.cc
+  test_scriptportability.cc
+  test_glslportable.cc
+  test_toolreference.cc
   test_simulation.cc
   test_cli_fastflood.cc
   test_cli_fastwind.cc

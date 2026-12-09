@@ -3,6 +3,7 @@
 
 #include "../scriptengine.h"
 #include "../geospatial/shape/boundingbox.h"
+#include "fhscriptcall.h"
 
 inline static void RegionFactory(void * memory)
 {
@@ -93,19 +94,19 @@ inline void RegisterScriptGeometry(asIScriptEngine *engine)
     int r = engine->RegisterObjectType("Region", sizeof(BoundingBox), asOBJ_VALUE | asOBJ_POD| asOBJ_APP_CLASS_ALLFLOATS|asGetTypeTraits<BoundingBox>()); assert( r >= 0 );
 
     // Register the behaviours
-    r = engine->RegisterObjectBehaviour("Region", asBEHAVE_CONSTRUCT, "void CSF0()", asFUNCTIONPR(RegionFactory,(void*),void), asCALL_CDECL_OBJLAST); assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour("Region", asBEHAVE_CONSTRUCT, "void CSF0(double,double,double,double)", asFUNCTIONPR(RegionFactory,(double,double,double,double,void*),void), asCALL_CDECL_OBJLAST); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Region", asBEHAVE_CONSTRUCT, "void CSF0()", FH_SCRIPT_OBJLASTPR(RegionFactory,(void*),void)); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Region", asBEHAVE_CONSTRUCT, "void CSF0(double,double,double,double)", FH_SCRIPT_OBJLASTPR(RegionFactory,(double,double,double,double,void*),void)); assert( r >= 0 );
 
-    r = engine->RegisterObjectMethod("Region", "double XMin()", asMETHOD(BoundingBox,GetMinX), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Region", "double XMax()", asMETHOD(BoundingBox,GetMaxX), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Region", "double XMin()", FH_SCRIPT_METHOD(BoundingBox,GetMinX)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Region", "double XMax()", FH_SCRIPT_METHOD(BoundingBox,GetMaxX)); assert( r >= 0 );
 
-    r = engine->RegisterObjectMethod("Region", "double YMin()", asMETHOD(BoundingBox,GetMinY), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Region", "double YMax()", asMETHOD(BoundingBox,GetMaxY), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Region", "double YMin()", FH_SCRIPT_METHOD(BoundingBox,GetMinY)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Region", "double YMax()", FH_SCRIPT_METHOD(BoundingBox,GetMaxY)); assert( r >= 0 );
 
-    engine->RegisterGlobalFunction("Region ScaleRegion(Region r, float sx, float sy)", asFUNCTIONPR( ScaleBoundingBox,(BoundingBox, float, float),BoundingBox),  asCALL_CDECL); assert( r >= 0 );
-    engine->RegisterGlobalFunction("Region MoveRegion(Region r, float mx, float my)", asFUNCTIONPR( Move,(BoundingBox, float, float),BoundingBox),  asCALL_CDECL); assert( r >= 0 );
-    engine->RegisterGlobalFunction("Region MoveRegionTo(Region r, vec2 center)", asFUNCTIONPR( MoveTo,(BoundingBox,  LSMVector2),BoundingBox),  asCALL_CDECL); assert( r >= 0 );
-    engine->RegisterGlobalFunction("Region LimitRegion(Region act, Region limit)",  asFUNCTIONPR(  LimitWithin,(BoundingBox, BoundingBox),BoundingBox),  asCALL_CDECL); assert( r >= 0 );
+    engine->RegisterGlobalFunction("Region ScaleRegion(Region r, float sx, float sy)", FH_SCRIPT_FUNCTIONPR( ScaleBoundingBox,(BoundingBox, float, float),BoundingBox)); assert( r >= 0 );
+    engine->RegisterGlobalFunction("Region MoveRegion(Region r, float mx, float my)", FH_SCRIPT_FUNCTIONPR( Move,(BoundingBox, float, float),BoundingBox)); assert( r >= 0 );
+    engine->RegisterGlobalFunction("Region MoveRegionTo(Region r, vec2 center)", FH_SCRIPT_FUNCTIONPR( MoveTo,(BoundingBox,  LSMVector2),BoundingBox)); assert( r >= 0 );
+    engine->RegisterGlobalFunction("Region LimitRegion(Region act, Region limit)",  FH_SCRIPT_FUNCTIONPR(  LimitWithin,(BoundingBox, BoundingBox),BoundingBox)); assert( r >= 0 );
 
 
     //point

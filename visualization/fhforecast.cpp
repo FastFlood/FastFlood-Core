@@ -8,6 +8,7 @@
 #include "../common/registry/clitools.h"
 #include "fhdatasources.h"
 #include <mutex>
+#include "fhscriptcall.h"
 
 namespace
 {
@@ -113,13 +114,13 @@ FFForecast::RegionReader FHForecastReader()
 void FHRegisterForecastScripting(asIScriptEngine * engine, const FHScriptReg & reg)
 {
     (void)(engine);
-    reg("void ForecastSource(const string &in source)",asFUNCTION(SetSource),"Forecast","Where the ECMWF forecasts come from: cloud (the runs of FastDataProcessing on the cogdata worker, with the data token; the default) or a folder with a local copy of the bucket (wind/, temp/ and ensq/ as on R2).");
-    reg("string ForecastSource()",asFUNCTION(GetSource),"Forecast","Where the ECMWF forecasts come from: cloud or the folder.");
-    reg("string ForecastLatest()",asFUNCTION(Latest),"Forecast","The newest ECMWF run that is there, as YYYY_MM_DD/1 (00 UTC) or YYYY_MM_DD/2 (12 UTC).");
-    reg("Map@ ForecastMap(const Map &in grid, const string &in variable, double hour, const string &in run = \"latest\")",asFUNCTION(MapOf),"Forecast","An ECMWF forecast on the grid of a map (bilinear) at an hour after the run: u10, v10 (10 m wind east and north, m/s), speed (m/s), direction (degrees the wind comes from), t2m (2 m temperature, C; 0 to 72 h, every 6 h, linear between), rain (mm/h), rain_acc (mm since the run), rain_24h (mm in the 24 hours before; the median of the 50 member ensemble, up to 240 h). run: latest, or 2026_11_23/1, 2026-11-23T12.");
-    reg("array<double>@ ForecastSeries(double lon, double lat, const string &in variable, const string &in run = \"latest\")",asFUNCTION(Series),"Forecast","An ECMWF forecast at a point for every step of the run (see ForecastHours for their hours).");
-    reg("array<double>@ ForecastHours(const string &in variable)",asFUNCTION(Hours),"Forecast","The hours after the run of the steps of a forecast variable (wind and temperature every 6 h to 72 h, rain up to 240 h).");
-    reg("string ForecastTime(const string &in run, double hour)",asFUNCTION(RunTime),"Forecast","The time (UTC) of an hour after a run.");
+    reg("void ForecastSource(const string &in source)",FH_SCRIPT_PTR_FUNCTION(SetSource),"Forecast","Where the ECMWF forecasts come from: cloud (the runs of FastDataProcessing on the cogdata worker, with the data token; the default) or a folder with a local copy of the bucket (wind/, temp/ and ensq/ as on R2).");
+    reg("string ForecastSource()",FH_SCRIPT_PTR_FUNCTION(GetSource),"Forecast","Where the ECMWF forecasts come from: cloud or the folder.");
+    reg("string ForecastLatest()",FH_SCRIPT_PTR_FUNCTION(Latest),"Forecast","The newest ECMWF run that is there, as YYYY_MM_DD/1 (00 UTC) or YYYY_MM_DD/2 (12 UTC).");
+    reg("Map@ ForecastMap(const Map &in grid, const string &in variable, double hour, const string &in run = \"latest\")",FH_SCRIPT_PTR_FUNCTION(MapOf),"Forecast","An ECMWF forecast on the grid of a map (bilinear) at an hour after the run: u10, v10 (10 m wind east and north, m/s), speed (m/s), direction (degrees the wind comes from), t2m (2 m temperature, C; 0 to 72 h, every 6 h, linear between), rain (mm/h), rain_acc (mm since the run), rain_24h (mm in the 24 hours before; the median of the 50 member ensemble, up to 240 h). run: latest, or 2026_11_23/1, 2026-11-23T12.");
+    reg("array<double>@ ForecastSeries(double lon, double lat, const string &in variable, const string &in run = \"latest\")",FH_SCRIPT_PTR_FUNCTION(Series),"Forecast","An ECMWF forecast at a point for every step of the run (see ForecastHours for their hours).");
+    reg("array<double>@ ForecastHours(const string &in variable)",FH_SCRIPT_PTR_FUNCTION(Hours),"Forecast","The hours after the run of the steps of a forecast variable (wind and temperature every 6 h to 72 h, rain up to 240 h).");
+    reg("string ForecastTime(const string &in run, double hour)",FH_SCRIPT_PTR_FUNCTION(RunTime),"Forecast","The time (UTC) of an hour after a run.");
 }
 
 void FHRegisterForecastTools()

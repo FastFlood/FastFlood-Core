@@ -217,6 +217,9 @@ int main(int argc, const char ** argv)
 
         //the splash screen while the interface starts (not for scripts run with -run, or with -nosplash)
         bool splash = !g_parser.IsArgSet("run") && !g_parser.IsArgSet("nosplash");
+#if defined(__EMSCRIPTEN__)
+        splash = false;   // (the page shows its own while the program loads; it has one window)
+#endif
         if(splash)
         {
             FHSplashShow();
@@ -239,6 +242,10 @@ int main(int argc, const char ** argv)
 #endif
 
 
+#if FF_HAS_VISUAL && defined(__EMSCRIPTEN__)
+    //in the browser the frames are callbacks of the page (FFApp::MainLoop): main returns, the program keeps running
+    return 0;
+#endif
 #if FF_HAS_VISUAL
     //if(g_parser.IsArgSet("visual"))
     {

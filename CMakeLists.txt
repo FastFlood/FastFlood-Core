@@ -14,6 +14,11 @@ project(FastHazard
 add_compile_options("$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-ffp-contract=off>"
                     "$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-ffp-contract=off>")
 
+# WebAssembly (emcmake cmake ...): the libraries of build/wasm-deps, max compatibility, threads; wasm/README.md
+if(EMSCRIPTEN)
+  include(cmake/Emscripten.cmake)
+endif()
+
 # (macOS: nanogui's platform code is Objective-C++, external/CMakeLists.txt)
 if(APPLE)
   enable_language(OBJCXX)
@@ -177,6 +182,20 @@ endif()
 set(CMAKE_CXX_FLAGS_DEBUG   "-g -O0")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3")
 # line numbers in the crash reports of a release build (addr2line -f -C -e fh.exe <address>), a larger executable
+# max compatibility: only portable C++ where the code has a choice. Scripts call C++ through the generic convention of
+# AngelScript (no native calls: no code for a processor or ABI; scripting/fhscriptcall.h makes the wrappers), as on
+# WebAssembly, where this is always on (wasm/). Natively it is the check that the WebAssembly build will work: the CI
+# builds and tests it on Linux. A little slower for scripts that call many small functions.
+option(FH_MAX_COMPATIBILITY "Max compatibility: scripts call C++ in the generic convention (AS_MAX_PORTABILITY), as on WebAssembly" OFF)
+if(EMSCRIPTEN)
+  set(FH_MAX_COMPATIBILITY ON CACHE BOOL "" FORCE)
+endif()
+if(FH_MAX_COMPATIBILITY)
+  # (for AngelScript itself, its add-ons and our code alike: they must agree)
+  add_compile_definitions(AS_MAX_PORTABILITY FH_MAX_COMPATIBILITY=1)
+  set(FH_SCRIPT_JIT OFF CACHE BOOL "" FORCE)
+  message(STATUS "Max compatibility: scripts call C++ in the generic convention")
+endif()
 # the JIT compiler for scripts (x86 and x86-64; for testing), FH_SCRIPT_JIT=0 in the environment turns it off
 option(FH_SCRIPT_JIT "JIT compilation of scripts (BlindMind Studios JIT, x86/x86-64 only; testing)" OFF)
 if(FH_SCRIPT_JIT)
@@ -217,7 +236,7 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH OFF)
 # ------------------------------------------------------------------------------
 # Platform / tool-chain tweaks
 # ------------------------------------------------------------------------------
-if(NOT FF_BUILD_STATIC)
+if(NOT FF_BUILD_STATIC AND NOT EMSCRIPTEN)
     find_package(OpenMP)                             # optional
     if(OpenMP_CXX_FOUND)
       add_compile_definitions(FF_HAS_OPENMP=1)
@@ -348,7 +367,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_G
   add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wno-stringop-overflow>)
 endif()
 
-if(FF_HAS_VISUAL)
+if(FF_HAS_VISUAL AND NOT EMSCRIPTEN)
     message("add glfw dir")
     # (glfw is linked statically: its headers and library are not part of the packages)
     set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
@@ -371,7 +390,8 @@ endif()
 if(FF_HAS_VISUAL)
   include_directories(${CMAKE_SOURCE_DIR}/external/glfw/include ${CMAKE_SOURCE_DIR}/external/glad/include)
 endif()
-file(WRITE ${CMAKE_BINARY_DIR}/generated/nlohmann/json.hpp "#include \"${CMAKE_SOURCE_DIR}/external/json/json.hpp\"\n")
+# (written only when it changes: a new time stamp at every configure would compile everything again)
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/nlohmann/json.hpp CONTENT "#include \"${CMAKE_SOURCE_DIR}/external/json/json.hpp\"\n")
 include_directories(BEFORE ${CMAKE_BINARY_DIR}/generated)
 # eigen is bundled as external/eigen, included as Eigen/... (the same folder on case insensitive file systems)
 if(NOT WIN32 AND NOT APPLE AND NOT EXISTS ${CMAKE_SOURCE_DIR}/external/Eigen)
@@ -419,6 +439,11 @@ endforeach()
 message("${FH_ALL_LIBS}")
 
 add_subdirectory(app)
+
+# the module for the browser (wasm/CMakeLists.txt)
+if(EMSCRIPTEN)
+  add_subdirectory(wasm)
+endif()
 
 # the Python package (python/CMakeLists.txt)
 if(FH_PYTHON)

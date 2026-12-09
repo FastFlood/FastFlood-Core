@@ -54,6 +54,40 @@ FFApp::~FFApp()
 
 
 }
+bool FFApp::Frame()
+{
+    if(glfwWindowShouldClose(m_Graphics->GetMainWindow()))
+    {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(m_FFVGLMutex);
+    glfwMakeContextCurrent(m_Graphics->GetMainWindow());
+    m_Graphics->PrepareAndUpdate();
+    m_FFWindow->drawAll();
+    UpdateEvents();
+    m_GraphicsResourceManager->Process();
+#if !defined(__EMSCRIPTEN__)
+    //(the context is released: the thread of the input takes it between two frames)
+    glfwMakeContextCurrent(nullptr);
+#endif
+    return true;
+}
+
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+
+int FFApp::MainLoop()
+{
+    if(!m_Initialized)
+    {
+        return -1;
+    }
+    //the browser calls a frame for every frame of the display, and gives the input to GLFW in between: nothing waits
+    //on the thread of the page (the threads of tools and scripts are given back to the pool there)
+    emscripten_set_main_loop_arg([](void * app) { static_cast<FFApp *>(app)->Frame(); },this,0,false);
+    return 0;
+}
+#else
 int FFApp::MainLoop()
 {
     if(!m_Initialized)
@@ -64,51 +98,13 @@ int FFApp::MainLoop()
 
     m_GraphicsThread = std::thread([this](){
 
-        double t_prev = glfwGetTime();
-        while (!glfwWindowShouldClose(m_Graphics->GetMainWindow())) {
-
+        while(true)
+        {
             auto ts = std::chrono::system_clock::now();
-            double t_sec = glfwGetTime();
-
-            double fps = 1.0/std::max(1e-12,t_sec-t_prev);
-            double dt =std::max(0.0,t_sec-t_prev);
-
-            t_prev=t_sec;
-             //std::this_thread::sleep_for(std::chrono::microseconds((unsigned int)(100000)));
-            m_FFVGLMutex.lock();
-
-            glfwMakeContextCurrent(m_Graphics->GetMainWindow());
-
-            m_Graphics->PrepareAndUpdate();
-
-            m_FFWindow->drawAll();
-
-
-            //update for all update-able objects
-
-            //input actions to all listening objects
-
-
-            //check if we need a draw update
-
-            //do a screen draw
-
-            //m_Graphics->Update();
-            //m_GraphicsManager->Draw();
-
-            //glfwSwapBuffers(m_Graphics->GetMainWindow());
-
-
-            UpdateEvents();
-
-            m_GraphicsResourceManager->Process();
-
-            glfwMakeContextCurrent(nullptr);
-
-
-            m_FFVGLMutex.unlock();
-
-
+            if(!Frame())
+            {
+                break;
+            }
 
             //the pace of the frames (fhframepacing.h): while the user works or something moves, every frame of the
             //display (vsync paces it; at most 240 a second); else 30 a second
@@ -116,25 +112,18 @@ int FFApp::MainLoop()
             ts += std::chrono::microseconds((long long)((FHFrameActive()? fhpace::MIN_FRAME : fhpace::IDLE_FRAME) * 1e6));
             std::this_thread::sleep_until(std::max(ts,std::chrono::system_clock::now() + std::chrono::microseconds(500)));
 
-
-            //FF_DEBUG("gl frame fps: "+ to_string(fps)  + " dt:" + to_string(dt)+ " t:"+to_string(t_sec));
-
             m_FFVQuitMutex.lock();
             if(m_FFVQuitSignal)
             {
-
                 m_FFWindow = nullptr;
                 FF_DEBUG("quit gl loop");
                 m_FFVQuitSignal = false;
                 m_FFVQuitDoneSignal = true;
-
                 m_FFVQuitMutex.unlock();
                 return;
             }
             m_FFVQuitMutex.unlock();
-
-
-        };
+        }
 
         //the window is closing: what it keeps for the next start (the files on the map)
         if(m_FFWindow)
@@ -147,18 +136,14 @@ int FFApp::MainLoop()
         }
 
         m_FFVQuitMutex.lock();
-
-
         FF_DEBUG("quit gl loop");
         m_FFVQuitSignal = false;
         m_FFVQuitDoneSignal = true;
         m_FFVQuitMutex.unlock();
     });
-    //m_GraphicsThread.detach();
     return 0;
-
-
 }
+#endif
 bool FFApp::AwaitUserQuit()
 {
     auto start_time = std::chrono::high_resolution_clock::now();

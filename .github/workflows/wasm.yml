@@ -1,0 +1,97 @@
+# Reusable: FastHazard for the browser (wasm/README.md). Uses the prebuilt libraries of external/wasm-deps (or, without
+# them, builds them with wasm/deps/build_deps.sh, cached by the hash of that script and the version of Emscripten), then
+# the toolbox and the program with emcmake, tests the toolbox in node, and keeps it as the artifact wasm-web (the
+# playground of the documentation site, docs.yml). Called by ci.yml; by hand from
+# Actions > wasm > Run workflow.
+name: wasm
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # (the version the build is checked with; a newer one works too: change it here and the libraries are built again)
+  EMSDK_VERSION: "3.1.51"
+
+jobs:
+  wasm:
+    name: webassembly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache sqlite3
+
+      - name: Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-cache
+
+      # (the prebuilt libraries of the repository, external/wasm-deps; built here only when they are not there)
+      - name: Libraries for WebAssembly (cache)
+        id: deps
+        if: hashFiles('external/wasm-deps/lib/libgdal.a') == ''
+        uses: actions/cache@v4
+        with:
+          path: build/wasm-deps
+          key: wasm-deps-${{ env.EMSDK_VERSION }}-${{ hashFiles('wasm/deps/build_deps.sh') }}
+
+      - name: Libraries for WebAssembly (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL, OpenMP)
+        if: hashFiles('external/wasm-deps/lib/libgdal.a') == '' && steps.deps.outputs.cache-hit != 'true'
+        run: |
+          wasm/deps/build_deps.sh build/wasm-deps
+          # (only the installed libraries are cached)
+          rm -rf build/wasm-deps/build build/wasm-deps/src
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-wasm-${{ env.EMSDK_VERSION }}-${{ github.sha }}
+          restore-keys: ccache-wasm-${{ env.EMSDK_VERSION }}-
+
+      - name: Configure
+        run: |
+          cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            "-DCMAKE_JOB_POOLS=compile=$cpus;link=1" -DCMAKE_JOB_POOL_COMPILE=compile -DCMAKE_JOB_POOL_LINK=link \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DFH_FORCE_COMMUNITY_BUILD=ON
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build-wasm --target fasthazard_web fasthazard_app -- -k 0 2>&1 | tee build.log
+          # (functions no library has: listed in the summary; they stop the module only when called)
+          grep -i "undefined symbol" build.log | sort -u | head -40 > undefined.txt || true
+          {
+            echo "### FastHazard in the browser"
+            echo "Toolbox: $(du -h build-wasm/wasm/toolbox/fasthazard.wasm | cut -f1); program: $(du -h build-wasm/wasm/app/fasthazard_app.wasm | cut -f1)"
+            echo "Undefined functions: $(wc -l < undefined.txt)"; cat undefined.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke test (node)
+        run: node wasm/smoke_test.mjs build-wasm/wasm/toolbox
+
+      # (every example of the documentation that runs on the example data, as the page runs it)
+      - name: Examples (node)
+        run: node wasm/run_examples.mjs build-wasm/wasm/toolbox
+
+      - name: Keep the page
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-web
+          path: build-wasm/wasm/toolbox
+          retention-days: 14

@@ -20,6 +20,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "fhscriptcall.h"
 
 /* ------------------------------------------------------------------ */
 /*  Free helpers (also available to scripts)                          */
@@ -251,6 +252,8 @@ private:
 
 /* ------------------------------------------------------------------ */
 /*  AngelScript registration                                          */
+inline Scheduler * ScriptSchedulerFactory() { return new Scheduler(); }
+
 /* ------------------------------------------------------------------ */
 inline void RegisterThreadScheduling(asIScriptEngine *engine)
 {
@@ -258,49 +261,45 @@ inline void RegisterThreadScheduling(asIScriptEngine *engine)
 
     /*–‑‑‑ global helpers –‑‑*/
         r = engine->RegisterGlobalFunction("int  HWThreads()",
-                                       asFUNCTION(HWThreads),asCALL_CDECL);assert(r>=0);
+                                       FH_SCRIPT_FUNCTION(HWThreads));assert(r>=0);
     r = engine->RegisterGlobalFunction("double EpochNow()",
-                                       asFUNCTION(NowEpoch), asCALL_CDECL);assert(r>=0);
+                                       FH_SCRIPT_FUNCTION(NowEpoch));assert(r>=0);
 
     /*–‑‑‑ Scheduler object –‑‑*/
     r = engine->RegisterObjectType("Scheduler", 0, asOBJ_REF);          assert(r>=0);
 
-    /* constructors (factory) */
-    auto factory = +[]()->Scheduler*{ return new Scheduler(); };
+    /* constructors (factory; a function, not a lambda in a variable: its address is a constant for the generic call) */
     r = engine->RegisterObjectBehaviour("Scheduler", asBEHAVE_FACTORY,
-                                        "Scheduler@+ F()", asFUNCTION(factory),
-                                        asCALL_CDECL);                    assert(r>=0);
+                                        "Scheduler@+ F()", FH_SCRIPT_FUNCTION(ScriptSchedulerFactory));                    assert(r>=0);
 
     /* ref‑counting */
     r = engine->RegisterObjectBehaviour("Scheduler", asBEHAVE_ADDREF,
-                                        "void f()", asMETHOD(Scheduler,AddRef),
-                                        asCALL_THISCALL);                 assert(r>=0);
+                                        "void f()", FH_SCRIPT_METHOD(Scheduler,AddRef));                 assert(r>=0);
     r = engine->RegisterObjectBehaviour("Scheduler", asBEHAVE_RELEASE,
-                                        "void f()", asMETHOD(Scheduler,Release),
-                                        asCALL_THISCALL);                 assert(r>=0);
+                                        "void f()", FH_SCRIPT_METHOD(Scheduler,Release));                 assert(r>=0);
 
     /* methods */
     r = engine->RegisterObjectMethod("Scheduler",
         "void SetCallback(const ?&in cb)",
-        asMETHOD(Scheduler,SetCallback), asCALL_THISCALL);                assert(r>=0);
+        FH_SCRIPT_METHOD(Scheduler,SetCallback));                assert(r>=0);
 
     r = engine->RegisterObjectMethod("Scheduler",
         "void AddInterval(double seconds)",
-        asMETHOD(Scheduler,AddInterval), asCALL_THISCALL);                assert(r>=0);
+        FH_SCRIPT_METHOD(Scheduler,AddInterval));                assert(r>=0);
 
     r = engine->RegisterObjectMethod("Scheduler",
         "void AddDaily(const string &in time)",
-        asMETHOD(Scheduler,AddDaily),   asCALL_THISCALL);                 assert(r>=0);
+        FH_SCRIPT_METHOD(Scheduler,AddDaily));                 assert(r>=0);
 
     r = engine->RegisterObjectMethod("Scheduler",
         "void AddDailyWD(const string &in time, const array<int>@ weekdays)",
-        asMETHOD(Scheduler,AddDailyWD), asCALL_THISCALL);                 assert(r>=0);
+        FH_SCRIPT_METHOD(Scheduler,AddDailyWD));                 assert(r>=0);
 
     r = engine->RegisterObjectMethod("Scheduler",
-        "void Clear()",  asMETHOD(Scheduler,Clear),  asCALL_THISCALL);    assert(r>=0);
+        "void Clear()",  FH_SCRIPT_METHOD(Scheduler,Clear));    assert(r>=0);
 
     r = engine->RegisterObjectMethod("Scheduler",
-        "void Check()",  asMETHOD(Scheduler,Check),  asCALL_THISCALL);    assert(r>=0);
+        "void Check()",  FH_SCRIPT_METHOD(Scheduler,Check));    assert(r>=0);
 }
 
 #endif /* SCRIPT_SCHEDULER_H */

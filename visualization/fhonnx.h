@@ -53,6 +53,7 @@
 #include "gdal_priv.h"
 #include "cpl_vsi.h"
 #include "../util/platform/executablepath.h"
+#include "fhscriptcall.h"
 
 namespace fhonnx
 {
@@ -1526,20 +1527,20 @@ inline void FHRegisterOnnxScripting(const FHScriptReg & reg)
 {
     using namespace fhonnx;
     const char * c = "AI models";
-    reg("string OnnxInfo()",asFUNCTION(OnnxInfo),c,"The Python with onnxruntime that runs ONNX models (or how to install it).");
-    reg("string OnnxInspect(const string &in model, const string &in options = \"\")",asFUNCTION(OnnxInspect),c,
+    reg("string OnnxInfo()",FH_SCRIPT_PTR_FUNCTION(OnnxInfo),c,"The Python with onnxruntime that runs ONNX models (or how to install it).");
+    reg("string OnnxInspect(const string &in model, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxInspect),c,
         "What an ONNX model needs and gives, in words: bands and their order, scaling of values, tile size, cell size, classes or super resolution factor, and where each setting comes from. model: a .onnx file or a name of OnnxModels().");
-    reg("string OnnxCheck(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",asFUNCTION(OnnxCheck),c,
+    reg("string OnnxCheck(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxCheck),c,
         "Problems and warnings of maps for a model (empty: they fit): the number of bands, one grid, the size of cells, the range of values.");
-    reg("array<Map@>@ OnnxApply(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",asFUNCTION(OnnxApply),c,
+    reg("array<Map@>@ OnnxApply(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxApply),c,
         "Applies an ONNX model to bands (in the order of the model), in overlapping tiles: classes (and with output=all the probability of every class), a probability and a class (binary), values, or maps with smaller cells (super resolution). "
         "Options (key=value; ...) override the model and its description: tile, overlap, batch, scale, offset, mean, std, resolution, resolution_check, classes, task, activation, threshold, out_scale, device (auto, gpu, cpu).");
-    reg("string OnnxCard(const string &in model, const string &in options = \"\")",asFUNCTION(OnnxCard),c,
+    reg("string OnnxCard(const string &in model, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxCard),c,
         "Writes a description of a model (<model>.onnx.json: a STAC item of the extension mlm) with what is known, to fill in (bands, scaling, cell size, classes); the file.");
-    reg("array<string>@ OnnxModels()",asFUNCTION(OnnxModels),c,"The pre-built models of the catalog (data/models/catalog.json, extended by catalog.json in the folders of models): name, task, title, licence and whether it is downloaded, separated by tabs.");
-    reg("Shapes@ OnnxDetect(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",asFUNCTION(OnnxDetect),c,
+    reg("array<string>@ OnnxModels()",FH_SCRIPT_PTR_FUNCTION(OnnxModels),c,"The pre-built models of the catalog (data/models/catalog.json, extended by catalog.json in the folders of models): name, task, title, licence and whether it is downloaded, separated by tabs.");
+    reg("Shapes@ OnnxDetect(const string &in model, const array<Map@> &in bands, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxDetect),c,
         "Object detection with an ONNX model (YOLO v5, v7, v8 and later): boxes as polygons with the attributes class, score, width_m and height_m. Options: conf (the lowest score, 0.5), iou (overlapping boxes merged above it, 0.4), tile, overlap, scale, ...");
-    reg("string OnnxFetch(const string &in name, const string &in folder = \"\")",asFUNCTION(OnnxFetch),c,"Downloads a model of the catalog (once; into the folder of models of the user when folder is empty); the file.");
+    reg("string OnnxFetch(const string &in name, const string &in folder = \"\")",FH_SCRIPT_PTR_FUNCTION(OnnxFetch),c,"Downloads a model of the catalog (once; into the folder of models of the user when folder is empty); the file.");
 }
 
 #endif // FHONNX_H

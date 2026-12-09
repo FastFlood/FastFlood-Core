@@ -208,11 +208,11 @@ vec2 GetTexCoords(vec2 vin)
     vec2 texcoord = vin;
     vec2 texcoordn = vec2(texcoord.x,1.0-texcoord.y);
 
-    if(ul_sizex < 0)
+    if(ul_sizex < 0.0)
     {
         texcoordn = vec2(1.0-texcoordn.x,texcoordn.y);
     }
-    if(ul_sizey < 0)
+    if(ul_sizey < 0.0)
     {
         texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
     }
@@ -249,11 +249,11 @@ vec2 GetTexCoordsWithTransform(vec2 vin)
 
     vec2 texcoordn = vec2(((xcoordtf - ul_tlx)/ul_sizex),((ycoordtf - ul_tly)/ul_sizey));
     texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
-    if(ul_sizex < 0)
+    if(ul_sizex < 0.0)
     {
         texcoordn = vec2(1.0-texcoordn.x,texcoordn.y);
     }
-    if(ul_sizey < 0)
+    if(ul_sizey < 0.0)
     {
         texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
     }
@@ -274,18 +274,18 @@ vec2 GetCellTexCoords(vec2 vin, int cx, int cy)
     vec2 texcoord = vin;
     vec2 texcoordn = vec2(texcoord.x,1.0-texcoord.y);
 
-    if(ul_sizex < 0)
+    if(ul_sizex < 0.0)
     {
         texcoordn = vec2(1.0-texcoordn.x,texcoordn.y);
     }
-    if(ul_sizey < 0)
+    if(ul_sizey < 0.0)
     {
         texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
     }
 
 
-    texcoordn.x = texcoordn.x - mod(texcoordn.x,1.0/ul_pixx)+ 0.5 * 1.0/ul_pixx + cx * 1.0/ul_pixx;
-    texcoordn.y = texcoordn.y - mod(texcoordn.y,1.0/ul_pixy)+ 0.5 * 1.0/ul_pixy- cy * 1.0/ul_pixy;
+    texcoordn.x = texcoordn.x - mod(texcoordn.x,1.0/ul_pixx)+ 0.5 * 1.0/ul_pixx + float(cx) * 1.0/ul_pixx;
+    texcoordn.y = texcoordn.y - mod(texcoordn.y,1.0/ul_pixy)+ 0.5 * 1.0/ul_pixy- float(cy) * 1.0/ul_pixy;
 
     return texcoordn;
 }
@@ -317,11 +317,11 @@ vec2 GetCellTexCoordsWithTransform(vec2 vin, int cx, int cy)
 
     vec2 texcoordn = vec2(((xcoordtf - ul_tlx)/ul_sizex),((ycoordtf - ul_tly)/ul_sizey));
     texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
-    if(ul_sizex < 0)
+    if(ul_sizex < 0.0)
     {
         texcoordn = vec2(1.0-texcoordn.x,texcoordn.y);
     }
-    if(ul_sizey < 0)
+    if(ul_sizey < 0.0)
     {
         texcoordn = vec2(texcoordn.x,1.0-texcoordn.y);
     }
@@ -334,8 +334,8 @@ vec2 GetCellTexCoordsWithTransform(vec2 vin, int cx, int cy)
     //vec4(0.0,x_coord_tf_norm,y_coord_tf_norm,1.0);
 
 
-    texcoordn.x = texcoordn.x - mod(texcoordn.x,1.0/ul_pixx)+ 0.5 * 1.0/ul_pixx + cx * 1.0/ul_pixx;
-    texcoordn.y = texcoordn.y - mod(texcoordn.y,1.0/ul_pixy)+ 0.5 * 1.0/ul_pixy - cy * 1.0/ul_pixy;
+    texcoordn.x = texcoordn.x - mod(texcoordn.x,1.0/ul_pixx)+ 0.5 * 1.0/ul_pixx + float(cx) * 1.0/ul_pixx;
+    texcoordn.y = texcoordn.y - mod(texcoordn.y,1.0/ul_pixy)+ 0.5 * 1.0/ul_pixy - float(cy) * 1.0/ul_pixy;
 
     return texcoordn;
 }
@@ -362,7 +362,7 @@ vec2 DataUV(vec2 uv)
 
 float GetTexValueAt(vec2 texcoordn)
 {
-    if(texcoordn.x < 0 || texcoordn.x > 1 ||texcoordn.y < 0 || texcoordn.y > 1 )
+    if(texcoordn.x < 0.0 || texcoordn.x > 1.0 ||texcoordn.y < 0.0 || texcoordn.y > 1.0 )
     {
         return -1.0;
     }else
@@ -500,77 +500,77 @@ void main()
             }
 
             float lwidth = 0.05;
-            if(floor(val) == 5 && abs(locincell.y - 0.5) < lwidth * 3.0 && abs(locincell.x - 0.5) < lwidth * 3.0)
+            if(floor(val) == 5.0 && abs(locincell.y - 0.5) < lwidth * 3.0 && abs(locincell.x - 0.5) < lwidth * 3.0)
             {
                 is_in = true;
             }
 
-            if(floor(val+ 0.1) == 8 && locincell.y < 0.5 && abs(locincell.x - 0.5) < lwidth)
+            if(floor(val+ 0.1) == 8.0 && locincell.y < 0.5 && abs(locincell.x - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(val+ 0.1) == 2 && locincell.y > 0.5 && abs(locincell.x - 0.5) < lwidth)
+            if(floor(val+ 0.1) == 2.0 && locincell.y > 0.5 && abs(locincell.x - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(val+ 0.1) == 4 && locincell.x < 0.5 && abs(locincell.y - 0.5) < lwidth)
+            if(floor(val+ 0.1) == 4.0 && locincell.x < 0.5 && abs(locincell.y - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(val+ 0.1) == 6 && locincell.x > 0.5 && abs(locincell.y - 0.5) < lwidth)
-            {
-                is_in = true;
-            }
-
-
-            if(floor(valt+ 0.1) == 2 && locincell.y < 0.5 && abs(locincell.x - 0.5) < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(valb+ 0.1) == 8 && locincell.y > 0.5 && abs(locincell.x - 0.5) < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(vall+ 0.1) == 6 && locincell.x < 0.5 && abs(locincell.y - 0.5) < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(valr+ 0.1) == 4 && locincell.x > 0.5 && abs(locincell.y - 0.5) < lwidth)
-            {
-                is_in = true;
-            }
-
-            if(floor(val+ 0.1) == 7 && locincell.x < 0.5 && locincell.y < 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0) < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(val+ 0.1) == 9 && locincell.x > 0.5 && locincell.y < 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(valtl+ 0.1) == 3 && locincell.x < 0.5 && locincell.y < 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0) < lwidth)
-            {
-                is_in = true;
-            }
-            if(floor(valtr+ 0.1) == 1 && locincell.x > 0.5 && locincell.y < 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            if(floor(val+ 0.1) == 6.0 && locincell.x > 0.5 && abs(locincell.y - 0.5) < lwidth)
             {
                 is_in = true;
             }
 
 
-            if(floor(val+ 0.1) == 1 && locincell.x < 0.5 && locincell.y > 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            if(floor(valt+ 0.1) == 2.0 && locincell.y < 0.5 && abs(locincell.x - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(val+ 0.1) == 3 && locincell.x > 0.5 && locincell.y > 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0)  < lwidth)
+            if(floor(valb+ 0.1) == 8.0 && locincell.y > 0.5 && abs(locincell.x - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(valbl+ 0.1) == 9 && locincell.x < 0.5 && locincell.y > 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            if(floor(vall+ 0.1) == 6.0 && locincell.x < 0.5 && abs(locincell.y - 0.5) < lwidth)
             {
                 is_in = true;
             }
-            if(floor(valbr+ 0.1) == 7 && locincell.x > 0.5 && locincell.y > 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0)  < lwidth)
+            if(floor(valr+ 0.1) == 4.0 && locincell.x > 0.5 && abs(locincell.y - 0.5) < lwidth)
+            {
+                is_in = true;
+            }
+
+            if(floor(val+ 0.1) == 7.0 && locincell.x < 0.5 && locincell.y < 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0) < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(val+ 0.1) == 9.0 && locincell.x > 0.5 && locincell.y < 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(valtl+ 0.1) == 3.0 && locincell.x < 0.5 && locincell.y < 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0) < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(valtr+ 0.1) == 1.0 && locincell.x > 0.5 && locincell.y < 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            {
+                is_in = true;
+            }
+
+
+            if(floor(val+ 0.1) == 1.0 && locincell.x < 0.5 && locincell.y > 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(val+ 0.1) == 3.0 && locincell.x > 0.5 && locincell.y > 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0)  < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(valbl+ 0.1) == 9.0 && locincell.x < 0.5 && locincell.y > 0.5 && abs(locincell.x - (1.0-locincell.y))*sqrt(2.0)  < lwidth)
+            {
+                is_in = true;
+            }
+            if(floor(valbr+ 0.1) == 7.0 && locincell.x > 0.5 && locincell.y > 0.5 && abs(locincell.x - locincell.y)*sqrt(2.0)  < lwidth)
             {
                 is_in = true;
             }
@@ -579,7 +579,7 @@ void main()
             float h_norm = (val - h_min)/(h_max -h_min);
 
             vec4 color = GetColorFromRamp(h_norm);
-            if(texcoordn.x < 0 || texcoordn.x > 1 ||texcoordn.y < 0 || texcoordn.y > 1 )
+            if(texcoordn.x < 0.0 || texcoordn.x > 1.0 ||texcoordn.y < 0.0 || texcoordn.y > 1.0 )
             {
                 fragColor = vec4(0.975,0.975,0.975,0.0);
             }else if(isnan(val))
@@ -760,7 +760,7 @@ void main()
                 color = vec4(vec3(clamp(0.06 + 0.94 * lmain,0.0,1.0)),1.0);
             }
 
-            if(texcoordn.x < 0 || texcoordn.x > 1 ||texcoordn.y < 0 || texcoordn.y > 1 )
+            if(texcoordn.x < 0.0 || texcoordn.x > 1.0 ||texcoordn.y < 0.0 || texcoordn.y > 1.0 )
             {
                 fragColor = vec4(0.975,0.975,0.975,0.0);
                 discard;
@@ -815,7 +815,7 @@ void main()
             if(is_raw > 0)
             {
 
-                if(texcoordn.x < 0 || texcoordn.x > 1 ||texcoordn.y < 0 || texcoordn.y > 1 )
+                if(texcoordn.x < 0.0 || texcoordn.x > 1.0 ||texcoordn.y < 0.0 || texcoordn.y > 1.0 )
                 {
                   fragColor = vec4(-1e30f,-1e30f,-1e30f,0.0);
                 }else if(isnan(val))
@@ -831,7 +831,7 @@ void main()
                 float h_norm = clamp((val - h_min)/denom, 0.0, 1.0);
 
                 vec4 color = GetColorFromRamp(h_norm);
-                if(texcoordn.x < 0 || texcoordn.x > 1 ||texcoordn.y < 0 || texcoordn.y > 1 )
+                if(texcoordn.x < 0.0 || texcoordn.x > 1.0 ||texcoordn.y < 0.0 || texcoordn.y > 1.0 )
                 {
                     fragColor = vec4(0.975,0.975,0.975,0.0);
                     discard;

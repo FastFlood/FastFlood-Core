@@ -294,16 +294,15 @@ inline std::vector<std::string> openFolderDialog(bool /*save*/, bool multiple)
 #include <chrono>
 #include <atomic>
 
-namespace {
-    std::mutex emsMutex;
-    std::condition_variable emsCV;
-    std::vector<std::string> emsResult;
-    bool emsDone = false;
-}
+// (one state for the whole program: inline variables, not one copy in every file that includes this header)
+inline std::mutex emsMutex;
+inline std::condition_variable emsCV;
+inline std::vector<std::string> emsResult;
+inline bool emsDone = false;
 
 extern "C" {
-    // Called from JavaScript when file/folder selection is complete.
-    void fileDialogCallback(const char* result) {
+    // Called from JavaScript when file/folder selection is complete (inline: this header is in many files).
+    inline void fileDialogCallback(const char* result) {
         std::unique_lock<std::mutex> lock(emsMutex);
         emsResult.clear();
         if (result && result[0] != '\0') {

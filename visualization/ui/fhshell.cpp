@@ -89,7 +89,11 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
     FHCredentialsLoad();
 
     ImGui_ImplGlfw_InitForOpenGL(glfw,false);
+#if defined(__EMSCRIPTEN__)
+    ImGui_ImplOpenGL3_Init("#version 300 es");   // (WebGL 2: GL ES 3, IMGUI_IMPL_OPENGL_ES3 in cmake/Emscripten.cmake)
+#else
     ImGui_ImplOpenGL3_Init("#version 330");
+#endif
 
     ImPlotStyle & ps = ImPlot::GetStyle();
     ps.PlotPadding = ImVec2(8,8);

@@ -53,14 +53,15 @@ public:
 protected:
 	std::chrono::system_clock::time_point tp;
 };
-#ifndef __APPLE__
+// (Apple and Emscripten: their high_resolution_clock is not the system clock; FastHazard change)
+#if !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
 extern std::chrono::time_point<std::chrono::high_resolution_clock> StartTime;
 #else
 extern std::chrono::time_point<std::chrono::system_clock> StartTime;
 #endif
 static inline double GetTimeInSeconds()
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__EMSCRIPTEN__)
     return (static_cast<double>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                 (std::chrono::system_clock::now()-StartTime)).count()))*(0.000000001);
 #else

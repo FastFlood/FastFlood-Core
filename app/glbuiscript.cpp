@@ -7,6 +7,7 @@
 #include "string"
 #include "fh/app.h"
 #include "uiscripthost.h"
+#include "fhscriptcall.h"
 
 std::vector<std::string> g_MapTargetNames;
 std::vector<std::weak_ptr<MapWidget*>> g_MapTargets;
@@ -252,12 +253,12 @@ std::string GetMenuValueString(std::string name, std::string var)
 void RegisterUIToScriptEngine(ScriptEngine *engine)
 {
     //engine->RegisterGlobalFunction();
-    int r = engine->RegisterGlobalFunction("uint64 ShowFile(const string &in layername,const string &in filepath)", asFUNCTION( AddFileLayer), asCALL_CDECL); assert(r >= 0);
-    r =engine->RegisterGlobalFunction("uint64 ShowMap(const string &in layername,const Map &in map)", asFUNCTIONPR( AddOrUpdateMapLayer,(std::string&,GeoMapf*),size_t), asCALL_CDECL); assert(r >= 0);
-    r =engine->RegisterGlobalFunction("void SetMapRegion(Region extent)", asFUNCTION( SetMapRegion), asCALL_CDECL); assert(r >= 0);
-    r =engine->RegisterGlobalFunction("void SetMapCRS(GeoProjection  &in p)", asFUNCTION( SetMapCRS), asCALL_CDECL); assert(r >= 0);
+    int r = engine->RegisterGlobalFunction("uint64 ShowFile(const string &in layername,const string &in filepath)", FH_SCRIPT_FUNCTION( AddFileLayer)); assert(r >= 0);
+    r =engine->RegisterGlobalFunction("uint64 ShowMap(const string &in layername,const Map &in map)", FH_SCRIPT_FUNCTIONPR( AddOrUpdateMapLayer,(std::string&,GeoMapf*),size_t)); assert(r >= 0);
+    r =engine->RegisterGlobalFunction("void SetMapRegion(Region extent)", FH_SCRIPT_FUNCTION( SetMapRegion)); assert(r >= 0);
+    r =engine->RegisterGlobalFunction("void SetMapCRS(GeoProjection  &in p)", FH_SCRIPT_FUNCTION( SetMapCRS)); assert(r >= 0);
 
-    r =engine->RegisterGlobalFunction("bool AddMenu(string name, string string_templat)", asFUNCTION( MenuCreate), asCALL_CDECL); assert(r >= 0);
+    r =engine->RegisterGlobalFunction("bool AddMenu(string name, string string_templat)", FH_SCRIPT_FUNCTION( MenuCreate)); assert(r >= 0);
 
     //the map, the panels, the runs and the simulations of the interface
     RegisterUIScriptAPI(engine);

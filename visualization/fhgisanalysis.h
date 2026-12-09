@@ -32,6 +32,7 @@
 #include "../scripting/extensions/scriptregistry.h"
 #include "../external/angelscript/scriptarray.h"
 #include "../scripting/extensions/scriptmap.h"
+#include "fhscriptcall.h"
 
 // (defined in fhgisanalysis.cpp: the tools are registered in one file, not compiled in every file that includes
 // this one)
@@ -489,7 +490,7 @@ inline GeoMapf * DownstreamDistanceS(const CScriptArray * net, const GeoMapf * t
 // of a cell
 inline void FHRegisterMapBandIndex(asIScriptEngine * engine)
 {
-    int r = engine->RegisterObjectMethod("Map","Map@+ opIndex(int band)",asFUNCTION(fhgisapi::MapBandOfFileS),asCALL_CDECL_OBJFIRST);
+    int r = engine->RegisterObjectMethod("Map","Map@+ opIndex(int band)",FH_SCRIPT_OBJFIRST(fhgisapi::MapBandOfFileS));
     assert(r >= 0);
     (void)(r);
 }
@@ -498,34 +499,34 @@ template<typename REG>
 inline void FHRegisterGisScripting(const REG & reg)
 {
     using namespace fhgisapi;
-    reg("Map@+ SeriesStatistics(const array<Map@> &in maps, const string &in method = \"average\", const string &in options = \"\")",asFUNCTION(SeriesStatisticsS),"Statistics/Series","A statistic per cell over a series of maps (as the tool SeriesStatistics): average, median, minimum, maximum, range, stddev, variance, sum, count, slope, offset, r2, count_above, first_above, min_index, max_index, quantile, gdd; options x=2000,2001,..., threshold, upper, quantile.");
-    reg("Map@+ KMeansClusters(const array<Map@> &in bands, int classes = 5, const string &in options = \"\")",asFUNCTION(KMeansClustersS),"Imagery","Unsupervised classes of bands (k-means); options iterations, sample, seed, standardize.");
-    reg("array<Map@>@ PrincipalComponents(const array<Map@> &in bands, int components = 3, const string &in options = \"\")",asFUNCTION(PrincipalComponentsS),"Imagery","The principal components of bands; options standardize=false for the covariances.");
-    reg("Map@+ MaximumLikelihood(const array<Map@> &in bands, const Map &in training)",asFUNCTION(MaximumLikelihoodS),"Imagery","Supervised classes of bands from a training map (class codes > 0).");
-    reg("Map@+ Segmentation(const array<Map@> &in bands, double threshold = 0.1, int min_size = 5)",asFUNCTION(SegmentationS),"Imagery","Objects of similar neighbouring cells (region growing).");
-    reg("Map@+ MultiCriteria(const array<Map@> &in criteria, const string &in weights = \"\", const string &in options = \"\")",asFUNCTION(MultiCriteriaS),"Statistics/Series","Weighted overlay of criteria: weights 0.5,0.3,0.2 or pairwise comparisons \"1,3,5; 1/3,1,2; 1/5,1/2,1\" (AHP); options invert=, scaling=minmax|none, aggregation=weighted_sum|weighted_product.");
-    reg("Map@+ FlowStatistic(const array<Map@> &in network, const Map &in material, const string &in statistic = \"sum\")",asFUNCTION(FlowStatisticS),"Hydrology","Accumulates a material over the flow network of LddInfNetwork: sum, maximum, minimum or average of the cells upstream (the network is sorted in levels, every level in parallel).");
-    reg("array<Map@>@ CatchmentsNetwork(const array<Map@> &in network, const Map &in outlets)",asFUNCTION(CatchmentsNetworkS),"Hydrology","The catchments of outlets (a map of ids > 0) over the flow network of LddInfNetwork: [catchment ids, share of the water that reaches an outlet].");
-    reg("Map@+ DownstreamDistance(const array<Map@> &in network, const Map &in targets)",asFUNCTION(DownstreamDistanceS),"Hydrology","The distance (m) along the flow network of LddInfNetwork to the target cells (a value other than 0), averaged over the directions.");
-    reg("int MapBandCount(const string &in file)",asFUNCTION(MapBandCountS),"Data/Files","The number of bands of a raster file.");
-    reg("Map@+ LoadMapBand(const string &in file, int band)",asFUNCTION(LoadMapBandS),"Data/Files","One band of a raster file (1 is the first band, as in GDAL); with file names as values also s2.tif[8]. All bands at once: LoadMapBandList(file) gives an array; bands[0] is band 1, and bands[7][r, c] the value of band 8 at a row and column.");
-    reg("bool SaveMapBand(const Map &in map, const string &in file, int band)",asFUNCTION(SaveMapBandS),"Data/Files","Writes a map into one band (1 is the first) of an existing raster file of the same size; the other bands stay as they are. SaveMapBands(array of maps, file) writes a new file with a band per map.");
-    reg("array<Map>@ LoadMapBandList(const string &in file)",asFUNCTION(LoadMapBandListS),"Data/Files","All bands of a raster file as an array of maps: bands[0] is band 1, bands[7][r, c] the value of band 8 at a row and column.");
-    reg("array<Map@>@ SpectralIndices(const array<Map> &in bands, const string &in indices = \"ndvi\", const string &in sensor = \"sentinel2\", const string &in positions = \"\")",asFUNCTION(SpectralIndicesS),"Imagery/Remote sensing","Spectral indices (ndvi, ndwi, mndwi, nbr, ndbi, savi, evi, ndmi, ndsi, gndvi, ndre, msavi, bsi, awei, awei_sh; separated by commas) of the bands of a sensor in its order (LoadMapBandList of a Sentinel-2 or Landsat file); positions changes where bands are (red=3, nir=4) and the reflectance scale and offset. One map per index.");
-    reg("array<Map@>@ SpectralIndices(const array<Map@> &in bands, const string &in indices = \"ndvi\", const string &in sensor = \"sentinel2\", const string &in positions = \"\")",asFUNCTION(SpectralIndicesS),"Imagery/Remote sensing","As SpectralIndices for an array of map handles.");
-    reg("string SpectralIndicesStream(const string &in file, const string &in indices, const string &in sensor, const string &in output, const string &in options = \"\")",asFUNCTION(SpectralIndicesStreamS),"Imagery/Remote sensing","Spectral indices of a raster file of any size (streamed in blocks) into a file with a band per index; options: positions=, block=.");
-    reg("array<Map@>@ TimeSeries(const array<Map> &in maps, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",asFUNCTION(TimeSeriesS),"Imagery/Time series","Statistics per cell of maps with their dates (YYYY-MM-DD): median, mean, max, min, std, count, date_max, date_min, trend (slope per year and p value), trend_p, anomaly (options at=, from=, to=), month_mean (12 maps).");
-    reg("array<Map@>@ TimeSeries(const array<Map@> &in maps, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",asFUNCTION(TimeSeriesS),"Imagery/Time series","As TimeSeries for an array of map handles.");
-    reg("array<Map@>@ TimeSeries(const array<Map> &in maps, const array<Map> &in masks, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",asFUNCTION(TimeSeriesMS),"Imagery/Time series","TimeSeries with a mask per date (1 = not valid, for example clouds): a cloud free composite is method median with the cloud masks.");
-    reg("string TimeSeriesStream(const string &in files, const string &in method, const string &in output, const string &in options = \"\")",asFUNCTION(TimeSeriesStreamS),"Imagery/Time series","TimeSeries of raster files of any size (separated by ;, dates from the names or options dates=), streamed in blocks into output; options masks=, at=, from=, to=, block=.");
-    reg("bool SaveMapBands(const array<Map> &in bands, const string &in file)",asFUNCTION(SaveMapBandsS),"Data/Files","Maps of the same rows and columns as the bands of a new GeoTIFF file (band 1 is bands[0]).");
-    reg("bool SaveMapBands(const array<Map@> &in bands, const string &in file)",asFUNCTION(SaveMapBandsS),"Data/Files","Maps of the same rows and columns as the bands of a new GeoTIFF file (band 1 is bands[0]).");
-    reg("array<Map@>@ DenoiseNLMeans(const array<Map@> &in bands, double h = 0, int patch = 3, int search = 10)",asFUNCTION(DenoiseNLMeansS),"Imagery/Filters","Non-local means denoising of several bands at once (as fastNlMeansDenoisingColored): the patches are compared over all bands; h: strength (0: from the noise), patch and search: half widths in cells.");
-    reg("Map@+ SuperpixelsSLIC(const array<Map@> &in bands, int segments = 200, double compactness = 10)",asFUNCTION(SuperpixelsSLICS),"Imagery/Segmentation","Superpixels (SLIC) of several bands.");
-    reg("Map@+ GraphSegmentation(const array<Map@> &in bands, double scale = 1, int min_size = 20)",asFUNCTION(GraphSegmentationS),"Imagery/Segmentation","Graph based segmentation (Felzenszwalb) of several bands.");
-    reg("Map@+ FloodFill(const array<Map@> &in bands, const Shapes &in seeds, double tolerance = 1, bool floating = false)",asFUNCTION(FloodFillS),"Imagery/Segmentation","Flood fill from seed points over several bands: the distance over the bands at most tolerance.");
-    reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const Map &in training, double max_angle = 10)",asFUNCTION(SpectralAngleMapperTS),"Imagery/Segmentation","The spectral angle mapper with the mean spectra of the classes of a training map: [classes, angle in degrees].");
-    reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const string &in spectra, double max_angle = 10)",asFUNCTION(SpectralAngleMapperSS),"Imagery/Segmentation","The spectral angle mapper with reference spectra \"0.1,0.2,0.4; 0.05,0.1,0.1\" (a value per band, ; between the classes): [classes, angle in degrees].");
+    reg("Map@+ SeriesStatistics(const array<Map@> &in maps, const string &in method = \"average\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(SeriesStatisticsS),"Statistics/Series","A statistic per cell over a series of maps (as the tool SeriesStatistics): average, median, minimum, maximum, range, stddev, variance, sum, count, slope, offset, r2, count_above, first_above, min_index, max_index, quantile, gdd; options x=2000,2001,..., threshold, upper, quantile.");
+    reg("Map@+ KMeansClusters(const array<Map@> &in bands, int classes = 5, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(KMeansClustersS),"Imagery","Unsupervised classes of bands (k-means); options iterations, sample, seed, standardize.");
+    reg("array<Map@>@ PrincipalComponents(const array<Map@> &in bands, int components = 3, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(PrincipalComponentsS),"Imagery","The principal components of bands; options standardize=false for the covariances.");
+    reg("Map@+ MaximumLikelihood(const array<Map@> &in bands, const Map &in training)",FH_SCRIPT_PTR_FUNCTION(MaximumLikelihoodS),"Imagery","Supervised classes of bands from a training map (class codes > 0).");
+    reg("Map@+ Segmentation(const array<Map@> &in bands, double threshold = 0.1, int min_size = 5)",FH_SCRIPT_PTR_FUNCTION(SegmentationS),"Imagery","Objects of similar neighbouring cells (region growing).");
+    reg("Map@+ MultiCriteria(const array<Map@> &in criteria, const string &in weights = \"\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(MultiCriteriaS),"Statistics/Series","Weighted overlay of criteria: weights 0.5,0.3,0.2 or pairwise comparisons \"1,3,5; 1/3,1,2; 1/5,1/2,1\" (AHP); options invert=, scaling=minmax|none, aggregation=weighted_sum|weighted_product.");
+    reg("Map@+ FlowStatistic(const array<Map@> &in network, const Map &in material, const string &in statistic = \"sum\")",FH_SCRIPT_PTR_FUNCTION(FlowStatisticS),"Hydrology","Accumulates a material over the flow network of LddInfNetwork: sum, maximum, minimum or average of the cells upstream (the network is sorted in levels, every level in parallel).");
+    reg("array<Map@>@ CatchmentsNetwork(const array<Map@> &in network, const Map &in outlets)",FH_SCRIPT_PTR_FUNCTION(CatchmentsNetworkS),"Hydrology","The catchments of outlets (a map of ids > 0) over the flow network of LddInfNetwork: [catchment ids, share of the water that reaches an outlet].");
+    reg("Map@+ DownstreamDistance(const array<Map@> &in network, const Map &in targets)",FH_SCRIPT_PTR_FUNCTION(DownstreamDistanceS),"Hydrology","The distance (m) along the flow network of LddInfNetwork to the target cells (a value other than 0), averaged over the directions.");
+    reg("int MapBandCount(const string &in file)",FH_SCRIPT_PTR_FUNCTION(MapBandCountS),"Data/Files","The number of bands of a raster file.");
+    reg("Map@+ LoadMapBand(const string &in file, int band)",FH_SCRIPT_PTR_FUNCTION(LoadMapBandS),"Data/Files","One band of a raster file (1 is the first band, as in GDAL); with file names as values also s2.tif[8]. All bands at once: LoadMapBandList(file) gives an array; bands[0] is band 1, and bands[7][r, c] the value of band 8 at a row and column.");
+    reg("bool SaveMapBand(const Map &in map, const string &in file, int band)",FH_SCRIPT_PTR_FUNCTION(SaveMapBandS),"Data/Files","Writes a map into one band (1 is the first) of an existing raster file of the same size; the other bands stay as they are. SaveMapBands(array of maps, file) writes a new file with a band per map.");
+    reg("array<Map>@ LoadMapBandList(const string &in file)",FH_SCRIPT_PTR_FUNCTION(LoadMapBandListS),"Data/Files","All bands of a raster file as an array of maps: bands[0] is band 1, bands[7][r, c] the value of band 8 at a row and column.");
+    reg("array<Map@>@ SpectralIndices(const array<Map> &in bands, const string &in indices = \"ndvi\", const string &in sensor = \"sentinel2\", const string &in positions = \"\")",FH_SCRIPT_PTR_FUNCTION(SpectralIndicesS),"Imagery/Remote sensing","Spectral indices (ndvi, ndwi, mndwi, nbr, ndbi, savi, evi, ndmi, ndsi, gndvi, ndre, msavi, bsi, awei, awei_sh; separated by commas) of the bands of a sensor in its order (LoadMapBandList of a Sentinel-2 or Landsat file); positions changes where bands are (red=3, nir=4) and the reflectance scale and offset. One map per index.");
+    reg("array<Map@>@ SpectralIndices(const array<Map@> &in bands, const string &in indices = \"ndvi\", const string &in sensor = \"sentinel2\", const string &in positions = \"\")",FH_SCRIPT_PTR_FUNCTION(SpectralIndicesS),"Imagery/Remote sensing","As SpectralIndices for an array of map handles.");
+    reg("string SpectralIndicesStream(const string &in file, const string &in indices, const string &in sensor, const string &in output, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(SpectralIndicesStreamS),"Imagery/Remote sensing","Spectral indices of a raster file of any size (streamed in blocks) into a file with a band per index; options: positions=, block=.");
+    reg("array<Map@>@ TimeSeries(const array<Map> &in maps, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TimeSeriesS),"Imagery/Time series","Statistics per cell of maps with their dates (YYYY-MM-DD): median, mean, max, min, std, count, date_max, date_min, trend (slope per year and p value), trend_p, anomaly (options at=, from=, to=), month_mean (12 maps).");
+    reg("array<Map@>@ TimeSeries(const array<Map@> &in maps, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TimeSeriesS),"Imagery/Time series","As TimeSeries for an array of map handles.");
+    reg("array<Map@>@ TimeSeries(const array<Map> &in maps, const array<Map> &in masks, const array<string> &in dates, const string &in method = \"median\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TimeSeriesMS),"Imagery/Time series","TimeSeries with a mask per date (1 = not valid, for example clouds): a cloud free composite is method median with the cloud masks.");
+    reg("string TimeSeriesStream(const string &in files, const string &in method, const string &in output, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(TimeSeriesStreamS),"Imagery/Time series","TimeSeries of raster files of any size (separated by ;, dates from the names or options dates=), streamed in blocks into output; options masks=, at=, from=, to=, block=.");
+    reg("bool SaveMapBands(const array<Map> &in bands, const string &in file)",FH_SCRIPT_PTR_FUNCTION(SaveMapBandsS),"Data/Files","Maps of the same rows and columns as the bands of a new GeoTIFF file (band 1 is bands[0]).");
+    reg("bool SaveMapBands(const array<Map@> &in bands, const string &in file)",FH_SCRIPT_PTR_FUNCTION(SaveMapBandsS),"Data/Files","Maps of the same rows and columns as the bands of a new GeoTIFF file (band 1 is bands[0]).");
+    reg("array<Map@>@ DenoiseNLMeans(const array<Map@> &in bands, double h = 0, int patch = 3, int search = 10)",FH_SCRIPT_PTR_FUNCTION(DenoiseNLMeansS),"Imagery/Filters","Non-local means denoising of several bands at once (as fastNlMeansDenoisingColored): the patches are compared over all bands; h: strength (0: from the noise), patch and search: half widths in cells.");
+    reg("Map@+ SuperpixelsSLIC(const array<Map@> &in bands, int segments = 200, double compactness = 10)",FH_SCRIPT_PTR_FUNCTION(SuperpixelsSLICS),"Imagery/Segmentation","Superpixels (SLIC) of several bands.");
+    reg("Map@+ GraphSegmentation(const array<Map@> &in bands, double scale = 1, int min_size = 20)",FH_SCRIPT_PTR_FUNCTION(GraphSegmentationS),"Imagery/Segmentation","Graph based segmentation (Felzenszwalb) of several bands.");
+    reg("Map@+ FloodFill(const array<Map@> &in bands, const Shapes &in seeds, double tolerance = 1, bool floating = false)",FH_SCRIPT_PTR_FUNCTION(FloodFillS),"Imagery/Segmentation","Flood fill from seed points over several bands: the distance over the bands at most tolerance.");
+    reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const Map &in training, double max_angle = 10)",FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperTS),"Imagery/Segmentation","The spectral angle mapper with the mean spectra of the classes of a training map: [classes, angle in degrees].");
+    reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const string &in spectra, double max_angle = 10)",FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperSS),"Imagery/Segmentation","The spectral angle mapper with reference spectra \"0.1,0.2,0.4; 0.05,0.1,0.1\" (a value per band, ; between the classes): [classes, angle in degrees].");
     //(the same functions for arrays of maps, as LoadMapBandList gives: array<Map>)
     {
         static const char * decls[][2] = {
@@ -546,25 +547,25 @@ inline void FHRegisterGisScripting(const REG & reg)
             asSFuncPtr f;
             switch(d[1][0])
             {
-                case 'S': f = asFUNCTION(SeriesStatisticsS); break;
-                case 'K': f = asFUNCTION(KMeansClustersS); break;
-                case 'P': f = asFUNCTION(PrincipalComponentsS); break;
-                case 'M': f = asFUNCTION(MaximumLikelihoodS); break;
-                case 'G': f = asFUNCTION(SegmentationS); break;
-                case 'C': f = asFUNCTION(MultiCriteriaS); break;
-                case 'N': f = asFUNCTION(DenoiseNLMeansS); break;
-                case 'L': f = asFUNCTION(SuperpixelsSLICS); break;
-                case 'F': f = asFUNCTION(GraphSegmentationS); break;
-                case 'D': f = asFUNCTION(FloodFillS); break;
-                case 'T': f = asFUNCTION(SpectralAngleMapperTS); break;
-                default: f = asFUNCTION(SpectralAngleMapperSS); break;
+                case 'S': f = FH_SCRIPT_PTR_FUNCTION(SeriesStatisticsS); break;
+                case 'K': f = FH_SCRIPT_PTR_FUNCTION(KMeansClustersS); break;
+                case 'P': f = FH_SCRIPT_PTR_FUNCTION(PrincipalComponentsS); break;
+                case 'M': f = FH_SCRIPT_PTR_FUNCTION(MaximumLikelihoodS); break;
+                case 'G': f = FH_SCRIPT_PTR_FUNCTION(SegmentationS); break;
+                case 'C': f = FH_SCRIPT_PTR_FUNCTION(MultiCriteriaS); break;
+                case 'N': f = FH_SCRIPT_PTR_FUNCTION(DenoiseNLMeansS); break;
+                case 'L': f = FH_SCRIPT_PTR_FUNCTION(SuperpixelsSLICS); break;
+                case 'F': f = FH_SCRIPT_PTR_FUNCTION(GraphSegmentationS); break;
+                case 'D': f = FH_SCRIPT_PTR_FUNCTION(FloodFillS); break;
+                case 'T': f = FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperTS); break;
+                default: f = FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperSS); break;
             }
             reg(d[0],f,"Imagery","As the function with array<Map@>, for the bands of LoadMapBandList.");
         }
     }
-    reg("double SunElevation(double lon, double lat, const string &in date, const string &in time, double utc_offset = -99)",asFUNCTION(fhsun::SunElevationS),"Terrain/Sun","The elevation of the sun above the horizon (degrees) at a place, date (yyyy-mm-dd) and local time (hh:mm); utc_offset -99: the longitude / 15.");
-    reg("double SunAzimuth(double lon, double lat, const string &in date, const string &in time, double utc_offset = -99)",asFUNCTION(fhsun::SunAzimuthS),"Terrain/Sun","The azimuth of the sun (degrees clockwise from the north) at a place, date and local time.");
-    reg("double DayLength(double lon, double lat, const string &in date)",asFUNCTION(fhsun::DayLengthS),"Terrain/Sun","The hours between sunrise and sunset at a place on a date.");
+    reg("double SunElevation(double lon, double lat, const string &in date, const string &in time, double utc_offset = -99)",FH_SCRIPT_PTR_FUNCTION(fhsun::SunElevationS),"Terrain/Sun","The elevation of the sun above the horizon (degrees) at a place, date (yyyy-mm-dd) and local time (hh:mm); utc_offset -99: the longitude / 15.");
+    reg("double SunAzimuth(double lon, double lat, const string &in date, const string &in time, double utc_offset = -99)",FH_SCRIPT_PTR_FUNCTION(fhsun::SunAzimuthS),"Terrain/Sun","The azimuth of the sun (degrees clockwise from the north) at a place, date and local time.");
+    reg("double DayLength(double lon, double lat, const string &in date)",FH_SCRIPT_PTR_FUNCTION(fhsun::DayLengthS),"Terrain/Sun","The hours between sunrise and sunset at a place on a date.");
 }
 
 #endif // FHGISANALYSIS_H

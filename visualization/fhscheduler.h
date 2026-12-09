@@ -38,6 +38,7 @@
 #include <unistd.h>
 #else
 #include <unistd.h>
+#include "fhscriptcall.h"
 #endif
 
 namespace fhsched
@@ -769,15 +770,15 @@ inline void FHRegisterSchedulerScripting(asIScriptEngine * engine, const FHScrip
     using namespace fhsched;
     engine->RegisterFuncdef("void ScheduledFunction()");
     const char * cat = "Scripts/Schedules";
-    reg("int Schedule(const string &in when, ScheduledFunction@ f)",asFUNCTION(Schedule),cat,"Runs a function at times while the script waits (ScheduleWait); returns its number. When (local time): every 15 min, every 2 hours, every 30 s, hourly, hourly :15, daily 06:00, 06:00, mon,thu 18:30, weekdays 07:00, weekends 09:00, monthly 1 08:00, 4x per day, once 2026-12-01 08:00, cron 0 6 * * 1-5; several joined with \" and \".");
-    reg("int ScheduleWait(double hours = 0)",asFUNCTION(ScheduleWait),cat,"Runs the scheduled functions when they are due, until none is left, the hours have passed (0: no limit) or the script is stopped; returns the number of runs.");
-    reg("bool ScheduleCancel(int schedule)",asFUNCTION(ScheduleCancel),cat,"Removes a schedule.");
-    reg("string ScheduleNext(int schedule)",asFUNCTION(ScheduleNext),cat,"The next time a schedule runs (yyyy-mm-dd hh:mm:ss, or never).");
-    reg("string ScheduleNextTime(const string &in when)",asFUNCTION(ScheduleNextTime),cat,"The next time of a description of times (to check it).");
-    reg("array<string>@ Schedules()",asFUNCTION(Schedules),cat,"The schedules: number, when, next time and runs, separated by tabs.");
-    reg("bool ScheduleSystemTask(const string &in name, const string &in when, const string &in script)",asFUNCTION(ScheduleSystemTask),cat,"A task of the computer (Windows Task Scheduler; cron on Linux and macOS) that runs a script with this program at the times of when, also when the program is closed. Replaces a task of the same name.");
-    reg("bool ScheduleSystemRemove(const string &in name)",asFUNCTION(ScheduleSystemRemove),cat,"Removes a task of the computer made by ScheduleSystemTask.");
-    reg("array<string>@ ScheduleSystemTasks()",asFUNCTION(ScheduleSystemTasks),cat,"The tasks of the computer made by ScheduleSystemTask.");
+    reg("int Schedule(const string &in when, ScheduledFunction@ f)",FH_SCRIPT_PTR_FUNCTION(Schedule),cat,"Runs a function at times while the script waits (ScheduleWait); returns its number. When (local time): every 15 min, every 2 hours, every 30 s, hourly, hourly :15, daily 06:00, 06:00, mon,thu 18:30, weekdays 07:00, weekends 09:00, monthly 1 08:00, 4x per day, once 2026-12-01 08:00, cron 0 6 * * 1-5; several joined with \" and \".");
+    reg("int ScheduleWait(double hours = 0)",FH_SCRIPT_PTR_FUNCTION(ScheduleWait),cat,"Runs the scheduled functions when they are due, until none is left, the hours have passed (0: no limit) or the script is stopped; returns the number of runs.");
+    reg("bool ScheduleCancel(int schedule)",FH_SCRIPT_PTR_FUNCTION(ScheduleCancel),cat,"Removes a schedule.");
+    reg("string ScheduleNext(int schedule)",FH_SCRIPT_PTR_FUNCTION(ScheduleNext),cat,"The next time a schedule runs (yyyy-mm-dd hh:mm:ss, or never).");
+    reg("string ScheduleNextTime(const string &in when)",FH_SCRIPT_PTR_FUNCTION(ScheduleNextTime),cat,"The next time of a description of times (to check it).");
+    reg("array<string>@ Schedules()",FH_SCRIPT_PTR_FUNCTION(Schedules),cat,"The schedules: number, when, next time and runs, separated by tabs.");
+    reg("bool ScheduleSystemTask(const string &in name, const string &in when, const string &in script)",FH_SCRIPT_PTR_FUNCTION(ScheduleSystemTask),cat,"A task of the computer (Windows Task Scheduler; cron on Linux and macOS) that runs a script with this program at the times of when, also when the program is closed. Replaces a task of the same name.");
+    reg("bool ScheduleSystemRemove(const string &in name)",FH_SCRIPT_PTR_FUNCTION(ScheduleSystemRemove),cat,"Removes a task of the computer made by ScheduleSystemTask.");
+    reg("array<string>@ ScheduleSystemTasks()",FH_SCRIPT_PTR_FUNCTION(ScheduleSystemTasks),cat,"The tasks of the computer made by ScheduleSystemTask.");
 }
 
 #endif // FHSCHEDULER_H

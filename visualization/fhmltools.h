@@ -13,6 +13,7 @@
 #include "fhparallel.h"
 #include "../algorithms/rasteralgorithms/rasterize.h"
 #include "../algorithms/rasteralgorithms/vectorwarp.h"
+#include "fhscriptcall.h"
 
 namespace fhmlapi
 {
@@ -225,14 +226,14 @@ void FHRegisterMLTools();
 inline void FHRegisterMLScripting(const FHScriptReg & reg)
 {
     using namespace fhmlapi;
-    reg("string MLTrain(const string &in name, const string &in model, const array<Map@> &in predictors, const Map &in labels, const string &in options = \"\")",asFUNCTION(MLTrain),"Machine learning","Trains a model (glm, forest, boost, mlp) on predictor maps and a map of labels (missing: not used); returns the report of the spatial block cross validation and the importance of the predictors. options: names=a,b,c, task=auto|binary|classes|regression|count, samples, folds, block (cells), seed, trees, depth, mtry, min_leaf, rate, lambda, subsample, hidden=32,16, epochs, batch.");
-    reg("string MLTrainSamples(const string &in name, const string &in model, const array<Map@> &in predictors, const Shapes &in samples, const string &in attribute = \"\", const string &in options = \"\")",asFUNCTION(MLTrainSamples),"Machine learning","Trains a model on points or polygons: an attribute is the label; without an attribute they are presences, with random absences (options absences=1 (ratio), absence_buffer=2 cells).");
-    reg("Map@+ MLPredict(const string &in name, const array<Map@> &in predictors, const string &in output = \"\", int cls = 0)",asFUNCTION(MLPredict),"Machine learning","A map of a model: the probability (yes/no; output=class for 0/1), the class (classes; output=probability with cls for the probability of a class) or the value.");
-    reg("string MLPredictFiles(const string &in name, const string &in inputs, const string &in output, const string &in options = \"\")",asFUNCTION(MLPredictFiles),"Machine learning","Predicts for rasters of any size (files separated by ;, in the order of training, warped to the first) block by block into a GeoTIFF/COG: options block, threads, cog, compress, output, class.");
-    reg("bool MLSave(const string &in name, const string &in file)",asFUNCTION(MLSave),"Machine learning","Saves a model as JSON.");
-    reg("bool MLLoad(const string &in name, const string &in file)",asFUNCTION(MLLoad),"Machine learning","Reads a model from JSON and keeps it by a name.");
-    reg("string MLInfo(const string &in name)",asFUNCTION(MLInfo),"Machine learning","The report of a model: scores of the cross validation, importance, coefficients (glm).");
-    reg("array<string>@ MLModels()",asFUNCTION(MLModels),"Machine learning","The names of the models of this session.");
+    reg("string MLTrain(const string &in name, const string &in model, const array<Map@> &in predictors, const Map &in labels, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(MLTrain),"Machine learning","Trains a model (glm, forest, boost, mlp) on predictor maps and a map of labels (missing: not used); returns the report of the spatial block cross validation and the importance of the predictors. options: names=a,b,c, task=auto|binary|classes|regression|count, samples, folds, block (cells), seed, trees, depth, mtry, min_leaf, rate, lambda, subsample, hidden=32,16, epochs, batch.");
+    reg("string MLTrainSamples(const string &in name, const string &in model, const array<Map@> &in predictors, const Shapes &in samples, const string &in attribute = \"\", const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(MLTrainSamples),"Machine learning","Trains a model on points or polygons: an attribute is the label; without an attribute they are presences, with random absences (options absences=1 (ratio), absence_buffer=2 cells).");
+    reg("Map@+ MLPredict(const string &in name, const array<Map@> &in predictors, const string &in output = \"\", int cls = 0)",FH_SCRIPT_PTR_FUNCTION(MLPredict),"Machine learning","A map of a model: the probability (yes/no; output=class for 0/1), the class (classes; output=probability with cls for the probability of a class) or the value.");
+    reg("string MLPredictFiles(const string &in name, const string &in inputs, const string &in output, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(MLPredictFiles),"Machine learning","Predicts for rasters of any size (files separated by ;, in the order of training, warped to the first) block by block into a GeoTIFF/COG: options block, threads, cog, compress, output, class.");
+    reg("bool MLSave(const string &in name, const string &in file)",FH_SCRIPT_PTR_FUNCTION(MLSave),"Machine learning","Saves a model as JSON.");
+    reg("bool MLLoad(const string &in name, const string &in file)",FH_SCRIPT_PTR_FUNCTION(MLLoad),"Machine learning","Reads a model from JSON and keeps it by a name.");
+    reg("string MLInfo(const string &in name)",FH_SCRIPT_PTR_FUNCTION(MLInfo),"Machine learning","The report of a model: scores of the cross validation, importance, coefficients (glm).");
+    reg("array<string>@ MLModels()",FH_SCRIPT_PTR_FUNCTION(MLModels),"Machine learning","The names of the models of this session.");
 }
 
 #endif // FHMLTOOLS_H

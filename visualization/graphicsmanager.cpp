@@ -5,6 +5,7 @@
 #if FF_HAS_VISUAL
 
 #include "../external/glad/include/glad/glad.h"
+#include "gl/glutil.h"
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 #include "../util/stringutil.h"
@@ -127,6 +128,7 @@ int GraphicsManager::CreateWindowAndContext()
         FF_ERROR("Error Code " + to_string<int>(suc));
         return -1;
     }
+    InstallPortableShaders();
 
     glfwSwapInterval(1);
     const GLubyte* vendor = glad_glGetString(GL_VENDOR); // Returns the vendor
@@ -274,6 +276,7 @@ bool GraphicsManager::PrepareAndUpdate()
         std::cerr << "gladLoadGLLoader FAILED\n";
         std::abort();
     }
+    InstallPortableShaders();
 
     // -------------------------------------------------------------
     // 3) Is glViewport really non-null?

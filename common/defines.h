@@ -80,17 +80,21 @@ inline static std::mutex vsimem_mutex;
 //==========================================================
 
 //flag for the main fastflood.cpp file, which we include
-#ifdef __EMSCRIPTEN__
+// (FASTFLOOD_WASM: the small module of the flood model, wasm/fastflood_wasm.cpp, without GDAL; the whole of FastHazard
+// for the browser, wasm/CMakeLists.txt, sets FH_WASM_FULL and has GDAL)
+#if defined(__EMSCRIPTEN__) && !defined(FH_WASM_FULL)
 #define FASTFLOOD_WASM
 
 #define FF_OMP 0
 #else //we are doing webassembly
 
-//OpenMP doesnt work in web assembly, unless manually compiled and linked
+//OpenMP doesnt work in web assembly, unless manually compiled and linked (FH_WASM_FULL: the runtime of LLVM, wasm/deps)
 #define FF_OMP 1
 #endif
 
+#ifndef EMSCRIPTEN_KEEPALIVE
 #define EMSCRIPTEN_KEEPALIVE
+#endif
 
 //#define FF_STATIC
 //Defined through CMAKE

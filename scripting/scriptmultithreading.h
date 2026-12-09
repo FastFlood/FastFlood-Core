@@ -27,6 +27,7 @@
 #include <stdexcept>
 #include <cassert>
 #include <cstdint>
+#include "fhscriptcall.h"
 
 namespace mts // private implementation details
 {
@@ -302,20 +303,17 @@ inline void RegisterScriptThreading(asIScriptEngine *engine)
 
     // simple threaded call
     r = engine->RegisterGlobalFunction("void RunThreaded(ThreadFunc@, uint)",
-                                       asFUNCTION(RunThreaded), asCALL_CDECL); assert(r >= 0);
+                                       FH_SCRIPT_FUNCTION(RunThreaded)); assert(r >= 0);
 
     // 1D loop
     r = engine->RegisterGlobalFunction("void RunThreadedLoop(LoopFunc1D@, uint, uint, uint)",
-                                       asFUNCTIONPR(RunThreadedLoop,(asIScriptFunction*,uint32_t,uint32_t,uint32_t),void),
-                                       asCALL_CDECL); assert(r >= 0);
+                                       FH_SCRIPT_FUNCTIONPR(RunThreadedLoop,(asIScriptFunction*,uint32_t,uint32_t,uint32_t),void)); assert(r >= 0);
     // 2D loop
     r = engine->RegisterGlobalFunction("void RunThreadedLoop(LoopFunc2D@, uint, uint, uint)",
-                                       asFUNCTIONPR(RunThreadedLoop2D,(asIScriptFunction*,uint32_t,uint32_t,uint32_t),void),
-                                       asCALL_CDECL); assert(r >= 0);
+                                       FH_SCRIPT_FUNCTIONPR(RunThreadedLoop2D,(asIScriptFunction*,uint32_t,uint32_t,uint32_t),void)); assert(r >= 0);
     // 3D loop
     r = engine->RegisterGlobalFunction("void RunThreadedLoop(LoopFunc3D@, uint, uint, uint, uint)",
-                                       asFUNCTIONPR(RunThreadedLoop3D,(asIScriptFunction*,uint32_t,uint32_t,uint32_t,uint32_t),void),
-                                       asCALL_CDECL); assert(r >= 0);
+                                       FH_SCRIPT_FUNCTIONPR(RunThreadedLoop3D,(asIScriptFunction*,uint32_t,uint32_t,uint32_t,uint32_t),void)); assert(r >= 0);
 }
 
 #endif // MULTITHREADINGSCRIPTING_H

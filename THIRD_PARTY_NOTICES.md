@@ -72,6 +72,21 @@ The libraries under the GPL or LGPL (section 2) ask that whoever distributes the
 available: it is the source of the same library and version from its project (or the package collection the binary came
 from). Contact info@fasthazard.com if you can not find it.
 
+## 1c. The prebuilt libraries for WebAssembly (`external/wasm-deps`)
+
+The libraries of the build for the browser (`wasm/`), built from their released sources by `wasm/deps/build_deps.sh`
+and kept in this repository so that the WebAssembly build need not build them: zlib (zlib), OpenSSL (Apache 2.0),
+curl (curl, MIT-style), SQLite (public domain), PROJ (MIT), GEOS (LGPL 2.1, linked statically as in the other builds:
+with the sources and `wasm/deps` the module can be linked again with another GEOS), GDAL (MIT, with libtiff, libgeotiff,
+libpng, libjpeg and json-c inside it) and the OpenMP runtime of LLVM (Apache 2.0 with LLVM exception; one change for WebAssembly, described
+in `external/wasm-deps/README.md`). Their licences are in `external/wasm-deps/LICENSES`; the versions in its README.
+This software is based in part on the work of the Independent JPEG Group.
+
+The pages for the browser (`wasm/`) also contain `coi-serviceworker.js` (coi-serviceworker, Guido Zuidhof and
+contributors, MIT) and, in the toolbox, MapLibre GL JS 4.7.1 (`wasm/toolbox/vendor`, MapLibre contributors, BSD
+3-clause, its licence next to it). The base maps of the toolbox are loaded from their providers when chosen (CARTO and
+OpenStreetMap contributors, Esri), with their attribution on the map.
+
 ## 2. Linked libraries
 
 Static builds (`FF_BUILD_STATIC`, `cmake/BuiltinDeps.cmake`) link the libraries below into the programs; other builds

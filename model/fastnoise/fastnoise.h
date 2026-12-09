@@ -282,11 +282,22 @@ namespace FastNoiseModel
                         float boost = static_cast<float>(deltaL_max * (1.0 - dist / maxDist));
                         // the largest boost of the junctions nearby (an atomic maximum: "omp atomic" has no form
                         // for a maximum before OpenMP 5.1, GCC refuses the conditional expression)
+#if defined(__cpp_lib_atomic_ref)
                         std::atomic_ref<float> cell(krpMap->data[r][c]);
                         float cur = cell.load(std::memory_order_relaxed);
                         while (cur < boost && !cell.compare_exchange_weak(cur, boost, std::memory_order_relaxed))
                         {
                         }
+#else
+                        // (a standard library without std::atomic_ref, as that of Emscripten: the same with the
+                        // atomic builtins of GCC and Clang)
+                        float * cell = &krpMap->data[r][c];
+                        float cur;
+                        __atomic_load(cell, &cur, __ATOMIC_RELAXED);
+                        while (cur < boost && !__atomic_compare_exchange(cell, &cur, &boost, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+                        {
+                        }
+#endif
                     }
                 }
             }

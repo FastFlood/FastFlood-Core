@@ -82,7 +82,7 @@ void main() {
     vec4 posorgn2 = vec4(posorg2.xy,0.0,1.0);// * matrix;
     vec4 posorgnn = vec4(posorg.xy,0.0,1.0);// * matrix;
 
-    if(is_legend > 0.5)
+    if(is_legend > 0)
     {
         posn.xy = transform_tolegendscreen(posn.xy);
         posorgn.xy = transform_tolegendscreen(posorgn.xy);
@@ -113,7 +113,7 @@ void main() {
         vec2 pos_scaled2;
         if(difnorm2 > 1e-20)
         {
-            if(difnorm > 1-20)
+            if(difnorm > 1e-20)
             {
                 pos_scaled2 = posorgn2.xy + ((dif2)/ difnormor) *relative_size*(vec2(2.0/ug_windowpixsizex,2.0/ug_windowpixsizey));
                 posorgnn.xy = posorgn2.xy + ((dif2or)/ difnormor) *relative_size*(vec2(2.0/ug_windowpixsizex,2.0/ug_windowpixsizey));;
@@ -165,7 +165,7 @@ void main() {
 
 
     Out.v_index = index;
-    if(is_legend > 0.5)
+    if(is_legend > 0)
     {
         Out.v_attr = legend_attr;
     }else
@@ -438,7 +438,7 @@ void main()
     vec4 Color_s1 = Color1;
     vec4 Color_s2 = Color2;
 
-    if(is_AttributeColor > 0.5)
+    if(is_AttributeColor > 0)
     {
         Color_s1 = GetColorFromRamp(h_norm);
         Color_s2 = GetColorFromRamp2(h_norm);
@@ -529,7 +529,7 @@ void main() {
     vec4 posn = vec4(pos,1.0);// * matrix;
     vec4 posorgn = vec4(posorg2.xy,0.0,1.0);// * matrix;
 
-    if(is_legend > 0.5)
+    if(is_legend > 0)
     {
         posn.xy = transform_tolegendscreen(posn.xy);
         posorgn.xy = transform_tolegendscreen(posorgn.xy);
@@ -562,7 +562,7 @@ void main() {
 
 
     Out.v_index = index;
-    if(is_legend > 0.5)
+    if(is_legend > 0)
     {
         Out.v_attr = legend_attr;
     }else
@@ -757,7 +757,7 @@ vec4 GetColorFromRamp2(float val)
 void main()
 {
     vec2 loc_pix = ((In.Position.xy/2.0)+vec2(0.5,0.5))*vec2(ug_windowpixsizex,ug_windowpixsizey);
-    vec2 dir_line_perp = vec2(-cos(lineangle*3.14159/180),sin(lineangle*3.14159/180));
+    vec2 dir_line_perp = vec2(-cos(lineangle*3.14159/180.0),sin(lineangle*3.14159/180.0));
     float line_dot = dot(loc_pix,dir_line_perp);
 
 
@@ -766,7 +766,7 @@ void main()
     vec4 Color_s1 = Color1;
     vec4 Color_s2 = Color2;
 
-    if(is_AttributeColor > 0.5)
+    if(is_AttributeColor > 0)
     {
         Color_s1 = GetColorFromRamp(h_norm);
         Color_s2 = GetColorFromRamp2(h_norm);

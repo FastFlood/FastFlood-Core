@@ -28,6 +28,10 @@ shaders_t loadShadersFromStrings(const char * vert_path, const char * frag_path)
 
 void attachAndLinkProgram( GLuint program, shaders_t shaders);
 
+// after glad is loaded: every shader of the program is rewritten for the GLSL of the platform as it is handed to the
+// driver (WebGL 2 in the browser; nothing on desktop), see glslportable.h
+void InstallPortableShaders();
+
 GLuint initShadersFromStrings(const char* vshaderpath, const char* fshaderpath);
 GLuint initShaders(const char* vshaderpath, const char* fshaderpath);
 GLuint initShaderscfs(const char* vshaderpath, const char* fshaderpath, std::vector<int> &el, std::vector<std::string> &em);

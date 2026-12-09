@@ -16,6 +16,7 @@
 
 #include "../geospatial/shape/shapefile.h"
 #include "../geospatial/shape/fhvectorsource.h"
+#include "fhscriptcall.h"
 
 
 class AS_ShapeFile : public ShapeFile
@@ -334,23 +335,23 @@ inline void RegisterScriptShapes(asIScriptEngine *engine)
     int r = engine->RegisterObjectType("Shape",0,asOBJ_REF);//Shapes
 
     //register reference counting for garbage collecting
-    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_ADDREF,"void f()",asMETHOD(AS_LSMShape,incRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_RELEASE,"void f()",asMETHOD(AS_LSMShape,decRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "Shape& opAssign(Shape &in m)", asMETHOD(AS_LSMShape,AS_Assign), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(AS_LSMShape,incRef)); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(AS_LSMShape,decRef)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "Shape& opAssign(Shape &in m)", FH_SCRIPT_METHOD(AS_LSMShape,AS_Assign)); assert( r >= 0 );
 
     //register constructors by using factory functions
-    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_FACTORY,"Shape@+ C0()",asFUNCTIONPR(AS_ShapeFactory,(),AS_LSMShape *),asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shape",asBEHAVE_FACTORY,"Shape@+ C0()",FH_SCRIPT_FUNCTIONPR(AS_ShapeFactory,(),AS_LSMShape *)); assert( r >= 0 );
 
 
     r = engine->RegisterObjectType("Feature",0,asOBJ_REF);//Shapes
 
     //register reference counting for garbage collecting
-    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_ADDREF,"void f()",asMETHOD(Feature,AS_AddRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_RELEASE,"void f()",asMETHOD(Feature,AS_ReleaseRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "Feature& opAssign(Feature &in m)", asMETHOD(Feature,AS_Assign), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(Feature,AS_AddRef)); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(Feature,AS_ReleaseRef)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "Feature& opAssign(Feature &in m)", FH_SCRIPT_METHOD(Feature,AS_Assign)); assert( r >= 0 );
 
     //register constructors by using factory functions
-    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_FACTORY,"Feature@ CSF0()",asFUNCTIONPR(AS_FeatureFactory,(),Feature *),asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Feature",asBEHAVE_FACTORY,"Feature@ CSF0()",FH_SCRIPT_FUNCTIONPR(AS_FeatureFactory,(),Feature *)); assert( r >= 0 );
 
 
 
@@ -358,37 +359,37 @@ inline void RegisterScriptShapes(asIScriptEngine *engine)
 
     //register reference counting for garbage collecting
     //(through free functions, see ObjectAddRef: ShapeFile has two base classes)
-    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_ADDREF,"void f()",asFUNCTION(ObjectAddRef<ShapeFile>),asCALL_CDECL_OBJLAST); assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_RELEASE,"void f()",asFUNCTION(ObjectRelease<ShapeFile>),asCALL_CDECL_OBJLAST); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shapes", "Shapes& opAssign(Shapes &in m)", asMETHOD(ShapeFile,Assign), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_OBJLAST(ObjectAddRef<ShapeFile>)); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_OBJLAST(ObjectRelease<ShapeFile>)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "Shapes& opAssign(Shapes &in m)", FH_SCRIPT_METHOD(ShapeFile,Assign)); assert( r >= 0 );
 
     //register constructors by using factory functions
     //(Shapes@+: the engine takes the first reference of the new object, whose count starts at 0 (Object), as for Map;
     //with Shapes@ the script held the object without a reference, and the first tool that took and released one
     //deleted it: a script variable used after it was freed, wrong results and heap corruption)
-    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_FACTORY,"Shapes@+ CSF0()",asFUNCTIONPR(ShapesFactory,(),ShapeFile *),asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_FACTORY,"Shapes@+ CSF0()",FH_SCRIPT_FUNCTIONPR(ShapesFactory,(),ShapeFile *)); assert( r >= 0 );
     //file names as values in scripts (roads.shp, out.gpkg = ...)
-    r = engine->RegisterGlobalFunction("Shapes@+ LoadVector(const string &in file)",asFUNCTION(AS_LoadVectorFile),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("Shapes@ SaveThisVector(const string &in file)",asFUNCTION(AS_SaveThisVector),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("void SaveVector(const Shapes &in s, const string &in file)",asFUNCTION(AS_SaveVectorFile),asCALL_CDECL); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("Shapes@+ LoadVector(const string &in file)",FH_SCRIPT_FUNCTION(AS_LoadVectorFile)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("Shapes@ SaveThisVector(const string &in file)",FH_SCRIPT_FUNCTION(AS_SaveThisVector)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("void SaveVector(const Shapes &in s, const string &in file)",FH_SCRIPT_FUNCTION(AS_SaveVectorFile)); assert(r >= 0);
     //large files in parts: the number of features, count features from feature start (in the order of the file), the
     //features that touch a region (in the coordinates of the file), the features that match a filter (an SQL WHERE)
-    r = engine->RegisterGlobalFunction("int64 VectorFeatureCount(const string &in file)",asFUNCTION(AS_VectorFeatureCount),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorChunk(const string &in file, int64 start, int64 count)",asFUNCTION(AS_LoadVectorChunk),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorRegion(const string &in file, double xmin, double ymin, double xmax, double ymax)",asFUNCTION(AS_LoadVectorRegion),asCALL_CDECL); assert(r >= 0);
-    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorWhere(const string &in file, const string &in where)",asFUNCTION(AS_LoadVectorWhere),asCALL_CDECL); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("int64 VectorFeatureCount(const string &in file)",FH_SCRIPT_FUNCTION(AS_VectorFeatureCount)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorChunk(const string &in file, int64 start, int64 count)",FH_SCRIPT_FUNCTION(AS_LoadVectorChunk)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorRegion(const string &in file, double xmin, double ymin, double xmax, double ymax)",FH_SCRIPT_FUNCTION(AS_LoadVectorRegion)); assert(r >= 0);
+    r = engine->RegisterGlobalFunction("Shapes@+ LoadVectorWhere(const string &in file, const string &in where)",FH_SCRIPT_FUNCTION(AS_LoadVectorWhere)); assert(r >= 0);
 
 
 
     r = engine->RegisterObjectType("ShapeLayer",0,asOBJ_REF);//Shapes
 
     //register reference counting for garbage collecting
-    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_ADDREF,"void f()",asMETHOD(ShapeLayer,AS_AddRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_RELEASE,"void f()",asMETHOD(ShapeLayer,AS_ReleaseRef),asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "ShapeLayer& opAssign(ShapeLayer &in m)", asMETHOD(ShapeLayer,AS_Assign), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_METHOD(ShapeLayer,AS_AddRef)); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_METHOD(ShapeLayer,AS_ReleaseRef)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "ShapeLayer& opAssign(ShapeLayer &in m)", FH_SCRIPT_METHOD(ShapeLayer,AS_Assign)); assert( r >= 0 );
 
     //register constructors by using factory functions
-    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_FACTORY,"ShapeLayer@ CSF0()",asFUNCTIONPR(AS_ShapeLayerFactory,(),ShapeLayer *),asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterObjectBehaviour("ShapeLayer",asBEHAVE_FACTORY,"ShapeLayer@ CSF0()",FH_SCRIPT_FUNCTIONPR(AS_ShapeLayerFactory,(),ShapeLayer *)); assert( r >= 0 );
 
 
 
@@ -408,93 +409,93 @@ inline void RegisterScriptShapes(asIScriptEngine *engine)
 
 
     //all of the vector-object related methods
-    r = engine->RegisterObjectMethod("Shapes", "void SetAttribute(string name, int index, string value)", asMETHODPR(ShapeFile,SetAttributeValue,(std::string,int,std::string),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shapes", "ShapeLayer @+GetLayer(int i)", asMETHODPR(ShapeFile,GetLayer,(int) const,ShapeLayer *), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shapes", "int GetLayerCount()", asMETHODPR(ShapeFile,GetLayerCount,() const,int), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "void SetAttribute(string name, int index, string value)", FH_SCRIPT_METHODPR(ShapeFile,SetAttributeValue,(std::string,int,std::string),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "ShapeLayer @+GetLayer(int i)", FH_SCRIPT_METHODPR(ShapeFile,GetLayer,(int) const,ShapeLayer *)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "int GetLayerCount()", FH_SCRIPT_METHODPR(ShapeFile,GetLayerCount,() const,int)); assert( r >= 0 );
     //(the number of features and of shapes over all layers)
-    r = engine->RegisterObjectMethod("Shapes", "int GetFeatureCount()", asMETHODPR(ShapeFile,GetFeatureCount,(),int), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shapes", "int GetShapeCount()", asMETHODPR(ShapeFile,GetShapeCount,(),int), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "int GetFeatureCount()", FH_SCRIPT_METHODPR(ShapeFile,GetFeatureCount,(),int)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shapes", "int GetShapeCount()", FH_SCRIPT_METHODPR(ShapeFile,GetShapeCount,(),int)); assert( r >= 0 );
 
 
-    r = engine->RegisterObjectMethod("ShapeLayer", "Feature@ GetFeature(int i)", asMETHODPR(ShapeLayer,AS_GetFeature,(int),Feature*), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "int GetFeatureCount()", asMETHODPR(ShapeLayer,AS_GetFeatureCount,(),int), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "int GetShapeCount()", asMETHODPR(ShapeLayer,AS_GetShapeCount,(),int), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "int GetAtrributeCount()", asMETHODPR(ShapeLayer,AS_GetAtrributeCount,(),int), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "Feature@ GetFeature(int i)", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetFeature,(int),Feature*)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "int GetFeatureCount()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetFeatureCount,(),int)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "int GetShapeCount()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetShapeCount,(),int)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "int GetAtrributeCount()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetAtrributeCount,(),int)); assert( r >= 0 );
     //r = engine->RegisterObjectMethod("ShapeLayer", "Table @GetAttributeTable()", asMETHODPR(ShapeLayer,AS_GetAttributes,(),MatrixTable*), asCALL_THISCALL); assert( r >= 0 );
 
 
-    r = engine->RegisterObjectMethod("ShapeLayer", "void AddFeature(Feature &f)", asMETHODPR(ShapeLayer,AS_AddFeature,(Feature *),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void RemoveFeature(int)", asMETHODPR(ShapeLayer,AS_RemoveFeature,(int),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "string GetAttributeName(int)", asMETHODPR(ShapeLayer,AS_GetAttributeName,(int),std::string), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "bool IsAttributeNumber(int)", asMETHODPR(ShapeLayer,AS_IsAttributeNumber,(int),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "bool IsAttributeText(int)", asMETHODPR(ShapeLayer, AS_IsAttributeText,(int),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void SetAttributeAsNumber(int)", asMETHODPR(ShapeLayer,AS_SetAttributeAsNumber,(int),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void SetAttributeAsText(int)", asMETHODPR(ShapeLayer,AS_SetAttributeAsText,(int),void), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void AddFeature(Feature &f)", FH_SCRIPT_METHODPR(ShapeLayer,AS_AddFeature,(Feature *),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void RemoveFeature(int)", FH_SCRIPT_METHODPR(ShapeLayer,AS_RemoveFeature,(int),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "string GetAttributeName(int)", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetAttributeName,(int),std::string)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "bool IsAttributeNumber(int)", FH_SCRIPT_METHODPR(ShapeLayer,AS_IsAttributeNumber,(int),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "bool IsAttributeText(int)", FH_SCRIPT_METHODPR(ShapeLayer, AS_IsAttributeText,(int),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void SetAttributeAsNumber(int)", FH_SCRIPT_METHODPR(ShapeLayer,AS_SetAttributeAsNumber,(int),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void SetAttributeAsText(int)", FH_SCRIPT_METHODPR(ShapeLayer,AS_SetAttributeAsText,(int),void)); assert( r >= 0 );
 
-    r = engine->RegisterObjectMethod("ShapeLayer", "bool SetFeatureAttribute(int f, string attributename, string val)", asMETHODPR(ShapeLayer,AS_SetFeatureAttribute,(int, std::string, std::string),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "bool SetFeatureAttribute(int f, string attributename, double val)", asMETHODPR(ShapeLayer, AS_SetFeatureAttribute,(int, std::string, double),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void AddAttributeNumber(string name, double default_val = 0.0)", asMETHODPR(ShapeLayer,AS_AddAttributeNumber,(std::string, double),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void AddAttributeText(string name, string default_val = \"\")", asMETHODPR(ShapeLayer,AS_AddAttributeString,(std::string, std::string),void), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "bool SetFeatureAttribute(int f, string attributename, string val)", FH_SCRIPT_METHODPR(ShapeLayer,AS_SetFeatureAttribute,(int, std::string, std::string),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "bool SetFeatureAttribute(int f, string attributename, double val)", FH_SCRIPT_METHODPR(ShapeLayer, AS_SetFeatureAttribute,(int, std::string, double),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void AddAttributeNumber(string name, double default_val = 0.0)", FH_SCRIPT_METHODPR(ShapeLayer,AS_AddAttributeNumber,(std::string, double),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void AddAttributeText(string name, string default_val = \"\")", FH_SCRIPT_METHODPR(ShapeLayer,AS_AddAttributeString,(std::string, std::string),void)); assert( r >= 0 );
 
 
-    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetCentroid()", asMETHODPR(ShapeLayer,AS_GetCentroid,(),LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "bool Contains(vec2 pos)", asMETHODPR(ShapeLayer,AS_Contains,(LSMVector2 pos),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "double GetLength()", asMETHODPR(ShapeLayer,AS_GetLength,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "double GetArea()", asMETHODPR(ShapeLayer,AS_GetArea,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "void Move(vec2 m)", asMETHODPR(ShapeLayer,AS_Move,(LSMVector2), void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetClosestVertex(vec2 pos)", asMETHODPR(ShapeLayer,AS_GetClosestVertex,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetClosestEdgePoint(vec2 pos)", asMETHODPR(ShapeLayer,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "Region GetBoundingBox()", asMETHODPR(ShapeLayer,AS_GetBoundingBox,(), BoundingBox), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("ShapeLayer", "string GetAttributeValueAt(string attribute, vec2 pos)", asMETHODPR(ShapeLayer,AS_GetAttributeValueAt,( std::string, LSMVector2), std::string), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetCentroid()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetCentroid,(),LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "bool Contains(vec2 pos)", FH_SCRIPT_METHODPR(ShapeLayer,AS_Contains,(LSMVector2 pos),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "double GetLength()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetLength,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "double GetArea()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetArea,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "void Move(vec2 m)", FH_SCRIPT_METHODPR(ShapeLayer,AS_Move,(LSMVector2), void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetClosestVertex(vec2 pos)", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetClosestVertex,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "vec2 GetClosestEdgePoint(vec2 pos)", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "Region GetBoundingBox()", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetBoundingBox,(), BoundingBox)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("ShapeLayer", "string GetAttributeValueAt(string attribute, vec2 pos)", FH_SCRIPT_METHODPR(ShapeLayer,AS_GetAttributeValueAt,( std::string, LSMVector2), std::string)); assert( r >= 0 );
 
 
 
     //shape
 
-    r = engine->RegisterObjectMethod("Shape", "vec2 GetCentroid()", asMETHODPR(AS_LSMShape,AS_GetCentroid,(),LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "bool Contains(vec2 pos)", asMETHODPR(AS_LSMShape,AS_Contains,(LSMVector2 pos),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "double GetLength()", asMETHODPR(AS_LSMShape,AS_GetLength,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "double GetArea()", asMETHODPR(AS_LSMShape,AS_GetArea,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void Move(vec2 m)", asMETHODPR(AS_LSMShape,AS_Move,(LSMVector2), void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "vec2 GetClosestVertex(vec2 pos)", asMETHODPR(AS_LSMShape,AS_GetClosestVertex,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "vec2 GetClosestEdgePoint(vec2 pos)", asMETHODPR(AS_LSMShape,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "Region GetBoundingBox()", asMETHODPR(AS_LSMShape,AS_GetBoundingBox,(), BoundingBox), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "vec2 GetCentroid()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetCentroid,(),LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "bool Contains(vec2 pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_Contains,(LSMVector2 pos),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "double GetLength()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetLength,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "double GetArea()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetArea,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void Move(vec2 m)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_Move,(LSMVector2), void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "vec2 GetClosestVertex(vec2 pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetClosestVertex,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "vec2 GetClosestEdgePoint(vec2 pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "Region GetBoundingBox()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetBoundingBox,(), BoundingBox)); assert( r >= 0 );
 
 
-    r = engine->RegisterObjectMethod("Feature", "vec2 GetCentroid()", asMETHODPR(Feature,AS_GetCentroid,(),LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "bool Contains(vec2 pos)", asMETHODPR(Feature,AS_Contains,(LSMVector2 pos),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "double GetLength()", asMETHODPR(Feature,AS_GetLength,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "double GetArea()", asMETHODPR(Feature,AS_GetArea,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "void Move(vec2 m)", asMETHODPR(Feature,AS_Move,(LSMVector2), void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "vec2 GetClosestVertex(vec2 pos)", asMETHODPR(Feature,AS_GetClosestVertex,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "vec2 GetClosestEdgePoint(vec2 pos)", asMETHODPR(Feature,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "Region GetBoundingBox()", asMETHODPR(Feature,AS_GetBoundingBox,(), BoundingBox), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "vec2 GetCentroid()", FH_SCRIPT_METHODPR(Feature,AS_GetCentroid,(),LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "bool Contains(vec2 pos)", FH_SCRIPT_METHODPR(Feature,AS_Contains,(LSMVector2 pos),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "double GetLength()", FH_SCRIPT_METHODPR(Feature,AS_GetLength,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "double GetArea()", FH_SCRIPT_METHODPR(Feature,AS_GetArea,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "void Move(vec2 m)", FH_SCRIPT_METHODPR(Feature,AS_Move,(LSMVector2), void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "vec2 GetClosestVertex(vec2 pos)", FH_SCRIPT_METHODPR(Feature,AS_GetClosestVertex,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "vec2 GetClosestEdgePoint(vec2 pos)", FH_SCRIPT_METHODPR(Feature,AS_GetClosestEdgePoint,(LSMVector2), LSMVector2)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "Region GetBoundingBox()", FH_SCRIPT_METHODPR(Feature,AS_GetBoundingBox,(), BoundingBox)); assert( r >= 0 );
 
     //r = engine->RegisterObjectMethod("Feature", "Shape @GetShape(int index)", asMETHODPR(Feature,AS_GetShape,(int),AS_LSMShape *), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "int GetShapeCount()", asMETHODPR(Feature,AS_GetShapeCount,(), int), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "int GetShapeCount()", FH_SCRIPT_METHODPR(Feature,AS_GetShapeCount,(), int)); assert( r >= 0 );
     //r = engine->RegisterObjectMethod("Feature", "void AddShape(Shape &in s)", asMETHODPR(Feature,AS_AddShape,(AS_LSMShape *), void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Feature", "void RemoveShape(int)", asMETHODPR(Feature, AS_RemoveShape,(int), void), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Feature", "void RemoveShape(int)", FH_SCRIPT_METHODPR(Feature, AS_RemoveShape,(int), void)); assert( r >= 0 );
 
 
-    r = engine->RegisterObjectMethod("Shape", "void SetPoint(vec2 pos)", asMETHODPR(AS_LSMShape,AS_SetAsPoint,(LSMVector2),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetMultiPoint(array<vec2> &in pos)", asMETHODPR(AS_LSMShape,AS_SetAsMultiPoint,(std::vector<LSMVector2>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetLine(vec2 pos1, vec2 pos2)", asMETHODPR(AS_LSMShape,AS_SetAsLine,(LSMVector2, LSMVector2),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetLine(array<vec2> &in pos)", asMETHODPR(AS_LSMShape,AS_SetAsLine,(std::vector<LSMVector2>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetMultiLine(array<array<vec2>> &in pos)", asMETHODPR(AS_LSMShape,AS_SetAsMultiLine,(std::vector<std::vector<LSMVector2>>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetPolygon(array<vec2> &in pos)", asMETHODPR(AS_LSMShape,AS_SetAsPolygon,(std::vector<LSMVector2>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetPolygon(array<vec2> &in pos, array<vec2> &in hole)", asMETHODPR(AS_LSMShape,AS_SetAsPolygon,(std::vector<LSMVector2>,std::vector<LSMVector2>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetMultiPolygon(array<array<vec2>> &in pos)", asMETHODPR(AS_LSMShape,AS_SetAsMultiPolygon,(std::vector<std::vector<LSMVector2>>),void), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "void SetMultiPolygon(array<array<vec2>> &in pos, array<array<vec2>> &in hole)", asMETHODPR(AS_LSMShape,AS_SetAsMultiPolygon,(std::vector<std::vector<LSMVector2>>,std::vector<std::vector<LSMVector2>>),void), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetPoint(vec2 pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsPoint,(LSMVector2),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetMultiPoint(array<vec2> &in pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsMultiPoint,(std::vector<LSMVector2>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetLine(vec2 pos1, vec2 pos2)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsLine,(LSMVector2, LSMVector2),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetLine(array<vec2> &in pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsLine,(std::vector<LSMVector2>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetMultiLine(array<array<vec2>> &in pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsMultiLine,(std::vector<std::vector<LSMVector2>>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetPolygon(array<vec2> &in pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsPolygon,(std::vector<LSMVector2>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetPolygon(array<vec2> &in pos, array<vec2> &in hole)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsPolygon,(std::vector<LSMVector2>,std::vector<LSMVector2>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetMultiPolygon(array<array<vec2>> &in pos)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsMultiPolygon,(std::vector<std::vector<LSMVector2>>),void)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "void SetMultiPolygon(array<array<vec2>> &in pos, array<array<vec2>> &in hole)", FH_SCRIPT_METHODPR(AS_LSMShape,AS_SetAsMultiPolygon,(std::vector<std::vector<LSMVector2>>,std::vector<std::vector<LSMVector2>>),void)); assert( r >= 0 );
 
-    r = engine->RegisterObjectMethod("Shape", "string GetShapeType()", asMETHODPR(AS_LSMShape,AS_GetShapeType,(),std::string), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "bool IsMulti()", asMETHODPR(AS_LSMShape,AS_IsMulti,(),bool), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "int GetSubShapeCount()", asMETHODPR(AS_LSMShape,GetSubItemCount,(),int), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "Shape@+GetSubShape(int index)", asMETHODPR(AS_LSMShape,GetSubItem,(int),AS_LSMShape*), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "string GetShapeType()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetShapeType,(),std::string)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "bool IsMulti()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_IsMulti,(),bool)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "int GetSubShapeCount()", FH_SCRIPT_METHODPR(AS_LSMShape,GetSubItemCount,(),int)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "Shape@+GetSubShape(int index)", FH_SCRIPT_METHODPR(AS_LSMShape,GetSubItem,(int),AS_LSMShape*)); assert( r >= 0 );
 
-    r = engine->RegisterObjectMethod("Shape", "double GetRadius()", asMETHODPR(AS_LSMShape,AS_GetRadius,(),double), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "array<vec2> @GetVertices()", asMETHODPR(AS_LSMShape,AS_GetVertices,(),std::vector<LSMVector2>), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "Shape @GetInnerRing()", asMETHODPR(AS_LSMShape,AS_GetInnerRing,(),AS_LSMShape*), asCALL_THISCALL); assert( r >= 0 );
-    r = engine->RegisterObjectMethod("Shape", "Shape @GetOuterRing()", asMETHODPR(AS_LSMShape,AS_GetOuterRing,(),AS_LSMShape*), asCALL_THISCALL); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "double GetRadius()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetRadius,(),double)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "array<vec2> @GetVertices()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetVertices,(),std::vector<LSMVector2>)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "Shape @GetInnerRing()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetInnerRing,(),AS_LSMShape*)); assert( r >= 0 );
+    r = engine->RegisterObjectMethod("Shape", "Shape @GetOuterRing()", FH_SCRIPT_METHODPR(AS_LSMShape,AS_GetOuterRing,(),AS_LSMShape*)); assert( r >= 0 );
 
 
     //feature

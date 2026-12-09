@@ -12,6 +12,7 @@
 #include "scriptmap.h"
 #include <filesystem>
 #include <stdexcept>
+#include "fhscriptcall.h"
 
 inline GeoMapf * AS_SaveThisMapToFile(std::string path)
 {
@@ -150,11 +151,11 @@ inline std::string AS_ScriptDir()
 
 inline static void RegisterScriptFunctionsIO(ScriptEngine * sm)
 {
-    int r =sm->RegisterGlobalFunction("Map @+LoadMap(const string &in s)", asFUNCTION( LoadMapFromFile), asCALL_CDECL); assert(r >= 0);
-    r = sm->RegisterGlobalFunction("void SaveMap(Map &in m, const string &in s)", asFUNCTION(WriteMapToFile),  asCALL_CDECL); assert(r >= 0);
+    int r =sm->RegisterGlobalFunction("Map @+LoadMap(const string &in s)", FH_SCRIPT_FUNCTION( LoadMapFromFile)); assert(r >= 0);
+    r = sm->RegisterGlobalFunction("void SaveMap(Map &in m, const string &in s)", FH_SCRIPT_FUNCTION(WriteMapToFile)); assert(r >= 0);
     //the working folder of the script (the folder of the script file when it was opened from a file, for example by
     //fh -run or the examples): relative file names are in it
-    r = sm->RegisterGlobalFunction("string GetDir()", asFUNCTION(AS_ScriptDir),  asCALL_CDECL); assert(r >= 0);
+    r = sm->RegisterGlobalFunction("string GetDir()", FH_SCRIPT_FUNCTION(AS_ScriptDir)); assert(r >= 0);
 
 /*
    sm->RegisterGlobalFunction("Table @LoadTable(const string &in s)", asFUNCTION( AS_LoadTableFromFile), asCALL_CDECL);
