@@ -26,7 +26,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_BASEDIR: ${{ github.workspace }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tools
         run: |
@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y ninja-build ccache sqlite3
 
       - name: Emscripten
-        uses: mymindstorm/setup-emsdk@v14
+        uses: mymindstorm/setup-emsdk@v16
         with:
           version: ${{ env.EMSDK_VERSION }}
           actions-cache-folder: emsdk-cache
@@ -43,7 +43,7 @@ jobs:
       - name: Libraries for WebAssembly (cache)
         id: deps
         if: hashFiles('external/wasm-deps/lib/libgdal.a') == ''
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/wasm-deps
           key: wasm-deps-${{ env.EMSDK_VERSION }}-${{ hashFiles('wasm/deps/build_deps.sh') }}
@@ -56,7 +56,7 @@ jobs:
           rm -rf build/wasm-deps/build build/wasm-deps/src
 
       - name: Compiler cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ccache
           key: ccache-wasm-${{ env.EMSDK_VERSION }}-${{ github.sha }}
@@ -90,7 +90,7 @@ jobs:
         run: node wasm/run_examples.mjs build-wasm/wasm/toolbox
 
       - name: Keep the page
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wasm-web
           path: build-wasm/wasm/toolbox
