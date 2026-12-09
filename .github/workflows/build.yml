@@ -58,7 +58,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_BASEDIR: ${{ github.workspace }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Libraries (Linux)
         if: runner.os == 'Linux'
@@ -82,7 +82,7 @@ jobs:
         run: brew install ninja ccache gdal proj curl openssl opencv nlohmann-json libomp
 
       - name: Compiler cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ccache
           key: ccache-${{ matrix.name }}-${{ inputs.build-type }}-${{ inputs.warnings }}-${{ github.sha }}
@@ -129,7 +129,7 @@ jobs:
           { echo "### Warnings, ${{ matrix.name }}"; echo '```'; head -40 warnings-${{ matrix.name }}.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the warnings report
         if: inputs.warnings && always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: warnings-${{ matrix.name }}
           path: warnings-${{ matrix.name }}.txt
@@ -152,7 +152,7 @@ jobs:
       # (the tools with their parameters, written by the test suite: the tool pages of the documentation site, docs.yml)
       - name: Keep the list of the tools (tools.json)
         if: always() && matrix.name == 'linux-gcc' && inputs.test-labels != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tool-docs
           path: build/test_output/tool_docs/tools.json
@@ -164,7 +164,7 @@ jobs:
         run: cmake --build build --target dist
       - name: Keep the packages
         if: inputs.packages && matrix.name != 'linux-portable'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.name }}
           path: build/packages/*

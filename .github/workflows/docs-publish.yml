@@ -53,11 +53,11 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The built version
         if: ${{ !inputs.remove }}
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: docs-site
           path: build/new_version
@@ -103,9 +103,9 @@ jobs:
           rm -rf .git
 
       - name: Keep the site (for Pages)
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/site
 
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

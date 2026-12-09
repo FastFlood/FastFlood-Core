@@ -50,7 +50,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_BASEDIR: ${{ github.workspace }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Libraries
         run: |
@@ -59,7 +59,7 @@ jobs:
             libssl-dev libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb
 
       - name: Compiler cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ccache
           key: ccache-sanitizers-${{ github.sha }}
@@ -100,7 +100,7 @@ jobs:
 
       - name: Keep the logs of the tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sanitizer-logs
           path: build/Testing/Temporary/
