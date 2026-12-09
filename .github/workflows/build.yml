@@ -47,6 +47,9 @@ jobs:
           - { name: linux-gcc-ubuntu22, os: ubuntu-22.04,  shell: bash,        cc: gcc-12,  cxx: g++-12 }
           - { name: windows-ucrt64,    os: windows-latest, shell: "msys2 {0}", cc: gcc,     cxx: g++ }
           - { name: macos-arm64,       os: macos-latest,   shell: bash,        cc: clang,   cxx: clang++ }
+          # max compatibility: scripts call C++ in the generic convention, as on WebAssembly (wasm.yml); the tests show
+          # that the WebAssembly build will work without building it
+          - { name: linux-portable,    os: ubuntu-24.04,   shell: bash,        cc: gcc,     cxx: g++,    cmake: "-DFH_MAX_COMPATIBILITY=ON" }
     defaults:
       run:
         shell: ${{ matrix.shell }}
@@ -109,7 +112,7 @@ jobs:
             -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_FORCE_COMMUNITY_BUILD=ON \
             -DFH_BUILD_TESTS=$tests -DENABLE_INSTALLER=${{ inputs.packages && 'ON' || 'OFF' }} \
             -DFH_WARNINGS=${{ inputs.warnings && 'ON' || 'OFF' }} \
-            -DFH_BUILD_ID="${{ inputs.build-id }}" "$extra"
+            -DFH_BUILD_ID="${{ inputs.build-id }}" ${{ matrix.cmake }} "$extra"
 
       - name: Build
         run: |
@@ -157,10 +160,10 @@ jobs:
           retention-days: ${{ inputs.retention-days }}
 
       - name: Packages
-        if: inputs.packages
+        if: inputs.packages && matrix.name != 'linux-portable'
         run: cmake --build build --target dist
       - name: Keep the packages
-        if: inputs.packages
+        if: inputs.packages && matrix.name != 'linux-portable'
         uses: actions/upload-artifact@v4
         with:
           name: packages-${{ matrix.name }}

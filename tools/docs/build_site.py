@@ -137,6 +137,7 @@ class Builder:
             for t in json.loads(Path(tools_json).read_text(encoding="utf-8")):
                 self.tools[t["id"]] = t
         self.api_url = api_url
+        self.playground = False             # the page in the browser (wasm/) is part of the site
         self.pages = {}                     # key -> page path
         for e in self.entries:
             self.pages[e["key"]] = page_of(e)
@@ -287,6 +288,8 @@ class Builder:
         self.src.mkdir(parents=True)
         shutil.copytree(SITE / "assets", self.src / "assets")
         shutil.copy2(SITE / "index.md", self.src / "index.md")
+        if self.playground:
+            self.browser_page()
         img = ROOT / "data" / "docs" / "images"
         if img.exists():
             shutil.copytree(img, self.src / "assets" / "docs-images")
@@ -317,6 +320,7 @@ class Builder:
                                           script)},
             {"Command line": self.cli_nav()},
             {"For developers": self.build_develop()},
+        ] + ([{"In the browser": "browser.md"}] if self.playground else []) + [
             {"www.fastflood.org": FASTFLOOD},
         ]
         self.write_config()
@@ -324,6 +328,29 @@ class Builder:
         print(f"pages: {len(topics)} topics, {len(hazards)} hazards, {n_tools} tools "
               f"({len(self.tools)} with parameters from tools.json), {len(script)} script functions and types, "
               f"{len(self.cli)} command line programs -> {self.src}")
+
+    def browser_page(self):
+        """The page about FastHazard in the browser (wasm/, published in playground/), and its card on the home page."""
+        write(self.src / "browser.md", "\n".join([
+            "# FastHazard in the browser", "",
+            "A viewer with the tools and the scripting language of FastHazard, compiled to WebAssembly: they run on "
+            "your computer, in the page, on all its cores. Add the example data, open or drop your own rasters and "
+            "vectors (GeoTIFF, COG, GeoJSON, GeoPackage, shapefiles, also zipped) or files on the web, run tools and "
+            "scripts with their progress, and export the results as GeoTIFF, cloud optimized GeoTIFF, GeoPackage, "
+            "GeoJSON or a zipped shapefile. Your files stay on your computer.", "",
+            '<a class="md-button md-button--primary" href="../playground/">Open FastHazard in the browser</a>', "",
+            "Every example of these pages that runs on the example data is in its list of examples. The hazard models "
+            f"with the data of the whole world run at {ONLINE}.", "",
+            "How it is built (Emscripten, threads, the calls of scripts to C++): "
+            f"[wasm/README.md]({REPO_URL}/blob/main/wasm/README.md).", ""]))
+        idx = self.src / "index.md"
+        text = idx.read_text(encoding="utf-8")
+        card = ('  <a class="fh-card" href="playground/"><img src="assets/images/icon_chart.svg" alt=""><strong>In the browser</strong>'
+                '<span>A viewer with the tools and scripts, on your own data.</span></a>\n')
+        i = text.find('<div class="fh-cards">')
+        if i >= 0:
+            j = text.find("\n", i) + 1
+            idx.write_text(text[:j] + card + text[j:], encoding="utf-8")
 
     def index_page(self, path, title, text, entries, sort=True):
         if sort:
@@ -575,12 +602,17 @@ def main():
     ap.add_argument("--api", help="the folder of the Doxygen HTML (copied to api/ in the site)")
     ap.add_argument("--build", action="store_true", help="run mkdocs build")
     ap.add_argument("--strict", action="store_true", help="mkdocs: warnings (broken links) are errors")
+    ap.add_argument("--playground", help="the folder of the page for the browser (build-wasm/wasm/toolbox, copied to playground/)")
     args = ap.parse_args()
     out = Path(args.out)
     tj = args.tools_json if args.tools_json and Path(args.tools_json).exists() else None
     if args.tools_json and not tj:
         print(f"no {args.tools_json}: the tool pages without parameters")
     b = Builder(out, tj, api_url="../../api/index.html" if args.api else None)
+    pg = args.playground if args.playground and (Path(args.playground) / "fasthazard.wasm").exists() else None
+    if args.playground and not pg:
+        print(f"no {args.playground}/fasthazard.wasm: the site without the page in the browser")
+    b.playground = pg is not None
     b.build()
     if args.build:
         cmd = [sys.executable, "-m", "mkdocs", "build", "-f", str(out / "mkdocs.yml"), "-d", str(out / "html")]
@@ -591,6 +623,8 @@ def main():
             return r.returncode
         if args.api:
             shutil.copytree(args.api, out / "html" / "api", dirs_exist_ok=True)
+        if pg:
+            shutil.copytree(pg, out / "html" / "playground", dirs_exist_ok=True)
         print(f"site: {out / 'html' / 'index.html'}")
     return 0
 
