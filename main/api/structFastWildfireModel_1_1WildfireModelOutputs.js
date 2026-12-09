@@ -1,0 +1,27 @@
+var structFastWildfireModel_1_1WildfireModelOutputs =
+[
+    [ "Temp_ext", "structFastWildfireModel_1_1WildfireModelOutputs.html#a9de307f2cf27d69964628b740859fd8c", null ],
+    [ "Temp_comp", "structFastWildfireModel_1_1WildfireModelOutputs.html#af6c013a49e4221d62eb34990faf0d50b", null ],
+    [ "DewPoint", "structFastWildfireModel_1_1WildfireModelOutputs.html#ae0d0250193bf03549372383c39e9f4e2", null ],
+    [ "RH_ext", "structFastWildfireModel_1_1WildfireModelOutputs.html#a4f03c29e7dbbb81efbddc19366d99bdd", null ],
+    [ "RH_comp", "structFastWildfireModel_1_1WildfireModelOutputs.html#ab91c0904da2df7a339038c8095395c28", null ],
+    [ "Soil_Moisture", "structFastWildfireModel_1_1WildfireModelOutputs.html#a0330c4478405790a7e8f6d9c247f17cf", null ],
+    [ "Drought_Factor", "structFastWildfireModel_1_1WildfireModelOutputs.html#ad1cad6a313d4c942f9197384634f56b1", null ],
+    [ "SM_Damping", "structFastWildfireModel_1_1WildfireModelOutputs.html#a754bfd0bef9e66dbbb73fb2c4b86aaa1", null ],
+    [ "Fuel_Flammability", "structFastWildfireModel_1_1WildfireModelOutputs.html#a0b6504e68cb524a7b6338ddeb2b46f72", null ],
+    [ "sectors", "structFastWildfireModel_1_1WildfireModelOutputs.html#ab8b7935f115994d1d38042bd9657c8f8", null ],
+    [ "FFWI_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a90c541d2cced292fd8827061a46a90ee", null ],
+    [ "FFDI_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a40adc93242d56683a7b95b460a85587e", null ],
+    [ "FFWI_met_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#ab6823fb903e3ca7436fd18adb9a80fbb", null ],
+    [ "FFDI_met_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a6b068b0dba25bc2c6d04c542fec782bc", null ],
+    [ "H_hyb_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a12f89ec8303270d69716f72f717733ee", null ],
+    [ "S_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a8f56e6d7b7075ae10d8308c4611733b1", null ],
+    [ "ConnectedRisk_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#ae16b48ca3752052234397aeb78043ac7", null ],
+    [ "Dominant_Regime_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#aff3444ec62a83ca04d960b91d449b91e", null ],
+    [ "Adaptation_Benefit_dJ", "structFastWildfireModel_1_1WildfireModelOutputs.html#ac2fdf297b51b4c6c369ef4fc118ab780", null ],
+    [ "Curing", "structFastWildfireModel_1_1WildfireModelOutputs.html#a3e2be7e09af38748f18e61cc1c7751b7", null ],
+    [ "GFDI_met_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a0128e61fd7de4c2a3b4885ee6c71fb70", null ],
+    [ "Ember_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a3cdfee15c62b896e2802c79ca7151a31", null ],
+    [ "Radiant_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#ad41c3998f80b62d48a9b622e7a255e8f", null ],
+    [ "Exposure_env", "structFastWildfireModel_1_1WildfireModelOutputs.html#a7f5c0d7dea7bbce21dd5231f4704f68c", null ]
+];

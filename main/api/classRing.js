@@ -1,0 +1,28 @@
+var classRing =
+[
+    [ "Ring", "classRing.html#afc47f40ab072db783126111b70693e49", null ],
+    [ "Ring", "classRing.html#ab8d8618cc43a1c8a593d69b02eea173d", null ],
+    [ "SetVertex", "classRing.html#a30d8064c2150382d201e6981d8c0459b", null ],
+    [ "AddVertex", "classRing.html#a15e9c6b9bb2240c12de3fc6f69407475", null ],
+    [ "GetVertexData", "classRing.html#a3b5b0823b3ae472a3e334d37f571367b", null ],
+    [ "GetVertexCount", "classRing.html#a0575d367cb186abbd56c07324bbeb57e", null ],
+    [ "RemoveVertex", "classRing.html#aa414f14594025a6e51832bc369636c3f", null ],
+    [ "SetAsCircle", "classRing.html#aa0878a83c49a05562789e65dee505ec8", null ],
+    [ "size", "classRing.html#ae80706852ff5b9f506cc315e3065f0bd", null ],
+    [ "CloseIfNot", "classRing.html#a094098ed6161401278e43ff9cbd923bc", null ],
+    [ "approx_equal", "classRing.html#aac4559f6206b38f3f7235179832f4b7c", null ],
+    [ "RemoveSelfIntersection", "classRing.html#adae104b4bf28cc08fbe57ae8e1569c8a", null ],
+    [ "GetVertex", "classRing.html#aea9e633e263ad99e22a7fd3a81aa8c43", null ],
+    [ "GetVertexP", "classRing.html#a0c72c48479ef2b7cdf2ce913702c4ade", null ],
+    [ "SignedArea", "classRing.html#aa76b9e8f01ef8bf1770442b40e6e8525", null ],
+    [ "Is_ClockWise", "classRing.html#a9528c6fdc9e1b38b888b1e9572c14ffa", null ],
+    [ "Reverse", "classRing.html#addeb3348dc15db1a585e185da9604277", null ],
+    [ "GetClosestEdgeLocationP", "classRing.html#a9df1ec8388ae7f591e9338dcb371b5ff", null ],
+    [ "GetClosestVertexP", "classRing.html#a65758e79c8a352a0d987cf41d87050e5", null ],
+    [ "Length", "classRing.html#a8701a62c011e3b4bd6f8c4414bae6400", null ],
+    [ "MoveVertex", "classRing.html#a1fb0d192527c293fc9c58d310265433b", null ],
+    [ "Move", "classRing.html#ac9d4545f72fd9a44fd7f775f8dc74c3b", null ],
+    [ "GetClosestEdgeLocation", "classRing.html#ab52d4c731f8a121844fc03d50db3c422", null ],
+    [ "GetClosestVertex", "classRing.html#a649c49cb8374a96836b22f045d54d45f", null ],
+    [ "Copy", "classRing.html#a66a24d44544ba3d33be7e1d820c6184d", null ]
+];

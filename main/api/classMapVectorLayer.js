@@ -1,0 +1,27 @@
+var classMapVectorLayer =
+[
+    [ "MapVectorLayer", "classMapVectorLayer.html#a1b8c949f338624408188319256467c82", null ],
+    [ "MapVectorLayer", "classMapVectorLayer.html#a1ad49954b178e5412ebe808e763de193", null ],
+    [ "MapVectorLayer", "classMapVectorLayer.html#acf9b87abf2f7b7b5403191ba8325172e", null ],
+    [ "IsLarge", "classMapVectorLayer.html#af4921c9803d0c7a4234b4c5f634eca39", null ],
+    [ "Draw3DExtrusion", "classMapVectorLayer.html#a9508a6e41477ad8e72333e7b4e0fedad", null ],
+    [ "MinimumLegendHeight", "classMapVectorLayer.html#ab24c3bc602df6121e9cbff01c8e6ba5c", null ],
+    [ "MaximumLegendHeight", "classMapVectorLayer.html#a9edf60945f030fb263effcfddb845664", null ],
+    [ "RequiresRedraw", "classMapVectorLayer.html#ac2409f4aff9dfa2ec8384f2ea3843873", null ],
+    [ "DirectReplace", "classMapVectorLayer.html#a769fa9d44a8010053575a2fa9982870a", null ],
+    [ "HasDirectReplace", "classMapVectorLayer.html#a1b6687278965b1e3bcd5809646ee6dcb", null ],
+    [ "GetTypeName", "classMapVectorLayer.html#a3492da196563098f388e20a91a6cba00", null ],
+    [ "OnDraw", "classMapVectorLayer.html#a8c516abc47f9943f5e36655541bd3165", null ],
+    [ "OnDraw3D", "classMapVectorLayer.html#a78f4719d56a3f08353fa13cb7d13291d", null ],
+    [ "OnDrawGeo", "classMapVectorLayer.html#a6b2a1f64c7fdaa35f80d007ae5ccbe09", null ],
+    [ "OnDrawGeoElevation", "classMapVectorLayer.html#ab0e47c6bcba1c8d5a5cc0b2c56099b06", null ],
+    [ "OnDraw3DTransparantLayer", "classMapVectorLayer.html#a2be7b70e6c55a23cbbb7aee81dfefdcc", null ],
+    [ "OnPrepare", "classMapVectorLayer.html#ac01544fea564a2ca3e73050b2aeeeac0", null ],
+    [ "OnDestroy", "classMapVectorLayer.html#a95aa89fb2e7d968169a3474421047d87", null ],
+    [ "OnDrawLegend", "classMapVectorLayer.html#ada974904907a5e3834de8273f6697f3f", null ],
+    [ "OnCRSChanged", "classMapVectorLayer.html#a396fdf9ac7a356b594b11fe3820f1542", null ],
+    [ "SampleInfo", "classMapVectorLayer.html#a6309c95f576d795d0f3988f5f91130cb", null ],
+    [ "m_VectorDataProvider", "classMapVectorLayer.html#a4a7185a40953adc58a2a537c54044e27", null ],
+    [ "m_DoDirectReplaceBufferUpdate", "classMapVectorLayer.html#a354a0c80b968d1d4c0f4c6e9144273d2", null ],
+    [ "m_Extrusion", "classMapVectorLayer.html#a06320e740a1bcbff27739689ada90204", null ]
+];

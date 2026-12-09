@@ -1,0 +1,25 @@
+var fastheat_8h =
+[
+    [ "FastHeatModel::HeatModelOutputs", "structFastHeatModel_1_1HeatModelOutputs.html", "structFastHeatModel_1_1HeatModelOutputs" ],
+    [ "FastHeatModel::HeatModelOptions", "structFastHeatModel_1_1HeatModelOptions.html", "structFastHeatModel_1_1HeatModelOptions" ],
+    [ "saturationVaporPressureHPa", "fastheat_8h.html#ae3214ae976001a4fa8aa37460c4b4ff6", null ],
+    [ "actualVaporPressureHPa", "fastheat_8h.html#a2d6d8b961922f86a7cde7631917dd249", null ],
+    [ "wetBulbTemperatureStull", "fastheat_8h.html#ae7b7c6257af7caf812791e66716ca41c", null ],
+    [ "conditionedSummerRH", "fastheat_8h.html#a8a0561ba2c7636cf73278f22bc1636a8", null ],
+    [ "placeholderGEVTemperature", "fastheat_8h.html#a6a71af95d4fcae5bda29ad6706706aeb", null ],
+    [ "calculateUTCI", "fastheat_8h.html#ac4681bae42515364f87f7b91cb2cd44a", null ],
+    [ "calculateTmrtSOLWEIG", "fastheat_8h.html#a6e98d48eea1f3c782c7f641fa82f0554", null ],
+    [ "calculateWBGT", "fastheat_8h.html#ad1057db87c8c2547e57881da8d3c4bee", null ],
+    [ "naturalWetBulbTemperature", "fastheat_8h.html#a6ed233b56bcbaf69e3bd8c3624ae8dce", null ],
+    [ "globeTemperature", "fastheat_8h.html#aa70668a08717ee02ddabe6995bd2db35", null ],
+    [ "calculateWBGTNatural", "fastheat_8h.html#a090e3f53ed8d348bf63dadeac3ae64fa", null ],
+    [ "groundSurfaceProperties", "fastheat_8h.html#af16f47b5f95c7a492bc8169104b3567f", null ],
+    [ "groundIncidenceRatio", "fastheat_8h.html#aa45a8545af898b54aacfaac21d1ac9e7", null ],
+    [ "calculateTmrtStanding", "fastheat_8h.html#acad90e6888a6554bb9ef9ed2d5aa2edc", null ],
+    [ "getSurfaceProperties", "fastheat_8h.html#ab9170277c7c4d4925dda50e525e90000", null ],
+    [ "calculateNeighborhoodAverage", "fastheat_8h.html#a695b03c65d1f1f98c2552b533f557789", null ],
+    [ "sunDailyMotionFactor", "fastheat_8h.html#a4d4a37118ed3e38610ee5af0b498598d", null ],
+    [ "calculateUHIMax", "fastheat_8h.html#ab5ee91cb6b5d6967d672c8ad64875e0d", null ],
+    [ "calculatePET", "fastheat_8h.html#aa048c69ff164831896e9be8a1387a83c", null ],
+    [ "RunFastHeat", "fastheat_8h.html#af8dd5c282569c2da016cef6a954d14a6", null ]
+];

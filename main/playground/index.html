@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastHazard Toolbox</title>
+<!-- (threads need a cross-origin isolated page: hosts that can not send those headers get them from the service worker) -->
+<script src="coi-serviceworker.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff6a00%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" class="map"></div>
+
+<header class="bar">
+  <a class="brand" href="./"><span class="mark" aria-hidden="true"></span><strong>FastHazard</strong><span class="word"> Toolbox</span></a>
+  <span class="status" id="status" role="status">Starting</span>
+  <select id="basemap" class="basemap" aria-label="Base map"></select>
+  <div class="panels" role="group" aria-label="Panels">
+    <button data-panel="layers" class="on">Layers</button>
+    <button data-panel="tools">Tools</button>
+  </div>
+  <a class="other" href="https://www.fastflood.org" target="_blank" rel="noopener">www.fastflood.org</a>
+</header>
+
+<aside class="card layers-card" aria-label="Layers">
+  <div class="card-head">
+    <h2>Layers</h2>
+    <div class="add">
+      <select id="example-pick" aria-label="Add example data"><option value="">Example data</option></select>
+      <label class="button">Open<input id="open" type="file" multiple hidden></label>
+    </div>
+  </div>
+  <form class="url" id="url-form">
+    <input id="url" type="url" placeholder="Paste a link: https://, s3://, gs:// …" aria-label="Address of a file on the web">
+    <button>Add</button>
+  </form>
+  <ul class="layers" id="layers"></ul>
+  <div class="dropzone" id="dropzone">
+    <strong>Drop files here</strong>
+    <span>GeoTIFF, COG, GeoJSON, GeoPackage, shapefiles (all parts, or zipped), CSV</span>
+  </div>
+  <div class="detail" id="detail"></div>
+</aside>
+
+<aside class="card tools-card" aria-label="Tools">
+  <div class="tabs" role="tablist">
+    <button role="tab" class="on" data-tab="tools" aria-selected="true">Tools</button>
+    <button role="tab" data-tab="script" aria-selected="false">Script</button>
+    <button role="tab" data-tab="history" aria-selected="false">History</button>
+  </div>
+  <section class="pane on" id="pane-tools">
+    <input id="tool-search" type="search" placeholder="Search 400+ tools" aria-label="Search the tools">
+    <div class="chips" id="tool-cats"></div>
+    <div class="list" id="tool-list"></div>
+    <div class="form" id="tool-form" hidden></div>
+  </section>
+  <section class="pane" id="pane-script">
+    <div class="row">
+      <select id="examples" aria-label="Examples of the documentation"><option value="">Examples of the documentation</option></select>
+      <button class="primary" id="run" title="Ctrl+Enter" disabled>Run</button>
+    </div>
+    <textarea id="code" spellcheck="false" autocomplete="off" aria-label="Script"></textarea>
+    <p class="hint">Maps and shapes the script makes (<code>Map@ slope = Slope(dem);</code>) become layers. Files you add are in the working folder by their name.</p>
+  </section>
+  <section class="pane" id="pane-history">
+    <ol class="history" id="history"></ol>
+    <p class="hint" id="history-empty">What you run shows here, with its time and results. Click a run to put its script in the editor.</p>
+  </section>
+</aside>
+
+<div class="run" id="progress" hidden>
+  <div class="track"><div class="fill" id="progress-fill"></div></div>
+  <span id="progress-text">Working</span>
+  <button class="link" id="cancel">Cancel</button>
+</div>
+<div class="legend" id="legend" hidden></div>
+<div class="inspect" id="inspect" hidden></div>
+<pre class="log" id="log" hidden></pre>
+<div class="drop" id="drop" hidden><div>Drop to add as layers</div></div>
+
+<dialog id="export">
+  <form method="dialog">
+    <h3 id="export-title">Export</h3>
+    <label>Format <select id="export-format"></select></label>
+    <label>File name <input id="export-name" required></label>
+    <div class="row end"><button value="cancel" formnovalidate>Close</button><button class="primary" id="export-go" value="go">Export and download</button></div>
+  </form>
+</dialog>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

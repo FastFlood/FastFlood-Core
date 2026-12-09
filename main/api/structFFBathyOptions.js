@@ -1,0 +1,28 @@
+var structFFBathyOptions =
+[
+    [ "mult", "structFFBathyOptions.html#a22f0863f0fe75f421e47a0d0e6166697", null ],
+    [ "below_surface_frac", "structFFBathyOptions.html#abbf5acf6499acf1289cbbe8e453f19a1", null ],
+    [ "min_width_cells", "structFFBathyOptions.html#a3c0bdd97daec26ce34814189040bdc83", null ],
+    [ "max_depth", "structFFBathyOptions.html#adb857b30650dbdb6e77c06e9774f4294", null ],
+    [ "max_width_hg", "structFFBathyOptions.html#a33c67f3be3f379a7ecf2a4d714b4547e", null ],
+    [ "search_m", "structFFBathyOptions.html#a8ddf8787e5f2d0788082ef1e5529eade", null ],
+    [ "use_swot", "structFFBathyOptions.html#a0eb8b10deec81564b60cfc490903e4d8", null ],
+    [ "token", "structFFBathyOptions.html#a0352b80a3af610bb98aa333e90df33cb", null ],
+    [ "swot_url", "structFFBathyOptions.html#a9b328cfeb37b2592539eddc484d15f81", null ],
+    [ "use_osm_water", "structFFBathyOptions.html#a88e9e89bc4fa7eddae99dd45682b8ea8", null ],
+    [ "osm_max_extent_m", "structFFBathyOptions.html#a87feac2b26a682543bf11da67b670b9f", null ],
+    [ "osm_min_zoom", "structFFBathyOptions.html#af7e637a9ed7fd805fd1d59fc749e9271", null ],
+    [ "osm_url", "structFFBathyOptions.html#ad471c5809a4471c6704a0951c2526f9c", null ],
+    [ "log", "structFFBathyOptions.html#a029b91fc89d3324645af9f08f0cda1fd", null ],
+    [ "max_cells", "structFFBathyOptions.html#aa991fc6539ff84ea473f2ed4697c5835", null ],
+    [ "max_factor", "structFFBathyOptions.html#ae4ac884cda0957a5aa69b3812ed01380", null ],
+    [ "full_resolution", "structFFBathyOptions.html#aee87aa4325882bca56ef24802db89a64", null ],
+    [ "smooth_bed", "structFFBathyOptions.html#a91db60a60a05fd6abab5b8c3d5d88f96", null ],
+    [ "guide_osm", "structFFBathyOptions.html#acc277fe277cf128d3179784c5c9d5781", null ],
+    [ "guide_rivers", "structFFBathyOptions.html#a5de3a895520c090223c1fd7c286e39ff", null ],
+    [ "reach_out", "structFFBathyOptions.html#ac3a826c57c232f74c8984fd8e66477f6", null ],
+    [ "user_edits", "structFFBathyOptions.html#a5301732260c713c270ff66fd873d3d8d", null ],
+    [ "slope_min_da", "structFFBathyOptions.html#ae755232f3170c1edb86b681a61a6e9da", null ],
+    [ "slope_min_c", "structFFBathyOptions.html#ac13ac6d56703bc597f21881a912d7091", null ],
+    [ "slope_min_e", "structFFBathyOptions.html#a47458c3830e8578e070ab3ddf66a5521", null ]
+];

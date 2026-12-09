@@ -1,0 +1,25 @@
+var structCOG_1_1COGTiff_1_1IFD =
+[
+    [ "Entry", "structCOG_1_1COGTiff_1_1IFD_1_1Entry.html", "structCOG_1_1COGTiff_1_1IFD_1_1Entry" ],
+    [ "width", "structCOG_1_1COGTiff_1_1IFD.html#ad4449cb7661b1d638abf639c40e1de72", null ],
+    [ "height", "structCOG_1_1COGTiff_1_1IFD.html#a0c0670420564b23f518041a306e6ca63", null ],
+    [ "tileWidth", "structCOG_1_1COGTiff_1_1IFD.html#ab0a10e867d324121b353ae442f1850d5", null ],
+    [ "tileHeight", "structCOG_1_1COGTiff_1_1IFD.html#a4be00ec0d1f934e4e26a1423ceacde53", null ],
+    [ "samplesPerPixel", "structCOG_1_1COGTiff_1_1IFD.html#adcc43886afe9e474fa5a5a1c48371be9", null ],
+    [ "bitsPerSample", "structCOG_1_1COGTiff_1_1IFD.html#aff0c03fdc83200a98c303621803dba0d", null ],
+    [ "compression", "structCOG_1_1COGTiff_1_1IFD.html#abfefa063bf733c57908bfa599a415ec1", null ],
+    [ "photometric", "structCOG_1_1COGTiff_1_1IFD.html#afbf94c54ba3f30700c6d0ba75e6f7af4", null ],
+    [ "planarConfig", "structCOG_1_1COGTiff_1_1IFD.html#ac0fc4c7da05dcbe31ab3edf33640adbc", null ],
+    [ "sampleFormat", "structCOG_1_1COGTiff_1_1IFD.html#aa1eb11b211cdac2c92db368449697ec2", null ],
+    [ "predictor", "structCOG_1_1COGTiff_1_1IFD.html#af2d12ef75af79e79a76ef39f90e59638", null ],
+    [ "tileOffsets", "structCOG_1_1COGTiff_1_1IFD.html#add0c6b5db7f359dac1a01f07851b1ab9", null ],
+    [ "tileByteCounts", "structCOG_1_1COGTiff_1_1IFD.html#a172d1b74fefd9a2146f94428a8f9188d", null ],
+    [ "entries", "structCOG_1_1COGTiff_1_1IFD.html#afbcbd1fa757562e0432aaf5f0f4e867b", null ],
+    [ "modelPixelScale", "structCOG_1_1COGTiff_1_1IFD.html#afb5659d22d85255406f4023d44e2b617", null ],
+    [ "modelTiepoint", "structCOG_1_1COGTiff_1_1IFD.html#aeac8541c8051e5a1d97385aa8c4fb74c", null ],
+    [ "geoKeyDirectory", "structCOG_1_1COGTiff_1_1IFD.html#a8f400f1823d13b03b578c26d5ff9858e", null ],
+    [ "geoDoubleParams", "structCOG_1_1COGTiff_1_1IFD.html#a854b1fb72e8e6f280685f5c591a56c37", null ],
+    [ "geoAsciiParams", "structCOG_1_1COGTiff_1_1IFD.html#a2aa1b2acaa1766645cbab0f0aa024833", null ],
+    [ "is_valid", "structCOG_1_1COGTiff_1_1IFD.html#a9c3107ccf91531f0973eef1abf5b6666", null ],
+    [ "offset", "structCOG_1_1COGTiff_1_1IFD.html#a287b54cdc93baa1e7ed73df069fa651e", null ]
+];

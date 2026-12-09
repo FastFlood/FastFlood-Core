@@ -1,0 +1,4 @@
+var searchData=
+[
+  ['errorfunction_0',['errorfunction',['../classlsq_1_1ForwardDifferences.html#a67aa093030235cca322cefb6d757bc28',1,'lsq::ForwardDifferences::ErrorFunction'],['../classlsq_1_1BackwardDifferences.html#a14e1b70e092658d39cf8141c43793442',1,'lsq::BackwardDifferences::ErrorFunction'],['../structlsq_1_1CentralDifferences.html#a80998ffaa21c10ca8d7054c2066ce7f7',1,'lsq::CentralDifferences::ErrorFunction'],['../classlsq_1_1ConstantStepSize.html#a8e4e49dc82a30dba6cb1162a428a07e7',1,'lsq::ConstantStepSize::ErrorFunction'],['../classlsq_1_1BarzilaiBorwein.html#ad13140cfae1150fed9546ea4d903faae',1,'lsq::BarzilaiBorwein::ErrorFunction'],['../classlsq_1_1ArmijoBacktracking.html#a0b95ef9a522ebe8f20b9dc234407e231',1,'lsq::ArmijoBacktracking::ErrorFunction'],['../classlsq_1_1WolfeBacktracking.html#aebc5f6a67f84d9ea5847bbb111079291',1,'lsq::WolfeBacktracking::ErrorFunction']]]
+];
