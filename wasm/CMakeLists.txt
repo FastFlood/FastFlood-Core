@@ -90,5 +90,6 @@ target_link_libraries(fasthazard_app PRIVATE glfw OpenGL::GL)
 target_link_options(fasthazard_app PRIVATE
   "-sENVIRONMENT=web,worker" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2"
   "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain"
-  "--preload-file" "${CMAKE_SOURCE_DIR}/data/examples/data@/examples"
-  "--preload-file" "${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db")
+  # (SHELL: each option with its file stays a pair: CMake would merge two plain "--preload-file" into one)
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/examples/data@/examples\""
+  "SHELL:--preload-file \"${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db\"")

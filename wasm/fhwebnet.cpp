@@ -83,10 +83,10 @@ EM_JS(int, fh_web_request, (const char * method, const char * url, const char * 
         }
         // (the body is copied out of the shared memory of the module: XMLHttpRequest does not take a view of it)
         xhr.send(body_len > 0 ? HEAPU8.slice(body, body + body_len) : null);
-        var head = xhr.getAllResponseHeaders() || '';
+        var head = xhr.getAllResponseHeaders() || "";
         var bytes;
         if (page) {
-            var t = xhr.responseText || '';
+            var t = xhr.responseText || "";
             bytes = new Uint8Array(t.length);
             for (var j = 0; j < t.length; j++) bytes[j] = t.charCodeAt(j) & 255;
         } else bytes = new Uint8Array(xhr.response || new ArrayBuffer(0));
@@ -117,6 +117,11 @@ CURL * __real_curl_easy_duphandle(CURL * h);
 CURLMcode __real_curl_multi_add_handle(CURLM * m, CURL * h);
 CURLMcode __real_curl_multi_remove_handle(CURLM * m, CURL * h);
 CURLMcode __real_curl_multi_cleanup(CURLM * m);
+
+// (the wrappers have the signatures of libcurl, whose fixed argument before the ... is an enum: va_start after an enum
+// is what libcurl itself does, and fine where the enum has the size of an int, as in WebAssembly; clang warns of it)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wvarargs"
 
 CURLcode __wrap_curl_easy_setopt(CURL * h, CURLoption o, ...)
 {
@@ -271,7 +276,11 @@ CURLcode __wrap_curl_easy_getinfo(CURL * h, CURLINFO i, ...)
             case CURLINFO_RESPONSE_CODE: *(long *)(p) = t.code; return CURLE_OK;
             case CURLINFO_CONTENT_TYPE: *(const char **)(p) = t.content_type.empty()? nullptr : t.content_type.c_str(); return CURLE_OK;
             case CURLINFO_EFFECTIVE_URL: *(const char **)(p) = t.effective_url.empty()? t.url.c_str() : t.effective_url.c_str(); return CURLE_OK;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+            //(deprecated in libcurl, but GDAL still asks for it)
             case CURLINFO_SIZE_DOWNLOAD: *(double *)(p) = t.downloaded; return CURLE_OK;
+#pragma clang diagnostic pop
             case CURLINFO_SIZE_DOWNLOAD_T: *(curl_off_t *)(p) = (curl_off_t)(t.downloaded); return CURLE_OK;
             case CURLINFO_TOTAL_TIME: *(double *)(p) = t.seconds; return CURLE_OK;
             case CURLINFO_TOTAL_TIME_T: *(curl_off_t *)(p) = (curl_off_t)(t.seconds * 1e6); return CURLE_OK;
@@ -280,6 +289,8 @@ CURLcode __wrap_curl_easy_getinfo(CURL * h, CURLINFO i, ...)
     }
     return __real_curl_easy_getinfo(h,i,p);
 }
+
+#pragma clang diagnostic pop
 
 void __wrap_curl_easy_cleanup(CURL * h)
 {

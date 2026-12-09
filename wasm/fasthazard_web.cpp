@@ -210,6 +210,35 @@ void Engine()
 
 } // namespace
 
+namespace
+{
+// the coordinate system of a dataset as WKT and EPSG code (empty, 0 when it has none)
+std::pair<std::string,int> CrsOf(const OGRSpatialReference * srs)
+{
+    if(srs == nullptr || srs->IsEmpty()) return {"",0};
+    char * wkt = nullptr;
+    srs->exportToWkt(&wkt);
+    std::string w = wkt? wkt : "";
+    CPLFree(wkt);
+    OGRSpatialReference c(*srs);
+    c.AutoIdentifyEPSG();
+    const char * code = c.GetAuthorityCode(nullptr);
+    return {w,code? std::atoi(code) : 0};
+}
+
+// a coordinate system given by the page (WKT, or EPSG:n): null when none or when it is the one of the data
+std::unique_ptr<OGRSpatialReference> ViewCrs(const char * view, const OGRSpatialReference * data)
+{
+    if(view == nullptr || view[0] == 0 || data == nullptr || data->IsEmpty()) return nullptr;
+    auto v = std::make_unique<OGRSpatialReference>();
+    if(v->SetFromUserInput(view) != OGRERR_NONE) return nullptr;
+    v->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
+    if(v->IsSame(data)) return nullptr;
+    return v;
+}
+
+} // namespace
+
 extern "C"
 {
 EMSCRIPTEN_KEEPALIVE const char * fh_init_sync();
@@ -385,31 +414,6 @@ EMSCRIPTEN_KEEPALIVE const char * fh_catalog()
         all.push_back({{"name",it->Name()},{"type",it->TypeName()},{"category",it->Category()},{"description",it->Description()}});
     }
     return Out(all);
-}
-
-// the coordinate system of a dataset as WKT and EPSG code (empty, 0 when it has none)
-std::pair<std::string,int> CrsOf(const OGRSpatialReference * srs)
-{
-    if(srs == nullptr || srs->IsEmpty()) return {"",0};
-    char * wkt = nullptr;
-    srs->exportToWkt(&wkt);
-    std::string w = wkt? wkt : "";
-    CPLFree(wkt);
-    OGRSpatialReference c(*srs);
-    c.AutoIdentifyEPSG();
-    const char * code = c.GetAuthorityCode(nullptr);
-    return {w,code? std::atoi(code) : 0};
-}
-
-// a coordinate system given by the page (WKT, or EPSG:n): null when none or when it is the one of the data
-std::unique_ptr<OGRSpatialReference> ViewCrs(const char * view, const OGRSpatialReference * data)
-{
-    if(view == nullptr || view[0] == 0 || data == nullptr || data->IsEmpty()) return nullptr;
-    auto v = std::make_unique<OGRSpatialReference>();
-    if(v->SetFromUserInput(view) != OGRERR_NONE) return nullptr;
-    v->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
-    if(v->IsSame(data)) return nullptr;
-    return v;
 }
 
 EMSCRIPTEN_KEEPALIVE const char * fh_raster(const char * path, int band, int max_size, const char * view_crs)
