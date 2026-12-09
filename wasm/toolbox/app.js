@@ -5,6 +5,12 @@
 // vectors in longitude and latitude (EPSG:4326).
 import { RAMP_NAMES, CLASSES, guessRamp, guessRelief, percentiles, paint, rampCss, fmt } from './raster.js';
 
+// (MapLibre is loaded by the page from vendor/: without it nothing below can work, so the page says so)
+if (typeof maplibregl === 'undefined') {
+    document.getElementById('status').textContent = 'The map could not be loaded (vendor/maplibre-gl.js is missing)';
+    throw new Error('vendor/maplibre-gl.js is missing');
+}
+
 // --- the worker ----------------------------------------------------------------------------------------------------
 const worker = new Worker('worker.js');
 const pending = new Map();

@@ -54,11 +54,11 @@ function(fh_wasm_module target folder name)
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/weaken_omp_locks.py" ${_fh_archives} "$<TARGET_OBJECTS:${target}>"
     COMMAND_EXPAND_LISTS
     COMMENT "The locks of omp critical as weak symbols")
-  # the files of the page, and the service worker that makes it cross-origin isolated (threads)
-  file(GLOB _page LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${folder}/*")
+  # the files of the page with their folders (toolbox/vendor), and the service worker that makes it cross-origin
+  # isolated (threads)
   add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_page} "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js"
-            "${FH_WASM_OUT}/${folder}/"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${folder}" "${FH_WASM_OUT}/${folder}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js" "${FH_WASM_OUT}/${folder}/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html" "${FH_WASM_OUT}/index.html")
 endfunction()
 
