@@ -61,6 +61,16 @@
 namespace fhscriptcall
 {
 
+// the object of a method call. (windows.h defines GetObject as GetObjectA or GetObjectW: asIScriptGeneric::GetObject has
+// that name where windows.h came before angelscript.h, and its own where it came after or something undefined it. The
+// one the class has is taken, whatever the order of the includes.)
+#pragma push_macro("GetObject")
+#undef GetObject
+template<typename G> auto ObjectOf(G * g, int) -> decltype(g->GetObject()) { return g->GetObject(); }
+template<typename G> auto ObjectOf(G * g, long) -> decltype(g->GetObjectA()) { return g->GetObjectA(); }
+template<typename G> auto ObjectOf(G * g, ...) -> decltype(g->GetObjectW()) { return g->GetObjectW(); }
+#pragma pop_macro("GetObject")
+
 // a value of type T as the engine has it in an argument or return slot (a reference: its address)
 template <typename T> struct Proxy
 {
@@ -160,7 +170,7 @@ template <auto F, typename R, typename... P> struct ObjLast<F,R (*)(P...) NOEXCE
     template <std::size_t... I> static void Invoke(asIScriptGeneric * g, std::index_sequence<I...>)                       \
     {                                                                                                                      \
         Return<R>(g,[&]() -> R {                                                                                           \
-            return F(Arg<ParamT<I,P...>>(g,I)...,Object<ParamT<sizeof...(P) - 1,P...>>(g->GetObject())); });             \
+            return F(Arg<ParamT<I,P...>>(g,I)...,Object<ParamT<sizeof...(P) - 1,P...>>(ObjectOf(g,0))); });             \
     }                                                                                                                      \
 };                                                                                                                         \
 template <auto F, typename R, typename... P> struct ObjFirst<F,R (*)(P...) NOEXCEPT>                                      \
@@ -170,7 +180,7 @@ template <auto F, typename R, typename... P> struct ObjFirst<F,R (*)(P...) NOEXC
     template <std::size_t... I> static void Invoke(asIScriptGeneric * g, std::index_sequence<I...>)                       \
     {                                                                                                                      \
         Return<R>(g,[&]() -> R {                                                                                           \
-            return F(Object<ParamT<0,P...>>(g->GetObject()),Arg<ParamT<I + 1,P...>>(g,I)...); });                        \
+            return F(Object<ParamT<0,P...>>(ObjectOf(g,0)),Arg<ParamT<I + 1,P...>>(g,I)...); });                        \
     }                                                                                                                      \
 };
 
@@ -180,7 +190,7 @@ template <typename C, auto F, typename B, typename R, typename... A> struct Meth
     static void Call(asIScriptGeneric * g) { Invoke(g,std::index_sequence_for<A...>{}); }                                  \
     template <std::size_t... I> static void Invoke(asIScriptGeneric * g, std::index_sequence<I...>)                       \
     {                                                                                                                      \
-        C * self = static_cast<C *>(g->GetObject());                                                                       \
+        C * self = static_cast<C *>(ObjectOf(g,0));                                                                       \
         Return<R>(g,[&]() -> R { return (self->*F)(Arg<A>(g,I)...); });                                                    \
     }                                                                                                                      \
 };                                                                                                                         \
