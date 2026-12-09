@@ -159,9 +159,13 @@ int GraphicsManager::CreateWindowAndContext()
     //glfwSetWindowContentScaleCallback(m_Window,glfw_window_content_scale_callback);
 
 
-    // During init, enable debug output
-    glad_glEnable              ( GL_DEBUG_OUTPUT );
-    glad_glDebugMessageCallback( MessageCallback, 0 );
+    // During init, enable debug output: OpenGL 4.3 or KHR_debug, which macOS (OpenGL 4.1) and WebGL do not have
+    // (glDebugMessageCallback is then a null pointer)
+    if(glad_glDebugMessageCallback != nullptr)
+    {
+        glad_glEnable              ( GL_DEBUG_OUTPUT );
+        glad_glDebugMessageCallback( MessageCallback, 0 );
+    }
 
     return 0;
 
