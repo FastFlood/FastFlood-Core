@@ -75,8 +75,9 @@ jobs:
 
       - name: Site
         run: |
+          set -o pipefail   # (a failure of the build is a failure of this step, not of the upload after it)
           python3 tools/docs/build_site.py --tools-json build/tool_docs/tools.json --api build/docs_api/html \
-            --playground build/wasm_web --build --strict | tee site.log
+            --playground build/wasm_web --build --strict 2>&1 | tee site.log
           {
             echo "### Documentation site"
             grep '^pages:' site.log || true
