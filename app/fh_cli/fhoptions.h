@@ -51,6 +51,8 @@ inline void AddCLHeatOptions(ArgParser &g_parser)
     g_parser.AddOption("d_rh","Download relative humidity data automatically",0,{},{},false);
     g_parser.AddOption("rad","Provide solar radiation as a value or geotiff",1,{"DOUBLE|STRING"},{"Value in W/m2 or path to geotiff file"},false);
     g_parser.AddOption("d_rad","Download solar radiation data automatically",0,{},{},false);
+    g_parser.AddOption("forecast","ECMWF forecast weather as the conditions: the 2 m temperature, the 10 m wind speed and the date and hour for the sun, of a run (latest, or 2026_11_23/1) at an hour after it (0 to 72); -temp and -wind still override",2,{"STRING","DOUBLE"},{"Run (latest or YYYY_MM_DD/1|2)","Hour after the run"},false);
+    g_parser.AddOption("forecastdir","A local copy of the forecast bucket (wind/, temp/, ensq/) instead of the cloud",1,{"STRING"},{"Folder"},false);
     g_parser.AddOption("d_lu","Activates an automatic download of land use information, to be used in the heat simulation",0,{},{},false);
     g_parser.AddOption("d_bh","Activates an automatic download of building height information, to be used in the heat simulation",0,{},{},false);
     g_parser.AddOption("uhi","Enable urban heat island estimation",0,{},{},false);

@@ -27,8 +27,102 @@
 #include "fhmodelinput.h"
 #include "../web/cogtif/cogtif.h"
 #include "../../model/fastmodeldata/fastmodelheat.h"
+#include "../../model/fastmodeldata/fastmodelforecast.h"
+#include <ctime>
+#include <cmath>
 
 
+
+/*
+ * ECMWF forecast weather (-forecast RUN HOUR): the 2 m temperature on the grid of the DEM (bilinear, then
+ * downscaled over the DEM like reanalysis temperature), the mean 10 m wind speed of the domain, and the date and
+ * hour of the forecast time for the position of the sun. Values between the 6-hourly steps are linear in time.
+ * wind_v10 is -1 when the wind could not be read (the default wind is used then).
+ */
+inline int FHPrepForecast(ArgParser &parser, FHInputs &input, const std::string &customurl, double &wind_v10)
+{
+    wind_v10 = -1.0;
+    FFForecast::RegionReader reader = parser.IsArgSet("forecastdir") ? FFForecast::FolderReader(parser.GetValue("forecastdir", 0))
+                                                                     : FFForecast::CogReader(input.ff_input_token, customurl);
+    FFForecast::Run run;
+    std::string err;
+    if (!FFForecast::ResolveRun(parser.GetValue("forecast", 0), reader, run, err, input.longitude, input.latitude))
+    {
+        FF::coutE << "[FastHeat] " << err << std::endl;
+        return -1;
+    }
+    double hour = parser.GetValueD("forecast", 1);
+    if (!(hour >= 0.0 && hour <= 72.0))
+    {
+        FF::coutE << "[FastHeat] The forecast hour should be between 0 and 72 (the weather forecast covers 3 days)" << std::endl;
+        return -1;
+    }
+    std::shared_ptr<GeoMapf> t2m = FFForecast::Field(input.DEM.get(), run, "t2m", hour, reader, err);
+    if (!t2m)
+    {
+        FF::coutE << "[FastHeat] " << err << std::endl;
+        return -1;
+    }
+    input.TEMP = t2m;
+    input.temp_from_reanalysis = true; // coarse (0.25 degree) temperature: downscaled over the DEM
+
+    std::shared_ptr<GeoMapf> u = FFForecast::Field(input.DEM.get(), run, "u10", hour, reader, err);
+    std::shared_ptr<GeoMapf> v = u ? FFForecast::Field(input.DEM.get(), run, "v10", hour, reader, err) : nullptr;
+    if (u && v)
+    {
+        double sum = 0.0;
+        long n = 0;
+        for (int r = 0; r < u->nrRows(); ++r)
+        {
+            for (int c = 0; c < u->nrCols(); ++c)
+            {
+                float a = u->data[r][c], b = v->data[r][c];
+                if (pcr::isMV(a) || pcr::isMV(b) || !std::isfinite(a) || !std::isfinite(b)) continue;
+                sum += std::hypot((double)a, (double)b);
+                ++n;
+            }
+        }
+        if (n > 0) wind_v10 = sum / (double)n;
+    }
+    else
+    {
+        FF::coutI << "[FastHeat] Warning: no forecast wind (" << err << "), the default wind speed is used." << std::endl;
+    }
+
+    // the date and hour of the forecast time, for the sun
+    std::time_t t = run.BaseUtc() + (std::time_t)std::llround(hour * 3600.0);
+    std::tm g = *std::gmtime(&t);
+    input.year = g.tm_year + 1900;
+    input.month = g.tm_mon + 1;
+    input.day = g.tm_mday;
+    input.hour_utc = g.tm_hour + g.tm_min / 60.0;
+    double local = input.hour_utc + input.longitude / 15.0;
+    while (local < 0.0) local += 24.0;
+    while (local >= 24.0) local -= 24.0;
+    input.hour_local = local;
+
+    FF::coutI << "[FastHeat] Conditions: the ECMWF forecast of run " << run.Label() << " +" << hour << " h ("
+              << input.year << "-" << input.month << "-" << input.day << " " << input.hour_utc << " UTC)" << std::endl;
+    {
+        double tmin = 1e9, tmax = -1e9, tsum = 0.0;
+        long tn = 0;
+        for (int r = 0; r < input.TEMP->nrRows(); ++r)
+        {
+            for (int c = 0; c < input.TEMP->nrCols(); ++c)
+            {
+                float x = input.TEMP->data[r][c];
+                if (pcr::isMV(x) || !std::isfinite(x)) continue;
+                tmin = std::min(tmin, (double)x);
+                tmax = std::max(tmax, (double)x);
+                tsum += x;
+                ++tn;
+            }
+        }
+        if (tn > 0) FF::coutI << "[FastHeat] Forecast 2 m temperature: min " << tmin << ", mean " << tsum / tn << ", max " << tmax << " C" << std::endl;
+    }
+    if (wind_v10 >= 0.0) FF::coutI << "[FastHeat] Forecast 10 m wind speed (domain mean): " << wind_v10 << " m/s" << std::endl;
+    return 0;
+}
 
 inline int FHInputPrepare(ArgParser &parser, FHInputs &input)
 {
@@ -1072,7 +1166,12 @@ inline int FHInputPrepare(ArgParser &parser, FHInputs &input)
     // -------------------------------------------------------------------------
     // 6. Ambient Temperature (TEMP)
     // -------------------------------------------------------------------------
-    if (parser.IsArgSet("temp"))
+    double forecast_wind_v10 = -1.0;
+    if (!parser.IsArgSet("temp") && parser.IsArgSet("forecast"))
+    {
+        if (FHPrepForecast(parser, input, customurl, forecast_wind_v10) != 0) return -1;
+    }
+    else if (parser.IsArgSet("temp"))
     {
         std::string tempStr = parser.GetValue("temp", 0);
         try
@@ -1252,6 +1351,10 @@ inline int FHInputPrepare(ArgParser &parser, FHInputs &input)
     if (parser.IsArgSet("wind"))
     {
         input.wind_speed_v10 = parser.GetValueD("wind", 0);
+    }
+    else if (forecast_wind_v10 >= 0.0)
+    {
+        input.wind_speed_v10 = forecast_wind_v10;
     }
     else
     {
