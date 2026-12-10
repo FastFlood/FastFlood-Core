@@ -16,6 +16,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <map>
 #include <set>
@@ -52,11 +53,7 @@ inline size_t WriteFile(char * p, size_t s, size_t n, void * d) { return std::fw
 // a file opened for writing by its UTF-8 name (Windows: wide characters, so any name works)
 inline FILE * OpenWrite(const std::string & file)
 {
-#ifdef _WIN32
-    return _wfopen(fhutf8::U8Path(file).c_str(),L"wb");
-#else
-    return std::fopen(file.c_str(),"wb");
-#endif
+    return fhplatform::OpenFile(file,"wb");
 }
 
 struct Http
@@ -700,11 +697,7 @@ struct ForecastField
 inline std::string DateOf(std::time_t t, const char * fmt)
 {
     std::tm tm{};
-#ifdef _WIN32
-    gmtime_s(&tm,&t);
-#else
-    gmtime_r(&t,&tm);
-#endif
+    tm = fhplatform::UtcTime(t);
     char b[32];
     std::strftime(b,sizeof(b),fmt,&tm);
     return b;

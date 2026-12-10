@@ -35,6 +35,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <map>
 #include <cmath>
@@ -760,15 +761,7 @@ inline bool Writable(const fs::path & dir)
 // the folder of models of the user (settings folder)
 inline fs::path UserModelDir()
 {
-    std::error_code ec;
-#ifdef _WIN32
-    const char * a = std::getenv("APPDATA");
-    fs::path p = a? fhutf8::U8Path(a) / "FastHazard" / "models" : fs::temp_directory_path(ec) / "FastHazard" / "models";
-#else
-    const char * h = std::getenv("HOME");
-    fs::path p = h? fs::path(h) / ".fasthazard" / "models" : fs::temp_directory_path(ec) / "fasthazard" / "models";
-#endif
-    return p;
+    return fhplatform::SettingsDir(false) / "models";
 }
 // where models are downloaded: the folder models next to the program, or (not writable: Program Files) of the user
 inline fs::path ModelDir()

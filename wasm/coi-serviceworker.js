@@ -1,6 +1,9 @@
 /*! coi-serviceworker v0.1.7 - Guido Zuidhof and contributors, licensed under MIT */
 let coepCredentialless = false;
 if (typeof window === 'undefined') {
+    // (FastHazard: the module kept in the browser between visits, fh-cache.js; the only change to this file besides
+    // the use of fhCacheRespond and fhCacheNavigate below)
+    try { importScripts('fh-cache.js'); } catch (e) { }
     self.addEventListener("install", () => self.skipWaiting());
     self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -32,8 +35,10 @@ if (typeof window === 'undefined') {
                 credentials: "omit",
             })
             : r;
+        if (r.mode === "navigate" && self.fhCacheNavigate) self.fhCacheNavigate();
+        const cached = self.fhCacheRespond ? self.fhCacheRespond(request) : null;
         event.respondWith(
-            fetch(request)
+            (cached || fetch(request))
                 .then((response) => {
                     if (response.status === 0) {
                         return response;

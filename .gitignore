@@ -55,3 +55,9 @@ __pycache__/
 /wasm/fastflood.js
 /wasm/fastflood.wasm
 /wasm/fastflood.worker.js
+
+# code signing certificates (tools/windows/new_signing_cert.ps1): never in the repository
+*.pfx
+*.p12
+fasthazard_signing.cer
+fh_sign_settings.cmake

@@ -1,9 +1,11 @@
 // The panels of the interface: the account, the settings and the search (see fhpanelsshared.h).
 #include "../../common/defines.h"
+#include "../../util/platform/fhplatform.h"
 
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
+#include "../../util/platform/fhlinkhandler.h"
 #include "fhcredentials.h"
 #include "../../util/platform/openexternal.h"
 #include <algorithm>
@@ -409,6 +411,33 @@ void FHShell::DrawSettings()
         {
             GeneralSettingsManager::getInstance().setSetting<std::string>("ShowStartPage",start? "1" : "0");
         }
+        FHUI::SectionHeader("Links of fastflood.org");
+        if(FHLinkHandlerSupported())
+        {
+            //(the website's "Open in FastHazard": fasthazard://open?modelid=..., fhlinkhandler.h)
+            static int registered = -1;
+            if(registered < 0) registered = FHLinkHandlerRegistered()? 1 : 0;
+            if(registered == 1)
+            {
+                ImGui::TextColored(c.text_secondary,ICON_LC_CIRCLE_CHECK "  Scenarios opened from the website open in this program");
+            }else if(FHUI::SecondaryButton(ICON_LC_LINK "  Open the scenarios of the website here",ImVec2(-1,0)))
+            {
+                std::string err;
+                if(FHRegisterLinkHandler(err))
+                {
+                    registered = 1;
+                    Message("Links","Open in FastHazard on fastflood.org now opens the scenario in this program",1);
+                }else
+                {
+                    Message("Could not set up the links",err,2);
+                }
+            }
+            FHUI::Tooltip("For this user: the links fasthazard://open?modelid=... of the website start this program, which shows the scenario before anything runs");
+        }
+        if(FHUI::SecondaryButton(ICON_LC_GLOBE "  Open a scenario of fastflood.org...",ImVec2(-1,0)))
+        {
+            AskScenarioLink();
+        }
         FHUI::SectionHeader("Results");
         if(ImGui::Checkbox("Add results to the map",&m_AutoShow))
         {
@@ -423,6 +452,13 @@ void FHShell::DrawSettings()
                 m_Window->SetScriptFileNames(fn);
             }
             FHUI::Tooltip("In scripts and in the console the name of a file is its data: slope.tif = Slope(dem.tif); loads dem.tif from the working folder and saves slope.tif (maps, vectors and tables). The editor completes the names of the files of the working folder.");
+        }
+        //(the programs of the hazard models: not where programs can not be started, the browser; fhplatform.h)
+        if(!fhplatform::Caps().run_programs)
+        {
+            ImGui::EndChild();
+            EndDrawer();
+            return;
         }
         FHUI::SectionHeader("Models");
         CommandLineSettings & cs = GetCommandLineSettings();
@@ -547,7 +583,7 @@ void FHShell::DrawSettings()
             ImGui::PopTextWrapPos();
             ImGui::PopFont();
             ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - bw);
-            if(FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Open the folder",false,bw))
+            if(fhplatform::Caps().real_files && FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Open the folder",false,bw))
             {
                 std::error_code ec;
                 std::filesystem::create_directories(std::filesystem::is_directory(path,ec) || std::filesystem::path(path).extension().empty()? std::filesystem::path(path) : std::filesystem::path(path).parent_path(),ec);
@@ -958,7 +994,7 @@ void FHShell::DrawStorageSettings()
         }
         ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 2.0f * bw - 4.0f * s);
         std::string folder = fhcache::Utf8(!k.folders.empty()? k.folders[0] : k.top_files[0]);
-        if(FHUI::IconButton(ICON_LC_FOLDER_OPEN,("Open the folder: " + folder).c_str(),false,bw))
+        if(fhplatform::Caps().real_files && FHUI::IconButton(ICON_LC_FOLDER_OPEN,("Open the folder: " + folder).c_str(),false,bw))
         {
             std::error_code ec;
             std::filesystem::create_directories(fhcache::FromUtf8(folder),ec);

@@ -1,0 +1,109 @@
+# Fuzzing (test/fuzz/CMakeLists.txt): libFuzzer feeds random and mutated input, with AddressSanitizer and
+# UndefinedBehaviorSanitizer, to the code that reads what comes from elsewhere: links to scenarios and the answers of the
+# share service, the directories of PMTiles archives, the compiler of scripts.
+#   - every week (weekly.yml), each target for 20 minutes
+#   - by hand: Actions > fuzz > Run workflow (the minutes per target)
+#   - on a pull request with the label "fuzz": 5 minutes per target
+# The corpus each run grows is cached and given to the next run; an input that crashes a target is kept as the
+# artifact fuzz-crashes (run it again: build-fuzz/test/fuzz/fuzz_<name> <file>).
+name: fuzz
+
+on:
+  workflow_call:
+    inputs:
+      minutes:
+        type: number
+        default: 20
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes per target
+        type: number
+        default: 10
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'fuzz')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_BASEDIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache clang libclang-rt-18-dev libomp-dev libgdal-dev libproj-dev \
+            libcurl4-openssl-dev libssl-dev libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-fuzz-${{ github.sha }}
+          restore-keys: ccache-fuzz-
+
+      - name: Configure
+        run: |
+          san="-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          san="$san -fno-sanitize=function,vptr -fsanitize-ignorelist=${{ github.workspace }}/tools/ci/sanitizers/ignorelist.txt"
+          cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_FLAGS_RELWITHDEBINFO="-O1 -g" -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O1 -g" \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_FLAGS="$san" -DCMAKE_CXX_FLAGS="$san" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined" \
+            -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_FORCE_COMMUNITY_BUILD=ON \
+            -DFH_BUILD_TESTS=ON -DFH_FUZZ=ON -DENABLE_INSTALLER=OFF -DFH_BUILD_ID=fuzz
+
+      - name: Build
+        run: cmake --build build-fuzz --target fuzz_scenariolink fuzz_pmtiles fuzz_script
+
+      - name: Corpus (cache)
+        uses: actions/cache@v4
+        with:
+          path: fuzz-corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+
+      - name: Fuzz
+        env:
+          MINUTES: ${{ github.event_name == 'pull_request' && 5 || inputs.minutes || 20 }}
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          mkdir -p crashes
+          status=0
+          for t in scenariolink pmtiles script; do
+            mkdir -p "fuzz-corpus/$t"
+            cp -n test/fuzz/corpus/$t/* "fuzz-corpus/$t/" 2>/dev/null || true
+            echo "::group::$t"
+            # (-fork: a crash does not end the run; every crash is kept in crashes/)
+            build-fuzz/test/fuzz/fuzz_$t "fuzz-corpus/$t" -max_total_time=$((MINUTES * 60)) -rss_limit_mb=4096 \
+              -timeout=30 -fork=2 -ignore_crashes=1 -artifact_prefix="crashes/$t-" -print_final_stats=1 || status=1
+            echo "::endgroup::"
+            n=$(ls crashes | grep -c "^$t-" || true)
+            echo "- $t: corpus $(ls fuzz-corpus/$t | wc -l) inputs, $n crashes" >> "$GITHUB_STEP_SUMMARY"
+          done
+          if [ -n "$(ls crashes)" ]; then echo "Crashes: see the artifact fuzz-crashes" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          exit $status
+
+      - name: Keep the crashes
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: crashes/
+          retention-days: 30

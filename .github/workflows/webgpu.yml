@@ -1,0 +1,89 @@
+# Compute on the GPU through WebGPU (common/gpu/fhcompute.h, documentation/rendering-and-gpu.md), on a software GPU
+# (Mesa: llvmpipe for OpenGL, lavapipe for Vulkan under wgpu-native):
+#   - ffgpu_wgsl.h is what the GLSL of the solver gives (tools/gpu/make_wgsl.py --check)
+#   - the kernels of maps match the CPU, through OpenGL and through WebGPU (test_compute.cc)
+#   - the GPU solver of the dynamic model on OpenGL and on WebGPU, compared (tools/gpu/compare_solver.py)
+# On pull requests that touch the GPU code, every week (weekly.yml), and by hand.
+name: webgpu
+
+on:
+  pull_request:
+    paths:
+      - "common/gpu/**"
+      - "model/fullflood/fullflood_gpu/**"
+      - "visualization/fhkernel.*"
+      - "tools/gpu/**"
+      - ".github/workflows/webgpu.yml"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WGPU_NATIVE_VERSION: v29.0.1.1     # (the webgpu.h of this release is the one fhcompute_webgpu.h is written for)
+
+jobs:
+  webgpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libraries, software GPU, shader tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache libomp-dev libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev \
+            libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb mesa-vulkan-drivers \
+            libgl1-mesa-dri glslang-tools python3-numpy python3-rasterio
+
+      - name: wgpu-native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$WGPU_NATIVE_VERSION" -R gfx-rs/wgpu-native -p 'wgpu-linux-x86_64-release.zip' -D /tmp
+          mkdir -p wgpu && unzip -q /tmp/wgpu-linux-x86_64-release.zip -d wgpu
+          # (the headers in include/webgpu/, as fhcompute_webgpu.h includes them)
+          if [ ! -f wgpu/include/webgpu/webgpu.h ]; then mkdir -p wgpu/include/webgpu && cp wgpu/include/*.h wgpu/include/webgpu/; fi
+          ls -R wgpu | head -20
+
+      - name: naga
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/naga
+          key: naga-cli-31
+      - name: naga (install)
+        run: command -v naga || cargo install naga-cli --version 31.0.1 --locked
+
+      - name: The WGSL of the solver is current
+        run: python3 tools/gpu/make_wgsl.py --check
+
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-webgpu-${{ github.sha }}
+          restore-keys: ccache-webgpu-
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DUSE_BUILTIN_EXTERNAL_BINS=OFF -DFF_BUILD_STATIC=OFF -DFH_FORCE_COMMUNITY_BUILD=ON -DENABLE_INSTALLER=OFF \
+            -DFH_WEBGPU=ON -DFH_WEBGPU_DIR="$PWD/wgpu"
+          cmake --build build --target ff_cli_gpu test_suite
+
+      - name: Kernels of maps (OpenGL and WebGPU)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          LD_LIBRARY_PATH: ${{ github.workspace }}/wgpu/lib
+        run: |
+          FH_COMPUTE=opengl xvfb-run -a build/test/test_suite --gtest_filter='Compute.*'
+          FH_COMPUTE=webgpu build/test/test_suite --gtest_filter='Compute.*'
+
+      - name: GPU solver (OpenGL and WebGPU)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          LD_LIBRARY_PATH: ${{ github.workspace }}/wgpu/lib
+        run: python3 tools/gpu/compare_solver.py --exe build/app/fastflood_gpu | tee -a "$GITHUB_STEP_SUMMARY"

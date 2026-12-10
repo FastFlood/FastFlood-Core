@@ -24,6 +24,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <set>
 #include <map>
@@ -129,9 +130,7 @@ public:
     // the file of the known scripts: <home>/FastHazard/trusted_scripts.txt
     static fs::path File()
     {
-        const char * h = std::getenv("USERPROFILE");
-        if(h == nullptr || *h == 0) h = std::getenv("HOME");
-        return fhutf8::U8Path(h != nullptr? h : ".") / "FastHazard" / "trusted_scripts.txt";
+        return fhplatform::FastHazardDir(false) / "trusted_scripts.txt";
     }
 
     bool Known(const std::string & hash)

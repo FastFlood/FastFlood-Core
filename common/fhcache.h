@@ -20,6 +20,7 @@
  */
 
 #include <algorithm>
+#include "../util/platform/fhplatform.h"
 #include <atomic>
 #include <condition_variable>
 #include <chrono>
@@ -74,9 +75,7 @@ inline fs::path VectorCacheDir()
 // the tiles of the background maps (<home>/FastHazard/cache/tiles)
 inline fs::path TileDir()
 {
-    const char * h = std::getenv("USERPROFILE");
-    if(h == nullptr || *h == 0) h = std::getenv("HOME");
-    fs::path d = fs::path(h != nullptr? h : ".") / "FastHazard" / "cache" / "tiles";
+    fs::path d = fhplatform::FastHazardDir(false) / "cache" / "tiles";
     std::error_code ec;
     fs::create_directories(d,ec);
     return d;

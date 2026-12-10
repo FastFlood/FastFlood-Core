@@ -1,0 +1,13 @@
+# CPack, after packing (CPACK_POST_BUILD_SCRIPTS): the installers (.exe) signed; zips have no signature of their own,
+# their files are signed (fh_sign_staged.cmake) (cmake/WindowsSigning.cmake)
+set(FH_SIGN_SETTINGS "${CPACK_FH_SIGN_SETTINGS}")
+set(FH_SIGN_DIR "")
+set(FH_SIGN_FILES)
+foreach(_p IN LISTS CPACK_PACKAGE_FILES)
+  if(_p MATCHES "\\.exe$")
+    list(APPEND FH_SIGN_FILES "${_p}")
+  endif()
+endforeach()
+if(FH_SIGN_FILES)
+  include("${CMAKE_CURRENT_LIST_DIR}/fh_sign_files.cmake")
+endif()

@@ -10,6 +10,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <deque>
 #include <mutex>
@@ -116,11 +117,7 @@ public:
         {
             char t[32];
             std::tm tmv{};
-#ifdef _WIN32
-            localtime_s(&tmv,&i.time);
-#else
-            localtime_r(&i.time,&tmv);
-#endif
+            tmv = fhplatform::LocalTime(i.time);
             std::strftime(t,sizeof(t),"%Y-%m-%d %H:%M:%S",&tmv);
             o << "[" << t << "] " << (i.level >= 3? "CRASH" : (i.level == 2? "ERROR" : "WARNING")) << " (" << i.source << ") " << i.title;
             if(i.count > 1) o << "  (x" << i.count << ")";

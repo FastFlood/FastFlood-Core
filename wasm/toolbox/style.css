@@ -34,6 +34,7 @@ code, pre, textarea { font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, 
   background: var(--card); border-radius: 10px; box-shadow: var(--shadow); backdrop-filter: blur(6px); }
 .layers-card { left: 12px; width: 310px; }
 .tools-card { right: 12px; width: 350px; height: calc(100% - 136px); }
+.sheet-x { display: none; }
 .card-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
 .card-head h2 { flex: 1; margin: 0; font-size: 15px; color: var(--navy); }
 .add { display: flex; gap: 6px; }
@@ -144,18 +145,38 @@ table.attrs tr.on { background: #D9F7FC; box-shadow: inset 3px 0 0 #00B8D4; }
 .fill.busy { width: 30%; animation: busy 1.1s ease-in-out infinite; }
 @keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
-.legend { position: absolute; left: 334px; bottom: 32px; z-index: 2; min-width: 190px; padding: 8px 10px; border-radius: 8px;
+.legend { position: absolute; left: 334px; bottom: 32px; z-index: 2; min-width: 190px; padding: 6px 6px 8px 10px; border-radius: 8px;
   background: var(--card); box-shadow: var(--shadow); font-size: 12px; }
-.legend .title { margin-bottom: 5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
-.legend .ramp { height: 10px; border-radius: 2px; }
-.legend .ends { display: flex; justify-content: space-between; margin-top: 2px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.legend.folded { min-width: 0; padding-bottom: 6px; }
+.legend .head, .inspect .head { display: flex; align-items: center; gap: 6px; }
+.legend .title { flex: 1; min-width: 0; margin: 0 0 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit;
+  text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.legend.folded .title { margin: 0; }
+.legend .title::after { content: ' ▾'; color: var(--soft); }
+.legend.folded .title::after { content: ' ▸'; }
+.legend .ramp { height: 10px; margin-right: 4px; border-radius: 2px; }
+.legend .ends { display: flex; justify-content: space-between; margin: 2px 4px 0 0; color: var(--soft); font-variant-numeric: tabular-nums; }
 .legend .cls { display: flex; align-items: center; gap: 6px; }
 .legend .cls i { width: 12px; height: 12px; border-radius: 2px; }
-.inspect { position: absolute; z-index: 2; left: 334px; top: 68px; max-width: 300px; padding: 8px 10px; border-radius: 8px;
-  background: var(--card); box-shadow: var(--shadow); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.inspect b { font-weight: 600; }
-.log { position: absolute; left: 334px; right: 374px; bottom: 76px; z-index: 2; max-height: 30%; margin: 0; padding: 8px 12px; overflow: auto;
-  border-radius: 8px; background: rgba(14, 42, 78, .95); color: #DCE7F1; white-space: pre-wrap; box-shadow: var(--shadow); }
+/* the close buttons of the boxes over the map */
+.x { flex-shrink: 0; width: 26px; height: 26px; margin: -2px 0 0 auto; padding: 0; border: 0; border-radius: 6px; background: none;
+  color: var(--soft); font-size: 18px; line-height: 1; cursor: pointer; }
+.x:hover { background: var(--hover); color: var(--navy); }
+.inspect { position: absolute; z-index: 2; left: 334px; top: 68px; width: 300px; padding: 6px 6px 8px 10px; border-radius: 8px;
+  background: var(--card); box-shadow: var(--shadow); font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.inspect .head { color: var(--soft); }
+.inspect .list { max-height: 40vh; overflow: auto; padding-right: 4px; }
+.inspect .row-v { display: flex; gap: 10px; padding: 2px 0; border-top: 1px solid var(--line); }
+.inspect .row-v .k { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+.inspect .row-v .v { font-weight: 600; }
+.inspect .feat { padding: 2px 0 4px; }
+.inspect .feat b { display: block; }
+.inspect .more { margin-top: 4px; padding: 2px 0; font-size: 12px; }
+.log { position: absolute; left: 334px; right: 374px; bottom: 76px; z-index: 2; max-height: 30%; display: flex; border-radius: 8px;
+  background: rgba(14, 42, 78, .95); box-shadow: var(--shadow); }
+.log pre { flex: 1; margin: 0; padding: 8px 4px 8px 12px; overflow: auto; color: #DCE7F1; white-space: pre-wrap; }
+.log .x { margin: 4px 4px 0 0; color: #C9D8E6; }
+.log .x:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 .log .err { color: #FFB38A; }
 .drop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(255, 244, 236, .82);
   border: 3px dashed var(--orange); color: #7A3300; font-size: 20px; pointer-events: none; }
@@ -192,10 +213,19 @@ dialog::backdrop { background: rgba(14, 42, 78, .35); }
   .layers-card, .tools-card { left: 0; right: 0; width: auto; height: 48vh; }
   body:not([data-panel="layers"]) .layers-card, body:not([data-panel="tools"]) .tools-card { display: none; }
   .layers { flex: 0 1 auto; }
+  /* (the handle of the sheet: a tap hides it) */
+  .sheet-x { display: block; flex-shrink: 0; width: 100%; height: 18px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .sheet-x::before { content: ''; display: block; width: 44px; height: 5px; margin: 7px auto 0; border-radius: 3px; background: #C5D2DE; }
+  .layers-card .card-head { padding-top: 4px; }
   .run { bottom: calc(48vh + 10px); min-width: 0; max-width: 92%; }
   body[data-panel="none"] .run { bottom: 16px; }
-  .legend { left: 8px; right: auto; top: 58px; bottom: auto; min-width: 150px; }
-  .inspect { left: auto; right: 8px; top: 58px; max-width: 60%; }
+  .legend { left: 8px; right: auto; top: 58px; bottom: auto; min-width: 150px; max-width: 60%; }
+  /* (one box at a time over the small map: the values of a tap, over the width, instead of the legend) */
+  .inspect { left: 8px; right: 8px; top: 58px; width: auto; }
+  .inspect .list { max-height: 24vh; }
+  body.inspecting .legend { display: none; }
+  /* (working, or typing in a panel: only the map, the panel and the progress) */
+  body.working .legend, body.working .inspect, body.editing .legend, body.editing .inspect, body.editing .log { display: none; }
   .log { left: 8px; right: 8px; bottom: calc(48vh + 64px); max-height: 22%; }
   .maplibregl-ctrl-top-right { top: 54px; right: 0; }
   .maplibregl-ctrl-top-right .maplibregl-ctrl-group { display: none; }
@@ -206,7 +236,8 @@ dialog::backdrop { background: rgba(14, 42, 78, .35); }
 @media (max-width: 480px) {
   /* (the status goes below the bar: there is no room in it) */
   .status { position: absolute; left: 6px; right: 6px; top: 46px; padding: 3px 8px; border-radius: 6px; background: rgba(14, 42, 78, .85); }
-  .status:empty { display: none; }
+  .status:empty, .status.faded { display: none; }
+  body.editing .status { display: none; }
   .legend, .inspect { top: 80px; }
 }
 /* (on a touch screen files come from Open: there is nothing to drop) */

@@ -1,0 +1,130 @@
+# Builds the prebuilt libraries of the WebAssembly build again (external/wasm-deps: zlib, OpenSSL, curl, SQLite, PROJ,
+# GEOS, GDAL, the OpenMP runtime; wasm/deps/build_deps.sh and package_deps.sh), optionally with other versions, tests
+# the build for the browser with them (the smoke test and the examples of the documentation), and keeps them as the
+# artifact wasm-deps; with "pull request" it also proposes them in a pull request. By hand: Actions > wasm-deps > Run
+# workflow (deps-check.yml says when: newer releases, known vulnerabilities). About an hour.
+name: wasm-deps
+
+on:
+  workflow_dispatch:
+    inputs:
+      zlib:
+        description: zlib version (empty - as in build_deps.sh)
+        type: string
+      openssl:
+        description: OpenSSL version
+        type: string
+      curl:
+        description: curl version
+        type: string
+      sqlite:
+        description: SQLite version as in its file names (3490200 = 3.49.2)
+        type: string
+      sqlite_year:
+        description: the year folder of that SQLite version on sqlite.org
+        type: string
+      proj:
+        description: PROJ version
+        type: string
+      geos:
+        description: GEOS version
+        type: string
+      gdal:
+        description: GDAL version
+        type: string
+      pull_request:
+        description: Propose the libraries in a pull request (when the tests pass)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  EMSDK_VERSION: "3.1.51"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build sqlite3
+
+      - name: Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+
+      - name: Libraries
+        env:
+          # (empty: the version of build_deps.sh)
+          ZLIB_VERSION: ${{ inputs.zlib }}
+          OPENSSL_VERSION: ${{ inputs.openssl }}
+          CURL_VERSION: ${{ inputs.curl }}
+          SQLITE_VERSION: ${{ inputs.sqlite }}
+          SQLITE_YEAR: ${{ inputs.sqlite_year }}
+          PROJ_VERSION: ${{ inputs.proj }}
+          GEOS_VERSION: ${{ inputs.geos }}
+          GDAL_VERSION: ${{ inputs.gdal }}
+        run: |
+          # (an empty variable is the default of the script)
+          for v in ZLIB_VERSION OPENSSL_VERSION CURL_VERSION SQLITE_VERSION SQLITE_YEAR PROJ_VERSION GEOS_VERSION GDAL_VERSION; do
+            [ -n "${!v}" ] || unset "$v"
+          done
+          wasm/deps/build_deps.sh build/wasm-deps
+          wasm/deps/package_deps.sh build/wasm-deps
+          cat external/wasm-deps/README.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build for the browser with them
+        run: |
+          emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DFH_FORCE_COMMUNITY_BUILD=ON
+          cmake --build build-wasm --target fasthazard_web fasthazard_app
+
+      - name: Tests
+        run: |
+          node wasm/smoke_test.mjs build-wasm/wasm/toolbox
+          node wasm/run_examples.mjs build-wasm/wasm/toolbox
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-deps
+          path: external/wasm-deps
+          retention-days: 30
+
+      - name: Pull request
+        if: inputs.pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZLIB_VERSION: ${{ inputs.zlib }}
+          OPENSSL_VERSION: ${{ inputs.openssl }}
+          CURL_VERSION: ${{ inputs.curl }}
+          SQLITE_VERSION: ${{ inputs.sqlite }}
+          SQLITE_YEAR: ${{ inputs.sqlite_year }}
+          PROJ_VERSION: ${{ inputs.proj }}
+          GEOS_VERSION: ${{ inputs.geos }}
+          GDAL_VERSION: ${{ inputs.gdal }}
+        run: |
+          branch="deps/wasm-$(date +%Y%m%d)-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          # (the versions tried become those of the script, so that the next build makes the same)
+          for name in ZLIB_VERSION OPENSSL_VERSION CURL_VERSION SQLITE_VERSION SQLITE_YEAR PROJ_VERSION GEOS_VERSION GDAL_VERSION; do
+            value="${!name}"
+            [ -z "$value" ] && continue
+            [[ "$value" =~ ^[0-9.]+$ ]] || { echo "not a version: $name"; exit 1; }
+            sed -i -E "s/^${name}=[$][{]${name}:-[^}]*[}]/${name}=\${${name}:-${value}}/" wasm/deps/build_deps.sh
+          done
+          git diff --stat wasm/deps/build_deps.sh
+          git add external/wasm-deps wasm/deps/build_deps.sh
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "WebAssembly libraries built again (wasm-deps.yml)"
+          git push -q origin "$branch"
+          gh pr create --head "$branch" --title "WebAssembly libraries: built again" \
+            --body "Built and tested by the workflow wasm-deps (run ${GITHUB_RUN_ID}). The versions are in external/wasm-deps/README.md."

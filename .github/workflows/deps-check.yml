@@ -1,0 +1,46 @@
+# Once a month: are the libraries we build ourselves (the prebuilt libraries of the WebAssembly build, external/wasm-deps)
+# and Emscripten still current, and do the versions in use have known vulnerabilities (tools/deps/check_deps.py, the
+# NVD)? The answer is kept in one issue (label dependencies), updated every month, closed when nothing is left. The
+# GitHub Actions are kept current by Dependabot (.github/dependabot.yml). Also by hand: Actions > deps-check.
+name: deps-check
+
+on:
+  schedule:
+    - cron: "17 6 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          python3 tools/deps/check_deps.py --markdown report.md --json report.json
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Libraries of the WebAssembly build: updates"
+          todo=$(python3 -c "import json; r=json.load(open('report.json')); print(sum(1 for x in r if x['update'] or x['cves']))")
+          gh label create dependencies --color 0366d6 --description "Updates of libraries" 2>/dev/null || true
+          number=$(gh issue list --state open --label dependencies --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ "$todo" -gt 0 ]; then
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file report.md
+            else gh issue create --title "$title" --label dependencies --body-file report.md; fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Everything is current (deps-check, $(date +%Y-%m-%d))."
+          fi

@@ -163,6 +163,8 @@ public:
     void UpdateAdaptiveTerrain();
     void ZoomToLayer(std::shared_ptr<UILayer> l);
     void ZoomToWGS84(const BoundingBox & b);
+    // the whole Earth (the start view and the World button)
+    void ZoomToWorld();
     void ZoomToData();
     void ShowLiveMap(GeoMapf * map, const std::string & name, bool new_layer);
     void ShowLiveVectorField(GeoMapf * vx, GeoMapf * vy, const std::string & name, bool new_layer);

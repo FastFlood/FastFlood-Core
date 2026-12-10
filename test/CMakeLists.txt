@@ -50,6 +50,8 @@ add_executable(
   test_scriptportability.cc
   test_glslportable.cc
   test_toolreference.cc
+  test_scenariolink.cc
+  test_compute.cc
   test_simulation.cc
   test_cli_fastflood.cc
   test_cli_fastwind.cc
@@ -240,4 +242,10 @@ if(_fh_cli_tests AND EXISTS "${_fh_test_proj}/proj.db")
 elseif(_fh_cli_tests)
   message(WARNING "No proj.db in ${_fh_test_proj} (FH_PROJ_DATA_DIR): the script and example tests will fail. "
     "Set -DFH_PROJ_DATA_DIR=<folder with the proj.db of the PROJ library linked>.")
+endif()
+
+# fuzzing with libFuzzer (clang): test/fuzz/CMakeLists.txt
+option(FH_FUZZ "Fuzz targets (libFuzzer; clang, with -fsanitize=fuzzer-no-link,address,undefined for the whole build)" OFF)
+if(FH_FUZZ)
+  add_subdirectory(fuzz)
 endif()

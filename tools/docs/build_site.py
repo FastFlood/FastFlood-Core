@@ -59,6 +59,7 @@ REPO_PAGES = {
     "styleguide.md": "develop/styleguide.md",
     "documentation/community-build.md": "develop/build.md",
     "documentation/adding-a-tool.md": "develop/adding-a-tool.md",
+    "documentation/rendering-and-gpu.md": "develop/rendering-and-gpu.md",
     "SECURITY.md": "develop/security.md",
     "CODE_OF_CONDUCT.md": "develop/code-of-conduct.md",
     "CONTRIBUTORS.md": "develop/contributors.md",
@@ -70,6 +71,7 @@ DEV_TITLES = {
     "develop/architecture.md": "Architecture",
     "develop/code-map.md": "Code map",
     "develop/adding-a-tool.md": "Adding a tool",
+    "develop/rendering-and-gpu.md": "Rendering and the GPU",
     "develop/api.md": "API reference",
     "develop/styleguide.md": "Style guide",
     "develop/contributing.md": "Contributing",
@@ -490,7 +492,7 @@ class Builder:
         idx += ["</div>", ""]
         write(self.src / "develop" / "index.md", "\n".join(idx))
         order = ["develop/overview.md", "develop/build.md", "develop/architecture.md", "develop/code-map.md",
-                 "develop/api.md", "develop/adding-a-tool.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
+                 "develop/api.md", "develop/adding-a-tool.md", "develop/rendering-and-gpu.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
                  "develop/code-of-conduct.md", "develop/contributors.md", "develop/third-party.md"]
         return ["develop/index.md"] + [{DEV_TITLES[p]: p} for p in order if (self.src / p).exists()]
 

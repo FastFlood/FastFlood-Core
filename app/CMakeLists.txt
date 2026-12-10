@@ -111,6 +111,9 @@ if(FF_HAS_VISUAL)
     # the GPU solver of the dynamic flood model (OpenGL 4.3 compute shaders, not available on macOS)
     if(NOT APPLE)
         target_compile_definitions(fh PRIVATE FF_HAS_FULLFLOOD_GPU=1)
+        if(TARGET fh_webgpu)
+            target_link_libraries(fh PRIVATE fh_webgpu)
+        endif()
     endif()
     target_compile_options(fh PRIVATE -O3)
     # on Windows a window program: no console window opens with the application (started from a console, the messages
@@ -154,6 +157,9 @@ if(FF_HAS_VISUAL AND NOT APPLE)
     target_include_directories(ff_cli_gpu PUBLIC "${FH_BUNDLED_INCLUDE}")
     target_link_libraries(ff_cli_gpu PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
        glfw glad OpenGL::GL ${FH_PLATFORM_LIBS} )
+    if(TARGET fh_webgpu)
+        target_link_libraries(ff_cli_gpu PRIVATE fh_webgpu)
+    endif()
 endif()
 
 

@@ -7,6 +7,7 @@
 *   Date  :  2025‑04‑19                                               *
 **********************************************************************/
 #include <atomic>
+#include "../../util/platform/fhplatform.h"
 #include <cassert>
 #include <chrono>
 #include <cctype>
@@ -71,11 +72,7 @@ namespace detail
     {
         std::time_t t = std::time(nullptr);
         std::tm      tm{};
-#if defined(_WIN32)
-        localtime_s(&tm,&t);
-#else
-        localtime_r(&t,&tm);
-#endif
+        tm = fhplatform::LocalTime(t);
         return tm.tm_wday;
     }
 
@@ -88,11 +85,7 @@ namespace detail
         auto now      = clock::now();
         std::time_t tt = clock::to_time_t(now);
         std::tm tm{};
-#if defined(_WIN32)
-        localtime_s(&tm,&tt);
-#else
-        localtime_r(&tt,&tm);
-#endif
+        tm = fhplatform::LocalTime(tt);
         int today   = tm.tm_wday;
         int sec_now = tm.tm_hour*3600 + tm.tm_min*60 + tm.tm_sec;
 

@@ -2,6 +2,7 @@
 #define SIMHISTORY_H
 
 #include <string>
+#include "../../util/platform/fhplatform.h"
 #include <vector>
 #include <mutex>
 #include <fstream>
@@ -12,6 +13,7 @@
 #include <cstdlib>
 #include "json/json.hpp"
 #include "../../util/session.h"
+#include "scenariolink.h"
 #include <iostream>
 
 struct SharedSimEntry
@@ -37,34 +39,17 @@ class SimulationHistoryManager
     std::vector<SharedSimEntry> m_Entries;
     bool m_Loaded = false;
 
-    static std::string HistoryFilePath()
+    // <home>/.fasthazard/simulation_history.json (fhplatform.h)
+    static std::filesystem::path HistoryFilePath()
     {
-        std::string home;
-#ifdef _WIN32
-        const char * p = std::getenv("USERPROFILE");
-        if(p) home = p;
-#endif
-        if(home.empty())
-        {
-            const char * p = std::getenv("HOME");
-            if(p) home = p;
-        }
-        if(home.empty()) home = ".";
-        std::filesystem::path dir = std::filesystem::path(home) / ".fasthazard";
-        std::error_code ec;
-        std::filesystem::create_directories(dir, ec);
-        return (dir / "simulation_history.json").string();
+        return fhplatform::DotDir() / "simulation_history.json";
     }
 
     static std::string NowIso()
     {
         std::time_t t = std::time(nullptr);
         std::tm tm_buf{};
-#ifdef _WIN32
-        localtime_s(&tm_buf, &t);
-#else
-        localtime_r(&t, &tm_buf);
-#endif
+        tm_buf = fhplatform::LocalTime(t);
         std::ostringstream o;
         o << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
         return o.str();
@@ -87,8 +72,7 @@ class SimulationHistoryManager
     {
         if(m_Loaded) return;
         m_Loaded = true;
-        std::string path = HistoryFilePath();
-        std::ifstream f(path);
+        std::ifstream f(HistoryFilePath());
         if(!f.good()) return;
         try
         {
@@ -386,7 +370,12 @@ public:
             err = "Share API returned empty id";
             return false;
         }
-        std::string url = "https://global.fastflood.org" + HazardRoute(copy.hazard_type) + "?modelid=" + sid;
+        if(!fhlink::ValidId(sid))
+        {
+            err = "The share service gave an unexpected answer";
+            return false;
+        }
+        std::string url = fhlink::WebUrl(HazardRoute(copy.hazard_type), sid);
         {
             std::lock_guard<std::mutex> lock(m_Mutex);
             for(auto & e : m_Entries)
@@ -406,98 +395,91 @@ public:
         return true;
     }
 
-    static std::string UrlDecode(const std::string & in)
+    // a shared scenario of the website or of this program (a link, see scenariolink.h): fetched, not yet in the
+    // history (AddShared), so that it can be shown before anything runs. out_entry: its name, hazard, area, settings
+    // and the tool and arguments that run it here
+    static bool FetchShared(const std::string & link, SharedSimEntry & out_entry, std::string & err)
     {
-        std::string out;
-        out.reserve(in.size());
-        for(size_t i = 0; i < in.size(); i++)
+        fhlink::Parsed p = fhlink::Parse(link);
+        if(!p.Ok())
         {
-            if(in[i] == '%' && i + 2 < in.size())
-            {
-                unsigned int v = 0;
-                std::istringstream iss(in.substr(i + 1, 2));
-                if(iss >> std::hex >> v) { out.push_back((char)v); i += 2; continue; }
-            }else if(in[i] == '+')
-            {
-                out.push_back(' ');
-                continue;
-            }
-            out.push_back(in[i]);
+            err = "This is not a link to a scenario of fastflood.org (it has ?modelid=... or is fasthazard://open?modelid=...).";
+            return false;
         }
-        return out;
-    }
-
-    bool FetchFromWeb(const std::string & id_or_url, SharedSimEntry & out_entry, std::string & err)
-    {
         nlohmann::json raw;
-        std::string id;
-        size_t mj = id_or_url.find("modeljson=");
-        if(mj != std::string::npos)
+        if(p.kind == fhlink::Parsed::Kind::ModelJson)
         {
-            std::string enc = id_or_url.substr(mj + 10);
-            size_t amp = enc.find('&');
-            if(amp != std::string::npos) enc = enc.substr(0, amp);
-            try { raw = nlohmann::json::parse(UrlDecode(enc)); }
-            catch(...) { err = "Invalid modeljson parameter"; return false; }
+            try { raw = nlohmann::json::parse(p.json); }
+            catch(...) { err = "The scenario in the link (modeljson) is not valid."; return false; }
         }else
         {
-            id = id_or_url;
-            size_t q = id.find("modelid=");
-            if(q != std::string::npos)
-            {
-                id = id.substr(q + 8);
-                size_t amp = id.find('&');
-                if(amp != std::string::npos) id = id.substr(0, amp);
-            }
-            while(!id.empty() && (id.back() == ' ' || id.back() == '\n' || id.back() == '\r')) id.pop_back();
-            while(!id.empty() && id.front() == ' ') id.erase(id.begin());
-            if(id.empty()) { err = "Enter a share ID or URL"; return false; }
-
-            HttpResult r = HttpGet("https://shareapi.fastflood.org/get/" + id);
+            HttpResult r = HttpGet(fhlink::ApiUrl(p.id));
             if(!r.Ok())
             {
-                err = r.code == 404 ? "The shared simulation link has expired or is invalid." : (r.error.empty() ? "Could not load the shared simulation." : r.error);
+                err = r.code == 404 ? "The shared scenario has expired, or the link is not right." : (r.error.empty() ? "Could not load the shared scenario." : r.error);
                 return false;
             }
             try { raw = nlohmann::json::parse(r.body); }
-            catch(...) { err = "Could not load the shared simulation."; return false; }
+            catch(...) { err = "Could not read the shared scenario."; return false; }
+        }
+        return EntryFromShare(raw, p, out_entry, err);
+    }
+
+    // a shared scenario from what the share service (or the link) gave: the envelope {ff_share, hazard_type, title,
+    // description, region, json_body} or the request of the model alone. No network, nothing run: also fuzzed
+    // (test/fuzz/fuzz_scenariolink.cc)
+    static bool EntryFromShare(const nlohmann::json & raw, const fhlink::Parsed & p, SharedSimEntry & out_entry, std::string & err)
+    {
+        if(!raw.is_object())
+        {
+            err = "Could not read the shared scenario.";
+            return false;
         }
 
-        bool is_env = raw.is_object() && raw.contains("ff_share") && raw.contains("json_body");
+        bool is_env = raw.contains("ff_share") && raw.contains("json_body");
         nlohmann::json jb = is_env ? raw["json_body"] : raw;
-        std::string hz = is_env ? NormHazard(raw.value("hazard_type", "flood")) : "flood";
-        std::string title = is_env ? raw.value("title", "") : "";
-        std::string desc = is_env ? raw.value("description", "") : "";
-        std::string name = !title.empty() ? title : (is_env ? raw.value("name", "Shared simulation") : "Shared simulation");
+        //(each field only when it is text: a share of another version, or a wrong one, must not stop the program)
+        auto text = [&](const char * k, const std::string & def)
+        {
+            return raw.contains(k) && raw[k].is_string() ? raw[k].get<std::string>() : def;
+        };
+        std::string hz = is_env ? NormHazard(text("hazard_type", "flood")) : HazardOfRoute(p.route);
+        std::string title = is_env ? text("title", "") : "";
+        std::string desc = is_env ? text("description", "") : "";
+        std::string name = !title.empty() ? title : (is_env ? text("name", "Shared scenario") : "Shared scenario");
+        if(title.size() > 200) title.resize(200);
+        if(desc.size() > 2000) desc.resize(2000);
+        if(name.size() > 200) name.resize(200);
 
         std::vector<double> region;
         auto read_bbox = [&](const nlohmann::json & arr)
         {
+            region.clear();
             if(arr.is_array() && arr.size() == 4)
             {
                 for(const auto & v : arr) if(v.is_number()) region.push_back(v.get<double>());
             }
+            if(region.size() != 4) region.clear();
         };
         if(is_env && raw.contains("region")) read_bbox(raw["region"]);
-        if(region.size() != 4 && jb.is_object())
+        if(region.empty() && jb.is_object())
         {
             for(const char * k : {"autohazard", "autoforecast", "autoscenario", "autodem"})
             {
                 if(jb.contains(k) && jb[k].is_object() && jb[k].contains("bbox"))
                 {
                     read_bbox(jb[k]["bbox"]);
-                    if(region.size() == 4) break;
-                    region.clear();
+                    if(!region.empty()) break;
                 }
             }
         }
 
-        // Reconstruct args_text for fh.exe
+        //the arguments of the tool that runs it here (fh), from what the request of the website says
         std::ostringstream args;
         bool first = true;
         auto add_arg = [&](const std::string & k, const std::string & v)
         {
-            if(v.empty()) return;
+            if(v.empty() || v.find(';') != std::string::npos) return;
             if(!first) args << "; ";
             first = false;
             args << k << "=" << v;
@@ -524,25 +506,62 @@ public:
             add_arg("simulation_time", std::to_string(jb["sim_time_h"].get<double>()));
         }
 
-        std::string tool_id = HazardToToolId(hz, is_dyn);
-        std::string local_id = RecordRun(tool_id, name, args.str(), region, jb);
-        {
-            std::lock_guard<std::mutex> lock(m_Mutex);
-            for(auto & e : m_Entries)
-            {
-                if(e.id == local_id)
-                {
-                    e.share_id = id;
-                    e.share_title = title;
-                    e.share_description = desc;
-                    e.share_url = id.empty() ? "" : ("https://global.fastflood.org" + HazardRoute(hz) + "?modelid=" + id);
-                    out_entry = e;
-                    break;
-                }
-            }
-            SaveLocked();
-        }
+        SharedSimEntry e;
+        e.name = name;
+        e.tool_id = HazardToToolId(hz, is_dyn);
+        e.hazard_type = hz;
+        e.args_text = args.str();
+        e.region = region;
+        e.json_body = jb;
+        e.share_id = p.id;
+        e.share_title = title;
+        e.share_description = desc;
+        e.share_url = p.id.empty() ? "" : fhlink::WebUrl(HazardRoute(hz), p.id);
+        out_entry = e;
         return true;
+    }
+
+    // a fetched scenario (FetchShared) into the history; gives the entry as it is there (with its id)
+    SharedSimEntry AddShared(const SharedSimEntry & fetched)
+    {
+        std::string local_id = RecordRun(fetched.tool_id, fetched.name, fetched.args_text, fetched.region, fetched.json_body);
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        for(auto & e : m_Entries)
+        {
+            if(e.id == local_id)
+            {
+                e.hazard_type = fetched.hazard_type;
+                e.share_id = fetched.share_id;
+                e.share_title = fetched.share_title;
+                e.share_description = fetched.share_description;
+                e.share_url = fetched.share_url;
+                SaveLocked();
+                return e;
+            }
+        }
+        return fetched;
+    }
+
+    // fetches a shared scenario and adds it to the history (FetchShared and AddShared)
+    bool FetchFromWeb(const std::string & id_or_url, SharedSimEntry & out_entry, std::string & err)
+    {
+        SharedSimEntry f;
+        if(!FetchShared(id_or_url, f, err))
+        {
+            return false;
+        }
+        out_entry = AddShared(f);
+        return true;
+    }
+
+    // the hazard of a page of the website (/fastslide: landslide), for a link without the envelope of the share service
+    static std::string HazardOfRoute(const std::string & route)
+    {
+        for(const char * hz : {"landslide", "wind", "heat", "drought", "fire", "coast", "noise", "erosion"})
+        {
+            if(route == HazardRoute(hz)) return hz;
+        }
+        return "flood";
     }
 };
 

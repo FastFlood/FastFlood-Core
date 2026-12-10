@@ -12,6 +12,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <map>
 #include <set>
@@ -137,11 +138,7 @@ inline bool Matches(const Cron & c, const std::tm & t)
 inline std::tm Local(std::time_t t)
 {
     std::tm r{};
-#ifdef _WIN32
-    localtime_s(&r,&t);
-#else
-    localtime_r(&t,&r);
-#endif
+    r = fhplatform::LocalTime(t);
     return r;
 }
 

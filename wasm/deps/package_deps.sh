@@ -39,7 +39,9 @@ sed -n '1,/\*\//p' "$B/gdal-src/frmts/gtiff/libtiff/tiff.h" > "$L/libtiff.txt"
 sed -n '1,/\*\//p' "$B/gdal-src/frmts/gtiff/libgeotiff/geotiff.h" > "$L/libgeotiff.txt"
 printf 'SQLite is in the public domain: https://www.sqlite.org/copyright.html\n' > "$L/sqlite.txt"
 
-v() { grep -m1 "^$1=" "$ROOT/wasm/deps/build_deps.sh" | cut -d= -f2 | cut -d' ' -f1; }
+# (the version built: from the environment when set there, as build_deps.sh takes it, else its default in the script)
+v() { local e="${!1:-}"; if [ -n "$e" ]; then echo "$e"; return; fi
+      grep -m1 "^$1=" "$ROOT/wasm/deps/build_deps.sh" | sed -E 's/^[^=]*=[$][{][A-Z_]+:-([^}]*)[}].*/\1/; s/^[^=]*=([^ ]*).*/\1/'; }
 emver="$(emcc --version | head -1)"
 cat > "$OUT/README.md" <<EOF
 # Prebuilt libraries for WebAssembly
@@ -71,6 +73,11 @@ with up to 64 arguments (the shared variables of the region; the switch of LLVM 
 
 To build them again (a new version, another Emscripten): change \`build_deps.sh\`, then run both scripts and commit
 this folder. A very different version of Emscripten may need them built with it.
+
+They do not update themselves: once a month \`.github/workflows/deps-check.yml\` (\`tools/deps/check_deps.py\`) compares
+the versions with the newest releases and asks the NVD for known vulnerabilities, and keeps an issue (label
+dependencies) with what to do. \`.github/workflows/wasm-deps.yml\` (by hand, with other versions if wanted) builds them
+again, tests the build for the browser with them and proposes them in a pull request.
 EOF
 du -sh "$OUT"
 echo "prebuilt libraries in $OUT"

@@ -809,6 +809,52 @@ PYBIND11_MODULE(_core,m)
         GetCommandLineSettings().key = key;
         return GetSessionManager().Current().signed_in;
     },py::arg("key"),"Uses a FastHazard key for the data and the hazard models");
+    // the account (fasthazard/credentials.py): signing in with the user name and password, the session remembered in
+    // the credential store of the system (the same as the program's: signed in there, signed in here), and what the
+    // session is, without its secrets (no key or token ever goes back to Python)
+    m.def("sign_in",[](const std::string & user, const std::string & password, bool remember)
+    {
+        std::string err;
+        bool ok;
+        {
+            py::gil_scoped_release nogil;
+            ok = GetSessionManager().SignIn(user,password,remember,err);
+        }
+        if(!ok) throw std::runtime_error(err.empty()? "Could not sign in" : err);
+        GetCommandLineSettings().key = GetSessionManager().Key();
+        return true;
+    },py::arg("user"),py::arg("password"),py::arg("remember") = false);
+    m.def("restore",[]()
+    {
+        std::string err;
+        bool ok;
+        {
+            py::gil_scoped_release nogil;
+            ok = GetSessionManager().Restore(err);
+        }
+        if(ok) GetCommandLineSettings().key = GetSessionManager().Key();
+        return ok;
+    },"Signs in with the session remembered on this computer (by the program or by login(remember=True))");
+    m.def("has_remembered",[](){ return GetSessionManager().HasRemembered(); });
+    m.def("sign_out",[](bool forget)
+    {
+        //(forget: also the remembered session, of the program too; else only this process)
+        if(forget) GetSessionManager().SignOut();
+        else GetSessionManager().UseKey("");
+        GetCommandLineSettings().key.clear();
+    },py::arg("forget") = false);
+    m.def("session",[]()
+    {
+        UserSession u = GetSessionManager().Current();
+        py::dict d;
+        d["signed_in"] = u.signed_in;
+        d["kind"] = !u.signed_in? "none" : (u.key_only? "key" : "account");
+        d["user"] = u.key_only? std::string() : u.username;
+        d["plan"] = u.plan;
+        d["has_key"] = !u.cli_key.empty();
+        d["remembered_where"] = GetSessionManager().RememberedWhere();
+        return d;
+    },"The session, without its secrets");
     m.def("set_programs",&SetPrograms,py::arg("folder"),"The folder with the programs of the hazard models (fastflood, fastslide, ...)");
     m.def("set_runs",[](const std::string & folder){ GetCommandLineSettings().run_dir = folder; },py::arg("folder"),"The folder in which the hazard models make a folder for every run");
     m.def("render",&RenderArray,py::arg("layers"),py::arg("options"),"A picture of maps and shapes as an RGBA array");

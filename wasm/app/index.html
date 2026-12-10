@@ -10,7 +10,7 @@
 <style>
   /* the program fills the page; until it runs, a quiet screen with what it is doing */
   html, body { height: 100%; margin: 0; overflow: hidden; background: #0E2A4E; }
-  canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+  canvas { display: block; width: 100vw; height: 100vh; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
   .start { position: fixed; inset: 0; display: grid; place-items: center; color: #DCE7F1;
     font: 15px Aptos, "Segoe UI", system-ui, sans-serif; }
   .start div { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(420px, 80vw); }
@@ -23,6 +23,7 @@
 </head>
 <body>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<script src="touch.js"></script>
 <div class="start" id="start">
   <div>
     <strong>FastHazard</strong>
@@ -37,10 +38,19 @@
 // database of PROJ in /proj (packed in fasthazard_app.data); its window is the canvas (wasm/glfw_web.cpp)
 const what = document.getElementById('what'), fill = document.getElementById('fill'), start = document.getElementById('start');
 let total = 0;
+// (a scenario of fastflood.org to open: ?modelid=AbC123, or ?open=<link>; the program shows it before anything runs,
+// see common/registry/scenariolink.h)
+const args = ['-nosplash'];
+{
+  const q = new URLSearchParams(location.search);
+  const open = q.get('open') || (q.get('modelid') ? 'https://global.fastflood.org/?modelid=' + encodeURIComponent(q.get('modelid')) : '');
+  if (open && open.length < 4000) args.push('-open', open);
+}
 var Module = {
   canvas: document.getElementById('canvas'),
-  arguments: ['-nosplash'],
-  preRun: [() => { ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj'; }],
+  arguments: args,
+  // (a touch screen: the program is larger and gives fingers room, fhui.cpp; touch.js turns touches into the mouse)
+  preRun: [() => { ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj'; if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1'; }],
   print: (t) => console.log(t),
   printErr: (t) => console.warn(t),
   // (the download of the module and its data, then the start)

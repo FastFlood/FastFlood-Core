@@ -25,6 +25,7 @@
 </header>
 
 <aside class="card layers-card" aria-label="Layers">
+  <button class="sheet-x" aria-label="Hide the panel" title="Hide the panel"></button>
   <div class="card-head">
     <h2>Layers</h2>
     <div class="add">
@@ -45,6 +46,7 @@
 </aside>
 
 <aside class="card tools-card" aria-label="Tools">
+  <button class="sheet-x" aria-label="Hide the panel" title="Hide the panel"></button>
   <div class="tabs" role="tablist">
     <button role="tab" class="on" data-tab="tools" aria-selected="true">Tools</button>
     <button role="tab" data-tab="script" aria-selected="false">Script</button>
@@ -77,7 +79,7 @@
 </div>
 <div class="legend" id="legend" hidden></div>
 <div class="inspect" id="inspect" hidden></div>
-<pre class="log" id="log" hidden></pre>
+<div class="log" id="log-box" hidden><button class="x" id="log-close" aria-label="Close the messages">×</button><pre id="log"></pre></div>
 <div class="drop" id="drop" hidden><div>Drop to add as layers</div></div>
 
 <dialog id="export">

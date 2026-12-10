@@ -19,15 +19,17 @@
 # The CI caches the prefix by the hash of this file: change a version here and everything is built again.
 set -euo pipefail
 
-ZLIB_VERSION=1.3.1
-OPENSSL_VERSION=3.4.1
-CURL_VERSION=8.12.1
-SQLITE_YEAR=2025
-SQLITE_VERSION=3490200          # 3.49.2
-PROJ_VERSION=9.5.1
-GEOS_VERSION=3.13.1
-GDAL_VERSION=3.10.3
-LLVM_VERSION=18.1.8             # the OpenMP runtime; the version of LLVM of the Emscripten used is fine too
+# (the versions: tools/deps/check_deps.py reads them here and says when there are newer ones or known vulnerabilities;
+# each can be set from the environment to try another, as the workflow wasm-deps.yml does)
+ZLIB_VERSION=${ZLIB_VERSION:-1.3.1}
+OPENSSL_VERSION=${OPENSSL_VERSION:-3.4.1}
+CURL_VERSION=${CURL_VERSION:-8.12.1}
+SQLITE_YEAR=${SQLITE_YEAR:-2025}
+SQLITE_VERSION=${SQLITE_VERSION:-3490200}          # 3.49.2
+PROJ_VERSION=${PROJ_VERSION:-9.5.1}
+GEOS_VERSION=${GEOS_VERSION:-3.13.1}
+GDAL_VERSION=${GDAL_VERSION:-3.10.3}
+LLVM_VERSION=${LLVM_VERSION:-18.1.8}             # the OpenMP runtime; the version of LLVM of the Emscripten used is fine too
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PREFIX="$(mkdir -p "${1:-$ROOT/build/wasm-deps}" && cd "${1:-$ROOT/build/wasm-deps}" && pwd)"

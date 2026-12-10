@@ -59,8 +59,11 @@ function(fh_wasm_module target folder name)
   # isolated (threads)
   add_custom_command(TARGET ${target} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${folder}" "${FH_WASM_OUT}/${folder}"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js" "${FH_WASM_OUT}/${folder}/"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html" "${FH_WASM_OUT}/index.html")
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js" "${CMAKE_CURRENT_SOURCE_DIR}/fh-cache.js" "${FH_WASM_OUT}/${folder}/"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html" "${FH_WASM_OUT}/index.html"
+    # (the version of this build, for the cache of the module in the browser: fh-cache.js)
+    COMMAND ${CMAKE_COMMAND} "-DWASM=${FH_WASM_OUT}/${folder}/${name}.wasm" "-DOUT=${FH_WASM_OUT}/${folder}/module-version.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/module_version.cmake")
 endfunction()
 
 # --- the toolbox: the commands of fasthazard_web.cpp, in a worker of the page --------------------------------------

@@ -2,6 +2,7 @@
 #include "fhkernel.h"
 #include "fhdistance.h"
 #include "../model/fullflood/fullflood_gpu/ffgpu_device.h"
+#include "../common/gpu/fhcompute_devices.h"
 
 namespace fhk
 {
@@ -59,6 +60,18 @@ inline int FunctionArity(const std::string & f)
     if(f == "clamp" || f == "if") return 3;
     return 1;
 }
+// the remainder with the sign of b, as Python and the shaders below: a - b * floor(a / b), then corrected so that it
+// depends on a and b only and not on how exactly a / b is rounded (GPUs divide with less precision; near a multiple of b
+// the floor could then differ by one and the remainder by b; a remainder within rounding of b counts as 0)
+static inline float Mod(float a, float b)
+{
+    if(b == 0.0f) return std::numeric_limits<float>::quiet_NaN();
+    float r = a - b * std::floor(a / b);
+    if(r != 0.0f && (r < 0.0f) != (b < 0.0f)) r += b;
+    if(std::fabs(r) >= std::fabs(b) - (std::fabs(a) + std::fabs(b)) * 1e-6f) r -= b;   // (a remainder of almost b is 0)
+    return r;
+}
+
 
 // --- parser -------------------------------------------------------------------------------------------------------------
 
@@ -448,7 +461,7 @@ inline void Eval(const Node & nd, const CpuState & st, int r, int c0, int n, std
         case Op::Sub: for(int i = 0; i < n; i++) out[i] = x[i] - y[i]; break;
         case Op::Mul: for(int i = 0; i < n; i++) out[i] = x[i] * y[i]; break;
         case Op::Div: for(int i = 0; i < n; i++) out[i] = y[i] == 0.0f? NaNf() : x[i] / y[i]; break;
-        case Op::Mod: for(int i = 0; i < n; i++) out[i] = y[i] == 0.0f? NaNf() : x[i] - y[i] * std::floor(x[i] / y[i]); break;
+        case Op::Mod: for(int i = 0; i < n; i++) out[i] = Mod(x[i], y[i]); break;
         case Op::Pow: for(int i = 0; i < n; i++) out[i] = std::pow(x[i],y[i]); break;
         case Op::Lt: for(int i = 0; i < n; i++) out[i] = std::isnan(x[i]) || std::isnan(y[i])? NaNf() : b2f(x[i] < y[i]); break;
         case Op::Le: for(int i = 0; i < n; i++) out[i] = std::isnan(x[i]) || std::isnan(y[i])? NaNf() : b2f(x[i] <= y[i]); break;
@@ -581,8 +594,8 @@ inline std::string Glsl(const Node & nd)
         {
             const std::string & f = nd.name;
             if(f == "log10") return "(log(" + A(0) + ") / 2.302585093)";
-            if(f == "atan2") return "atan(" + A(0) + ", " + A(1) + ")";
-            if(f == "round") return "floor(" + A(0) + " + 0.5)";
+            if(f == "atan2") return "fatan2(" + A(0) + ", " + A(1) + ")";
+            if(f == "round") return "fround(" + A(0) + ")";
             if(f == "hypot") return "length(vec2(" + A(0) + ", " + A(1) + "))";
             if(f == "if") return "fsel(" + A(0) + ", " + A(1) + ", " + A(2) + ")";
             if(f == "ismv") return "(isnan(" + A(0) + ") ? 1.0 : 0.0)";
@@ -619,9 +632,12 @@ inline std::string Shader(const Program & pr)
     o << "const float NAN = uintBitsToFloat(0x7fc00000u);\n";
     o << "float fnot(float a) { return isnan(a) ? NAN : (a == 0.0 ? 1.0 : 0.0); }\n";
     o << "float fdiv(float a, float b) { return b == 0.0 ? NAN : a / b; }\n";
-    o << "float fmod2(float a, float b) { return b == 0.0 ? NAN : a - b * floor(a / b); }\n";
+    o << "float fmod2(float a, float b) { if(b == 0.0) return NAN; float r = a - b * floor(a / b); if(r != 0.0 && (r < 0.0) != (b < 0.0)) r += b; if(abs(r) >= abs(b) - (abs(a) + abs(b)) * 1e-6) r -= b; return r; }\n";
     o << "float fsel(float c, float a, float b) { return isnan(c) ? NAN : (c != 0.0 ? a : b); }\n";
     o << "float ffill(float a, float b) { return isnan(a) ? b : a; }\n";
+    //(as the CPU, std::atan2 and std::round: 0 for atan2(0,0), which shaders leave undefined; halves away from zero)
+    o << "float fatan2(float y, float x) { return (x == 0.0 && y == 0.0) ? 0.0 : atan(y, x); }\n";
+    o << "float fround(float a) { return sign(a) * floor(abs(a) + 0.5); }\n";
     o << "float fmin(float a, float b) { return (isnan(a) || isnan(b)) ? NAN : min(a, b); }\n";
     o << "float fmax(float a, float b) { return (isnan(a) || isnan(b)) ? NAN : max(a, b); }\n";
     o << "float fcmp(float a, float b, int k) { if(isnan(a) || isnan(b)) return NAN; bool v = false;\n"
@@ -650,12 +666,136 @@ inline std::string Shader(const Program & pr)
     return o.str();
 }
 
-#if FF_HAS_FULLFLOOD_GPU
-// the GPU context of the kernels (made once, made current while a kernel runs)
+// --- the same program in WGSL (WebGPU): the functions of the GLSL above, the parameters in struct Params ---------------
+
+inline std::string WgslNumber(double v)
+{
+    if(std::isnan(v)) return "bitcast<f32>(0x7fc00000u)";
+    if(std::isinf(v)) return v > 0? "bitcast<f32>(0x7f800000u)" : "bitcast<f32>(0xff800000u)";
+    std::ostringstream o;
+    o.precision(9);
+    o << std::scientific << v;
+    return o.str();
+}
+
+inline std::string Wgsl(const Node & nd)
+{
+    auto A = [&nd](size_t k){ return "(" + Wgsl(*nd.args[k]) + ")"; };
+    switch(nd.op)
+    {
+        case Op::Const: return WgslNumber(nd.value);
+        case Op::Field:
+            if(nd.dc == 0 && nd.dr == 0) return "v" + std::to_string(nd.field);
+            return "rd" + std::to_string(nd.field) + "(r + (" + std::to_string(nd.dr) + "), c + (" + std::to_string(nd.dc) + "))";
+        case Op::Builtin:
+            if(nd.name == "x") return "(P.u_west + (f32(c) + 0.5) * P.u_dx)";
+            if(nd.name == "y") return "(P.u_north + (f32(r) + 0.5) * P.u_dy)";
+            if(nd.name == "col") return "f32(c)";
+            if(nd.name == "row") return "f32(r)";
+            if(nd.name == "cellsize") return "abs(P.u_dx)";
+            return "f32(P.u_iter)";
+        case Op::Neg: return "(-" + A(0) + ")";
+        case Op::Not: return "fnot" + A(0);
+        case Op::Add: return "(" + A(0) + " + " + A(1) + ")";
+        case Op::Sub: return "(" + A(0) + " - " + A(1) + ")";
+        case Op::Mul: return "(" + A(0) + " * " + A(1) + ")";
+        case Op::Div: return "fdiv(" + A(0) + ", " + A(1) + ")";
+        case Op::Mod: return "fmod2(" + A(0) + ", " + A(1) + ")";
+        case Op::Pow: return "pow(" + A(0) + ", " + A(1) + ")";
+        case Op::Lt: return "fcmp(" + A(0) + ", " + A(1) + ", 0)";
+        case Op::Le: return "fcmp(" + A(0) + ", " + A(1) + ", 1)";
+        case Op::Gt: return "fcmp(" + A(0) + ", " + A(1) + ", 2)";
+        case Op::Ge: return "fcmp(" + A(0) + ", " + A(1) + ", 3)";
+        case Op::Eq: return "fcmp(" + A(0) + ", " + A(1) + ", 4)";
+        case Op::Ne: return "fcmp(" + A(0) + ", " + A(1) + ", 5)";
+        case Op::And: return "fcmp(" + A(0) + ", " + A(1) + ", 6)";
+        case Op::Or: return "fcmp(" + A(0) + ", " + A(1) + ", 7)";
+        case Op::Select: return "fsel(" + A(0) + ", " + A(1) + ", " + A(2) + ")";
+        case Op::Call:
+        {
+            const std::string & f = nd.name;
+            if(f == "log10") return "(log(" + A(0) + ") / 2.302585093)";
+            if(f == "atan2") return "fatan2(" + A(0) + ", " + A(1) + ")";
+            if(f == "round") return "fround(" + A(0) + ")";
+            if(f == "hypot") return "length(vec2<f32>(" + A(0) + ", " + A(1) + "))";
+            if(f == "if") return "fsel(" + A(0) + ", " + A(1) + ", " + A(2) + ")";
+            if(f == "ismv") return "select(0.0, 1.0, fisnan" + A(0) + ")";
+            if(f == "fill") return "ffill(" + A(0) + ", " + A(1) + ")";
+            if(f == "min" || f == "max") return "f" + f + "(" + A(0) + ", " + A(1) + ")";
+            if(f == "asin" || f == "acos") return f + "(clamp(" + A(0) + ", -1.0, 1.0))";
+            std::string s = f + "(";
+            for(size_t k = 0; k < nd.args.size(); k++) s += (k? ", " : "") + A(k);
+            return s + ")";
+        }
+    }
+    return "0.0";
+}
+
+inline std::string ShaderWgsl(const Program & pr)
+{
+    std::ostringstream o;
+    o << "struct Params { u_rows: i32, u_cols: i32, u_iter: i32, u_west: f32, u_north: f32, u_dx: f32, u_dy: f32 };\n";
+    int b = 0;
+    for(size_t f = 0; f < pr.fields.size(); f++)
+    {
+        o << "@group(0) @binding(" << b++ << ") var<storage, read> r" << f << ": array<f32>;\n";
+    }
+    for(size_t f = 0; f < pr.fields.size(); f++)
+    {
+        if(pr.fields[f].assigned) o << "@group(0) @binding(" << b++ << ") var<storage, read_write> w" << f << ": array<f32>;\n";
+    }
+    o << "@group(0) @binding(" << b << ") var<uniform> P: Params;\n";
+    o << "fn fisnan(a: f32) -> bool { return (bitcast<u32>(a) & 0x7fffffffu) > 0x7f800000u; }\n";
+    o << "const NAN_BITS: u32 = 0x7fc00000u;\n";
+    o << "fn fnan() -> f32 { return bitcast<f32>(NAN_BITS); }\n";
+    o << "fn fnot(a: f32) -> f32 { if(fisnan(a)) { return fnan(); } return select(0.0, 1.0, a == 0.0); }\n";
+    o << "fn fdiv(a: f32, b: f32) -> f32 { if(b == 0.0) { return fnan(); } return a / b; }\n";
+    o << "fn fmod2(a: f32, b: f32) -> f32 { if(b == 0.0) { return fnan(); } var r = a - b * floor(a / b); if(r != 0.0 && (r < 0.0) != (b < 0.0)) { r += b; } if(abs(r) >= abs(b) - (abs(a) + abs(b)) * 1e-6) { r -= b; } return r; }\n";
+    o << "fn fsel(c: f32, a: f32, b: f32) -> f32 { if(fisnan(c)) { return fnan(); } return select(b, a, c != 0.0); }\n";
+    o << "fn ffill(a: f32, b: f32) -> f32 { return select(a, b, fisnan(a)); }\n";
+    o << "fn fatan2(y: f32, x: f32) -> f32 { if(x == 0.0 && y == 0.0) { return 0.0; } return atan2(y, x); }\n";
+    o << "fn fround(a: f32) -> f32 { return sign(a) * floor(abs(a) + 0.5); }\n";
+    o << "fn fmin(a: f32, b: f32) -> f32 { if(fisnan(a) || fisnan(b)) { return fnan(); } return min(a, b); }\n";
+    o << "fn fmax(a: f32, b: f32) -> f32 { if(fisnan(a) || fisnan(b)) { return fnan(); } return max(a, b); }\n";
+    o << "fn fcmp(a: f32, b: f32, k: i32) -> f32 { if(fisnan(a) || fisnan(b)) { return fnan(); } var v = false;\n"
+         " if(k == 0) { v = a < b; } else if(k == 1) { v = a <= b; } else if(k == 2) { v = a > b; } else if(k == 3) { v = a >= b; }\n"
+         " else if(k == 4) { v = a == b; } else if(k == 5) { v = a != b; } else if(k == 6) { v = a != 0.0 && b != 0.0; } else { v = a != 0.0 || b != 0.0; }\n"
+         " return select(0.0, 1.0, v); }\n";
+    for(size_t f = 0; f < pr.fields.size(); f++)
+    {
+        o << "fn rd" << f << "(r: i32, c: i32) -> f32 { let rr = clamp(r, 0, P.u_rows - 1); let cc = clamp(c, 0, P.u_cols - 1); return r" << f << "[rr * P.u_cols + cc]; }\n";
+    }
+    o << "@compute @workgroup_size(16, 16) fn main(@builtin(global_invocation_id) id: vec3<u32>) {\n";
+    o << " let c = i32(id.x); let r = i32(id.y);\n if(c >= P.u_cols || r >= P.u_rows) { return; }\n let i = r * P.u_cols + c;\n";
+    for(size_t f = 0; f < pr.fields.size(); f++)
+    {
+        o << " var v" << f << ": f32 = r" << f << "[i];\n";
+    }
+    for(const Statement & s : pr.statements)
+    {
+        o << " v" << s.field << " = " << Wgsl(*s.expr) << ";\n";
+    }
+    for(size_t f = 0; f < pr.fields.size(); f++)
+    {
+        if(pr.fields[f].assigned) o << " w" << f << "[i] = v" << f << ";\n";
+    }
+    o << "}\n";
+    return o.str();
+}
+
+// the parameters of the kernels, in the order of struct Params of the WGSL
+inline std::vector<fhcompute::Param> KernelParams()
+{
+    using T = fhcompute::Param::Type;
+    return {{"u_rows",T::Int},{"u_cols",T::Int},{"u_iter",T::Int},{"u_west",T::Float},{"u_north",T::Float},{"u_dx",T::Float},{"u_dy",T::Float}};
+}
+
+#if FF_HAS_FULLFLOOD_GPU || FH_HAS_WEBGPU
+// the GPU of the kernels (made once; OpenGL: its context made current while a kernel runs). fhcompute.h
 struct GpuKernelContext
 {
     std::mutex mutex;
-    FFGpuContext ctx;
+    std::unique_ptr<fhcompute::Device> dev;
     bool tried = false;
     bool ok = false;
     std::string error;
@@ -669,57 +809,17 @@ inline GpuKernelContext & GpuContext()
     return c;
 }
 
-inline GLuint CompileCompute(const std::string & src, std::string & err)
-{
-    GLuint sh = glCreateShader(GL_COMPUTE_SHADER);
-    const char * s = src.c_str();
-    glShaderSource(sh,1,&s,nullptr);
-    glCompileShader(sh);
-    GLint ok = 0;
-    glGetShaderiv(sh,GL_COMPILE_STATUS,&ok);
-    if(!ok)
-    {
-        char log[4096] = {0};
-        glGetShaderInfoLog(sh,sizeof(log),nullptr,log);
-        err = std::string("The GPU could not compile the kernel: ") + log;
-        glDeleteShader(sh);
-        return 0;
-    }
-    GLuint pg = glCreateProgram();
-    glAttachShader(pg,sh);
-    glLinkProgram(pg);
-    glDeleteShader(sh);
-    glGetProgramiv(pg,GL_LINK_STATUS,&ok);
-    if(!ok)
-    {
-        char log[4096] = {0};
-        glGetProgramInfoLog(pg,sizeof(log),nullptr,log);
-        err = std::string("The GPU could not link the kernel: ") + log;
-        glDeleteProgram(pg);
-        return 0;
-    }
-    return pg;
-}
-
-// makes the context once (with the lock of gc held)
+// makes the device once (with the lock of gc held): OpenGL 4.3, else WebGPU (fhcompute_devices.h)
 inline void InitGpu(GpuKernelContext & gc)
 {
     if(gc.tried) return;
     gc.tried = true;
-    gc.ctx = FFGpuMakeContext(gc.error);
-    gc.ok = gc.ctx.window != nullptr && gc.error.empty();
+    gc.dev = fhcompute::MakeDevice(fhcompute::Api::Auto,gc.error);
+    gc.ok = gc.dev != nullptr;
     if(gc.ok)
     {
-        GLFWwindow * prev = glfwGetCurrentContext();
-        glfwMakeContextCurrent(gc.ctx.window);
-        FFGpuContextInfo info = FFGpuQueryContext();
-        gc.ok = info.compute;
-        if(!gc.ok) gc.error = "The GPU has no compute shaders (OpenGL 4.3)";
-        GLint v = 8;
-        glGetIntegerv(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS,&v);
-        gc.max_blocks = v;
-        gc.max_bytes = (long long)(info.max_ssbo_mb) << 20;
-        glfwMakeContextCurrent(prev);
+        gc.max_blocks = gc.dev->GetInfo().max_buffers;
+        gc.max_bytes = (long long)(gc.dev->GetInfo().max_buffer_bytes);
     }
 }
 
@@ -748,62 +848,58 @@ inline bool RunGpu(const Program & pr, const Grid & g, std::vector<std::vector<f
         err = "The maps are larger than a GPU buffer";
         return false;
     }
-    GLFWwindow * prev = glfwGetCurrentContext();
-    glfwMakeContextCurrent(gc.ctx.window);
+    fhcompute::Device & d = *gc.dev;
+    d.Begin();
     bool ok = true;
-    GLuint pg = CompileCompute(Shader(pr),err);
-    if(pg == 0)
+    fhcompute::KernelSource src;
+    src.label = "the kernel";
+    src.glsl = Shader(pr);
+    src.wgsl = d.GetApi() == fhcompute::Api::WebGPU? ShaderWgsl(pr) : std::string();
+    src.params = KernelParams();
+    fhcompute::Kernel k = d.CreateKernel(src,err);
+    if(k == 0)
     {
-        glfwMakeContextCurrent(prev);
+        d.End();
         return false;
     }
     //(per field a buffer to read; per assigned field a second one, swapped every iteration)
-    std::vector<GLuint> rbuf(pr.fields.size(),0), wbuf(pr.fields.size(),0);
+    std::vector<fhcompute::Buffer> rbuf(pr.fields.size(),0), wbuf(pr.fields.size(),0);
     for(size_t f = 0; f < pr.fields.size(); f++)
     {
-        glGenBuffers(1,&rbuf[f]);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,rbuf[f]);
-        glBufferData(GL_SHADER_STORAGE_BUFFER,(GLsizeiptr)(cells * sizeof(float)),values[f].data(),GL_DYNAMIC_COPY);
-        if(pr.fields[f].assigned)
-        {
-            glGenBuffers(1,&wbuf[f]);
-            glBindBuffer(GL_SHADER_STORAGE_BUFFER,wbuf[f]);
-            glBufferData(GL_SHADER_STORAGE_BUFFER,(GLsizeiptr)(cells * sizeof(float)),nullptr,GL_DYNAMIC_COPY);
-        }
+        rbuf[f] = d.CreateBuffer(cells * sizeof(float),values[f].data());
+        if(pr.fields[f].assigned) wbuf[f] = d.CreateBuffer(cells * sizeof(float),nullptr);
     }
-    if(glGetError() != GL_NO_ERROR)
+    std::string gerr;
+    if(d.TakeError(gerr))
     {
         err = "The GPU has not enough memory for the maps";
         ok = false;
     }
-    glUseProgram(pg);
-    glUniform1i(glGetUniformLocation(pg,"u_rows"),g.rows);
-    glUniform1i(glGetUniformLocation(pg,"u_cols"),g.cols);
-    glUniform1f(glGetUniformLocation(pg,"u_west"),(float)(g.west));
-    glUniform1f(glGetUniformLocation(pg,"u_north"),(float)(g.north));
-    glUniform1f(glGetUniformLocation(pg,"u_dx"),(float)(g.dx));
-    glUniform1f(glGetUniformLocation(pg,"u_dy"),(float)(g.dy));
-    GLint loc_iter = glGetUniformLocation(pg,"u_iter");
+    d.SetInt(k,"u_rows",g.rows);
+    d.SetInt(k,"u_cols",g.cols);
+    d.SetFloat(k,"u_west",(float)(g.west));
+    d.SetFloat(k,"u_north",(float)(g.north));
+    d.SetFloat(k,"u_dx",(float)(g.dx));
+    d.SetFloat(k,"u_dy",(float)(g.dy));
     for(int it = 0; ok && it < pr.iterations; it++)
     {
         int b = 0;
-        for(size_t f = 0; f < pr.fields.size(); f++) glBindBufferBase(GL_SHADER_STORAGE_BUFFER,(GLuint)(b++),rbuf[f]);
-        for(size_t f = 0; f < pr.fields.size(); f++) if(pr.fields[f].assigned) glBindBufferBase(GL_SHADER_STORAGE_BUFFER,(GLuint)(b++),wbuf[f]);
-        glUniform1i(loc_iter,it);
-        glDispatchCompute((GLuint)((g.cols + 15) / 16),(GLuint)((g.rows + 15) / 16),1);
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+        for(size_t f = 0; f < pr.fields.size(); f++) d.Bind(b++,rbuf[f]);
+        for(size_t f = 0; f < pr.fields.size(); f++) if(pr.fields[f].assigned) d.Bind(b++,wbuf[f]);
+        d.SetInt(k,"u_iter",it);
+        d.Dispatch(k,(uint32_t)((g.cols + 15) / 16),(uint32_t)((g.rows + 15) / 16),1);
+        d.Barrier();
         for(size_t f = 0; f < pr.fields.size(); f++) if(pr.fields[f].assigned) std::swap(rbuf[f],wbuf[f]);
-        if(it % 64 == 63) glFinish();
+        if(it % 64 == 63) d.Finish();
     }
     if(ok)
     {
         for(size_t f = 0; f < pr.fields.size(); f++)
         {
             if(!pr.fields[f].assigned) continue;
-            glBindBuffer(GL_SHADER_STORAGE_BUFFER,rbuf[f]);
-            glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,(GLsizeiptr)(cells * sizeof(float)),values[f].data());
+            d.Read(rbuf[f],0,cells * sizeof(float),values[f].data());
         }
-        if(glGetError() != GL_NO_ERROR)
+        if(d.TakeError(gerr))
         {
             err = "The GPU failed to run the kernel";
             ok = false;
@@ -811,13 +907,11 @@ inline bool RunGpu(const Program & pr, const Grid & g, std::vector<std::vector<f
     }
     for(size_t f = 0; f < pr.fields.size(); f++)
     {
-        glDeleteBuffers(1,&rbuf[f]);
-        if(wbuf[f]) glDeleteBuffers(1,&wbuf[f]);
+        d.DestroyBuffer(rbuf[f]);
+        if(wbuf[f]) d.DestroyBuffer(wbuf[f]);
     }
-    glUseProgram(0);
-    glDeleteProgram(pg);
-    glFinish();
-    glfwMakeContextCurrent(prev);
+    d.DestroyKernel(k);
+    d.End();
     return ok;
 }
 
@@ -859,53 +953,70 @@ inline bool JumpFloodGpu(const std::vector<int> & in, int R, int C, double dx, d
         " }\n"
         " b[i] = best;\n"
         "}\n";
-    GLFWwindow * prev = glfwGetCurrentContext();
-    glfwMakeContextCurrent(gc.ctx.window);
-    GLuint pg = CompileCompute(src,err);
-    if(pg == 0)
+    static const char * wgsl =
+        "struct Params { u_rows: i32, u_cols: i32, u_step: i32, u_dx: f32, u_dy: f32 };\n"
+        "@group(0) @binding(0) var<storage, read> a: array<i32>;\n"
+        "@group(0) @binding(1) var<storage, read_write> b: array<i32>;\n"
+        "@group(0) @binding(2) var<uniform> P: Params;\n"
+        "fn d2(r: i32, c: i32, s: i32) -> f32 { let y = f32(r - s / P.u_cols) * P.u_dy; let x = f32(c - s % P.u_cols) * P.u_dx; return x * x + y * y; }\n"
+        "@compute @workgroup_size(16, 16) fn main(@builtin(global_invocation_id) id: vec3<u32>) {\n"
+        " let c = i32(id.x); let r = i32(id.y);\n"
+        " if(c >= P.u_cols || r >= P.u_rows) { return; }\n"
+        " let i = r * P.u_cols + c; var best = a[i]; var bd: f32 = 3.0e38; if(best >= 0) { bd = d2(r, c, best); }\n"
+        " for(var y = -1; y <= 1; y++) { for(var x = -1; x <= 1; x++) {\n"
+        "  if(x == 0 && y == 0) { continue; }\n"
+        "  let rr = r + y * P.u_step; let cc = c + x * P.u_step;\n"
+        "  if(rr < 0 || cc < 0 || rr >= P.u_rows || cc >= P.u_cols) { continue; }\n"
+        "  let s = a[rr * P.u_cols + cc]; if(s < 0) { continue; }\n"
+        "  let d = d2(r, c, s); if(d < bd) { bd = d; best = s; }\n"
+        " } }\n"
+        " b[i] = best;\n"
+        "}\n";
+    fhcompute::Device & d = *gc.dev;
+    d.Begin();
+    fhcompute::KernelSource ks;
+    ks.label = "jump flooding";
+    ks.glsl = src;
+    ks.wgsl = d.GetApi() == fhcompute::Api::WebGPU? std::string(wgsl) : std::string();
+    using T = fhcompute::Param::Type;
+    ks.params = {{"u_rows",T::Int},{"u_cols",T::Int},{"u_step",T::Int},{"u_dx",T::Float},{"u_dy",T::Float}};
+    fhcompute::Kernel k = d.CreateKernel(ks,err);
+    if(k == 0)
     {
-        glfwMakeContextCurrent(prev);
+        d.End();
         return false;
     }
-    GLuint buf[2] = {0,0};
-    glGenBuffers(2,buf);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER,buf[0]);
-    glBufferData(GL_SHADER_STORAGE_BUFFER,(GLsizeiptr)(cells * sizeof(int)),in.data(),GL_DYNAMIC_COPY);
-    glBindBuffer(GL_SHADER_STORAGE_BUFFER,buf[1]);
-    glBufferData(GL_SHADER_STORAGE_BUFFER,(GLsizeiptr)(cells * sizeof(int)),nullptr,GL_DYNAMIC_COPY);
-    bool ok = glGetError() == GL_NO_ERROR;
+    fhcompute::Buffer buf[2] = {d.CreateBuffer(cells * sizeof(int),in.data()),d.CreateBuffer(cells * sizeof(int),nullptr)};
+    std::string gerr;
+    bool ok = !d.TakeError(gerr);
     if(!ok) err = "The GPU has not enough memory for the map";
-    glUseProgram(pg);
-    glUniform1i(glGetUniformLocation(pg,"u_rows"),R);
-    glUniform1i(glGetUniformLocation(pg,"u_cols"),C);
-    glUniform1f(glGetUniformLocation(pg,"u_dx"),(float)(dx));
-    glUniform1f(glGetUniformLocation(pg,"u_dy"),(float)(dy));
-    GLint loc = glGetUniformLocation(pg,"u_step");
+    d.SetInt(k,"u_rows",R);
+    d.SetInt(k,"u_cols",C);
+    d.SetFloat(k,"u_dx",(float)(dx));
+    d.SetFloat(k,"u_dy",(float)(dy));
     for(size_t p = 0; ok && p < steps.size(); p++)
     {
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,buf[0]);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,buf[1]);
-        glUniform1i(loc,steps[p]);
-        glDispatchCompute((GLuint)((C + 15) / 16),(GLuint)((R + 15) / 16),1);
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+        d.Bind(0,buf[0]);
+        d.Bind(1,buf[1]);
+        d.SetInt(k,"u_step",steps[p]);
+        d.Dispatch(k,(uint32_t)((C + 15) / 16),(uint32_t)((R + 15) / 16),1);
+        d.Barrier();
         std::swap(buf[0],buf[1]);
     }
     if(ok)
     {
         out.assign(cells,-1);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,buf[0]);
-        glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,(GLsizeiptr)(cells * sizeof(int)),out.data());
-        if(glGetError() != GL_NO_ERROR)
+        d.Read(buf[0],0,cells * sizeof(int),out.data());
+        if(d.TakeError(gerr))
         {
             err = "The GPU failed to run jump flooding";
             ok = false;
         }
     }
-    glDeleteBuffers(2,buf);
-    glUseProgram(0);
-    glDeleteProgram(pg);
-    glFinish();
-    glfwMakeContextCurrent(prev);
+    d.DestroyBuffer(buf[0]);
+    d.DestroyBuffer(buf[1]);
+    d.DestroyKernel(k);
+    d.End();
     return ok;
 }
 #else

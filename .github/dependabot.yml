@@ -12,3 +12,14 @@ updates:
           - "*"
     commit-message:
       prefix: ci
+  # the tools of the documentation site (documentation/site/requirements.txt): once a month, together
+  - package-ecosystem: pip
+    directory: /documentation/site
+    schedule:
+      interval: monthly
+    groups:
+      docs:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: docs

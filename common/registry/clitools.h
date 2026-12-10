@@ -19,6 +19,7 @@
  */
 
 #include <string>
+#include "../../util/platform/fhplatform.h"
 #include <vector>
 #include <map>
 #include <set>
@@ -147,11 +148,7 @@ inline std::string CLIProgramPath(const CommandLineProgram & p)
     {
         dir = getExecutableDirectory();
     }
-#if defined(_WIN32)
-    std::string exe = p.executable + ".exe";
-#else
-    std::string exe = p.executable;
-#endif
+    std::string exe = p.executable + fhplatform::ExeSuffix();
     std::filesystem::path path = std::filesystem::path(dir) / exe;
     std::error_code ec;
     if(std::filesystem::exists(path,ec))
@@ -178,11 +175,7 @@ inline std::string CLINewRunDir(const std::string & id)
 {
     std::time_t t = std::time(nullptr);
     std::tm tm_l;
-#if defined(_WIN32)
-    localtime_s(&tm_l,&t);
-#else
-    localtime_r(&t,&tm_l);
-#endif
+    tm_l = fhplatform::LocalTime(t);
     char buf[64];
     std::strftime(buf,sizeof(buf),"%Y%m%d_%H%M%S",&tm_l);
     std::filesystem::path base = std::filesystem::path(CLIRunRoot()) / (id + "_" + buf);
@@ -1329,6 +1322,24 @@ inline ToolInfo CLISettingsTool()
 inline void RegisterCommandLineTools()
 {
     ToolRegistry & reg = GetToolRegistry();
+    //where programs can not be started (the browser, fhplatform.h): the automatic hazards stay findable, and say where
+    //they run; the tools of the command line itself are not there
+    if(!fhplatform::Caps().run_programs)
+    {
+        for(const CommandLineProgram & prog : GetCommandLinePrograms())
+        {
+            ToolInfo t;
+            if(CLIProgramAutoTool(prog,"autohazard",t))
+            {
+                const std::string why = "The hazard models run as programs, which a browser can not start. Run " + prog.name +
+                    " at www.fastflood.org (the same models, for any area), or in FastHazard on your computer.";
+                t.description = why + " " + t.description;
+                t.run = [why](ToolContext & ctx) { ctx.error = why; return false; };
+                reg.Register(t);
+            }
+        }
+        return;
+    }
     for(const CommandLineProgram & prog : GetCommandLinePrograms())
     {
         ToolInfo t;

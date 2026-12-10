@@ -5,6 +5,7 @@
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
+#include "../../common/registry/scenariolink.h"
 
 // --- runs ---------------------------------------------------------------------------------------------------------------
 
@@ -30,39 +31,15 @@ void FHShell::DrawRuns()
     }
     ImGui::Spacing();
     static char share_input[512] = "";
-    static bool share_busy = false;
     ImGui::SetNextItemWidth(-76.0f * s);
     ImGui::InputTextWithHint("##openshare", "Open shared ID or URL (?modelid=...)", share_input, sizeof(share_input));
     ImGui::SameLine();
-    ImGui::BeginDisabled(share_busy || share_input[0] == '\0');
-    if(FHUI::PrimaryButton(share_busy ? "..." : "Open", ImVec2(-1, 0)))
+    ImGui::BeginDisabled(share_input[0] == '\0');
+    if(FHUI::PrimaryButton("Open", ImVec2(-1, 0)))
     {
-        std::string q = share_input;
-        share_busy = true;
-        FHRunInBackground([this, q]()
-        {
-            SharedSimEntry ent;
-            std::string err;
-            bool ok = GetSimulationHistory().FetchFromWeb(q, ent, err);
-            UIPost([this, ok, ent, err]()
-            {
-                share_busy = false;
-                if(!ok)
-                {
-                    Message("Shared simulation", err, 2);
-                    return;
-                }
-                share_input[0] = '\0';
-                if(ent.tool_id == "SimulateFullFlood")
-                {
-                    m_Window->Command("SimulationStart(" + ScriptQuote(ent.tool_id) + ", " + ScriptQuote(ent.args_text) + ")");
-                }else
-                {
-                    m_Window->Command("RunToolAsync(" + ScriptQuote(ent.tool_id) + ", " + ScriptQuote(ent.args_text) + ")");
-                }
-                Message("Shared simulation loaded", ent.name, 1);
-            });
-        },"a run of the history");
+        //(shown first: what it is and where, then run it here or open its form; fhscenariolink.cpp)
+        OpenScenarioLink(share_input,"");
+        share_input[0] = '\0';
     }
     ImGui::EndDisabled();
     ImGui::Spacing();
@@ -425,6 +402,17 @@ void FHShell::DrawRuns()
                 {
                     ImGui::SetClipboardText(modal_url.c_str());
                     Message("Share link copied", modal_url, 1);
+                }
+                //(the same scenario for someone with the program: fasthazard://open?modelid=..., scenariolink.h)
+                fhlink::Parsed sp = fhlink::Parse(modal_url);
+                if(sp.kind == fhlink::Parsed::Kind::ShareId)
+                {
+                    if(ImGui::SmallButton(ICON_LC_LINK " Copy the link that opens it in FastHazard"))
+                    {
+                        std::string app = fhlink::AppUrl(sp.id);
+                        ImGui::SetClipboardText(app.c_str());
+                        Message("Link copied", app, 1);
+                    }
                 }
             }
             ImGui::SameLine();

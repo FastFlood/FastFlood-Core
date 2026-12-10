@@ -15,6 +15,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <cmath>
 #include <algorithm>
@@ -336,11 +337,7 @@ inline FHClimateResult FHClimateAt(const std::string & hazard, double lon, doubl
             //(the run of today from the afternoon, else the runs of the days before, as the website)
             std::time_t day = now - (std::time_t)(back[k] * 86400);
             std::tm tm_buf{};
-#ifdef _WIN32
-            gmtime_s(&tm_buf,&day);
-#else
-            gmtime_r(&day,&tm_buf);
-#endif
+            tm_buf = fhplatform::UtcTime(day);
             const char * run = runs[k];
             char url[160];
             std::snprintf(url,sizeof(url),"https://ensq-cogtif.fastflood.org/%02d_%02d_%04d_%s.tif",tm_buf.tm_mday,tm_buf.tm_mon + 1,tm_buf.tm_year + 1900,run);

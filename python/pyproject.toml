@@ -1,5 +1,7 @@
 # The Python package fasthazard: built from a checkout of the repository with CMake (scikit-build-core), the option
-# FH_PYTHON of the main CMakeLists.txt. One wheel per platform and Python version:
+# FH_PYTHON of the main CMakeLists.txt. Wheels only (one per platform and Python version): the source is the whole
+# repository (cmake.source-dir = ".."), so a source distribution of this folder alone can not build; publish wheels.
+# The version is that of common/version.h (python/ci/check_wheels.py checks it, with the licence files and metadata).
 #
 #   pip wheel ./python -w dist                  (this computer)
 #   python/ci/wheels.yml (in .github/workflows) (Windows, Linux and macOS wheels, CPython 3.9 to 3.13)
@@ -14,25 +16,43 @@ version = "1.0.20"
 description = "FastHazard: natural hazard modelling, terrain, hydrology and GIS tools, data downloads and maps for Python"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "Proprietary" }
-authors = [{ name = "FastHazard" }]
+# (the licence of the source: PolyForm Noncommercial 1.0.0; commercial use needs a licence of Fast Hazard B.V. The
+# LICENSE and THIRD_PARTY_NOTICES.md are in the wheel, in the package folder: python/CMakeLists.txt)
+license = { text = "PolyForm-Noncommercial-1.0.0" }
+authors = [{ name = "Fast Hazard B.V.", email = "info@fasthazard.com" }]
+keywords = ["hazard", "flood", "landslide", "hydrology", "terrain", "gis", "raster", "remote sensing", "climate"]
 dependencies = ["numpy>=1.21"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: Other/Proprietary License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: C++",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Scientific/Engineering :: Hydrology",
 ]
 
 [project.optional-dependencies]
 plot = ["matplotlib"]
 geo = ["rasterio", "geopandas", "affine", "xarray"]
-all = ["matplotlib", "rasterio", "geopandas", "affine", "xarray", "pandas", "pillow"]
+keyring = ["keyring"]       # fh.login(key, remember=True): the key in the credential store of the system
+all = ["matplotlib", "rasterio", "geopandas", "affine", "xarray", "pandas", "pillow", "keyring"]
 
 [project.urls]
 Homepage = "https://www.fasthazard.com"
+Documentation = "https://fastflood.github.io/FastFlood-Core/main/"
+Source = "https://github.com/FastFlood/FastFlood-Core"
+Issues = "https://github.com/FastFlood/FastFlood-Core/issues"
+Online = "https://www.fastflood.org"
 
 [tool.scikit-build]
 minimum-version = "0.10"

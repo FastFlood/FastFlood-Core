@@ -46,6 +46,33 @@ inline std::string GetHomeDirectory() {
 }
 
 
+// the full path of the program itself (UTF-8); empty where there is none (the browser)
+inline std::string getExecutablePath() {
+#if defined(_WIN32)
+    static wchar_t wpath[32768];
+    DWORD wn = GetModuleFileNameW(nullptr, wpath, 32768);
+    if (wn > 0 && wn < 32768) {
+        int n = WideCharToMultiByte(CP_UTF8, 0, wpath, (int)wn, nullptr, 0, nullptr, nullptr);
+        std::string fullPath((size_t)n, '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wpath, (int)wn, fullPath.data(), n, nullptr, nullptr);
+        return fullPath;
+    }
+#elif defined(__APPLE__)
+    char path[4096] = {0};
+    uint32_t size = sizeof(path);
+    if (_NSGetExecutablePath(path, &size) == 0) {
+        return std::string(path);
+    }
+#elif defined(__linux__)
+    char path[4096] = {0};
+    ssize_t len = readlink("/proc/self/exe", path, sizeof(path) - 1);
+    if (len > 0) {
+        return std::string(path, (size_t)len);
+    }
+#endif
+    return "";
+}
+
 inline std::string getExecutableDirectory() {
     char path[1024] = {0};
 

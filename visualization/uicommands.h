@@ -183,6 +183,14 @@ inline FHStartupScript & GetStartupScript()
     return s;
 }
 
+// a link to a scenario of fastflood.org to open when the application has started (fh -open <link>, or the link as the
+// argument, as the browser gives fasthazard://open?modelid=... to the program; see scenariolink.h, fhlinkhandler.h)
+inline std::string & GetStartupLink()
+{
+    static std::string s;
+    return s;
+}
+
 // --- running functions on the thread of the window ----------------------------------------------------------------------
 
 class UIInvokeQueue

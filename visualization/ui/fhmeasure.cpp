@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../util/platform/fhplatform.h"
 
 #if FF_HAS_VISUAL
 
@@ -14,6 +15,7 @@
  *    Ctrl+V: files (opened), GeoJSON text (a new layer) or coordinates ("51.4, 5.77": the map goes there)
  */
 
+#include "../../common/registry/scenariolink.h"
 #include "fhshell.h"
 #include "fhui.h"
 #include "fhshortcuts.h"
@@ -435,13 +437,15 @@ void FHShell::CopyMap(bool coordinates_only)
 {
     if(!coordinates_only)
     {
-#ifdef _WIN32
-        //the map as an image: the pixels of the map area of the window (taken after this frame is drawn)
-        ImVec2 sc = ImGui::GetIO().DisplayFramebufferScale;
-        m_Window->ScreenshotRect(":clipboard",m_MapMin.x * sc.x,m_MapMin.y * sc.y,(m_MapMax.x - m_MapMin.x) * sc.x,(m_MapMax.y - m_MapMin.y) * sc.y);
-        Message("Copied","The map is on the clipboard as an image",1);
-        return;
-#endif
+        //the map as an image where the clipboard takes images (fhplatform.h): the pixels of the map area of the window
+        //(taken after this frame is drawn)
+        if(fhplatform::Caps().screenshots_to_clipboard)
+        {
+            ImVec2 sc = ImGui::GetIO().DisplayFramebufferScale;
+            m_Window->ScreenshotRect(":clipboard",m_MapMin.x * sc.x,m_MapMin.y * sc.y,(m_MapMax.x - m_MapMin.x) * sc.x,(m_MapMax.y - m_MapMin.y) * sc.y);
+            Message("Copied","The map is on the clipboard as an image",1);
+            return;
+        }
     }
     if(!m_CursorOnMap)
     {
@@ -457,6 +461,12 @@ void FHShell::PasteOnMap()
 {
     const char * ct = ImGui::GetClipboardText();
     std::string text = ct? std::string(ct) : std::string();
+    //a link to a scenario of fastflood.org (or fasthazard://open?modelid=): shown, to run it here
+    if(fhlink::IsLink(text))
+    {
+        OpenScenarioLink(text,"pasted");
+        return;
+    }
     //files: open them
     std::vector<std::string> files = FHPastedFiles(text);
     if(!files.empty())

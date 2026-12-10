@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../util/platform/fhplatform.h"
 #include "../../geospatial/genericcrs.h"
 
 #if FF_HAS_VISUAL
@@ -76,12 +77,14 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
     bool light = GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","light") != "dark";
     FHUI::SetImageContext(nvg);
     //the size of the interface chosen in the settings, on top of the size of the monitor
+    //(a touch screen, as the page says: FH_TOUCH=1, wasm/app/index.html; larger by default, and fingers get room)
+    bool touch = fhplatform::Env("FH_TOUCH") == "1";
     try
     {
-        m_UserScale = std::stof(GeneralSettingsManager::getInstance().getSetting<std::string>("InterfaceSize","0.75"));
+        m_UserScale = std::stof(GeneralSettingsManager::getInstance().getSetting<std::string>("InterfaceSize",touch? "1.05" : "0.75"));
     }catch(...)
     {
-        m_UserScale = 0.75f;
+        m_UserScale = touch? 1.05f : 0.75f;
     }
     m_UserScale = std::max(0.5f,std::min(2.0f,m_UserScale));
     FHUI::Init(m_Scale * m_UserScale,light);
@@ -869,6 +872,7 @@ void FHShell::FrameContents()
         DrawToasts();
     }
     DrawScriptTrust();
+    DrawScenarioOpen();
     if(!clean)
     {
         DrawTileGrids();
@@ -1560,7 +1564,8 @@ void FHShell::DrawRibbonModels()
             if(!hz.empty()) SetAdaptationHazard(hz);
         }
     }
-    if(FHUI::RibbonButton(ICON_LC_SETTINGS_2,"Model setup",false,"Folder of the model programs, folder for runs, cores"))
+    //(the programs of the hazard models: not where programs can not be started, the browser)
+    if(fhplatform::Caps().run_programs && FHUI::RibbonButton(ICON_LC_SETTINGS_2,"Model setup",false,"Folder of the model programs, folder for runs, cores"))
     {
         OpenTool("SetHazardSettings");
     }
@@ -1916,7 +1921,7 @@ void FHShell::DrawRibbonScript()
             //scripts directly in the folder (your own, for example)
             for(const auto & it : scripts_in(dir)) item(it);
             ImGui::Separator();
-            if(ImGui::MenuItem("Open the folder of the examples"))
+            if(fhplatform::Caps().real_files && ImGui::MenuItem("Open the folder of the examples"))
             {
                 m_Window->Command("RevealInExplorer(" + ScriptQuote(dir) + ")");
             }
@@ -2189,7 +2194,7 @@ void FHShell::DrawMapControls()
     }
     if(FHUI::IconButton(ICON_LC_HOUSE,"World",false,bs))
     {
-        m_Window->ZoomToWGS84(BoundingBox(-30,50,25,70));
+        m_Window->ZoomToWorld();
     }
     //the background map, as in web maps
     if(FHUI::IconButton(ICON_LC_MAP,"Background map",false,bs))
@@ -2538,11 +2543,7 @@ std::string AgoText(long long t)
     if(d < 7 * 86400) return std::to_string(d / 86400) + " days ago";
     std::time_t tt = (std::time_t)(t);
     std::tm tm_l;
-#if defined(_WIN32)
-    localtime_s(&tm_l,&tt);
-#else
-    localtime_r(&tt,&tm_l);
-#endif
+    tm_l = fhplatform::LocalTime(tt);
     char b[32];
     std::strftime(b,sizeof(b),"%d %b %Y",&tm_l);
     return b;

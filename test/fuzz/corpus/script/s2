@@ -1,0 +1,2 @@
+double f(double x) { return x * 2.0; }
+void main() { for(int i = 0; i < 3; i++) Print(f(i)); }

@@ -35,12 +35,14 @@ from ._core import Map, Shapes, Data  # noqa: E402
 from . import _objects  # noqa: E402,F401  (the Python methods of Map, Shapes and Data)
 from ._objects import from_numpy, from_rasterio, from_geopandas, from_features  # noqa: E402
 from .tools import tools, run  # noqa: E402
-from .data import datasources, fetch, read_cog, download, login, stac  # noqa: E402
+from .data import datasources, fetch, read_cog, download, stac  # noqa: E402
+from . import credentials  # noqa: E402
+from .credentials import login, logout  # noqa: E402
 from .plot import plot, Picture, colormaps  # noqa: E402
 
 __all__ = [
     "Map", "Shapes", "Data", "read", "read_map", "read_shapes", "from_numpy", "from_rasterio", "from_geopandas",
-    "from_features", "tools", "run", "datasources", "fetch", "read_cog", "download", "login", "stac", "plot",
+    "from_features", "tools", "run", "datasources", "fetch", "read_cog", "download", "login", "logout", "credentials", "stac", "plot",
     "Picture", "colormaps", "set_programs", "set_runs",
 ]
 
@@ -48,8 +50,11 @@ __all__ = [
 _bin = os.environ.get("FH_PROGRAMS") or os.path.join(_here, "bin")
 if os.path.isdir(_bin):
     _core.set_programs(_bin)
-if os.environ.get("FH_KEY"):
-    _core.login(os.environ["FH_KEY"])
+# a key in the environment is used at once (no network); the rest only on fh.login() (credentials.py)
+for _name in ("FH_KEY", "FASTHAZARD_KEY"):
+    if os.environ.get(_name):
+        login(ask=False)
+        break
 
 
 def read_map(path, band=1):

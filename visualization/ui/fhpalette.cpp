@@ -123,6 +123,7 @@ void FHShell::DrawPalette()
         std::vector<Act> acts = {
             {ICON_LC_FOLDER_OPEN,"Open data","open","files raster vector table import",[this](){ std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true); for(const std::string & f : files) m_Window->Command("OpenFile(" + ScriptQuote(f) + ")"); }},
             {ICON_LC_FOLDER_KANBAN,"Open a project","openproject","project fhproj",[this](){ OpenProjectDialog(2); }},
+            {ICON_LC_LINK,"Open a scenario of fastflood.org","","shared link website global modelid flood landslide wind heat drought fire coast import",[this](){ AskScenarioLink(); }},
             {ICON_LC_LIST_TREE,"Explore the structure of a data file","","netcdf hdf5 grib zarr variables dimensions attributes metadata",[this](){ std::vector<std::string> f = openFileDialog({{"*","All files"},{"nc","NetCDF"},{"h5","HDF5"},{"hdf","HDF"},{"grib2","GRIB"},{"tif","GeoTIFF"},{"gpkg","GeoPackage"}},false,false); if(!f.empty()) OpenStructure(f[0]); }},
             {ICON_LC_SAVE_ALL,"Save the project","saveproject","project save",[this](){ SaveProjectNow(); }},
             {ICON_LC_LAYERS,"Layers","layers","list of layers",[this](){ m_ShowLayers = true; }},

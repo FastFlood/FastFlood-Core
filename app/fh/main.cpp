@@ -8,6 +8,7 @@
 #include <mutex>
 #include <optional>
 #include <vector>
+#include "ogr_srs_api.h"
 
 #include "../util/platform/executablepath.h"
 #include "../util/platform/crashhandler.h"
@@ -27,6 +28,8 @@
 
 #if FF_HAS_VISUAL
 #include "../fh/initializeapp.h"
+#include "../../common/registry/scenariolink.h"
+#include "../../util/platform/fhlinkhandler.h"
 #include "../../visualization/ui/fhsplash.h"
 #include "../../common/fhcache.h"
 #endif
@@ -103,11 +106,28 @@ int main(int argc, const char ** argv)
     FF::coutI << "Do not share this software without explicit permission of its original owner" << std::endl;
     FF::coutI << " " << std::endl;
 
-    //set the current exe path for the proj.db lib search
-    std::string cwd = std::filesystem::current_path().string();
-    std::string exepath = getExecutableDirectory();
-    const char * cstr[2] = {exepath.c_str(),cwd.c_str()};
-    proj_context_set_search_paths(PJ_DEFAULT_CTX,1,&(cstr[0]));
+    //where the database of projections (proj.db) is: next to the program, in its proj folder, in the Resources of a
+    //macOS bundle (fh.app/Contents/Resources), in the start folder, Homebrew. Given to PROJ and to GDAL (which keeps
+    //its own PROJ contexts): without it every reprojection fails, and the map opens on a few metres at 0,0
+    {
+        std::vector<std::string> paths;
+        if(const char * e = std::getenv("PROJ_DATA")) paths.push_back(e);
+        if(const char * e = std::getenv("PROJ_LIB")) paths.push_back(e);
+        std::filesystem::path exe(getExecutableDirectory());
+        std::error_code ec;
+        for(const std::filesystem::path & d : {exe, exe / "proj", exe / "data" / "proj", exe / ".." / "Resources", exe / ".." / "Resources" / "proj",
+                                               exe / ".." / "share" / "proj", std::filesystem::current_path(ec),
+                                               std::filesystem::path("/opt/homebrew/share/proj"), std::filesystem::path("/usr/local/share/proj")})
+        {
+            if(std::filesystem::exists(d / "proj.db",ec)) paths.push_back(std::filesystem::weakly_canonical(d,ec).string());
+        }
+        if(paths.empty()) paths.push_back(exe.string());
+        std::vector<const char *> c;
+        for(const std::string & p : paths) c.push_back(p.c_str());
+        proj_context_set_search_paths(PJ_DEFAULT_CTX,(int)(c.size()),c.data());
+        c.push_back(nullptr);
+        OSRSetPROJSearchPaths(c.data());
+    }
 
 
     ArgParser g_parser;
@@ -115,6 +135,22 @@ int main(int argc, const char ** argv)
     AddFHCLOptions(g_parser);
 
     FF::cout << " " << std::endl;
+#if FF_HAS_VISUAL
+    //a link as the argument (the browser starts the program with fasthazard://open?modelid=...: see fhlinkhandler.h):
+    //taken out before the options are parsed, opened when the window is there
+    std::vector<const char *> args_kept;
+    for(int i = 0; i < argc; i++)
+    {
+        if(i > 0 && argv[i] != nullptr && argv[i][0] != '-' && fhlink::IsLink(argv[i]))
+        {
+            GetStartupLink() = argv[i];
+            continue;
+        }
+        args_kept.push_back(argv[i]);
+    }
+    argc = (int)args_kept.size();
+    argv = args_kept.data();
+#endif
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
@@ -162,6 +198,18 @@ int main(int argc, const char ** argv)
     {
         GetStartupScript().path = std::filesystem::absolute(g_parser.GetValue("run",0)).string();
         GetStartupScript().keep_open = g_parser.IsArgSet("noquit");
+    }
+    if(g_parser.IsArgSet("open"))
+    {
+        GetStartupLink() = g_parser.GetValue("open",0);
+    }
+    //(the links of the website to this program: registered for this user; also from the settings of the program)
+    if(g_parser.IsArgSet("registerlinks"))
+    {
+        std::string err;
+        bool ok = FHRegisterLinkHandler(err);
+        std::cout << (ok? "fasthazard:// links now open this program" : "Could not register the links: " + err) << std::endl;
+        return ok? 0 : 1;
     }
 #endif
 

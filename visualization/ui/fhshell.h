@@ -17,6 +17,7 @@
  * Every action goes through FFUIWindow::Command, so it is a line of script that shows in the console.
  */
 
+#include "../../common/registry/simhistory.h"
 #include "../../common/defines.h"
 #include "../widgets/filebrowser.h"
 
@@ -376,6 +377,25 @@ private:
     };
     std::vector<ScriptTrustAsk> m_TrustAsks;
     void DrawScriptTrust();
+public:
+    // a scenario of fastflood.org or of this program (a link: scenariolink.h) to open: fetched, then shown in a dialog
+    // that says what it is, where and what of it is used here, with Run it here / Show the area / Open on the website
+    // (fhscenariolink.cpp). source: where the link came from (the command line, the clipboard, ...), shown in the dialog
+    void OpenScenarioLink(const std::string & link, const std::string & source);
+    // asks for a link (with the one on the clipboard filled in)
+    void AskScenarioLink();
+private:
+    struct ScenarioOpen
+    {
+        std::string link;
+        std::string source;
+        int state = 0;                       // 0 asking for the link, 1 fetching, 2 fetched, 3 failed
+        std::string error;
+        SharedSimEntry entry;
+        std::string input;
+    };
+    std::vector<ScenarioOpen> m_ScenarioOpens;
+    void DrawScenarioOpen();
     void OpenScriptNow(const std::string & path, const std::string & text, bool foreign, const std::string & reason);
     bool ScriptMayRun(EditorTab & tab);
     void RunEditorTab(EditorTab & tab);

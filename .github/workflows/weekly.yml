@@ -41,3 +41,13 @@ jobs:
     uses: ./.github/workflows/sanitizers.yml
     with:
       test-labels: "unit|smoke|feature"
+
+  # (libFuzzer on what is read from elsewhere, fuzz.yml)
+  fuzz:
+    uses: ./.github/workflows/fuzz.yml
+    with:
+      minutes: 20
+
+  # (compute through WebGPU on a software GPU, webgpu.yml)
+  webgpu:
+    uses: ./.github/workflows/webgpu.yml

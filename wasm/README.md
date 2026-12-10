@@ -86,6 +86,30 @@ Every part has one job, and each fact is in one place:
 `fasthazard_web.cpp`, a line in `handle` in `toolbox/worker.js`, and `request('name', {...})` in `app.js`. Long work
 calls `ctx.Progress` (tools) and is shown and stopped by the page without anything more.
 
+## Starting fast
+
+- **Kept in the browser.** The service worker of the pages (`coi-serviceworker.js`, which also gives the headers
+  threads need) keeps the module, its data, the database of projections and the example data in the browser
+  (`fh-cache.js`, Cache Storage), under the version of the build (`module-version.txt`, the hash of the `.wasm`,
+  written by `module_version.cmake`). A second visit starts without downloading them (locally about 10 s to 2.5 s);
+  a new build is fetched once and the old one removed. Only where the service worker runs: a server that sends the
+  isolation headers itself (`run.py`) has none, and gets nothing from it.
+- **Compressed on the wire.** GitHub Pages compresses with gzip; `run.py` too (brotli when the brotli package is
+  installed): the toolbox module goes from 38 MB to about 11 MB.
+- **One module per page.** The toolbox and the program are separate modules: a page loads only its own.
+- Not done: splitting a module in parts loaded when needed (side modules of Emscripten with threads are fragile), and
+  the example data of the program (`fasthazard_app.data`) loaded on demand instead of with the module.
+
+## Memory
+
+A page gives the module at most 2 GB (`-sMAXIMUM_MEMORY`: shared memory reserves its maximum, and phones refuse
+more), and the files added to the toolbox are kept in the page besides. So the toolbox refuses files over 1.2 GB with a
+message (a cloud optimized GeoTIFF from the web is the way for large rasters), shows the memory the module has taken on
+the status (its tooltip), warns when it is above 85 %, and turns "out of memory" into what to do (a smaller area, a
+coarser resolution, the program on the computer). The program in the page knows its limit too
+(`fhplatform::Caps().memory_limit`). Later: 64-bit WebAssembly (`-sMEMORY64`, in Chrome and Firefox since 2025) lifts
+the 4 GB ceiling, but needs every library of `external/wasm-deps` built for it, and Safari does not have it yet.
+
 ## What is different in WebAssembly, and where
 
 All of it is switched on by the compiler or by `cmake/Emscripten.cmake`; the code of the program is the same, and the

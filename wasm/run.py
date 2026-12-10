@@ -12,7 +12,9 @@ run.sh (Linux), run.command (macOS, a double click) and run.bat (Windows) call t
 pages make themselves cross-origin isolated with coi-serviceworker.js); this one also sends the headers itself.
 """
 import argparse
+import gzip
 import http.server
+import io
 import os
 import shutil
 import subprocess
@@ -27,6 +29,57 @@ TARGETS = {"toolbox": ("fasthazard_web", "toolbox/fasthazard.wasm"), "app": ("fa
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm",
                       ".js": "text/javascript", ".mjs": "text/javascript", ".data": "application/octet-stream"}
+
+    # the large files compressed once (as a web server does): the module of tens of MB is a few times smaller on the
+    # wire; brotli when the brotli package is there and the browser takes it, else gzip
+    COMPRESS = (".wasm", ".js", ".data", ".db", ".json", ".geojson", ".csv", ".tif")
+    _packed = {}
+    _lock = threading.Lock()
+
+    def _packed_file(self, path, encoding):
+        st = os.stat(path)
+        key = (path, st.st_mtime_ns, encoding)
+        with Handler._lock:
+            if key in Handler._packed:
+                return Handler._packed[key]
+        raw = open(path, "rb").read()
+        if encoding == "br":
+            import brotli  # noqa: PLC0415
+            data = brotli.compress(raw, quality=5)
+        else:
+            buf = io.BytesIO()
+            with gzip.GzipFile(fileobj=buf, mode="wb", compresslevel=6, mtime=0) as g:
+                g.write(raw)
+            data = buf.getvalue()
+        with Handler._lock:
+            Handler._packed = {k: v for k, v in Handler._packed.items() if k[0] != path}
+            Handler._packed[key] = data
+        return data
+
+    def send_head(self):
+        path = self.translate_path(self.path)
+        accept = self.headers.get("Accept-Encoding", "")
+        if (os.path.isfile(path) and path.endswith(self.COMPRESS) and os.path.getsize(path) > 32 * 1024
+                and "range" not in {k.lower() for k in self.headers.keys()}):
+            encoding = None
+            if "br" in accept:
+                try:
+                    import brotli  # noqa: F401,PLC0415
+                    encoding = "br"
+                except ImportError:
+                    pass
+            if encoding is None and "gzip" in accept:
+                encoding = "gzip"
+            if encoding:
+                data = self._packed_file(path, encoding)
+                self.send_response(200)
+                self.send_header("Content-Type", self.guess_type(path))
+                self.send_header("Content-Encoding", encoding)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Vary", "Accept-Encoding")
+                self.end_headers()
+                return io.BytesIO(data)
+        return super().send_head()
 
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")

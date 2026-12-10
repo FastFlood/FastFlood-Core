@@ -8,6 +8,7 @@
 importScripts('fasthazard.js', 'fhclient.js');
 
 let fh = null;         // the client of the module (fhclient.js)
+const MAX_MEMORY = 2048 * 1024 * 1024;   // -sMAXIMUM_MEMORY of wasm/CMakeLists.txt
 const queue = [];
 let busy = false;
 
@@ -94,6 +95,9 @@ async function handle(m) {
         }
         case 'read': return FS.readFile(m.path);
         case 'remove': FS.unlink(m.path); return true;
+        // (the memory of the module: what it has taken so far of what it may take, -sMAXIMUM_MEMORY; it does not give
+        // memory back, so this is the most it needed; the files of the page are in the memory of the page besides)
+        case 'memory': return { used: fh.module.HEAP8.buffer.byteLength, max: MAX_MEMORY };
         default: throw new Error('unknown request ' + m.cmd);
     }
 }

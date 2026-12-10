@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../util/platform/fhplatform.h"
 
 /*
  * Help and problems
@@ -97,13 +98,7 @@ std::string FHVersionText()
 {
     std::ostringstream o;
     o << "FastHazard " << __DATE__;
-#ifdef _WIN32
-    o << ", Windows";
-#elif defined(__APPLE__)
-    o << ", macOS";
-#else
-    o << ", Linux";
-#endif
+    o << ", " << fhplatform::Name();
     const char * gl = (const char *)(glGetString(GL_RENDERER));
     const char * glv = (const char *)(glGetString(GL_VERSION));
     if(gl != nullptr) o << ", " << gl;
@@ -640,11 +635,7 @@ void FHShell::DrawIssues()
             ImVec4 col = is.level >= 2? c.error : c.warning;
             char t[16];
             std::tm tmv{};
-#ifdef _WIN32
-            localtime_s(&tmv,&is.time);
-#else
-            localtime_r(&is.time,&tmv);
-#endif
+            tmv = fhplatform::LocalTime(is.time);
             std::strftime(t,sizeof(t),"%H:%M:%S",&tmv);
             ImGui::TextColored(col,"%s",is.level >= 3? ICON_LC_BOMB : (is.level == 2? ICON_LC_CIRCLE_X : ICON_LC_TRIANGLE_ALERT));
             ImGui::SameLine();

@@ -119,7 +119,8 @@ inline uint64_t ZXYToTileId(int z, uint64_t x, uint64_t y)
     return acc + d;
 }
 
-inline bool Gunzip(const uint8_t * src, size_t src_len, std::vector<uint8_t> & dst)
+// (max_out: no more than this comes out; a small archive that unpacks to gigabytes is refused)
+inline bool Gunzip(const uint8_t * src, size_t src_len, std::vector<uint8_t> & dst, size_t max_out = (size_t)256 << 20)
 {
     if(src_len == 0) { dst.clear(); return true; }
     z_stream zs;
@@ -144,6 +145,12 @@ inline bool Gunzip(const uint8_t * src, size_t src_len, std::vector<uint8_t> & d
         {
             dst.insert(dst.end(), buf, buf + (zs.total_out - dst.size()));
         }
+        if(dst.size() > max_out)
+        {
+            inflateEnd(&zs);
+            dst.clear();
+            return false;
+        }
     } while(ret == Z_OK);
     inflateEnd(&zs);
     return ret == Z_STREAM_END;
@@ -162,6 +169,12 @@ inline std::vector<DirEntry> DeserializeDirectory(const uint8_t * data, size_t s
     std::vector<DirEntry> entries;
     size_t pos = 0;
     uint64_t num_entries = ReadVarint(data, size, pos);
+    //(every entry has four numbers of at least a byte: a larger count is a broken or hostile directory, not memory to
+    //take; found by fuzzing, test/fuzz/fuzz_pmtiles.cc)
+    if(pos > size || num_entries > (size - pos) / 4)
+    {
+        return entries;
+    }
     entries.resize((size_t)num_entries);
     uint64_t last_id = 0;
     for(size_t i = 0; i < (size_t)num_entries; i++)

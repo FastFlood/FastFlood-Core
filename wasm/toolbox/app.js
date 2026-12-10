@@ -51,14 +51,30 @@ function el(tag, props = {}, ...kids) {
     for (const k of kids) if (k !== null && k !== undefined) e.append(k);
     return e;
 }
-function setStatus(t) { $('status').textContent = t; }
+// (the status fades after a while on phones, where it lies over the map; a message ending in … stays while it is true)
+let statusTimer = 0;
+function setStatus(t) {
+    const s = $('status');
+    s.textContent = t;
+    s.classList.remove('faded');
+    clearTimeout(statusTimer);
+    if (t && !t.endsWith('…')) statusTimer = setTimeout(() => s.classList.add('faded'), 5000);
+}
 function log(text, cls) {
     if (!text) return;
     const c = $('log');
     c.append(el('span', { className: cls || '', textContent: text.endsWith('\n') ? text : text + '\n' }));
     c.scrollTop = c.scrollHeight;
-    if (cls === 'err') c.hidden = false;
+    if (cls === 'err') $('log-box').hidden = false;
 }
+$('log-close').onclick = () => { $('log-box').hidden = true; };
+// a close button for a box over the map
+function closeButton(label, f) {
+    const b = el('button', { className: 'x', textContent: '×', ariaLabel: label, title: label });
+    b.onclick = (e) => { e.stopPropagation(); f(); };
+    return b;
+}
+function closeInspect() { $('inspect').hidden = true; document.body.classList.remove('inspecting'); }
 const SHAPE_PARTS = /\.(shp|shx|dbf|prj|cpg|qix|sbn|sbx)$/i;
 const quote = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const sizeText = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n > 1e3 ? (n / 1e3).toFixed(0) + ' kB' : n + ' B';
@@ -69,12 +85,18 @@ const toMercator = (lon, lat) => [lon * Math.PI / 180 * 6378137, Math.log(Math.t
 let busyCount = 0;
 function busy(text) {
     busyCount++;
+    // (while working: the boxes over the map step aside, the progress is what counts)
+    document.body.classList.add('working');
+    closeInspect();
     $('progress').hidden = false;
     $('progress-text').textContent = text;
     $('progress-fill').classList.add('busy');
     $('progress-fill').style.width = '';
 }
-function idle() { busyCount = Math.max(0, busyCount - 1); if (!busyCount) $('progress').hidden = true; }
+function idle() {
+    busyCount = Math.max(0, busyCount - 1);
+    if (!busyCount) { $('progress').hidden = true; document.body.classList.remove('working'); }
+}
 function onEvent(m) {
     if (m.kind === 'print') { log(m.text); return; }
     if (m.kind !== 'progress' || !busyCount) return;
@@ -647,15 +669,25 @@ function rangeEditor(l) {
     return wrap;
 }
 
+// the legend: folded to its title, or closed until another layer is chosen
+let legendFolded = false, legendClosedFor = null;
+function legendHead(lg, title, key) {
+    const t = el('button', { className: 'title', textContent: title, title: legendFolded ? 'Show the legend' : 'Fold the legend', ariaExpanded: !legendFolded });
+    t.onclick = () => { legendFolded = !legendFolded; legend(); };
+    lg.append(el('div', { className: 'head' }, t, closeButton('Close the legend', () => { legendClosedFor = key; lg.hidden = true; })));
+    lg.classList.toggle('folded', legendFolded);
+    return !legendFolded;
+}
 function legend() {
     const lg = $('legend');
     // (a vector layer coloured by a field: its legend)
     const v = selected && selected.kind === 'vector' && selected.colorBy && layers.includes(selected) ? selected : null;
     const vf = v && v.fields.find((x) => x.name === v.colorBy);
     if (vf) {
+        const key = v.id + ':' + vf.name;
         lg.textContent = '';
-        lg.hidden = false;
-        lg.append(el('div', { className: 'title', textContent: `${v.name}: ${vf.name}` }));
+        lg.hidden = legendClosedFor === key;
+        if (!legendHead(lg, `${v.name}: ${vf.name}`, key)) return;
         if (vf.kind === 'number') {
             lg.append(el('div', { className: 'ramp', style: `background:${rampCss(v.vramp || 'viridis')}` }),
                 el('div', { className: 'ends' }, el('span', { textContent: fmt(vf.min) }), el('span', { textContent: fmt(vf.max) })));
@@ -668,8 +700,8 @@ function legend() {
     const l = selected && selected.kind === 'raster' && layers.includes(selected) && selected.visible ? selected : layers.find((x) => x.kind === 'raster' && x.visible);
     if (!l) { lg.hidden = true; return; }
     lg.textContent = '';
-    lg.hidden = false;
-    lg.append(el('div', { className: 'title', textContent: l.name }));
+    lg.hidden = legendClosedFor === l.id;
+    if (!legendHead(lg, l.name, l.id)) return;
     if (l.classes) {
         for (const [i, v] of l.classes.slice(0, 16).entries()) lg.append(el('div', { className: 'cls' }, el('i', { style: `background:${CLASSES[i % CLASSES.length]}` }), String(v)));
         return;
@@ -689,14 +721,15 @@ map.on('click', (e) => {
         const c = Math.floor((x - b[0]) / (b[2] - b[0]) * w), r = Math.floor((b[3] - y) / (b[3] - b[1]) * h);
         if (c < 0 || r < 0 || c >= w || r >= h) continue;
         const v = l.values[r * w + c];
-        out.push(el('div', {}, el('b', { textContent: l.name + ': ' }), Number.isNaN(v) ? 'no value' : String(+v.toPrecision(6))));
+        out.push(el('div', { className: 'row-v' }, el('span', { className: 'k', textContent: l.name, title: l.name }),
+            el('span', { className: 'v', textContent: Number.isNaN(v) ? 'no value' : String(+v.toPrecision(6)) })));
     }
     const vecIds = layers.filter((l) => l.kind === 'vector' && l.visible).flatMap(mapIds).filter((id) => map.getLayer(id));
     const f = vecIds.length ? map.queryRenderedFeatures(e.point, { layers: vecIds })[0] : null;
     if (f) {
         const l = layers.find((x) => mapIds(x).includes(f.layer.id));
-        out.push(el('div', {}, el('b', { textContent: (l ? l.name : 'feature') + ': ' }),
-            Object.entries(f.properties).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(', ') || 'no attributes'));
+        out.unshift(el('div', { className: 'feat' }, el('b', { textContent: l ? l.name : 'feature' }),
+            el('span', { textContent: Object.entries(f.properties).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(', ') || 'no attributes' })));
         // (a tap on a feature selects it, and shows it in the table of its layer)
         if (l && f.id !== undefined) {
             if (selected !== l) { selected = l; l.tab = 'table'; renderLayers(); }
@@ -705,9 +738,21 @@ map.on('click', (e) => {
     } else if (selection) select(null, []);
     const box = $('inspect');
     box.textContent = '';
-    box.append(el('div', { style: 'color:var(--soft)', textContent: `${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)}` }), ...out);
-    box.hidden = !out.length;
+    if (!out.length) { closeInspect(); return; }
+    // (the first rows; the rest behind "more", so that the box does not cover the map)
+    const FIRST = 4;
+    const list = el('div', { className: 'list' }, ...out.slice(0, FIRST));
+    box.append(el('div', { className: 'head' }, el('span', { textContent: `${e.lngLat.lat.toFixed(5)}, ${e.lngLat.lng.toFixed(5)}` }),
+        closeButton('Close', closeInspect)), list);
+    if (out.length > FIRST) {
+        const more = el('button', { className: 'link more', textContent: `${out.length - FIRST} more` });
+        more.onclick = (ev) => { ev.stopPropagation(); list.append(...out.slice(FIRST)); more.remove(); };
+        box.append(more);
+    }
+    box.hidden = false;
+    document.body.classList.add('inspecting');
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('inspect').hidden) closeInspect(); });
 
 // --- adding data: example data, open, drop, the web ----------------------------------------------------------------
 function onReady(m) {
@@ -728,6 +773,12 @@ async function addFiles(files) {
     const toAdd = [];
     try {
         for (const f of files) {
+            // (a file is kept in the memory of the page, and read again by the module: a page has a few GB at most)
+            if (f.size > MAX_FILE) {
+                log(`${f.name} is ${(f.size / 1e9).toFixed(1)} GB: too large for a page (at most ${(MAX_FILE / 1e9).toFixed(1)} GB). ` +
+                    'Use FastHazard on your computer, or a cloud optimized GeoTIFF from the web (Paste a link), which is read in parts.', 'err');
+                continue;
+            }
             const bytes = await f.arrayBuffer();
             const path = '/work/local/' + f.name;
             await request('write', { path, bytes }, [bytes]);
@@ -831,6 +882,20 @@ function prepare(code) {
 }
 
 let running = false;
+// --- memory: a page has at most 2 GB for the module (wasm/CMakeLists.txt) and files are kept in the page ------------
+const MAX_FILE = 1.2e9;
+async function memoryNote() {
+    try {
+        const m = await request('memory');
+        const share = m.used / m.max;
+        if (share > 0.85) {
+            log(`The memory of the page is nearly full (${(m.used / 1e9).toFixed(2)} of ${(m.max / 1e9).toFixed(1)} GB): ` +
+                'larger runs may fail. Remove layers you do not need, or reload the page to start empty.', 'err');
+        }
+        $('status').title = `Memory: ${(m.used / 1e6).toFixed(0)} MB of ${(m.max / 1e6).toFixed(0)} MB`;
+        return m;
+    } catch (e) { return null; }
+}
 async function runScript(code, label = 'Script') {
     if (!ready || running) return;
     running = true;
@@ -843,6 +908,9 @@ async function runScript(code, label = 'Script') {
         const r = await request('run', { code: prepare(code), wd: '/work' });
         if (r.log) log(r.log.trim());
         if (r.errors) log(r.errors.trim(), 'err');
+        if (!r.ok && /bad_alloc|out of memory|Cannot enlarge memory/i.test((r.errors || '') + (r.log || ''))) {
+            log(`${label} needed more memory than a page has (2 GB): try a smaller area or a coarser resolution, or FastHazard on your computer.`, 'err');
+        }
         entry.ok = r.ok; entry.seconds = r.seconds;
         setStatus(`${label}: ${r.ok ? 'done' : 'failed'} in ${r.seconds.toFixed(2)} s`);
         const after = await request('files', { folder: '/work/results' });
@@ -852,11 +920,17 @@ async function runScript(code, label = 'Script') {
     } catch (e) {
         idle();
         entry.ok = false;
-        log(String(e.message || e), 'err');
+        const msg = String(e.message || e);
+        // (out of memory: say so, with what helps, instead of the message of the module)
+        if (/memory|bad_alloc|Cannot enlarge|OOM/i.test(msg)) {
+            log(`${label} needed more memory than a page has (2 GB). Try a smaller area or a coarser resolution, or ` +
+                'FastHazard on your computer. Reload the page if it does not answer any more.', 'err');
+        } else log(msg, 'err');
         setStatus(label + ' failed');
     } finally {
         running = false;
         $('run').disabled = false;
+        memoryNote();
         history.unshift(entry);
         renderHistory();
     }
@@ -993,10 +1067,21 @@ async function toolForm(t) {
 // --- panels on small screens: one at a time, as a sheet at the bottom ---------------------------------------------
 function showPanel(name) {
     document.body.dataset.panel = name;
+    closeInspect();
     document.querySelectorAll('.panels button').forEach((b) => b.classList.toggle('on', b.dataset.panel === name));
 }
+// (phones: the handle on top of the sheet hides it, the map gets the whole screen; Layers or Tools bring it back)
+document.querySelectorAll('.sheet-x').forEach((b) => b.onclick = () => showPanel('none'));
 document.querySelectorAll('.panels button').forEach((b) => b.onclick = () => showPanel(document.body.dataset.panel === b.dataset.panel ? 'none' : b.dataset.panel));
 showPanel('layers');
+// (typing in a panel on a phone, the keyboard up: only the map and the panel)
+document.addEventListener('focusin', (e) => {
+    if (e.target.closest('.card') && e.target.matches('input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select')) {
+        document.body.classList.add('editing');
+        closeInspect();
+    }
+});
+document.addEventListener('focusout', () => document.body.classList.remove('editing'));
 
 // --- start ---------------------------------------------------------------------------------------------------------
 function start() {

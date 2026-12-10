@@ -1,6 +1,6 @@
 """Data to download: the data sources of FastHazard, cloud optimized GeoTIFFs, and catalogs of satellite data (STAC).
 
-    fh.login("my-key")                                       # the FastHazard data and models (or FH_KEY)
+    fh.login()                                               # the FastHazard data and models (credentials.py)
     fh.datasources()                                         # elevation, land use, soils, climate, ...
     dem = fh.fetch("elevation", (5.9, 50.8, 6.1, 50.95))     # an area as (west, south, east, north), lon/lat
     items = fh.stac.search("earth-search", ["sentinel-2-l2a"], area, "2025-06-01/2025-07-01", max_cloud=20)
@@ -10,11 +10,6 @@
 import os
 
 from . import _core
-
-
-def login(key):
-    """Uses a FastHazard key for the data sources and the hazard models (also from the environment: FH_KEY)."""
-    return _core.login(key)
 
 
 def datasources():

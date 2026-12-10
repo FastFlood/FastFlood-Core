@@ -44,6 +44,10 @@
 #include <map>
 #include "ffgpu_device.h"
 #include "ffgpu_shaders.h"
+#include "../../../common/gpu/fhcompute_devices.h"
+#if FH_HAS_WEBGPU
+#include "ffgpu_wgsl.h"
+#endif
 
 struct FFGpuCtrl
 {
@@ -74,6 +78,14 @@ struct FFGpuCtrl
 };
 static_assert(sizeof(FFGpuCtrl) == 152,"FFGpuCtrl must match the layout of Ctrl in the shaders");
 
+// the control block as the WGSL of WebGPU has it (ffgpu_wgsl.h: single precision, there is no double in WebGPU)
+struct FFGpuCtrlF
+{
+    float t, t_end, dt, dtlast, dtmin, courant, time_sec, stat_dtmin, stat_dtmax, stat_out, stat_storage, stat_qedge, stat_drain, stat_cells;
+    uint32_t dtbits, cur, parity, gen, done, pending, iters, count0, count1, sub;
+};
+static_assert(sizeof(FFGpuCtrlF) == 96,"FFGpuCtrlF must match the layout of Ctrl in the WGSL");
+
 struct FFGpuOptions
 {
     bool exact = false;     // the terms that the CPU computes in double precision also in double on the GPU
@@ -93,9 +105,10 @@ class FFGpuFlood
 {
     enum Kernel { KStep = 0, KMark, KFinish, KActivate, KArgs, KOutputs, KReduce, KCulverts, KDrains, KReservoirs, KGather, KChanSet, KChanOutputs, KSetDt, KStepSdt, KCopySdt, KResetTimes, KSGStep, KSGFine, KSGMark, KSGActivate, KCount };
 
-    FFGpuContext m_Ctx;
+    std::unique_ptr<fhcompute::Device> m_Dev;     // the GPU (common/gpu/fhcompute.h: OpenGL 4.3 or WebGPU)
     FFGpuContextInfo m_Info;
-    GLuint m_Prog[KCount] = {};
+    fhcompute::Kernel m_Prog[KCount] = {};
+    bool m_FloatCtrl = false;                      // the control block in single precision (WebGPU)
     bool m_Ready = false;
 
     int m_Rows = 0, m_Cols = 0, m_N = 0, m_TX = 0, m_TY = 0, m_NT = 0;
@@ -110,8 +123,8 @@ class FFGpuFlood
     FFGpuCtrl m_C;
 
     // buffers
-    GLuint m_Static = 0, m_State = 0, m_CtrlB = 0, m_List = 0, m_Tile = 0, m_Args = 0, m_Part = 0, m_OutA = 0, m_OutB = 0;
-    GLuint m_Culv = 0, m_Zone = 0, m_ZPix = 0, m_CulvOut = 0, m_SIdx = 0, m_SCap = 0, m_STot = 0, m_Drain = 0, m_Res = 0, m_ROff = 0, m_RPix = 0;
+    uint32_t m_Static = 0, m_State = 0, m_CtrlB = 0, m_List = 0, m_Tile = 0, m_Args = 0, m_Part = 0, m_OutA = 0, m_OutB = 0;
+    uint32_t m_Culv = 0, m_Zone = 0, m_ZPix = 0, m_CulvOut = 0, m_SIdx = 0, m_SCap = 0, m_STot = 0, m_Drain = 0, m_Res = 0, m_ROff = 0, m_RPix = 0;
     int m_NCulv = 0, m_NSdc = 0, m_NDrainGroups = 0, m_NRes = 0;
 
     // channels: the channel cells (3 x 3 cells of the elevation model each) and the cells of the outputs
@@ -126,112 +139,72 @@ class FFGpuFlood
     std::vector<int> m_ChanOutPix;    // cells of the elevation model with channel depth (outputs)
     std::vector<float> m_ChanOutFrac; // fraction of the channel depth in each of them
     std::vector<float> m_ChanOutVal;  // water height and discharge of the channel there
-    GLuint m_CIdx = 0, m_CVal = 0, m_COIdx = 0, m_COVal = 0, m_CH = 0;
+    uint32_t m_CIdx = 0, m_CVal = 0, m_COIdx = 0, m_COVal = 0, m_CH = 0;
     // local timestepping (do_sdt of the model): times and rates of every cell, stored edge fluxes, times of the tiles
     bool m_Sdt = false;
-    GLuint m_Aux = 0, m_AuxN = 0, m_Flux = 0, m_TT = 0;
+    uint32_t m_Aux = 0, m_AuxN = 0, m_Flux = 0, m_TT = 0;
     bool m_Channels = false;
     // subgrid: the coarse grid, its static values, state, sorted fine elevations, sills of the faces, sums of fine depths
     int m_SG = 1;                // 1: off
     int m_SGBase = 1, m_SGMin = 1, m_SGTX = 0, m_SGNT = 0, m_NB = 0, m_NC = 0;
-    GLuint m_SGStatic = 0, m_SGState = 0, m_SGG = 0, m_SGSum = 0, m_SGBT = 0, m_SGList = 0, m_SGStamp = 0, m_SGFR = 0;
+    uint32_t m_SGStatic = 0, m_SGState = 0, m_SGG = 0, m_SGSum = 0, m_SGBT = 0, m_SGList = 0, m_SGStamp = 0, m_SGFR = 0;
 
     double m_Seconds = 0.0;
     std::string m_Log;
 
-    static GLuint Buffer(size_t bytes, const void * data)
-    {
-        GLuint b = 0;
-        glGenBuffers(1,&b);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,b);
-        glBufferData(GL_SHADER_STORAGE_BUFFER,(GLsizeiptr)(std::max<size_t>(bytes,16)),data,GL_DYNAMIC_DRAW);
-        if(data == nullptr)
-        {
-            GLuint zero = 0;
-            glClearBufferData(GL_SHADER_STORAGE_BUFFER,GL_R32UI,GL_RED_INTEGER,GL_UNSIGNED_INT,&zero);
-        }
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
-        return b;
-    }
-    static void Read(GLuint b, size_t offset, size_t bytes, void * out)
-    {
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,b);
-        glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,(GLintptr)(offset),(GLsizeiptr)(bytes),out);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
-    }
-    static void Write(GLuint b, size_t offset, size_t bytes, const void * data)
-    {
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,b);
-        glBufferSubData(GL_SHADER_STORAGE_BUFFER,(GLintptr)(offset),(GLsizeiptr)(bytes),data);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
-    }
-    static void Clear(GLuint b)
-    {
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,b);
-        GLuint zero = 0;
-        glClearBufferData(GL_SHADER_STORAGE_BUFFER,GL_R32UI,GL_RED_INTEGER,GL_UNSIGNED_INT,&zero);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
-    }
-    static void Bind(int slot, GLuint b)
-    {
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,(GLuint)(slot),b);
-    }
-    static void Barrier()
-    {
-        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
-    }
+    // (the buffers, kernels and dispatches go through the device: fhcompute.h)
+    uint32_t Buffer(size_t bytes, const void * data) { return m_Dev->CreateBuffer(std::max<size_t>(bytes,16),data); }
+    void Read(uint32_t b, size_t offset, size_t bytes, void * out) { m_Dev->Read(b,offset,bytes,out); }
+    void Write(uint32_t b, size_t offset, size_t bytes, const void * data) { m_Dev->Write(b,offset,bytes,data); }
+    void Clear(uint32_t b) { m_Dev->Clear(b); }
+    void Bind(int slot, uint32_t b) { m_Dev->Bind(slot,b); }
+    void Barrier() { m_Dev->Barrier(); }
 
-    static GLuint Compile(const std::string & src, std::string & err)
-    {
-        GLuint sh = glCreateShader(GL_COMPUTE_SHADER);
-        const char * s = src.c_str();
-        glShaderSource(sh,1,&s,nullptr);
-        glCompileShader(sh);
-        GLint ok = 0;
-        glGetShaderiv(sh,GL_COMPILE_STATUS,&ok);
-        if(!ok)
-        {
-            char log[4096];
-            glGetShaderInfoLog(sh,sizeof(log),nullptr,log);
-            err = std::string("GPU solver shader: ") + log;
-            glDeleteShader(sh);
-            return 0;
-        }
-        GLuint p = glCreateProgram();
-        glAttachShader(p,sh);
-        glLinkProgram(p);
-        glDeleteShader(sh);
-        glGetProgramiv(p,GL_LINK_STATUS,&ok);
-        if(!ok)
-        {
-            char log[4096];
-            glGetProgramInfoLog(p,sizeof(log),nullptr,log);
-            err = std::string("GPU solver program: ") + log;
-            glDeleteProgram(p);
-            return 0;
-        }
-        return p;
-    }
-
-    void SetI(Kernel k, const char * name, int v) { GLint l = glGetUniformLocation(m_Prog[k],name); if(l >= 0) glProgramUniform1i(m_Prog[k],l,v); }
-    void SetF(Kernel k, const char * name, float v) { GLint l = glGetUniformLocation(m_Prog[k],name); if(l >= 0) glProgramUniform1f(m_Prog[k],l,v); }
+    void SetI(Kernel k, const char * name, int v) { m_Dev->SetInt(m_Prog[k],name,v); }
+    void SetF(Kernel k, const char * name, float v) { m_Dev->SetFloat(m_Prog[k],name,v); }
     void SetAll(const char * name, int v) { for(int k = 0; k < KCount; k++) SetI((Kernel)(k),name,v); }
     void SetAllF(const char * name, float v) { for(int k = 0; k < KCount; k++) SetF((Kernel)(k),name,v); }
 
-    void Acquire()
+    void Acquire() { if(m_Dev) m_Dev->Begin(); }
+    void Release() { if(m_Dev) m_Dev->End(); }
+
+    // the control block to and from the GPU (in the layout of the shaders: double for OpenGL, float for WebGPU)
+    void WriteCtrl()
     {
-        if(m_Ctx.window != nullptr && glfwGetCurrentContext() != m_Ctx.window)
+        if(!m_FloatCtrl)
         {
-            glfwMakeContextCurrent(m_Ctx.window);
+            Write(m_CtrlB,0,sizeof(FFGpuCtrl),&m_C);
+            return;
         }
+        FFGpuCtrlF f;
+        f.t = (float)(m_C.t); f.t_end = (float)(m_C.t_end); f.dt = (float)(m_C.dt); f.dtlast = (float)(m_C.dtlast); f.dtmin = (float)(m_C.dtmin);
+        f.courant = (float)(m_C.courant); f.time_sec = (float)(m_C.time_sec); f.stat_dtmin = (float)(std::min(m_C.stat_dtmin,3.0e38));
+        f.stat_dtmax = (float)(m_C.stat_dtmax); f.stat_out = (float)(m_C.stat_out); f.stat_storage = (float)(m_C.stat_storage);
+        f.stat_qedge = (float)(m_C.stat_qedge); f.stat_drain = (float)(m_C.stat_drain); f.stat_cells = (float)(m_C.stat_cells);
+        f.dtbits = m_C.dtbits; f.cur = m_C.cur; f.parity = m_C.parity; f.gen = m_C.gen; f.done = m_C.done; f.pending = m_C.pending;
+        f.iters = m_C.iters; f.count0 = m_C.count0; f.count1 = m_C.count1; f.sub = m_C.sub;
+        Write(m_CtrlB,0,sizeof(f),&f);
     }
-    void Release()
+    void ReadCtrl()
     {
-        if(m_Ctx.window != nullptr && glfwGetCurrentContext() == m_Ctx.window)
+        if(!m_FloatCtrl)
         {
-            glFinish();
-            glfwMakeContextCurrent(nullptr);
+            Read(m_CtrlB,0,sizeof(FFGpuCtrl),&m_C);
+            return;
         }
+        FFGpuCtrlF f;
+        Read(m_CtrlB,0,sizeof(f),&f);
+        m_C.t = f.t; m_C.t_end = f.t_end; m_C.dt = f.dt; m_C.dtlast = f.dtlast; m_C.dtmin = f.dtmin; m_C.courant = f.courant;
+        m_C.time_sec = f.time_sec; m_C.stat_dtmin = f.stat_dtmin; m_C.stat_dtmax = f.stat_dtmax; m_C.stat_out = f.stat_out;
+        m_C.stat_storage = f.stat_storage; m_C.stat_qedge = f.stat_qedge; m_C.stat_drain = f.stat_drain; m_C.stat_cells = f.stat_cells;
+        m_C.dtbits = f.dtbits; m_C.cur = f.cur; m_C.parity = f.parity; m_C.gen = f.gen; m_C.done = f.done; m_C.pending = f.pending;
+        m_C.iters = f.iters; m_C.count0 = f.count0; m_C.count1 = f.count1; m_C.sub = f.sub;
+    }
+    uint32_t ReadCtrlDone()
+    {
+        uint32_t done = 0;
+        Read(m_CtrlB,m_FloatCtrl? offsetof(FFGpuCtrlF,done) : offsetof(FFGpuCtrl,done),4,&done);
+        return done;
     }
 
     // the water height and velocity of the finest cells from the cascading grid of the CPU state (as its output loop)
@@ -260,19 +233,17 @@ class FFGpuFlood
 
     void DispatchIndirect(Kernel k)
     {
-        glUseProgram(m_Prog[k]);
-        glBindBuffer(GL_DISPATCH_INDIRECT_BUFFER,m_Args);
-        glDispatchComputeIndirect(0);
+        m_Dev->DispatchIndirect(m_Prog[k],m_Args,0);
         Barrier();
     }
-    void Dispatch(Kernel k, GLuint groups)
+    void Dispatch(Kernel k, uint32_t groups)
     {
         if(groups == 0)
         {
             return;
         }
-        glUseProgram(m_Prog[k]);
-        glDispatchCompute(std::min<GLuint>(groups,65535u),(groups + 65534u)/65535u,1);
+        //(work groups in two dimensions: at most 65535 per dimension)
+        m_Dev->Dispatch(m_Prog[k],std::min<uint32_t>(groups,65535u),(groups + 65534u)/65535u,1);
         Barrier();
     }
 
@@ -309,7 +280,7 @@ private:
             Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_CIdx); Bind(4,m_CVal);
             SetI(KGather,"u_count",n);
             SetI(KGather,"u_mode",0);
-            Dispatch(KGather,(GLuint)((n + 255)/256));
+            Dispatch(KGather,(uint32_t)((n + 255)/256));
             Read(m_CVal,0,(size_t)(n) * 4,m_ChanVal.data());
         }
         float dx_chan = (float)(3.0 * S.DEM->cellSizeX());
@@ -365,7 +336,7 @@ private:
             Barrier();
             Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_CIdx); Bind(4,m_CVal);
             SetI(KGather,"u_mode",1);
-            Dispatch(KGather,(GLuint)((n + 255)/256));
+            Dispatch(KGather,(uint32_t)((n + 255)/256));
         }
         //routing along the channels (the CPU function of the model)
         FlowKinematic(S.R3CHANNELLDD,S.R3SLOPE,S.R3CHANNELW,S.chan_manning,S.R3CHANNELH,S.R3CHANNELHN,_dt,dx_chan,S.R3CHANNELALPHA,S.R3CHANNELQN,S.R3CHANNELINFIL);
@@ -399,7 +370,7 @@ private:
         Barrier();
         Bind(3,m_COIdx); Bind(4,m_COVal); Bind(5,m_CH);
         SetI(KChanSet,"u_count",n);
-        Dispatch(KChanSet,(GLuint)((n + 255)/256));
+        Dispatch(KChanSet,(uint32_t)((n + 255)/256));
     }
 
 public:
@@ -409,31 +380,26 @@ public:
 
     ~FFGpuFlood()
     {
-        if(m_Ctx.window == nullptr)
+        if(!m_Dev)
         {
             return;
         }
         Acquire();
-        for(GLuint & p : m_Prog)
+        for(fhcompute::Kernel & p : m_Prog)
         {
-            if(p != 0) glDeleteProgram(p);
+            if(p != 0) m_Dev->DestroyKernel(p);
             p = 0;
         }
-        GLuint bufs[] = {m_Static,m_State,m_CtrlB,m_List,m_Tile,m_Args,m_Part,m_OutA,m_OutB,m_Culv,m_Zone,m_ZPix,m_CulvOut,m_SIdx,m_SCap,m_STot,m_Drain,m_Res,m_ROff,m_RPix,
-                         m_CIdx,m_CVal,m_COIdx,m_COVal,m_CH,m_Aux,m_AuxN,m_Flux,m_TT};
-        for(GLuint b : bufs)
+        uint32_t bufs[] = {m_Static,m_State,m_CtrlB,m_List,m_Tile,m_Args,m_Part,m_OutA,m_OutB,m_Culv,m_Zone,m_ZPix,m_CulvOut,m_SIdx,m_SCap,m_STot,m_Drain,m_Res,m_ROff,m_RPix,
+                           m_CIdx,m_CVal,m_COIdx,m_COVal,m_CH,m_Aux,m_AuxN,m_Flux,m_TT,m_SGStatic,m_SGState,m_SGG,m_SGSum,m_SGBT,m_SGList,m_SGStamp,m_SGFR};
+        for(uint32_t b : bufs)
         {
-            if(b != 0) glDeleteBuffers(1,&b);
+            if(b != 0) m_Dev->DestroyBuffer(b);
         }
-        glfwMakeContextCurrent(nullptr);
-        if(m_Ctx.destroy)
-        {
-            m_Ctx.destroy(m_Ctx.window);
-        }
-        m_Ctx.window = nullptr;
+        Release();
+        m_Dev.reset();
     }
 
-    bool Ready() const { return m_Ready; }
     const FFGpuContextInfo & Info() const { return m_Info; }
     const std::string & Log() const { return m_Log; }
     double Seconds() const { return m_Seconds; }
@@ -952,7 +918,7 @@ private:
         if(m_NB > m_NT)
         {
             //the outflow of every block
-            glDeleteBuffers(1,&m_Part);
+            m_Dev->DestroyBuffer(m_Part);
             m_Part = Buffer((size_t)(m_NB) * 4 * 8,nullptr);
         }
         SetI(KReduce,"u_ntiles",std::max(m_NT,m_NB));
@@ -974,9 +940,9 @@ private:
         //the cells from the pixel state, then the pixels from the cells (water at one level per cell)
         BindFine();
         SetI(KSGFine,"u_mode",2);
-        Dispatch(KSGFine,(GLuint)(m_NB));
+        Dispatch(KSGFine,(uint32_t)(m_NB));
         SetI(KSGFine,"u_mode",0);
-        Dispatch(KSGFine,(GLuint)(m_NB));
+        Dispatch(KSGFine,(uint32_t)(m_NB));
 
         //what it became
         std::map<int,int> count;
@@ -1017,20 +983,34 @@ public:
             err = "GPU solver: " + why;
             return false;
         }
-        m_Ctx = FFGpuMakeContext(err);
-        if(m_Ctx.window == nullptr)
+        //the GPU: OpenGL 4.3 where it has compute shaders, else WebGPU (fhcompute_devices.h; FH_COMPUTE=opengl|webgpu)
+        m_Dev = fhcompute::MakeDevice(fhcompute::Api::Auto,err);
+        if(!m_Dev)
         {
+            err = "GPU solver: " + err;
             return false;
         }
         Acquire();
-        m_Info = FFGpuQueryContext();
+        if(m_Dev->GetApi() == fhcompute::Api::OpenGL)
+        {
+            m_Info = FFGpuQueryContext();
+        }else
+        {
+            const fhcompute::Info & di = m_Dev->GetInfo();
+            m_Info = FFGpuContextInfo();
+            m_Info.renderer = di.device;
+            m_Info.version = di.api;
+            m_Info.compute = true;
+            m_Info.max_ssbo_mb = (int)(di.max_buffer_bytes >> 20);
+            m_FloatCtrl = true;
+        }
         if(!m_Info.compute)
         {
             err = "The GPU (" + m_Info.renderer + ", OpenGL " + m_Info.version + ") has no compute shaders (OpenGL 4.3 is needed)";
             Release();
             return false;
         }
-        m_Log = FFGpuReport(FFGpuListDevices(),&m_Info);
+        m_Log = m_FloatCtrl? "GPU: " + m_Info.renderer + " through " + m_Info.version + "\n" : FFGpuReport(FFGpuListDevices(),&m_Info);
         int req = FFGpuRequestedDevice();
         if(req >= 0)
         {
@@ -1048,21 +1028,65 @@ public:
             }
         }
 
-        //kernels
-        const bool ex = opt.exact;
-        std::string srcs[KCount] = {ffgpu::KernelStep(ex),ffgpu::KernelMark(ex),ffgpu::KernelFinish(ex),ffgpu::KernelActivate(ex),ffgpu::KernelArgs(ex),
-                                    ffgpu::KernelOutputs(ex),ffgpu::KernelReduce(ex),ffgpu::KernelCulverts(ex),ffgpu::KernelDrains(ex),ffgpu::KernelReservoirs(ex),
-                                    ffgpu::KernelGather(ex),ffgpu::KernelChanSet(ex),ffgpu::KernelChanOutputs(ex),
-                                    ffgpu::KernelSetDt(ex),ffgpu::KernelStepSdt(ex),ffgpu::KernelCopySdt(ex),ffgpu::KernelResetTimes(ex),
-                                    ffgpu::KernelSGStep(ex),ffgpu::KernelSGFine(ex),ffgpu::KernelSGMark(ex),ffgpu::KernelSGActivate(ex)};
-        for(int k = 0; k < KCount; k++)
+        //kernels: the GLSL of OpenGL, or its WGSL for WebGPU (ffgpu_wgsl.h, made by tools/gpu/make_wgsl.py, single precision)
+        const bool ex = opt.exact && !m_FloatCtrl;
+        if(opt.exact && m_FloatCtrl)
         {
-            m_Prog[k] = Compile(srcs[k],err);
-            if(m_Prog[k] == 0)
+            m_Log += "Note: WebGPU has no double precision, the exact terms (-gpuexact) are computed in single precision\n";
+        }
+        if(m_Dev->GetApi() == fhcompute::Api::OpenGL)
+        {
+            std::string srcs[KCount] = {ffgpu::KernelStep(ex),ffgpu::KernelMark(ex),ffgpu::KernelFinish(ex),ffgpu::KernelActivate(ex),ffgpu::KernelArgs(ex),
+                                        ffgpu::KernelOutputs(ex),ffgpu::KernelReduce(ex),ffgpu::KernelCulverts(ex),ffgpu::KernelDrains(ex),ffgpu::KernelReservoirs(ex),
+                                        ffgpu::KernelGather(ex),ffgpu::KernelChanSet(ex),ffgpu::KernelChanOutputs(ex),
+                                        ffgpu::KernelSetDt(ex),ffgpu::KernelStepSdt(ex),ffgpu::KernelCopySdt(ex),ffgpu::KernelResetTimes(ex),
+                                        ffgpu::KernelSGStep(ex),ffgpu::KernelSGFine(ex),ffgpu::KernelSGMark(ex),ffgpu::KernelSGActivate(ex)};
+            for(int k = 0; k < KCount; k++)
             {
-                Release();
-                return false;
+                fhcompute::KernelSource src;
+                src.label = "GPU solver kernel " + std::to_string(k);
+                src.glsl = srcs[k];
+                m_Prog[k] = m_Dev->CreateKernel(src,err);
+                if(m_Prog[k] == 0)
+                {
+                    Release();
+                    return false;
+                }
             }
+        }else
+        {
+#if FH_HAS_WEBGPU
+            static_assert(sizeof(ffgpu::kWgslKernels) / sizeof(ffgpu::kWgslKernels[0]) == KCount,"ffgpu_wgsl.h has a kernel per FFGpuFlood::Kernel");
+            for(int k = 0; k < KCount; k++)
+            {
+                const ffgpu::WgslKernel & wk = ffgpu::kWgslKernels[k];
+                fhcompute::KernelSource src;
+                src.label = std::string("GPU solver kernel ") + wk.name;
+                src.wgsl = ffgpu::WgslSource(wk);
+                src.params_binding = wk.params_binding;
+                std::stringstream ps(wk.params);
+                std::string t;
+                while(std::getline(ps,t,','))
+                {
+                    size_t c = t.find(':');
+                    if(c == std::string::npos) continue;
+                    fhcompute::Param p;
+                    p.name = t.substr(0,c);
+                    p.type = t[c + 1] == 'i'? fhcompute::Param::Type::Int : (t[c + 1] == 'u'? fhcompute::Param::Type::UInt : fhcompute::Param::Type::Float);
+                    src.params.push_back(p);
+                }
+                m_Prog[k] = m_Dev->CreateKernel(src,err);
+                if(m_Prog[k] == 0)
+                {
+                    Release();
+                    return false;
+                }
+            }
+#else
+            err = "GPU solver: this build has no WebGPU";
+            Release();
+            return false;
+#endif
         }
 
         //the grid
@@ -1152,7 +1176,8 @@ public:
         st.clear(); st.shrink_to_fit();
         w.clear(); w.shrink_to_fit();
         m_C = FFGpuCtrl();
-        m_CtrlB = Buffer(sizeof(FFGpuCtrl),&m_C);
+        m_CtrlB = Buffer(sizeof(FFGpuCtrl),nullptr);
+        WriteCtrl();
         m_List = Buffer((size_t)(m_NT) * 2 * 4,nullptr);
         m_Tile = Buffer((size_t)(m_NT) * 4,nullptr);
         uint32_t args[4] = {0,1,1,0};
@@ -1372,10 +1397,10 @@ public:
             S.mb_storage_prev = storage0;
             S.mb_init = true;
         }
-        GLenum e = glGetError();
-        if(e != GL_NO_ERROR)
+        std::string gerr;
+        if(m_Dev->TakeError(gerr))
         {
-            err = "OpenGL error " + std::to_string((int)(e)) + " while setting up the GPU solver (out of GPU memory?)";
+            err = gerr + " while setting up the GPU solver (out of GPU memory?)";
             Release();
             return false;
         }
@@ -1436,14 +1461,14 @@ public:
         m_C.iters = 0;
         m_C.count0 = 0;
         m_C.count1 = 0;
-        Write(m_CtrlB,0,sizeof(FFGpuCtrl),&m_C);
+        WriteCtrl();
         Clear(m_Part);
         if(m_Sdt)
         {
             //the local time of all cells and tiles starts at 0 (as the CPU solver resets FlowT at an outer step)
             Clear(m_TT);
             Bind(5,m_Aux);
-            Dispatch(KResetTimes,(GLuint)((m_N + 255)/256));
+            Dispatch(KResetTimes,(uint32_t)((m_N + 255)/256));
         }
         Barrier();
 
@@ -1466,13 +1491,13 @@ public:
             {
                 Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_SIdx); Bind(4,m_SCap); Bind(5,m_STot); Bind(6,m_Drain);
                 SetF(KDrains,"u_sdt",(float)(_dt));
-                Dispatch(KDrains,(GLuint)(m_NDrainGroups));
+                Dispatch(KDrains,(uint32_t)(m_NDrainGroups));
             }
             if(m_NRes > 0)
             {
                 Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_Res); Bind(4,m_ROff); Bind(5,m_RPix);
                 SetF(KReservoirs,"u_sdt",(float)(_dt));
-                Dispatch(KReservoirs,(GLuint)(m_NRes));
+                Dispatch(KReservoirs,(uint32_t)(m_NRes));
             }
         }
 
@@ -1482,18 +1507,18 @@ public:
         {
             BindFine();
             SetI(KSGFine,"u_mode",1);
-            Dispatch(KSGFine,(GLuint)(m_NB));
+            Dispatch(KSGFine,(uint32_t)(m_NB));
         }
 
         //active tiles, the timestep of the state, the first sub-step
         const Kernel kact = sg? KSGActivate : KActivate;
         const Kernel kmark = sg? KSGMark : KMark;
-        const GLuint bstat = sg? m_SGStatic : m_Static;
-        const GLuint bstate = sg? m_SGState : m_State;
-        const GLuint blist = sg? m_SGList : m_List;
-        const GLuint bstamp = sg? m_SGStamp : m_Tile;
+        const uint32_t bstat = sg? m_SGStatic : m_Static;
+        const uint32_t bstate = sg? m_SGState : m_State;
+        const uint32_t blist = sg? m_SGList : m_List;
+        const uint32_t bstamp = sg? m_SGStamp : m_Tile;
         Bind(0,bstat); Bind(1,bstate); Bind(2,m_CtrlB); Bind(3,blist); Bind(4,bstamp);
-        Dispatch(kact,(GLuint)(sg? m_NB : m_NT));
+        Dispatch(kact,(uint32_t)(sg? m_NB : m_NT));
         Bind(5,m_Args);
         Dispatch(KArgs,1);
         SetI(kmark,"u_mode",0);
@@ -1554,7 +1579,7 @@ public:
             }
             total += batch;
             uint32_t done = 0;
-            Read(m_CtrlB,offsetof(FFGpuCtrl,done),4,&done);
+            done = ReadCtrlDone();
             if(throttle)
             {
                 double busy = std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now() - t_slice).count();
@@ -1568,7 +1593,7 @@ public:
                 if(pause > 0.2)
                 {
                     //(the context is let go during the pause, so the interface has the GPU to itself)
-                    glFlush();
+                    m_Dev->Flush();
                     std::this_thread::sleep_for(std::chrono::microseconds((long long)(pause * 1000.0)));
                 }
                 t_slice = std::chrono::steady_clock::now();
@@ -1601,13 +1626,13 @@ public:
             //cells), then the outputs of all fine tiles
             BindFine();
             SetI(KSGFine,"u_mode",0);
-            Dispatch(KSGFine,(GLuint)(m_NB));
+            Dispatch(KSGFine,(uint32_t)(m_NB));
         }
         Bind(0,m_Static); Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_List); Bind(4,m_Part); Bind(6,m_OutA); Bind(7,m_OutB);
         if(sg)
         {
             Bind(5,m_CH);
-            Dispatch(KOutputs,(GLuint)(m_NT));
+            Dispatch(KOutputs,(uint32_t)(m_NT));
         }else
         {
             Bind(5,m_Args);
@@ -1619,12 +1644,12 @@ public:
         {
             Bind(1,m_State); Bind(2,m_CtrlB); Bind(3,m_COIdx); Bind(5,m_CH); Bind(6,m_OutA); Bind(7,m_OutB);
             SetI(KChanOutputs,"u_count",(int)(m_ChanOutPix.size()));
-            Dispatch(KChanOutputs,(GLuint)((m_ChanOutPix.size() + 255)/256));
+            Dispatch(KChanOutputs,(uint32_t)((m_ChanOutPix.size() + 255)/256));
         }
         Bind(2,m_CtrlB); Bind(4,m_Part); Bind(5,m_Drain);
         SetI(KReduce,"u_ndrain",(S.do_stormdrains && m_NSdc > 0)? m_NDrainGroups : 0);
         Dispatch(KReduce,1);
-        Read(m_CtrlB,0,sizeof(FFGpuCtrl),&m_C);
+        ReadCtrl();
         double v_res = 0.0;
         if(m_NRes > 0)
         {
@@ -1635,11 +1660,12 @@ public:
                 v_res += rv[k * 4 + 1];
             }
         }
-        GLenum e = glGetError();
+        std::string gerr;
+        bool failed = m_Dev->TakeError(gerr);
         Release();
-        if(e != GL_NO_ERROR)
+        if(failed)
         {
-            err = "OpenGL error " + std::to_string((int)(e)) + " in the GPU solver";
+            err = gerr + " in the GPU solver";
             return false;
         }
         m_LastIters = (int)(m_C.iters);

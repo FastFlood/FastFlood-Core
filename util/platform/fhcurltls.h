@@ -11,6 +11,8 @@
  *  - on Windows the trusted root certificates of the system (the ROOT and CA stores of Windows), written once per
  *    session to a PEM file in the temporary folder (only system libraries: crypt32)
  *  - curl with the Schannel backend of Windows needs none of this, it uses the system itself
+ *  - on macOS and Linux the certificate file of the system (/etc/ssl/cert.pem, ...): a curl built elsewhere looks where it
+ *    was built
  * FHCurlIsCertificateError tells whether a failed request failed on the certificate, for a clear message (or, for public
  * data only, a repeat without the check).
  */
@@ -101,6 +103,22 @@ inline std::string FHCurlCertificateBundle()
     if(!FHCurlUsesSchannel())
     {
         return FHWindowsCertificateBundle();
+    }
+#elif !defined(__EMSCRIPTEN__)
+    //the certificates of the system: a curl that comes with the program (built elsewhere, with OpenSSL) looks where it
+    //was built, not here, and every https request fails (macOS: /etc/ssl/cert.pem, kept current by the system;
+    //Homebrew; the Linux distributions)
+    for(const char * p : {
+#if defined(__APPLE__)
+        "/etc/ssl/cert.pem", "/opt/homebrew/etc/ca-certificates/cert.pem", "/usr/local/etc/ca-certificates/cert.pem",
+        "/opt/homebrew/etc/openssl@3/cert.pem", "/usr/local/etc/openssl@3/cert.pem"
+#else
+        "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem",
+        "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", "/etc/ssl/cert.pem"
+#endif
+        })
+    {
+        if(std::filesystem::exists(p,ec)) return p;
     }
 #endif
     return "";

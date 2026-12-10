@@ -143,9 +143,16 @@ FFUIWindow::FFUIWindow(GLFWwindow * w, std::shared_ptr<GraphicsManager> g) : Scr
 
     //web mercator, as the tile servers: the background tiles need no reprojection
     m_MapWidget->SetProjection(GeoProjection::GetFromEPSG(3857));
-    m_MapWidget->Set2DView(BoundingBox(-30,50,25,70),GeoProjection::GetFromEPSG(4326),true);
+    ZoomToWorld();
 
     performLayout();
+
+    //a scenario of fastflood.org to open (fh -open, or a fasthazard:// link): shown, it runs only when asked
+    if(!GetStartupLink().empty() && m_Shell)
+    {
+        m_Shell->OpenScenarioLink(GetStartupLink(),"opened from a link");
+        GetStartupLink().clear();
+    }
 
     //the script of fh -run (see FHStartupScript): runs once the window is drawn, its output is also written to the
     //console; afterwards the program closes, with an error when the script failed, unless -noquit
@@ -1409,6 +1416,21 @@ void FFUIWindow::ZoomToWGS84(const BoundingBox & b)
 {
     BoundingBox bb = b;
     m_MapWidget->Set2DView(bb,GeoProjection::GetFromEPSG(4326),true);
+}
+
+// the whole Earth, from 60 S to 78 N (the land; web mercator grows without bound towards the poles). In web mercator
+// directly: without the database of PROJ (proj.db not found) a box in degrees would be taken as metres, a few metres
+// around 0,0 in the ocean
+void FFUIWindow::ZoomToWorld()
+{
+    if(m_MapWidget->GetProjection().GetEPSG() == 3857)
+    {
+        const double R = 6378137.0, pi = 3.14159265358979323846;
+        auto y = [&](double lat){ return R * std::log(std::tan(pi / 4.0 + lat * pi / 360.0)); };
+        m_MapWidget->Set2DView(BoundingBox(-pi * R,pi * R,y(-60.0),y(78.0)),m_MapWidget->GetProjection(),true);
+        return;
+    }
+    ZoomToWGS84(BoundingBox(-180,180,-60,78));
 }
 
 void FFUIWindow::ZoomToData()

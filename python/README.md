@@ -18,7 +18,7 @@ slope                                            # in Jupyter: a picture
 m = fh.from_numpy(array, transform, "EPSG:32631")    # from numpy (or fh.from_rasterio(dataset))
 gdf = fh.read("buildings.gpkg").to_geopandas()      # geopandas; fh.from_geopandas(gdf); shapes.__geo_interface__
 
-fh.login("my-key")                                   # the FastHazard data and the hazard models (or FH_KEY)
+fh.login()                                           # the FastHazard data and the hazard models (see Credentials)
 dem = fh.fetch("elevation", (5.9, 50.8, 6.1, 50.95)) # Copernicus 30 m for an area (lon/lat)
 items = fh.stac.search("earth-search", "sentinel-2-l2a", (5.9, 50.8, 6.1, 50.95), "2025-06-01/2025-07-01", max_cloud=20)
 red = fh.stac.load(items[0]["key"], "red", (5.9, 50.8, 6.1, 50.95))
@@ -42,6 +42,29 @@ Pictures are drawn by FastHazard on the processor, without a window or graphics 
 in notebooks. Colours: the gradients of FastHazard (`fh.colormaps()`) or any matplotlib colormap. For matplotlib
 figures of your own: `plt.imshow(m.values, extent=m.extent)`.
 
+## Credentials
+
+The data of FastHazard and the hazard models need an account (fastflood.org); open data (STAC catalogs, OpenStreetMap,
+the files of others on the web) do not.
+
+```python
+fh.login()                          # the first of: FH_KEY (or FASTHAZARD_KEY) in the environment, a key kept with keyring,
+                                    # the session remembered on this computer (signed in in the program); else it asks
+fh.login(user="me@example.com")     # the account: the password is asked (never shown); remember=True keeps the session
+                                    # in the credential store of the system, shared with the program
+fh.login(key, remember=True)        # a key, kept with keyring (pip install fasthazard[keyring])
+fh.credentials.status()             # signed in, as who, from where: never the key
+fh.logout()                         # this session; logout(forget=True) also what is kept on this computer
+fh.credentials.copernicus(client_id="...")      # Copernicus Data Space (the secret is asked), for this process
+```
+
+- **Servers, CI, containers**: the environment, `FH_KEY` (a secret of the CI, never in the code).
+- **Notebooks and scripts others read**: `fh.login()` without the key; it asks, or uses what this computer has.
+- **Your own computer**: sign in once in the program, or `fh.login(user=..., remember=True)`: the session is in the
+  credential store of the system (Windows Credential Manager, macOS Keychain, the Secret Service on Linux).
+
+The package never prints a key or password, puts it in a repr or an error, or writes it to a file itself.
+
 ## Building
 
 The package is an optional target of the main CMake project (`FH_PYTHON`, off by default; it changes nothing else).
@@ -64,3 +87,15 @@ environment variable PROJ_DATA, else the PROJ data that CMake found (`FH_PROJ_DA
 `external/dist` of FastFlood-Core-Private in an official build): proj.db must be that of the PROJ library the module uses.
 
 pybind11 (BSD licence) is in `external/pybind11`, headers only.
+
+## Publishing (not yet)
+
+The package is ready to be public, without an upload to a package index yet. `python/ci/wheels.yml` (copy it to
+`.github/workflows/`) builds the wheels, then checks them (`python/ci/check_wheels.py`: the version of
+`common/version.h`, the metadata, platform tags an index takes, the licence and notices in the wheel, nothing that looks
+like a key or the secrets folder; `twine check`) and keeps them with their SHA-256 as the artifact `python-package`;
+a tag `v*` also adds them to the release. Wheels only: the source is the whole repository, a source distribution of
+`python/` alone can not build.
+
+When it goes public: a project on PyPI with a trusted publisher (GitHub Actions, no token in the repository), and a job
+after `check` with `pypa/gh-action-pypi-publish` on the artifact `python-package`, for tags only.

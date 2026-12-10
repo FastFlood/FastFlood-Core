@@ -1,4 +1,5 @@
 #include "../../common/defines.h"
+#include "../../util/platform/fhplatform.h"
 
 #if FF_HAS_VISUAL
 
@@ -280,6 +281,14 @@ void SetTheme(bool light)
     st.HoverStationaryDelay = 0.10f;
     st.HoverDelayShort = 0.10f;
     st.HoverDelayNormal = 0.30f;
+    //(a touch screen, as the page of the browser says (FH_TOUCH=1): fingers are less precise than a mouse, the
+    //scroll bars wider and the items reach a little beyond what they show)
+    static const bool touch = fhplatform::Env("FH_TOUCH") == "1";
+    if(touch)
+    {
+        st.ScrollbarSize = 16;
+        st.TouchExtraPadding = ImVec2(6.0f,6.0f);
+    }
     st.ScaleAllSizes(s_Scale);
 
     ImVec4 * c = st.Colors;

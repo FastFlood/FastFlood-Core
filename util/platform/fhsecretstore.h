@@ -19,6 +19,7 @@
  */
 
 #include <string>
+#include "fhplatform.h"
 #include <vector>
 #include <mutex>
 #include <cstdlib>
@@ -59,11 +60,9 @@ inline const char * Service()
 
 inline std::filesystem::path FileOf(const std::string & name)
 {
-    const char * h = std::getenv("USERPROFILE");
-    if(h == nullptr || *h == 0) h = std::getenv("HOME");
     std::string safe;
     for(char c : name) safe += (std::isalnum((unsigned char)(c)) || c == '_' || c == '-')? c : '_';
-    return std::filesystem::path(h != nullptr? h : ".") / "FastHazard" / "secrets" / safe;
+    return fhplatform::FastHazardDir(false) / "secrets" / safe;
 }
 
 inline bool FileStore(const std::string & name, const std::string & value)

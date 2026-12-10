@@ -27,6 +27,9 @@ endif()
 # the GPU solver of the dynamic flood model (the window manager makes its contexts), not on macOS
 if(NOT APPLE)
     target_compile_definitions(FH_visualization PRIVATE FF_HAS_FULLFLOOD_GPU=1)
+    if(TARGET fh_webgpu)
+        target_link_libraries(FH_visualization PUBLIC fh_webgpu)
+    endif()
 endif()
 
 # Register for the top-level to auto-collect

@@ -92,7 +92,8 @@ install(DIRECTORY "${_fh_proj_data}/" DESTINATION fasthazard/data/proj COMPONENT
 if(_fh_gdal_data)
   install(DIRECTORY "${_fh_gdal_data}/" DESTINATION fasthazard/data/gdal COMPONENT python)
 endif()
-install(FILES "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md" DESTINATION fasthazard COMPONENT python OPTIONAL)
+# (the licence and the notices of the libraries in the wheel: python/ci/check_wheels.py checks they are there)
+install(FILES "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md" DESTINATION fasthazard COMPONENT python)
 
 # the programs of the hazard models in fasthazard/bin (the module finds them there)
 if(FH_PYTHON_PROGRAMS)

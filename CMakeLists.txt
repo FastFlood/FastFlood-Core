@@ -266,6 +266,28 @@ list(APPEND FH_LINK_LIBS FH::glad)
 endif()
 find_package(Threads REQUIRED)
 list(APPEND FH_LINK_LIBS Threads::Threads)
+
+# WebGPU for compute on the GPU (common/gpu/fhcompute.h): the GPU solver of the dynamic model and the kernels of maps,
+# also where OpenGL 4.3 is not (macOS: Metal; Vulkan, Direct3D 12). wgpu-native: a release from
+# https://github.com/gfx-rs/wgpu-native/releases unpacked in FH_WEBGPU_DIR (include/webgpu/webgpu.h, wgpu.h; lib/).
+# FH_COMPUTE=webgpu in the environment uses it where OpenGL could too (to test it).
+option(FH_WEBGPU "Compute on the GPU also with WebGPU (wgpu-native)" OFF)
+set(FH_WEBGPU_DIR "" CACHE PATH "The unpacked release of wgpu-native (include/, lib/)")
+if(FH_WEBGPU)
+  find_path(FH_WEBGPU_INCLUDE webgpu/webgpu.h HINTS "${FH_WEBGPU_DIR}/include" REQUIRED)
+  find_library(FH_WEBGPU_LIB NAMES wgpu_native HINTS "${FH_WEBGPU_DIR}/lib" REQUIRED)
+  add_library(fh_webgpu INTERFACE)
+  target_include_directories(fh_webgpu INTERFACE "${FH_WEBGPU_INCLUDE}")
+  target_compile_definitions(fh_webgpu INTERFACE FH_HAS_WEBGPU=1 FH_WGPU_NATIVE=1)
+  target_link_libraries(fh_webgpu INTERFACE "${FH_WEBGPU_LIB}")
+  if(WIN32)
+    target_link_libraries(fh_webgpu INTERFACE ws2_32 userenv bcrypt ntdll d3dcompiler opengl32 propsys runtimeobject)
+  elseif(APPLE)
+    target_link_libraries(fh_webgpu INTERFACE "-framework Metal" "-framework QuartzCore" "-framework CoreFoundation")
+  endif()
+  # (linked to the targets with the GPU code, as FF_HAS_FULLFLOOD_GPU: app/CMakeLists.txt, visualization/CMakeLists.txt)
+  message(STATUS "WebGPU: ${FH_WEBGPU_LIB}")
+endif()
 if(USE_BUILTIN_EXTERNAL_BINS)
   include(cmake/BuiltinDeps.cmake)               # populates FH_LINK_LIBS
 else()
@@ -453,6 +475,9 @@ endif()
 if(FH_PYTHON)
   add_subdirectory(python)
 endif()
+
+# signing with signtool on Windows (before the packaging: it adds to the scripts of CPack), cmake/WindowsSigning.cmake
+include(cmake/WindowsSigning.cmake)
 
 # installers and standalone archives of the official builds (private/): the targets dist and dist_zip
 if(ENABLE_INSTALLER AND FH_PRIVATE_DIR AND EXISTS "${FH_PRIVATE_DIR}/cmake/Packaging.cmake")

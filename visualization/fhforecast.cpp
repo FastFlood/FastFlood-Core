@@ -1,5 +1,6 @@
 // ECMWF forecasts in scripts and tools.
 #include "fhforecast.h"
+#include "../util/platform/fhplatform.h"
 #include "fhanimation.h"
 #include "fhparallel.h"
 #include "fhgisanalysis.h"
@@ -93,11 +94,7 @@ std::string RunTime(const std::string & run_text, double hour)
     if(!FFForecast::ParseRun(run_text,run)) { ScriptSetException("ForecastTime: not a run " + run_text); return ""; }
     std::time_t t = run.BaseUtc() + (std::time_t)(std::llround(hour * 3600.0));
     std::tm tm_buf{};
-#ifdef _WIN32
-    gmtime_s(&tm_buf,&t);
-#else
-    gmtime_r(&t,&tm_buf);
-#endif
+    tm_buf = fhplatform::UtcTime(t);
     char b[32];
     std::strftime(b,sizeof(b),"%Y-%m-%d %H:%M UTC",&tm_buf);
     return b;

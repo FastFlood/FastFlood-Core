@@ -1,0 +1,143 @@
+// Fingers for the program in the page (fasthazard_app): GLFW knows a mouse, a wheel and keys, not touches, so the
+// touches on the canvas become the mouse and wheel events the program already understands:
+//   one finger      a press where it moves more than a few pixels or is let go (a drag, or a click)
+//   hold            the right button (the menus of the map, of layers, ...)
+//   two fingers     pan (a drag of the point between them) and pinch to zoom (the wheel at that point)
+// The touches are taken before GLFW sees them (capture on the window) and the page does not scroll or zoom itself.
+// When a text field of the program has the keyboard (fhTextInput, called by app/fh/app.cpp), a hidden field of the
+// page takes the focus, so that a phone shows its keyboard; what is typed goes to the program as keys.
+'use strict';
+
+(() => {
+    const canvas = document.getElementById('canvas');
+    if (!canvas) return;
+    const MOVE = 8;            // pixels before a press becomes a drag
+    const HOLD = 550;          // ms for the right button
+    let start = null;          // {x, y, t, pressed, timer}
+    let pinch = null;          // {d, x, y}
+
+    const mouse = (type, x, y, button) => canvas.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, cancelable: true, clientX: x, clientY: y, screenX: x, screenY: y,
+        button, buttons: type === 'mouseup' ? 0 : (button === 2 ? 2 : 1),
+    }));
+    const wheel = (x, y, dy) => canvas.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY: dy, deltaMode: 0,
+    }));
+    const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2,
+        d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
+    const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const onCanvas = (e) => e.target === canvas;
+
+    function release() {
+        if (start && start.timer) clearTimeout(start.timer);
+        if (start && start.pressed) mouse('mouseup', start.lx, start.ly, 0);
+        start = null;
+    }
+
+    window.addEventListener('touchstart', (e) => {
+        if (!onCanvas(e)) return;
+        stop(e);
+        canvas.focus();
+        if (e.touches.length === 1) {
+            const t = e.touches[0];
+            start = { x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, pressed: false, timer: null };
+            mouse('mousemove', t.clientX, t.clientY, 0);
+            // (held without moving: the right button)
+            start.timer = setTimeout(() => {
+                if (start && !start.pressed) {
+                    mouse('mousedown', start.x, start.y, 2);
+                    mouse('mouseup', start.x, start.y, 2);
+                    canvas.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: start.x, clientY: start.y, button: 2 }));
+                    if (navigator.vibrate) navigator.vibrate(15);
+                    start = null;
+                }
+            }, HOLD);
+        } else if (e.touches.length === 2) {
+            // (a second finger: the drag of the first ends, the two together pan and zoom)
+            release();
+            const m = mid(e.touches);
+            pinch = m;
+            mouse('mousemove', m.x, m.y, 0);
+            mouse('mousedown', m.x, m.y, 0);
+        }
+    }, { capture: true, passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+        if (!onCanvas(e) && !start && !pinch) return;
+        stop(e);
+        if (pinch && e.touches.length >= 2) {
+            const m = mid(e.touches);
+            mouse('mousemove', m.x, m.y, 0);
+            if (pinch.d > 0 && m.d > 0) {
+                // (the ratio of the distances as wheel steps: about 100 per doubling)
+                const steps = -Math.log2(m.d / pinch.d) * 100;
+                if (Math.abs(steps) >= 4) { wheel(m.x, m.y, steps); pinch.d = m.d; }
+            }
+            pinch.x = m.x; pinch.y = m.y;
+        } else if (start && e.touches.length === 1) {
+            const t = e.touches[0];
+            if (!start.pressed && Math.hypot(t.clientX - start.x, t.clientY - start.y) > MOVE) {
+                clearTimeout(start.timer);
+                mouse('mousedown', start.x, start.y, 0);
+                start.pressed = true;
+            }
+            if (start.pressed) mouse('mousemove', t.clientX, t.clientY, 0);
+            start.lx = t.clientX; start.ly = t.clientY;
+        }
+    }, { capture: true, passive: false });
+
+    const end = (e) => {
+        if (!onCanvas(e) && !start && !pinch) return;
+        stop(e);
+        if (pinch) {
+            if (e.touches.length < 2) { mouse('mouseup', pinch.x, pinch.y, 0); pinch = null; }
+            return;
+        }
+        if (start) {
+            clearTimeout(start.timer);
+            // (let go without moving: a click)
+            if (!start.pressed) { mouse('mousedown', start.x, start.y, 0); start.pressed = true; }
+            release();
+        }
+    };
+    window.addEventListener('touchend', end, { capture: true, passive: false });
+    window.addEventListener('touchcancel', end, { capture: true, passive: false });
+
+    // --- the keyboard of a phone -----------------------------------------------------------------------------------
+    if (!matchMedia('(pointer: coarse)').matches) { window.fhTextInput = () => {}; return; }
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.autocomplete = 'off';
+    field.setAttribute('autocapitalize', 'off');
+    field.setAttribute('autocorrect', 'off');
+    field.spellcheck = false;
+    field.setAttribute('aria-hidden', 'true');
+    field.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;';
+    document.body.appendChild(field);
+    const key = (type, code, name) => window.dispatchEvent(new KeyboardEvent(type, {
+        bubbles: true, cancelable: true, key: name, keyCode: code, which: code, charCode: type === 'keypress' ? code : 0,
+    }));
+    const tap = (code, name) => { key('keydown', code, name); key('keyup', code, name); };
+    let typedByKey = false;
+    field.addEventListener('keydown', (e) => {
+        // (a key the keyboard names goes to the program as it is; the rest comes as input below)
+        typedByKey = e.key && e.key.length === 1 && e.keyCode !== 229;
+        if (e.keyCode === 229 || e.key === 'Unidentified') e.stopPropagation();
+    });
+    field.addEventListener('input', (e) => {
+        // (the field always holds one space, so that the delete key of a phone has something to delete)
+        const reset = () => { field.value = ' '; field.setSelectionRange(1, 1); };
+        if (typedByKey) { typedByKey = false; reset(); return; }
+        if (e.inputType === 'deleteContentBackward') tap(8, 'Backspace');
+        else if (e.inputType === 'insertLineBreak') tap(13, 'Enter');
+        else if (e.data) for (const ch of e.data) {
+            const c = ch.codePointAt(0);
+            key('keypress', c, ch);
+        }
+        reset();
+    });
+    window.fhTextInput = (on) => {
+        if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); }
+        else { field.blur(); canvas.focus({ preventScroll: true }); }
+    };
+})();

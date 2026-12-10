@@ -1,0 +1,1 @@
+{"ff_share":2,"hazard_type":"landslide","title":"t","region":[5.9,50.9,6.0,50.8],"json_body":{"autohazard":{"bbox":[1,2,3,4],"return_period":100,"processes":"flashflood"},"sim_time_h":2}}

@@ -1,0 +1,6 @@
+void main()
+{
+    Map dem = LoadMap("dem.tif");
+    Map@ s = Slope(dem);
+    Print("x" + Minimum(s));
+}

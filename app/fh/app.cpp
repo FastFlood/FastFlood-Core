@@ -75,6 +75,7 @@ bool FFApp::Frame()
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
+#include "imgui.h"
 
 int FFApp::MainLoop()
 {
@@ -84,7 +85,18 @@ int FFApp::MainLoop()
     }
     //the browser calls a frame for every frame of the display, and gives the input to GLFW in between: nothing waits
     //on the thread of the page (the threads of tools and scripts are given back to the pool there)
-    emscripten_set_main_loop_arg([](void * app) { static_cast<FFApp *>(app)->Frame(); },this,0,false);
+    emscripten_set_main_loop_arg([](void * app)
+    {
+        static_cast<FFApp *>(app)->Frame();
+        //(a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js)
+        static int last = -1;
+        int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;
+        if(want != last)
+        {
+            last = want;
+            EM_ASM({ if(typeof fhTextInput === 'function') fhTextInput($0); },want);
+        }
+    },this,0,false);
     return 0;
 }
 #else

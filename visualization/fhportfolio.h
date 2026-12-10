@@ -13,6 +13,7 @@
  */
 
 #include <string>
+#include "../util/platform/fhplatform.h"
 #include <vector>
 #include <map>
 #include <cmath>
@@ -55,16 +56,7 @@ struct HazardMap
 // the folder of the settings of the user (portfolios)
 inline fs::path UserDir()
 {
-    std::error_code ec;
-#ifdef _WIN32
-    const char * a = std::getenv("APPDATA");
-    fs::path p = a? fs::path(a) / "FastHazard" : fs::temp_directory_path(ec) / "FastHazard";
-#else
-    const char * h = std::getenv("HOME");
-    fs::path p = h? fs::path(h) / ".fasthazard" : fs::temp_directory_path(ec) / "fasthazard";
-#endif
-    fs::create_directories(p,ec);
-    return p;
+    return fhplatform::SettingsDir();
 }
 
 // depth-damage curves: depth (m) to the part of the value that is lost

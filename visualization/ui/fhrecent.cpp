@@ -1,5 +1,6 @@
 // Recent projects and files with their pictures, and the last session (fhrecent.h)
 #include "fhrecent.h"
+#include "../../util/platform/fhplatform.h"
 #include <mutex>
 #include <fstream>
 #include <filesystem>
@@ -76,11 +77,7 @@ std::string Normal(const std::string & path)
 bool Inside(const std::string & path, const std::string & dir)
 {
     if(dir.empty()) return false;
-    std::string a = Normal(path), b = Normal(dir);
-#if defined(_WIN32)
-    std::transform(a.begin(),a.end(),a.begin(),::tolower);
-    std::transform(b.begin(),b.end(),b.begin(),::tolower);
-#endif
+    std::string a = fhplatform::PathKey(Normal(path)), b = fhplatform::PathKey(Normal(dir));
     if(!b.empty() && b.back() != '/') b += '/';
     return a.rfind(b,0) == 0;
 }
@@ -343,10 +340,7 @@ bool FHIsTemporaryOutput(const std::string & path)
 std::string FHThumbnailPath(const std::string & path)
 {
     //(FNV-1a of the normalized path: the same file always has the same picture)
-    std::string p = Normal(path);
-#if defined(_WIN32)
-    std::transform(p.begin(),p.end(),p.begin(),::tolower);
-#endif
+    std::string p = fhplatform::PathKey(Normal(path));
     unsigned long long h = 1469598103934665603ULL;
     for(unsigned char c : p) { h ^= c; h *= 1099511628211ULL; }
     char b[32];
