@@ -462,6 +462,13 @@ private:
 
     // drawers
     void DrawToolForm();
+    // the hazard forms (as the website): the area, the return period and the choices that make the scenario; then, with the
+    // advanced options, the level of detail (fhpanelsform.cpp). drawn: the parameters drawn
+    void DrawHazardEssentials(ToolForm & form, std::set<std::string> & drawn);
+    void DrawHazardDetail(ToolForm & form, std::set<std::string> & drawn);
+    // a tab of a hazard form that is another tool (Hazard, Scenario): opened at the start of the next frame
+    std::string m_FormSwitchTool;
+    int m_FormSwitchTab = 0;
     void DrawToolList();
     void DrawCatalog();
     void DrawReference();
@@ -627,6 +634,12 @@ private:
     // the dialog of web services (fhservices.cpp)
     bool m_ServicesOpen = false;
     // the Open data window (satellites, AWS, forecasts, live sensors) and the Portfolio window
+    // the weather view (ui/fhweatherui.cpp): our forecasts of rain, wind and temperature for the coming days on the
+    // map, with a timeline, the wind as moving particles and the forecast of a place
+    bool m_WeatherOpen = false;
+    void OpenWeather(const std::string & variable);
+    void DrawWeather();
+    void DrawWeatherOverlay();
     bool m_OpenDataOpen = false;
     int m_OpenDataTab = 0;
     bool m_OpenDataSelectTab = false;
@@ -671,6 +684,9 @@ private:
 public:
     void ShowField3D(std::shared_ptr<struct FHField3D> f);
     bool Field3DSettings(const std::string & settings);
+    // WeatherView(settings) of scripts: wind, rain, temperature or off; variable=, particles=on/off, play=on/off,
+    // speed= (hours per second), hour= (after the run, or now), place=lon,lat
+    bool WeatherSettings(const std::string & settings);
 private:
     // the keyboard shortcuts window (fhshortcuts.h has the list) and the clipboard of the map (Ctrl+C, Ctrl+V)
     bool m_ShowShortcuts = false;

@@ -8,6 +8,7 @@
 #include <mutex>
 #include <optional>
 #include <vector>
+#include "../util/platform/fhprojpaths.h"
 #include "ogr_srs_api.h"
 
 #include "../util/platform/executablepath.h"
@@ -106,27 +107,13 @@ int main(int argc, const char ** argv)
     FF::coutI << "Do not share this software without explicit permission of its original owner" << std::endl;
     FF::coutI << " " << std::endl;
 
-    //where the database of projections (proj.db) is: next to the program, in its proj folder, in the Resources of a
-    //macOS bundle (fh.app/Contents/Resources), in the start folder, Homebrew. Given to PROJ and to GDAL (which keeps
-    //its own PROJ contexts): without it every reprojection fails, and the map opens on a few metres at 0,0
+    //where the database of projections (proj.db) is (util/platform/fhprojpaths.h): next to the program, in a macOS
+    //bundle, PROJ_DATA, the PROJ of the build, ...; only a proj.db this PROJ can read. Without it every reprojection
+    //fails, and the map opens on a few metres at 0,0
     {
-        std::vector<std::string> paths;
-        if(const char * e = std::getenv("PROJ_DATA")) paths.push_back(e);
-        if(const char * e = std::getenv("PROJ_LIB")) paths.push_back(e);
-        std::filesystem::path exe(getExecutableDirectory());
-        std::error_code ec;
-        for(const std::filesystem::path & d : {exe, exe / "proj", exe / "data" / "proj", exe / ".." / "Resources", exe / ".." / "Resources" / "proj",
-                                               exe / ".." / "share" / "proj", std::filesystem::current_path(ec),
-                                               std::filesystem::path("/opt/homebrew/share/proj"), std::filesystem::path("/usr/local/share/proj")})
-        {
-            if(std::filesystem::exists(d / "proj.db",ec)) paths.push_back(std::filesystem::weakly_canonical(d,ec).string());
-        }
-        if(paths.empty()) paths.push_back(exe.string());
-        std::vector<const char *> c;
-        for(const std::string & p : paths) c.push_back(p.c_str());
-        proj_context_set_search_paths(PJ_DEFAULT_CTX,(int)(c.size()),c.data());
-        c.push_back(nullptr);
-        OSRSetPROJSearchPaths(c.data());
+        FHProjSetupResult proj = FHProjSetup();
+        if(!proj.folder.empty()) FF::coutI << "proj.db: " << proj.folder << std::endl;
+        if(!proj.message.empty()) FF::coutI << proj.message << std::endl;
     }
 
 

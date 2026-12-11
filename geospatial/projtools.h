@@ -50,27 +50,10 @@ inline double GetDomainSizeKMetersSquare(double ulx, double uly, double brx, dou
 
     if (isDegrees) {
 
-        GeoProjection from = GeoProjection::GetFromEPSG(4326);
-        GeoProjection to = GeoProjection::GetFromEPSG(3857);
-
-        std::shared_ptr<GeoCoordTransformer> tr = GeoCoordTransformer::GetCoordTransformerSP(from,to);
-        // Inputs are lon/lat in degrees.
-        // Convert latitudes to radians for later midpoint calculation:
+        // (web mercator is spherical mercator on R: computed here, not with PROJ, so the size of an area does not
+        // depend on finding proj.db; without it the transform did nothing and areas of kilometres came out as zero)
         lat_ul_rad = uly * DEG_TO_RAD;
         lat_br_rad = bry * DEG_TO_RAD;
-
-        if(tr)
-        {
-            LSMVector2 p1 = tr->Transform(LSMVector2(ulx,uly));
-            LSMVector2 p2 = tr->Transform(LSMVector2(brx,bry));
-            // lon_ul,lat_ul now hold (x_ul, y_ul) in meters
-            // lon_br,lat_br now hold (x_br, y_br) in meters
-            x_ul_m = p1.x;
-            y_ul_m = p1.y;
-            x_br_m = p2.x;
-            y_br_m = p2.y;
-
-        }else
         {
             // Manual spherical-Mercator:
             // x = R * λ_rad

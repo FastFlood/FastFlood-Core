@@ -75,3 +75,16 @@ TEST(FastwildfireCLISuite, OfflineRun)
         EXPECT_LE(s.mx,500.0);
     }
 }
+
+// a run as on the command line: the automatic setup with the downloads of the data (FF_CLI_KEY; skipped without it)
+TEST(FastwildfireCLISuite, OnlineAutoHazard)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fastwildfire_online");
+    std::vector<std::string> a = {"-sim","-key",key,"-autohazard"};
+    for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
+    std::vector<std::string> rest = {"wildfire","50","low","-ffwiout",dir + "/ffwi.tif"};
+    a.insert(a.end(),rest.begin(),rest.end());
+    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/ffwi.tif"));
+}

@@ -125,3 +125,74 @@ TEST(FullFloodSimulationSuite, ResolutionResamplesTheElevation)
     EXPECT_NEAR(std::fabs(h->cellSizeX()),20.0,1e-6);
     EXPECT_EQ(h->nrCols(),30);
 }
+
+// --- the 1D channels of the dynamic model: networks without gaps, and no water lost where a channel ends inside ----
+
+namespace
+{
+GeoMapf * FilledMap(int rows, int cols, float v)
+{
+    GeoMapf * m = new GeoMapf(MaskedRaster<float>(rows,cols,0.0,0.0,1.0,-1.0),"","");
+    for(int r = 0; r < rows; r++) for(int c = 0; c < cols; c++) m->data[r][c] = v;
+    return m;
+}
+}
+
+// a channel with a gap halfway: the water above the gap stays in the model (before, the routing started only at pits,
+// the part above the gap was never solved and its water vanished every step), and the water balance closes
+TEST(FullFloodSimulationSuite, ChannelEndingInsideKeepsItsWater)
+{
+    const int rows = 3, cols = 10;
+    std::unique_ptr<GeoMapf> ldd(FilledMap(rows,cols,6.0f)), slope(FilledMap(rows,cols,0.01f)), width(FilledMap(rows,cols,0.0f));
+    std::unique_ptr<GeoMapf> h(FilledMap(rows,cols,0.0f)), hn(FilledMap(rows,cols,0.0f)), alpha(FilledMap(rows,cols,0.0f));
+    std::unique_ptr<GeoMapf> qn(FilledMap(rows,cols,0.0f)), infil(FilledMap(rows,cols,0.0f));
+    for(int r = 0; r < rows; r++) ldd->data[r][cols - 1] = 5.0f;
+    for(int c = 0; c < cols; c++)
+    {
+        width->data[1][c] = c == 5? 0.0f : 2.0f;
+        h->data[1][c] = c == 5? 0.0f : 0.5f;
+    }
+    const float dx = 30.0f, dt = 10.0f;
+    double before = 0.0;
+    for(int c = 0; c < cols; c++) before += h->data[1][c] * width->data[1][c] * dx;
+    FlowKinematic(ldd.get(),slope.get(),width.get(),0.03f,h.get(),hn.get(),dt,dx,alpha.get(),qn.get(),infil.get());
+    double after = 0.0, out = 0.0;
+    for(int c = 0; c < cols; c++)
+    {
+        after += hn->data[1][c] * width->data[1][c] * dx;
+        if(FHChannelLeavesModel(ldd.get(),1,c) && width->data[1][c] > 0.0f) out += qn->data[1][c] * dt;
+    }
+    //(the end of the first part, above the gap, still has water; only the pit at the edge lets water out)
+    EXPECT_GT(hn->data[1][4],0.4f);
+    EXPECT_FALSE(FHChannelLeavesModel(ldd.get(),1,4));
+    EXPECT_TRUE(FHChannelLeavesModel(ldd.get(),1,cols - 1));
+    EXPECT_GT(out,0.0);
+    EXPECT_NEAR(after + out,before,1e-3 * before);
+}
+
+// a thin stretch of channel (below 0.5 m in the coarse cells) does not break the network of the coarse cells: below
+// a cell with a channel every cell has one
+TEST(FullFloodSimulationSuite, CoarseChannelNetworkHasNoGaps)
+{
+    const int rows = 3, cols = 9;
+    std::unique_ptr<GeoMapf> ldd(FilledMap(rows,cols,6.0f)), w(FilledMap(rows,cols,0.0f)), d(FilledMap(rows,cols,0.0f)), q(FilledMap(rows,cols,0.0f));
+    for(int r = 0; r < rows; r++)
+    {
+        ldd->data[r][cols - 1] = 5.0f;
+        for(int c = 0; c < cols; c++)
+        {
+            bool thin = c >= 3 && c <= 5;
+            w->data[r][c] = thin? 0.3f : 3.0f;
+            d->data[r][c] = thin? 0.3f : 1.0f;
+            q->data[r][c] = 10000.0f + 100.0f * c;
+        }
+    }
+    std::unique_ptr<GeoMapf> r3dem(FilledMap(1,3,1.0f)), r3ldd(FilledMap(1,3,0.0f)), r3w(FilledMap(1,3,0.0f)), r3d(FilledMap(1,3,0.0f));
+    ResampleLDD3Scale(r3dem.get(),ldd.get(),w.get(),d.get(),q.get(),r3ldd.get(),r3w.get(),r3d.get());
+    EXPECT_FLOAT_EQ(r3w->data[0][0],3.0f);
+    EXPECT_FLOAT_EQ(r3w->data[0][1],3.0f);                  //(was 0: the thin stretch)
+    EXPECT_FLOAT_EQ(r3d->data[0][1],1.0f);
+    EXPECT_GT(r3w->data[0][2],0.0f);
+    EXPECT_EQ((int)(r3ldd->data[0][0]),6);
+    EXPECT_EQ((int)(r3ldd->data[0][2]),5);
+}

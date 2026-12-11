@@ -2492,6 +2492,7 @@ static CScriptArray * UIScriptCrsSearch(const std::string & text, int max);
 static CScriptArray * UIScriptServiceLayers(const std::string & url);
 static bool UIScriptField3DShow(CScriptArray * maps, CScriptArray * heights, const std::string & ground, const std::string & name, bool terrain_following);
 static bool UIScriptField3DView(const std::string & settings);
+static bool UIScriptWeatherView(const std::string & settings);
 static bool UIScriptField3DShowField(const FHScriptField3D * field, const std::string & name);
 static bool UIScriptField3DShowVectors(CScriptArray * u, CScriptArray * v, CScriptArray * w, CScriptArray * heights, const std::string & ground, const std::string & name, bool terrain_following);
 static bool UIScriptMapCompare(const std::string & a, const std::string & b, const std::string & mode);
@@ -3366,6 +3367,8 @@ void FFUIWindow::setupScriptHost()
     UIScriptDocs().push_back({"string LayerExpression(const string &in expr, const string &in a, const string &in b, const string &in name = \"\")","Interface/Map","Map algebra of two rasters A and B (data names) on the grid of A: the expression of A and B (numbers, + - * / ^, < > <= >= == !=, && || !, c ? x : y, abs sqrt log log10 exp floor ceil round sign min max pow clamp), the same as the expression of the live difference on the map. Returns the name of the new raster in the data (shown on the map)."});
     UIScriptDocs().push_back({"bool Field3DShowVectors(const array<string> &in u, const array<string> &in v, const array<string> &in w, const array<double> &in heights, const string &in ground = \"\", const string &in name = \"Vector field\", bool terrain_following = true)","Interface/Map","Shows a three-dimensional vector field (such as the wind of FastWind) in the 3D field window: for every level from the lowest a map of the component towards the east (u), the north (v) and up (w; the array may be empty), the heights of the levels, the elevation as the ground. The values shown are the speed; the window adds arrows and streamlines (Field3DView(\"mode=streamlines\"), \"arrows=on\", \"streamlines=all\", ...) to the slices, transects and volume rendering."});
     e->RegisterGlobalFunction("bool Field3DView(const string &in settings)",FH_SCRIPT_FUNCTION(UIScriptField3DView));
+    e->RegisterGlobalFunction("bool WeatherView(const string &in settings)",FH_SCRIPT_FUNCTION(UIScriptWeatherView));
+    UIScriptDocs().push_back({"bool WeatherView(const string &in settings)","Interface/Map","The weather view: our forecasts (the ECMWF runs of FastDataProcessing) of the coming days on the map with a timeline, the wind as moving particles, and the forecast of a place. settings: wind, rain, temperature (shows it) or off; and name=value;...: particles (on/off), play (on/off), speed (hours of forecast per second), hour (after the run, or now), place (lon,lat: the charts of that place). Wind and temperature need the data token (sign in); the rain is also public."});
     UIScriptDocs().push_back({"bool Field3DView(const string &in settings)","Interface/Map","Settings of the 3D field window as name=value;...: slice (a level index, or off), transect (x:0.5, y:0.3, angle:0.5 or off), angle (degrees), volume (on/off), opacity, threshold (0 to 1), exaggeration, min, max, colors (Turbo, Viridis, Inferno, Blue to red, Greys), box, ground, yaw, pitch (degrees), distance; for vector fields arrows (on, slice, all, off), arrow_spacing (cells), arrow_size, streamlines (on, slice, all, off), stream_spacing (cells); mode (slice, volume, arrows, streamlines) sets them together."});
     e->RegisterGlobalFunction("array<string>@ ServiceLayers(const string &in url)",FH_SCRIPT_FUNCTION(UIScriptServiceLayers));
     UIScriptDocs().push_back({"array<string>@ ServiceLayers(const string &in url)","Data/Sources","The layers of a web service (WMS, WMTS, WFS, OGC API Features, ArcGIS REST MapServer, ImageServer, FeatureServer or services directory), as \"kind | title | name | address\" lines; kind is tiles (an image layer), features (vector data) or service (a service or folder of a directory)."});
@@ -3622,6 +3625,13 @@ static std::string UIScriptLayerExpression(const std::string & expr, const std::
     });
     if(made.empty()) ScriptSetException("LayerExpression: " + err);
     return made;
+}
+
+static bool UIScriptWeatherView(const std::string & settings)
+{
+    bool ok = false;
+    UIInvoke([&](){ if(s_CharWindow && s_CharWindow->m_Shell) ok = s_CharWindow->m_Shell->WeatherSettings(settings); });
+    return ok;
 }
 
 static bool UIScriptField3DView(const std::string & settings)

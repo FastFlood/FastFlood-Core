@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "test_helpers.h"
 #include "test_fastflood_cli.h"
 
 #ifndef FF_TEST_API_KEY
@@ -10,11 +11,7 @@
 #define TOSTRING(x) STRINGIFY(x)
 
 TEST(MainCliFuncSuite, AutoHazardSimulation) {
-    std::string key = TOSTRING(FF_TEST_API_KEY);
-    // If undefined or passed as empty, TOSTRING might return "" or literal '""'
-    if (key.empty() || key == "\"\"") {
-        GTEST_SKIP() << "Skipping simulation: FF_TEST_API_KEY is not defined via CMake";
-    }
+    FH_TEST_NEEDS_CLI_KEY(key);
 
     const char* argv[] = {
         "fastflood_test",
@@ -39,10 +36,7 @@ TEST(MainCliFuncSuite, AutoHazardSimulation) {
 }
 
 TEST(MainCliFuncSuite, AutoForecastSimulation) {
-    std::string key = TOSTRING(FF_TEST_API_KEY);
-    if (key.empty() || key == "\"\"") {
-        GTEST_SKIP() << "Skipping simulation: FF_TEST_API_KEY is not defined via CMake";
-    }
+    FH_TEST_NEEDS_CLI_KEY(key);
 
     const char* argv[] = {
         "fastflood_test",

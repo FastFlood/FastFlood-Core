@@ -17,6 +17,8 @@ using FHScriptReg = std::function<void(const char *, const asSFuncPtr &, const c
 
 // the reader of the forecasts: the cloud (cogdata with the data token), or a folder set by ForecastSource
 FFForecast::RegionReader FHForecastReader();
+// the folder of a local copy of the bucket set by ForecastSource (empty: the cloud)
+std::string FHForecastFolder();
 void FHRegisterForecastScripting(asIScriptEngine * engine, const FHScriptReg & reg);
 void FHRegisterForecastTools();
 

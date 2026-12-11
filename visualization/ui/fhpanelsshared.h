@@ -333,6 +333,11 @@ inline bool FHProcessChips(std::string & text)
 }
 
 std::string FHHazardOfTool(const std::string & tool_id);
+// the automatic hazard and scenario forms of the models (AutoHazard*, AutoScenario*): simple by default, as the website
+inline bool FHIsAutoHazardForm(const std::string & tool_id)
+{
+    return tool_id.rfind("AutoHazard",0) == 0 || tool_id.rfind("AutoScenario",0) == 0;
+}
 // the name of a hazard as the ribbon and the forms show it (FastSlide, Slide: Landslide; Coast: Coastal)
 std::string FHHazardLabel(std::string shortname);
 // the open dialog for data on the map: rasters, vectors, images, tile archives and tables (fhpanelsform.cpp)

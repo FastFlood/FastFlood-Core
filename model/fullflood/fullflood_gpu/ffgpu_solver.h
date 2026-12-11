@@ -362,7 +362,7 @@ private:
             int p = m_ChanOutPix[k];
             int ri = (p/m_Cols)/3, ci = (p % m_Cols)/3;
             float frac = m_ChanOutFrac[k];
-            float channelq = S.R3CHANNELLDD->data[ri][ci] == 5? S.R3CHANNELQN->data[ri][ci] : 0.0f;
+            float channelq = FHChannelLeavesModel(S.R3CHANNELLDD,ri,ci)? S.R3CHANNELQN->data[ri][ci] : 0.0f;
             m_ChanOutVal[k * 2] = S.R3CHANNELH->data[ri][ci] * frac;
             m_ChanOutVal[k * 2 + 1] = frac * channelq;
         }
@@ -1679,7 +1679,8 @@ public:
         {
             for(const ChanCell & cc : m_Chan)
             {
-                if(S.R3CHANNELLDD->data[cc.r][cc.c] == 5)
+                //(only where the channels leave the model: at the edge; at an end inside it the water stays)
+                if(FHChannelLeavesModel(S.R3CHANNELLDD,cc.r,cc.c))
                 {
                     q_chan_out += S.R3CHANNELQN->data[cc.r][cc.c];
                 }

@@ -101,6 +101,8 @@ std::string RunTime(const std::string & run_text, double hour)
 }
 }
 
+std::string FHForecastFolder() { return Source(); }
+
 FFForecast::RegionReader FHForecastReader()
 {
     std::string f = Source();

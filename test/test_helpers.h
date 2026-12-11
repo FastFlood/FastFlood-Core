@@ -12,6 +12,9 @@
 #include <fstream>
 #include <filesystem>
 #include <memory>
+#include <cstdlib>
+#include <gtest/gtest.h>
+#include "gdal_priv.h"
 #include "common/fferror.h"
 #include "geospatial/map/map.h"
 #include "geospatial/geoprojection.h"
@@ -202,6 +205,59 @@ inline int FHTestRunCLI(F func, const std::vector<std::string> & args)
     //(the error of an earlier run would end this one)
     ff_error = "";
     return func((int)(argv.size()),argv.data());
+}
+
+// --- runs of the programs as on the command line, with downloads -------------------------------------------------------
+
+// the key of the account for the tests that run the programs with downloads (the data servers): the environment variable
+// FF_CLI_KEY (or FF_TEST_API_KEY), else FF_TEST_API_KEY of CMake; empty: those tests are skipped
+inline std::string FHTestCliKey()
+{
+    for(const char * n : {"FF_CLI_KEY","FF_TEST_API_KEY"})
+    {
+        const char * v = std::getenv(n);
+        if(v != nullptr && *v != 0) return v;
+    }
+#ifdef FF_TEST_API_KEY
+    std::string k = FF_TEST_API_KEY;
+    if(k != "\"\"") return k;
+#endif
+    return "";
+}
+#define FH_TEST_NEEDS_CLI_KEY(key) \
+    std::string key = FHTestCliKey(); \
+    if(key.empty()) GTEST_SKIP() << "FF_CLI_KEY is not set: the runs with downloads are skipped"
+
+// the area of the runs with downloads: west north east south of a part of Enschede (NL), about 3.5 by 3.5 km
+inline std::vector<std::string> FHTestOnlineArea()
+{
+    return {"5.973223291089118","52.207241065763405","6.024511481964817","52.17580017463872"};
+}
+
+// an output of a run: a raster with cells larger than zero (and not of hundreds of kilometres) and values
+inline ::testing::AssertionResult FHTestOutputOk(const std::string & file)
+{
+    if(!std::filesystem::exists(file)) return ::testing::AssertionFailure() << "no file " << file;
+    GDALDataset * ds = (GDALDataset *)(GDALOpen(file.c_str(),GA_ReadOnly));
+    if(ds == nullptr) return ::testing::AssertionFailure() << "GDAL can not open " << file;
+    double gt[6] = {0,0,0,0,0,0};
+    bool geo = ds->GetGeoTransform(gt) == CE_None;
+    int w = ds->GetRasterXSize(), h = ds->GetRasterYSize();
+    std::vector<float> v((size_t)(w) * h);
+    bool read = ds->GetRasterBand(1)->RasterIO(GF_Read,0,0,w,h,v.data(),w,h,GDT_Float32,0,0) == CE_None;
+    int has_nd = 0;
+    double nd = ds->GetRasterBand(1)->GetNoDataValue(&has_nd);
+    GDALClose(ds);
+    if(!geo) return ::testing::AssertionFailure() << file << " has no georeference";
+    double cx = std::fabs(gt[1]), cy = std::fabs(gt[5]);
+    if(!(cx > 0.0) || !(cy > 0.0)) return ::testing::AssertionFailure() << file << ": cells of size zero";
+    bool degrees = cx < 0.1;
+    if(!degrees && (cx > 100000.0 || cx < 0.1)) return ::testing::AssertionFailure() << file << ": cells of " << cx;
+    if(w < 2 || h < 2 || !read) return ::testing::AssertionFailure() << file << ": " << w << " by " << h << " cells";
+    size_t n = 0;
+    for(float x : v) if(std::isfinite(x) && !(has_nd && x == (float)(nd))) n++;
+    if(n == 0) return ::testing::AssertionFailure() << file << ": no values";
+    return ::testing::AssertionSuccess() << file << ": " << w << " by " << h << " cells of " << cx << ", " << n << " values";
 }
 
 #endif // FH_TEST_HELPERS_H

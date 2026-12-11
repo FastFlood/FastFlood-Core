@@ -835,6 +835,7 @@ void FHShell::FrameContents()
     DrawSelection();
     DrawServices();
     DrawOpenData();
+    DrawWeather();
     DrawPortfolio();
     DrawArchivePlayer();
     DrawField3D();
@@ -873,6 +874,7 @@ void FHShell::FrameContents()
     }
     DrawScriptTrust();
     DrawScenarioOpen();
+    DrawWeatherOverlay();
     if(!clean)
     {
         DrawTileGrids();
@@ -1339,7 +1341,8 @@ void FHShell::DrawRibbonHome()
         online.push_back({"","","",nullptr});
         online.push_back({ICON_LC_SATELLITE,"Satellites and catalogs (STAC)","Sentinel-1/2, Landsat, DEMs, ... from Planetary Computer, Earth Search, Copernicus Data Space and your own STAC catalogs",[this](){ OpenOpenData(0); },m_OpenDataOpen && m_OpenDataTab == 0});
         online.push_back({ICON_LC_CLOUD,"AWS open data","The Registry of Open Data on AWS and public S3 buckets",[this](){ OpenOpenData(1); },m_OpenDataOpen && m_OpenDataTab == 1});
-        online.push_back({ICON_LC_CLOUD_RAIN,"Weather forecasts (ECMWF, GFS)","The latest open forecasts for the area",[this](){ OpenOpenData(2); },m_OpenDataOpen && m_OpenDataTab == 2});
+        online.push_back({ICON_LC_CLOUD_SUN,"Weather forecast on the map","Our forecasts of rain, wind and temperature for the coming days, played on the map with the moving wind",[this](){ m_WeatherOpen = !m_WeatherOpen; },m_WeatherOpen});
+        online.push_back({ICON_LC_CLOUD_RAIN,"Raw forecast fields (ECMWF, GFS)","Any field of the latest open forecasts for the area, as maps",[this](){ OpenOpenData(2); },m_OpenDataOpen && m_OpenDataTab == 2});
         online.push_back({ICON_LC_ACTIVITY,"Live sensors","River levels, discharge, groundwater and more: SensorThings, Environment Agency, PEGELONLINE, USGS",[this](){ OpenOpenData(3); },m_OpenDataOpen && m_OpenDataTab == 3});
         FHRibbonMenu(ICON_LC_GLOBE,"Online","Data from the web: services, datasets, satellites, open data, forecasts and live sensors","##online",online);
         if(m_OpenStationsMenu)
@@ -1347,6 +1350,10 @@ void FHShell::DrawRibbonHome()
             m_OpenStationsMenu = false;
             ImGui::OpenPopup("##stations");
         }
+    }
+    if(FHUI::RibbonButton(ICON_LC_CLOUD_SUN,"Weather",m_WeatherOpen,"The forecast of the coming days on the map: rain, wind (moving) and temperature, with a timeline to play it and the forecast of a place"))
+    {
+        m_WeatherOpen = !m_WeatherOpen;
     }
     if(FHGetAppConfig().climate && FHUI::RibbonButton(ICON_LC_THERMOMETER,"Climate",m_Drawer == Drawer::Climate,"The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF and design storms"))
     {

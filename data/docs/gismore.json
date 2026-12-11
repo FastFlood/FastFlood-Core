@@ -740,12 +740,16 @@
      "text": "ForecastLatest(), ForecastMap(grid, variable, hour, run), ForecastSeries(lon, lat, variable, run), ForecastHours(variable), ForecastTime(run, hour), ForecastSource(source). Variables: u10, v10, speed, direction (m/s; degrees the wind comes from), t2m (C), rain (mm/h), rain_acc and rain_24h (mm)."
     },
     {
+     "header": "On the map",
+     "text": "Home > Weather (or Online > Weather forecast on the map) shows these forecasts for the view: wind, rain or temperature in colors, a timeline with a button per day to play the coming days, the wind as moving particles over any layer, the value under the cursor, and the forecast of a place (the pin: temperature, wind with its direction and rain as charts over the days). The data is read for the region of the map, again when the map moves out of it or is zoomed in for finer cells. In scripts: WeatherView(\"wind\"), WeatherView(\"rain;play=on\"), WeatherView(\"place=4.3,51.0\"), WeatherView(\"off\")."
+    },
+    {
      "header": "Models",
      "text": "fastwind -forecast RUN HOURS and fastwildfire -forecast RUN HOURS use the forecast instead of the extreme value climate; the tool ForecastMaps gives the maps and an animation."
     },
     {
      "header": "The code",
-     "text": "model/fastmodeldata/fastmodelforecast.h (runs, hours, the fields on a grid, the reader of the cloud and of folders; tested in test_forecast.cc with a copy of the bucket written by the test) and visualization/fhforecast.cpp (the scripts and the tool)."
+     "text": "model/fastmodeldata/fastmodelforecast.h (runs, hours, the fields on a grid, the reader of the cloud and of folders; tested in test_forecast.cc with a copy of the bucket written by the test) visualization/fhforecast.cpp (the scripts and the tool), visualization/fhweather.h (the frames of the weather view, its colors and the forecast of a place; tested in test_forecast.cc) and ui/fhweatherui.cpp (the window, the layer and the particles)."
     }
    ],
    "see_also": [

@@ -68,3 +68,14 @@ TEST(FastcoastCLISuite, OfflineRun)
     FHTestOffline() = false;
     ASSERT_EQ(r,0);
 }
+
+// a run as on the command line: the automatic setup with the downloads of the data, at the coast of Den Helder (NL)
+// (FF_CLI_KEY; skipped without it)
+TEST(FastcoastCLISuite, OnlineAutoHazard)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fastcoast_online");
+    std::vector<std::string> a = {"-sim","-key",key,"-autohazard","4.72","52.97","4.78","52.93","50","low","-hmaxout",dir + "/hmax.tif"};
+    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/hmax.tif"));
+}

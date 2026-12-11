@@ -15,6 +15,13 @@
  *   FlowKinematic           one time step: from the water heights to the new water heights of the channels
  *   FHKinematicDischarge    the new discharge of one cell
  *   FHKinematicNetwork      the new discharges of all cells that drain to one outlet
+ *   FHChannelLeavesModel    whether the water at the end of a channel leaves the model (a pit at the edge)
+ *
+ * The networks are solved from their ends: every channel cell that drains to no channel cell. Only at the edge of the
+ * model (a pit on the border of the grid or beside cells without elevation) does the water leave; at an end inside
+ * the model (a pit inside, or a cell without a channel below it) it stays in the last cell, above the channel depth,
+ * and the exchange with the 2D flow puts it on the surface there. (Before, the water of a network that ended inside
+ * the model was lost: a river could vanish at the first gap of its channel.)
  */
 
 #include <cmath>
@@ -93,6 +100,55 @@ inline static bool FHDrainsInto(GeoMapf * ldd, int r, int c, int tr, int tc)
         return false;
     }
     return r + step_r[dir] == tr && c + step_c[dir] == tc;
+}
+
+// the water at the end of a channel leaves the model: a pit (ldd 5) on the border of the grid or beside a cell without
+// an ldd (outside the area of the model)
+inline static bool FHChannelLeavesModel(GeoMapf * ldd, int r, int c)
+{
+    if(!INSIDE(ldd,r,c) || pcr::isMV(ldd->data[r][c]) || (int)(ldd->data[r][c]) != 5)
+    {
+        return false;
+    }
+    if(r == 0 || c == 0 || r == ldd->nrRows() - 1 || c == ldd->nrCols() - 1)
+    {
+        return true;
+    }
+    for(int dr = -1; dr <= 1; dr++)
+    {
+        for(int dc = -1; dc <= 1; dc++)
+        {
+            if(INSIDE(ldd,r + dr,c + dc) && pcr::isMV(ldd->data[r + dr][c + dc]))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// a cell of the channels: an ldd and a width
+inline static bool FHIsChannelCell(GeoMapf * ldd, GeoMapf * width, int r, int c)
+{
+    return INSIDE(ldd,r,c) && !pcr::isMV(ldd->data[r][c]) && width->data[r][c] > 1e-6;
+}
+
+// the end of a network of channels: a channel cell that drains to no channel cell (a pit, the edge, or a cell without
+// a channel)
+inline static bool FHIsChannelEnd(GeoMapf * ldd, GeoMapf * width, int r, int c)
+{
+    static const int step_c[10] = {0, -1, 0, 1, -1, 0, 1, -1, 0, 1};
+    static const int step_r[10] = {0, 1, 1, 1, 0, 0, 0, -1, -1, -1};
+    if(!FHIsChannelCell(ldd,width,r,c))
+    {
+        return false;
+    }
+    int dir = (int)(ldd->data[r][c]);
+    if(dir < 1 || dir > 9 || dir == 5)
+    {
+        return true;
+    }
+    return !FHIsChannelCell(ldd,width,r + step_r[dir],c + step_c[dir]);
 }
 
 // the new discharges (Qn) of all cells that drain to the outlet (r0, c0), from the old discharges (Q), the lateral
@@ -185,12 +241,12 @@ inline static void FlowKinematic(GeoMapf * LDD, GeoMapf * Slope, GeoMapf * Width
         }
     }
 
-    //the new discharges, network by network from the outlets
+    //the new discharges, network by network from their ends (the channel cells that drain to no channel cell)
     for(int r = 0; r < LDD->nrRows(); r++)
     {
         for(int c = 0; c < LDD->nrCols(); c++)
         {
-            if(!pcr::isMV(LDD->data[r][c]) && (int)(LDD->data[r][c]) == 5)
+            if(FHIsChannelEnd(LDD,Width,r,c))
             {
                 FHKinematicNetwork(r,c,LDD,Q,Qn,infil,Alpha,dx,dt);
             }
@@ -206,10 +262,23 @@ inline static void FlowKinematic(GeoMapf * LDD, GeoMapf * Slope, GeoMapf * Width
             {
                 continue;
             }
+            if(pcr::isMV(Qn->data[r][c]))
+            {
+                //(not reached from an end, as a cycle in the ldd: the water stays where it is)
+                Qn->data[r][c] = 0.0f;
+                Q->data[r][c] = H->data[r][c];
+                continue;
+            }
             Q->data[r][c] = (Alpha->data[r][c]*pow(Qn->data[r][c],0.6))/Width->data[r][c];
             if(std::isnan(Q->data[r][c]))
             {
                 Q->data[r][c] = 0;
+            }
+            //the end of a network inside the model: what flows out stays in the cell (above the channel depth, the
+            //exchange puts it on the 2D surface), only at the edge does it leave the model
+            if(FHIsChannelEnd(LDD,Width,r,c) && !FHChannelLeavesModel(LDD,r,c))
+            {
+                Q->data[r][c] += Qn->data[r][c]*dt/(Width->data[r][c]*dx);
             }
         }
     }

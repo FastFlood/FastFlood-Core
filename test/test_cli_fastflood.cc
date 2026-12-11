@@ -138,3 +138,61 @@ TEST(FastFloodCLISuite, BathymetryEstimateOffline)
     ASSERT_EQ(FastFlood({"-sim","-dem",dem,"-man","0.05","-inf","0","-rain","50","-dur","1","-mult_bath","1.0","-whout",dir + "/wh.tif"}),0);
     EXPECT_GT(FHTestStatsOfFile(dir + "/wh.tif").n,(size_t)(0));
 }
+
+// --- runs as on the command line, with the downloads of the data (FF_CLI_KEY; skipped without it) ---------------------
+
+// the command of the website for a small area: flash and river floods of 100 years, medium detail, with the 24 hour
+// national rainfall, the streets of OpenStreetMap and the pre-calibration. (It stopped with "cell size 0" when PROJ had
+// no proj.db: the area came out as 0 km2 and the cells as 0 m.)
+TEST(FastFloodCLISuite, OnlineAutoHazardFlashAndRiver)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fastflood_online_hazard");
+    std::vector<std::string> a = {"-key",key,"-sim","-autohazard"};
+    for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
+    std::vector<std::string> rest = {"flashfloodfluvialflood","100","medium","-p24h","-osmchanshape","-precalib",
+                                     "-whout",dir + "/flooddepth.tif","-qout",dir + "/discharge.tif"};
+    a.insert(a.end(),rest.begin(),rest.end());
+    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/flooddepth.tif"));
+    EXPECT_TRUE(FHTestOutputOk(dir + "/discharge.tif"));
+    //(medium detail for 3.5 km: cells of metres to tens of metres, not of zero or of kilometres)
+    GDALDataset * ds = (GDALDataset *)(GDALOpen((dir + "/flooddepth.tif").c_str(),GA_ReadOnly));
+    ASSERT_NE(ds,nullptr);
+    double gt[6] = {0,0,0,0,0,0};
+    ds->GetGeoTransform(gt);
+    GDALClose(ds);
+    double cell = std::fabs(gt[1]);
+    if(cell > 0.1)
+    {
+        EXPECT_GT(cell,1.0);
+        EXPECT_LT(cell,200.0);
+    }
+}
+
+// the smallest run: a flash flood of 10 years with low detail
+TEST(FastFloodCLISuite, OnlineAutoHazardLowDetail)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fastflood_online_low");
+    std::vector<std::string> a = {"-key",key,"-sim","-autohazard"};
+    for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
+    std::vector<std::string> rest = {"flashflood","10","low","-whout",dir + "/wh.tif"};
+    a.insert(a.end(),rest.begin(),rest.end());
+    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/wh.tif"));
+}
+
+// the inputs alone (-prepareonly): the elevation (downloaded, filtered, resampled), land use and infiltration
+TEST(FastFloodCLISuite, OnlinePreparedInputs)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fastflood_online_inputs");
+    std::vector<std::string> a = {"-key",key,"-sim","-autohazard"};
+    for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
+    std::vector<std::string> rest = {"flashflood","100","medium","-prepareonly","-dout",dir + "/dem.tif","-manout",dir + "/man.tif"};
+    a.insert(a.end(),rest.begin(),rest.end());
+    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/dem.tif"));
+    EXPECT_TRUE(FHTestOutputOk(dir + "/man.tif"));
+}

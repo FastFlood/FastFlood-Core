@@ -75,3 +75,16 @@ TEST(FasthailCLISuite, OfflineRun)
         EXPECT_LE(s.mx,20.0);
     }
 }
+
+// a run as on the command line: the automatic setup with the downloads of the data (FF_CLI_KEY; skipped without it)
+TEST(FasthailCLISuite, OnlineAutoHazard)
+{
+    FH_TEST_NEEDS_CLI_KEY(key);
+    std::string dir = FHTestDir("fasthail_online");
+    std::vector<std::string> a = {"-sim","-key",key,"-autohazard"};
+    for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
+    std::vector<std::string> rest = {"hail","50","low","-sizeout",dir + "/size.tif"};
+    a.insert(a.end(),rest.begin(),rest.end());
+    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    EXPECT_TRUE(FHTestOutputOk(dir + "/size.tif"));
+}

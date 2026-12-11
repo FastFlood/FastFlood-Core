@@ -5,6 +5,7 @@
 #ifndef FD_MAINCLIFUNC_H
 #define FD_MAINCLIFUNC_H
 
+#include "../util/platform/fhprojpaths.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -53,8 +54,18 @@ inline int fdmainclifunc(int argc, const char ** argv)
     // Set search paths for proj.db
     std::string cwd = std::filesystem::current_path().string();
     std::string exepath = getExecutableDirectory();
-    const char * cstr[2] = {exepath.c_str(), cwd.c_str()};
-    proj_context_set_search_paths(PJ_DEFAULT_CTX, 1, &(cstr[0]));
+    {
+        //proj.db: a folder whose proj.db this PROJ can read (util/platform/fhprojpaths.h), for PROJ and GDAL; without
+        //one every coordinate system fails (areas of zero size, cells of size zero), so the program stops here
+        FHProjSetupResult proj = FHProjSetup();
+        if(!proj.folder.empty()) FF::coutI << "proj.db: " << proj.folder << std::endl;
+        if(!proj.ok)
+        {
+            FF::coutE << proj.message << std::endl;
+            return -1;
+        }
+        if(!proj.message.empty()) FF::coutI << proj.message << std::endl;
+    }
 
     auto t1 = std::chrono::high_resolution_clock::now();
 

@@ -252,6 +252,28 @@ bool FHShell::OpenTool(const std::string & id, bool simulation)
     };
     m_Form.reset(new ToolForm());
     init_form(*m_Form,*info,simulation);
+    //the defaults of the website for the hazard forms: an event of 50 years (droughts and erosion 25), floods from heavy
+    //rain and rivers (the tools themselves keep their defaults for scripts and the command line)
+    if(FHIsAutoHazardForm(info->id) || info->id == "SimulateFullFlood")
+    {
+        bool long_term = info->id.find("Drought") != std::string::npos || info->id.find("Erosion") != std::string::npos;
+        auto it = m_Form->fields.find("return_period");
+        const ToolParam * rp = info->Param("return_period");
+        if(it != m_Form->fields.end() && rp != nullptr && (rp->type == ParamType::Number || rp->type == ParamType::Integer))
+        {
+            it->second.text = long_term? "25" : "50";
+            it->second.set = true;
+        }
+        if(info->id == "AutoHazardFlood")
+        {
+            auto sc = m_Form->fields.find("scenario");
+            if(sc != m_Form->fields.end() && sc->second.text == "flashflood")
+            {
+                sc->second.text = "flashflood+fluvialflood";
+                sc->second.set = true;
+            }
+        }
+    }
     //the input: the layer selected in the list of layers, when it is data of the kind the tool takes
     if(std::shared_ptr<UILayer> sl = m_SelectedLayerUID != 0? m_Window->GetLayerByUID(m_SelectedLayerUID) : nullptr)
     {

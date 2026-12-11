@@ -29,3 +29,9 @@ target_link_libraries(FH_util PUBLIC FH::externallib)
 if(WIN32)
   target_link_libraries(FH_util PUBLIC ole32 shell32 uuid user32 crypt32)
 endif()
+
+# the proj.db of the PROJ the programs are linked with (FH_PROJ_DATA_DIR): a place platform/fhprojpaths.cpp looks for it,
+# so programs run from the build folder find it (an install has proj.db next to the programs)
+if(FH_PROJ_DATA_DIR)
+  set_source_files_properties(platform/fhprojpaths.cpp PROPERTIES COMPILE_DEFINITIONS "FH_PROJ_BUILD_DIR=\"${FH_PROJ_DATA_DIR}\"")
+endif()

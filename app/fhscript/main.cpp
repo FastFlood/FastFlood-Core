@@ -9,6 +9,7 @@
  *            [-quiet] [-verbose]
  */
 
+#include "../util/platform/fhprojpaths.h"
 #include "../../common/defines.h"
 #include "../../common/version.h"
 #include "../../util/platform/crashhandler.h"
@@ -137,10 +138,9 @@ int main(int argc, const char ** argv)
 
     //PROJ and GDAL: the data next to the program, then the working folder
     std::string exe = getExecutableDirectory();
-    const char * paths[2] = {exe.c_str(),wd.c_str()};
-    if(std::getenv("PROJ_DATA") == nullptr && std::getenv("PROJ_LIB") == nullptr)
     {
-        proj_context_set_search_paths(PJ_DEFAULT_CTX,2,paths);
+        FHProjSetupResult proj = FHProjSetup();
+        if(!proj.ok) std::cerr << proj.message << std::endl;
     }
     PreInitializeGDAL(exe);
     InitializeGDAL();

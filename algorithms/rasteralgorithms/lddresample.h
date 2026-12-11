@@ -1,6 +1,9 @@
 #ifndef LDDRESAMPLE_H
 #define LDDRESAMPLE_H
 
+#include <vector>
+#include <algorithm>
+
 #include "../geospatial/map/map.h"
 
 inline void LDD4FromGradients(GeoMapf * GradX1, GeoMapf * GradX2, GeoMapf * GradY1, GeoMapf * GradY2, GeoMapf * CHANNELLDD)
@@ -452,6 +455,51 @@ FF::cout << "do channnels4" <<std::endl;
             //FF::cout << "normal ldd r3 val" <<std::endl;
 
         }}}
+
+    //a continuous network: below a cell with a channel every cell has one, down to a pit (the edge, or a pit inside).
+    //A coarse cell keeps a channel only when the widest and deepest channel of its 3 x 3 cells is over 0.5 m, so a thin
+    //channel (as the rest of a channel beside an estimated river bed) fell apart in pieces; the routing ended at every
+    //gap. The cells of a gap get the size of the channel above them (the largest of those that reach them).
+    {
+        const int rows = R3CHANNELLDD->nrRows(), cols = R3CHANNELLDD->nrCols();
+        std::vector<unsigned char> filled((size_t)(rows) * cols,0);
+        size_t n_filled = 0;
+        auto kept = [&](int r, int c) { return R3CHANNELW->data[r][c] > 0.0f && R3CHANNELD->data[r][c] > 0.0f; };
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (pcr::isMV(R3DEM->data[r][c]) || pcr::isMV(R3CHANNELLDD->data[r][c]) || !kept(r,c) || filled[(size_t)(r) * cols + c]) {
+                    continue;
+                }
+                float w = R3CHANNELW->data[r][c], d = R3CHANNELD->data[r][c];
+                int rr = r, cc = c;
+                for (size_t steps = 0; steps < (size_t)(rows) * cols; steps++) {
+                    int ldd = (int) R3CHANNELLDD->data[rr][cc];
+                    if (ldd < 1 || ldd > 9 || ldd == 5) {
+                        break;
+                    }
+                    int rn = rr + dy[ldd], cn = cc + dx[ldd];
+                    if (!(rn > -1 && cn > -1 && rn < rows && cn < cols) || pcr::isMV(R3DEM->data[rn][cn]) || pcr::isMV(R3CHANNELLDD->data[rn][cn])) {
+                        break;
+                    }
+                    size_t in = (size_t)(rn) * cols + cn;
+                    if (kept(rn,cn) && !filled[in]) {
+                        break;                                  //(a channel of its own: from there it goes on by itself)
+                    }
+                    if (!filled[in]) {
+                        filled[in] = 1;
+                        n_filled++;
+                    }
+                    R3CHANNELW->data[rn][cn] = std::max(R3CHANNELW->data[rn][cn],w);
+                    R3CHANNELD->data[rn][cn] = std::max(R3CHANNELD->data[rn][cn],d);
+                    rr = rn;
+                    cc = cn;
+                }
+            }
+        }
+        if (n_filled > 0) {
+            FF::cout << "Channels: " << n_filled << " cells added below channel cells, so the network has no gaps" << std::endl;
+        }
+    }
 }
 
 

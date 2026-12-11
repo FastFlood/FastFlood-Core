@@ -254,3 +254,51 @@ if(WIN32)
         endforeach()
     endif()
 endif()
+
+# the build folder as an install: the data the programs need next to them, so they run from the build folder as
+# installed (without it PROJ has no proj.db, every coordinate system fails, areas come out as 0 km2 and cells as 0 m;
+# the national elevation is not blended in without the country map):
+#  - with the bundled libraries: everything in their dist folder (proj.db and the PROJ grids, the country map,
+#    dem20.if, libwinpthread), as the install puts it next to the programs
+#  - else proj.db of the PROJ the programs are linked with (FH_PROJ_DATA_DIR)
+# Copied on every build when changed (copy_if_different), also into a build folder made before this.
+set(_fh_runtime_cmds "")
+if(USE_BUILTIN_EXTERNAL_BINS AND FH_BUNDLED_DIR AND EXISTS "${FH_BUNDLED_DIR}/dist")
+  file(GLOB_RECURSE _fh_dist_files RELATIVE "${FH_BUNDLED_DIR}/dist" "${FH_BUNDLED_DIR}/dist/*")
+  set(_fh_runtime_src "${FH_BUNDLED_DIR}/dist")
+elseif(FH_PROJ_DATA_DIR AND EXISTS "${FH_PROJ_DATA_DIR}/proj.db")
+  set(_fh_dist_files proj.db)
+  set(_fh_runtime_src "${FH_PROJ_DATA_DIR}")
+else()
+  set(_fh_dist_files "")
+  message(WARNING "No proj.db found for the PROJ library (FH_PROJ_DATA_DIR='${FH_PROJ_DATA_DIR}'): the programs of the build "
+    "need PROJ_DATA set. Set -DFH_PROJ_DATA_DIR=<the folder with the proj.db of the PROJ the programs link>.")
+endif()
+if(_fh_dist_files)
+  # (one command per file into a folder: copy_if_different of a list into the folder, keeping the sub folders)
+  function(fh_runtime_copy_commands out_var dest)
+    set(_cmds "")
+    set(_dirs "")
+    foreach(_f ${_fh_dist_files})
+      get_filename_component(_d "${_f}" DIRECTORY)
+      if(_d AND NOT _d IN_LIST _dirs)
+        list(APPEND _dirs "${_d}")
+        list(APPEND _cmds COMMAND ${CMAKE_COMMAND} -E make_directory "${dest}/${_d}")
+      endif()
+      list(APPEND _cmds COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_fh_runtime_src}/${_f}" "${dest}/${_f}")
+    endforeach()
+    set(${out_var} ${_cmds} PARENT_SCOPE)
+  endfunction()
+  fh_runtime_copy_commands(_fh_cmds_here "${CMAKE_CURRENT_BINARY_DIR}")
+  add_custom_target(fh_runtime_files ALL ${_fh_cmds_here}
+    COMMENT "Data of the programs (proj.db, ...) next to them"
+    VERBATIM)
+  # (programs written elsewhere, CMAKE_RUNTIME_OUTPUT_DIRECTORY: also next to them)
+  fh_runtime_copy_commands(_fh_cmds_target "$<TARGET_FILE_DIR:@T@>")
+  foreach(_fh_t fh fh_minimal fhscript fastflood ff_cli_gpu fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion fastnoise fastrisk fastwildfire)
+    if(TARGET ${_fh_t})
+      string(REPLACE "@T@" "${_fh_t}" _cmds "${_fh_cmds_target}")
+      add_custom_command(TARGET ${_fh_t} POST_BUILD ${_cmds} VERBATIM)
+    endif()
+  endforeach()
+endif()

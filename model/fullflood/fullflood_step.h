@@ -687,7 +687,9 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
 
                         if(FULLFLOOD.do_channels)
                         {
-                            if(FULLFLOOD.R3CHANNELLDD->data[r_ip][c_ip] == 5)
+                            //(the outflow of the channels where they leave the model: at the edge; at an end inside the
+                            //model the water stays, see FlowKinematic)
+                            if(FHChannelLeavesModel(FULLFLOOD.R3CHANNELLDD,r_ip,c_ip))
                             {
                                 channelq =FULLFLOOD.R3CHANNELQN->data[r_ip][c_ip];
                                 out_qchan[index] = FULLFLOOD.R3CHANNELQN->data[r_ip][c_ip];
@@ -952,7 +954,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
         {
             for(int c = 0; c < FULLFLOOD.R3CHANNELLDD->nrCols(); c++)
             {
-                if(!pcr::isMV(FULLFLOOD.R3CHANNELLDD->data[r][c]) && FULLFLOOD.R3CHANNELLDD->data[r][c] == 5 && FULLFLOOD.R3CHANNELW->data[r][c] > 1e-12f)
+                if(FHChannelLeavesModel(FULLFLOOD.R3CHANNELLDD,r,c) && FULLFLOOD.R3CHANNELW->data[r][c] > 1e-12f)
                 {
                     q_chan_out += FULLFLOOD.R3CHANNELQN->data[r][c];
                 }

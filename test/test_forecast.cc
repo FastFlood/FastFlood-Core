@@ -8,6 +8,7 @@
 #include "ogr_spatialref.h"
 #include "model/fastmodeldata/fastmodelforecast.h"
 #include "geospatial/map/map.h"
+#include "visualization/fhweather.h"
 
 namespace
 {
@@ -136,4 +137,92 @@ TEST(ForecastSuite, FieldsOfALocalBucket)
     EXPECT_FALSE(FFForecast::Field(g.get(),other,"u10",0.0,reader,err));
     EXPECT_NE(err.find("2026_11_20"),std::string::npos) << err;
     EXPECT_FALSE(FFForecast::Field(g.get(),run,"humidity",0.0,reader,err));
+}
+
+// the weather view (visualization/fhweather.h): the frames of a region on a longitude/latitude grid, values at any
+// place and hour, the colors, and the forecast of a place
+TEST(ForecastSuite, WeatherViewFramesAndPlaces)
+{
+    fhweather::BandReader reader = fhweather::FolderBandReader(Bucket());
+    FFForecast::Run run;
+    ASSERT_TRUE(FFForecast::ParseRun("2026_11_23/1",run));
+    //(the grid: cells of 0.25 degrees on theirs, larger for a large region; never past 85 degrees)
+    fhweather::Grid g = fhweather::GridFor(3.1,50.1,7.9,53.9);
+    EXPECT_DOUBLE_EQ(g.dx,0.25);
+    EXPECT_DOUBLE_EQ(g.west,3.0);
+    EXPECT_DOUBLE_EQ(g.north,54.0);
+    EXPECT_EQ(g.w,20);
+    EXPECT_EQ(g.h,16);
+    fhweather::Grid world = fhweather::GridFor(-180,-90,180,90,300000);
+    EXPECT_GT(world.dx,0.25);
+    EXPECT_LE((size_t)(world.w) * world.h,300000u);
+    EXPECT_GE(world.South(),-85.0 - world.dy);
+    //wind: u = step + 0.01 lon, v = -2
+    std::shared_ptr<fhweather::Field> w = fhweather::NewField(fhweather::Kind::Wind,run,g);
+    ASSERT_TRUE(fhweather::Load(*w,reader)) << w->error;
+    EXPECT_TRUE(w->Done());
+    EXPECT_EQ(w->Count(),13u);
+    float u, v;
+    ASSERT_TRUE(w->At(5.0,52.0,9.0,u,v));
+    EXPECT_NEAR(u,1.5 + 0.05,0.02);
+    EXPECT_NEAR(v,-2.0,1e-4);
+    std::vector<float> speed;
+    ASSERT_TRUE(w->Values(72.0,speed));
+    EXPECT_NEAR(g.Sample(speed,5.0,52.0),std::hypot(12.05,2.0),0.05);
+    //temperature: 10 + step - 0.1 lat
+    std::shared_ptr<fhweather::Field> t = fhweather::NewField(fhweather::Kind::Temperature,run,g);
+    ASSERT_TRUE(fhweather::Load(*t,reader)) << t->error;
+    float a, b;
+    ASSERT_TRUE(t->At(5.0,52.0,12.0,a,b));
+    EXPECT_NEAR(a,12.0 - 5.2,0.1);
+    //rain: the median accumulates 1 mm an hour, so 1 mm/h over every step, at the middle of the steps
+    std::shared_ptr<fhweather::Field> r = fhweather::NewField(fhweather::Kind::Rain,run,g);
+    ASSERT_TRUE(fhweather::Load(*r,reader)) << r->error;
+    EXPECT_EQ(r->Count(),FFForecast::BandHours("rain").size() - 1);
+    EXPECT_DOUBLE_EQ(r->FirstHour(),1.5);
+    ASSERT_TRUE(r->At(5.0,52.0,200.0,a,b));
+    EXPECT_NEAR(a,1.0,1e-3);
+    //(outside the grid: nothing)
+    EXPECT_FALSE(r->At(40.0,10.0,10.0,a,b));
+    //the colors: a picture twice as large each way, clear where there is no rain
+    int pw = 0, ph = 0;
+    std::vector<float> vals;
+    ASSERT_TRUE(r->Values(10.0,vals));
+    unsigned char * px = fhweather::Picture(fhweather::Kind::Rain,g,vals,2,pw,ph);
+    ASSERT_NE(px,nullptr);
+    EXPECT_EQ(pw,40);
+    EXPECT_EQ(ph,32);
+    EXPECT_GT(px[3],0);
+    std::free(px);
+    unsigned char c[4];
+    fhweather::Color(fhweather::Kind::Rain,0.0f,c);
+    EXPECT_EQ(c[3],0);
+    fhweather::Color(fhweather::Kind::Wind,fhweather::NaN(),c);
+    EXPECT_EQ(c[3],0);
+    //a run that is not there: an error, no frames
+    FFForecast::Run other;
+    FFForecast::ParseRun("2026_11_20/2",other);
+    std::shared_ptr<fhweather::Field> none = fhweather::NewField(fhweather::Kind::Wind,other,g);
+    EXPECT_FALSE(fhweather::Load(*none,reader));
+    EXPECT_EQ(none->Ready(),0u);
+    EXPECT_TRUE(none->failed.load());
+    //the forecast of a place: every step of the three
+    fhweather::PlaceSeries p;
+    p.lon = 5.0;
+    p.lat = 52.0;
+    p.run = run;
+    std::string err;
+    ASSERT_TRUE(fhweather::LoadPlace(p,reader,err)) << err;
+    ASSERT_EQ(p.hours.size(),13u);
+    EXPECT_NEAR(p.temp[2],12.0 - 5.2,0.1);
+    EXPECT_NEAR(p.speed[0],std::hypot(0.05,2.0),0.02);
+    EXPECT_NEAR(p.from[0],360.0 - std::atan2(0.05,2.0) * 180.0 / 3.14159265358979,1.0);   // from the north
+    EXPECT_STREQ(fhweather::Compass(p.from[0]),"N");
+    ASSERT_EQ(p.rain.size(),p.rain_from.size());
+    EXPECT_NEAR(p.rain.back(),1.0,1e-3);
+    //(the names of the kinds)
+    fhweather::Kind k;
+    EXPECT_TRUE(fhweather::KindOf("Temperature",k));
+    EXPECT_EQ(k,fhweather::Kind::Temperature);
+    EXPECT_FALSE(fhweather::KindOf("humidity",k));
 }
