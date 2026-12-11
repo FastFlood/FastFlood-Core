@@ -1,6 +1,7 @@
 #ifndef FF_NATIONALDEM_H
 #define FF_NATIONALDEM_H
 
+#include <filesystem>
 #include <vector>
 #include <memory>
 #include "map/map.h"
@@ -75,13 +76,26 @@ inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<GeoMapf> m)
 
     std::shared_ptr<GeoMapf> pixels;
     pixels = std::shared_ptr<GeoMapf>(new GeoMapf(0,3,3,0,0,1.0,1.0));
-    try {
-        readRasterPixels("country_compress_byte_v3.tif",pixels,c,r,3,3,0);
-    }catch (...) {
-
-        FF::coutI << "Could not find country id map "<< std::endl;
-        std::string exepath = getExecutableDirectory();
-        readRasterPixels(exepath + "/country_compress_byte_v3.tif",pixels,c,r,3,3,0);
+    //the country map: next to the program (as installed, and in the build), else in the working folder. Only a file
+    //that is there is opened: opening a missing one logs an error, and a logged error makes the run end as failed
+    //(also when the other place had the map)
+    {
+        std::string found;
+        for(const std::string & candidate : {getExecutableDirectory() + "/country_compress_byte_v3.tif",std::string("country_compress_byte_v3.tif")})
+        {
+            std::error_code ec;
+            if(std::filesystem::exists(candidate,ec))
+            {
+                found = candidate;
+                break;
+            }
+        }
+        if(found.empty())
+        {
+            FF::coutI << "Could not find the country map (country_compress_byte_v3.tif) next to the program or in the working folder: no national elevation" << std::endl;
+            return countries;
+        }
+        readRasterPixels(found,pixels,c,r,3,3,0);
     }
 
 

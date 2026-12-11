@@ -289,6 +289,9 @@ if(_fh_dist_files)
     endforeach()
     set(${out_var} ${_cmds} PARENT_SCOPE)
   endfunction()
+  # (for other folders, as the tests: the files and where they come from)
+  set_property(GLOBAL PROPERTY FH_RUNTIME_FILES "${_fh_dist_files}")
+  set_property(GLOBAL PROPERTY FH_RUNTIME_SRC "${_fh_runtime_src}")
   fh_runtime_copy_commands(_fh_cmds_here "${CMAKE_CURRENT_BINARY_DIR}")
   add_custom_target(fh_runtime_files ALL ${_fh_cmds_here}
     COMMENT "Data of the programs (proj.db, ...) next to them"

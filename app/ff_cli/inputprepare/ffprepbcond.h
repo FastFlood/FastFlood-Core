@@ -494,10 +494,13 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
 
             if(errorfc)
             {
+                //(no forecast of the rivers for this date, or none here: the GloFAS tiles cover the larger rivers. The
+                //run goes on with the forecast rain alone; an error here made a finished run end as failed, and the
+                //steps of the boundaries after this one were skipped)
                 Safe_Delete_MapVector(data_qda);
-                FF_ERROR("Could not download forecast discharge data ");
-                clear_maps();
-                return -1;
+                FF::coutI << "Warning: could not download the forecast river discharge (GloFAS) of " << date
+                          << ": no river inflow from the forecast, the forecast rain only" << std::endl;
+                return FF_PREP_CONTINUE;
             }
             if(data_qda.size() >= 31)
             {
