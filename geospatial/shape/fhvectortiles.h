@@ -402,7 +402,7 @@ struct Reader
 inline bool Deflate(const std::vector<unsigned char> & in, std::vector<unsigned char> & out)
 {
     out.resize(in.size() + in.size() / 8 + 1024);
-    //(level 6: a little smaller than the default for these arrays, at a similar speed)
+    // level 6: a little smaller than the default for these arrays, at a similar speed
     size_t got = 0;
     if(CPLZLibDeflate(in.data(),in.size(),6,out.data(),out.size(),&got) == nullptr) return false;
     out.resize(got);
@@ -440,7 +440,7 @@ inline TileGeometry Encode(std::vector<PartItem> & items, double ox, double oy)
     t.oy = oy;
     for(PartItem & it : items)
     {
-        //(marks straight into the arrays: a square of two triangles and its outline, a dash, a dot)
+        // marks straight into the arrays: a square of two triangles and its outline, a dash, a dot
         if(it.mark)
         {
             double h = 0.5 * it.msize;
@@ -482,7 +482,7 @@ inline TileGeometry Encode(std::vector<PartItem> & items, double ox, double oy)
         s->Destroy();
         delete s;
     }
-    //(only what is drawn is kept)
+    // only what is drawn is kept
     GLGeometryList & g = t.g;
     for(std::vector<float> * v : {&g.VertexPoint_x,&g.VertexPoint_y,&g.Point_Triangles_x,&g.Point_Triangles_y,&g.Point_Lines_x,&g.Point_Lines_y,
                                    &g.Point_Triangles_rx,&g.Point_Triangles_ry,&g.Point_Lines_rx,&g.Point_Lines_ry,
@@ -780,7 +780,7 @@ class Builder
         Box cell = m_Root.CellBox(key);
         TileGeometry t = Encode(items,cell.minx,cell.miny);
         if(t.fids.empty()) return b;
-        //(a 2^24th of the loose cell: the coordinates are within it)
+        // a 2^24th of the loose cell: the coordinates are within it
         std::vector<unsigned char> raw = Serialize(t,2.0 * m_Root.Cell(KeyDepth(key)) / 16777216.0), z;
         if(!detail::Deflate(raw,z)) { m_WriteFailed = true; return b; }
         b.raw = (uint32_t)(raw.size());
@@ -811,7 +811,7 @@ class Builder
     {
         double tol = m_Root.Cell(KeyDepth(key)) / (double)(OVERVIEW_PIXELS);
         Summary shapes, marks;
-        //(the grid of the marks: 2 pixels for lines and polygons, 4 for points (drawn as dots of 10 pixels))
+        // the grid of the marks: 2 pixels for lines and polygons, 4 for points (drawn as dots of 10 pixels)
         std::unordered_map<uint64_t,size_t> grid;
         Box lb = m_Root.LooseBox(key);
         auto add_mark = [&](int kind, double cx, double cy, int64_t fid)
@@ -842,7 +842,7 @@ class Builder
                 OGREnvelope e;
                 it.geometry->getEnvelope(&e);
                 double cx = 0.5 * (e.MinX + e.MaxX), cy = 0.5 * (e.MinY + e.MaxY);
-                //(a feature under two pixels is a mark: its shape can not be seen, its place can)
+                // a feature under two pixels is a mark: its shape can not be seen, its place can
                 std::unique_ptr<OGRGeometry> g = detail::Simplify(it.geometry.get(),tol,2.0 * tol);
                 if(!g)
                 {
@@ -859,7 +859,7 @@ class Builder
             }
             Summary().swap(s);
         }
-        //(too many shapes: the smallest become marks)
+        // too many shapes: the smallest become marks
         if(shapes.size() > OVERVIEW_SHAPES)
         {
             std::nth_element(shapes.begin(),shapes.begin() + (long)(OVERVIEW_SHAPES),shapes.end(),[](const PartItem & a, const PartItem & b){ return a.msize > b.msize; });
@@ -877,7 +877,7 @@ class Builder
         Blob bo = WriteBlob(own,key);
         Blob bv = WriteBlob(over,key);
         if(subtree > 0) StoreNode(key,bo,bv,subtree);
-        //(the summary for the parent: the overview and the own features, both are simplified again there)
+        // the summary for the parent: the overview and the own features, both are simplified again there
         for(PartItem & it : own) over.push_back(std::move(it));
         return over;
     }
@@ -896,7 +896,7 @@ class Builder
             OGREnvelope e;
             g->getEnvelope(&e);
             double cx = 0.5 * (e.MinX + e.MaxX), cy = 0.5 * (e.MinY + e.MaxY);
-            //(the center decides the cell, as in the grid of counts: a feature on the edge of two cells is in one)
+            // the center decides the cell, as in the grid of counts: a feature on the edge of two cells is in one
             if(m_Root.KeyAt(cx,cy,B) != bkey) return true;
             int d = m_Root.DepthForSize(std::max(e.MaxX - e.MinX,e.MaxY - e.MinY));
             if(d < B) return true;
@@ -908,7 +908,7 @@ class Builder
             items.push_back(std::move(it));
             return !m_State.cancel.load();
         });
-        //(the nodes: those with features and all above them up to the bucket)
+        // the nodes: those with features and all above them up to the bucket
         std::map<uint64_t,std::vector<size_t>> own;
         for(size_t i = 0; i < items.size(); i++) own[items[i].key].push_back(i);
         std::map<uint64_t,uint64_t> subtree;
@@ -920,7 +920,7 @@ class Builder
                 if(KeyDepth(k) <= B) break;
             }
         }
-        //(deepest first, so the summaries of the children are there when their parent is made)
+        // deepest first, so the summaries of the children are there when their parent is made
         std::vector<uint64_t> keys;
         for(auto & kv : subtree) keys.push_back(kv.first);
         std::sort(keys.begin(),keys.end(),[](uint64_t a, uint64_t b){ return KeyDepth(a) > KeyDepth(b) || (KeyDepth(a) == KeyDepth(b) && a < b); });
@@ -968,7 +968,7 @@ public:
     Builder(std::shared_ptr<const Source> src, const std::string & target, BuildState & state)
         : m_Src(std::move(src)), m_Target(target), m_State(state)
     {
-        //(one core is left to the window and the drawing)
+        // one core is left to the window and the drawing
         unsigned int hw = std::max(2u,std::thread::hardware_concurrency());
         m_Threads = (int)(std::max(1u,std::min(8u,hw - 1)));
     }
@@ -978,8 +978,8 @@ public:
     {
         const Info info = m_Src->GetInfo();
         FileStamp stamp = StampOf(info.path);
-        //(a source without a spatial index (a shapefile without .qix) would be read whole for every bucket: the tiles are
-        //made from an indexed copy that keeps the feature ids, thrown away after)
+        // a source without a spatial index (a shapefile without .qix) would be read whole for every bucket: the tiles are
+        //made from an indexed copy that keeps the feature ids, thrown away after
         std::string copy;
         if(!m_Src->HasFastSpatialFilter())
         {
@@ -1012,7 +1012,7 @@ public:
         m_Root.size *= 1.0 + 1e-9;
         m_Root.x0 = ext.minx;
         m_Root.y0 = ext.miny;
-        //(the first pass: a grid of counts of the centers, and the features larger than a cell of the grid)
+        // the first pass: a grid of counts of the centers, and the features larger than a cell of the grid
         m_State.Say("Looking where the features are");
         m_Counts.resize(GRID_DEPTH + 1);
         for(int d = 0; d <= GRID_DEPTH; d++) m_Counts[(size_t)(d)].assign((size_t)(1) << (2 * d),0);
@@ -1047,8 +1047,8 @@ public:
                 }
             }
         }
-        //(the buckets: the first level where no cell holds more than BUCKET_FEATURES; the deepest level: cells of about
-        //LEAF_FEATURES where the data is densest)
+        // the buckets: the first level where no cell holds more than BUCKET_FEATURES; the deepest level: cells of about
+        //LEAF_FEATURES where the data is densest
         int B = GRID_DEPTH;
         for(int d = 0; d <= GRID_DEPTH; d++)
         {
@@ -1060,7 +1060,7 @@ public:
         if(cmax > (uint32_t)(LEAF_FEATURES)) D += (int)(std::ceil(std::log((double)(cmax) / (double)(LEAF_FEATURES)) / std::log(4.0)));
         else
         {
-            //(sparse data: no deeper than needed for LEAF_FEATURES per cell)
+            // sparse data: no deeper than needed for LEAF_FEATURES per cell
             for(int d = 0; d <= GRID_DEPTH; d++)
             {
                 uint32_t mx = *std::max_element(m_Counts[(size_t)(d)].begin(),m_Counts[(size_t)(d)].end());
@@ -1077,7 +1077,7 @@ public:
         std::vector<std::tuple<double,double,int,int64_t>>().swap(large);
         std::sort(m_Upper.begin(),m_Upper.end());
 
-        //(the file: a header with the place of the table, the parts, the table at the end)
+        // the file: a header with the place of the table, the parts, the table at the end
         std::string tmp = m_Target + ".part";
         m_File = VSIFOpenL(tmp.c_str(),"wb");
         if(m_File == nullptr)
@@ -1093,7 +1093,7 @@ public:
         VSIFWriteL(&zero,8,1,m_File);
         m_At = 10 + 4 + 8 + 8;
 
-        //(the buckets in Z order, several at a time; four done siblings make their parent at once, so few summaries wait)
+        // the buckets in Z order, several at a time; four done siblings make their parent at once, so few summaries wait
         m_State.Say("Building the tiles");
         std::vector<uint64_t> buckets;
         {
@@ -1161,7 +1161,7 @@ public:
             pd.sum = FinishNode(p,own,ch,sub);
             finished(p,std::move(pd));
         };
-        //(the workers take the next bucket as soon as they are free; the nodes above are made here, as their children come)
+        // the workers take the next bucket as soon as they are free; the nodes above are made here, as their children come
         std::atomic<size_t> next{0};
         std::mutex qm;
         std::condition_variable qcv;
@@ -1187,7 +1187,7 @@ public:
                 qcv.notify_one();
             });
         }
-        //(the progress by features, not by buckets: the dense buckets take longer)
+        // the progress by features, not by buckets: the dense buckets take longer
         uint64_t total_features = 0, done_features = 0;
         for(uint64_t k : buckets) total_features += CountAt(k);
         size_t done_buckets = 0;
@@ -1208,8 +1208,8 @@ public:
             m_State.progress = (copy.empty()? 0.25 : 0.3) + (copy.empty()? 0.7 : 0.65) * (double)(done_features) / (double)(std::max<uint64_t>(1,total_features));
         }
         for(std::thread & t : workers) t.join();
-        //(every node above the buckets is made when its last child with data is done: the counts of the grid hold the
-        //centers of all features, so none can be left waiting)
+        // every node above the buckets is made when its last child with data is done: the counts of the grid hold the
+        //centers of all features, so none can be left waiting
         if(!m_State.cancel && !pending.empty())
         {
             VSIFCloseL(m_File);
@@ -1224,7 +1224,7 @@ public:
             m_State.Say("Stopped");
             return false;
         }
-        //(the table)
+        // the table
         detail::Writer w;
         w.Put<uint64_t>(stamp.size);
         w.Put<int64_t>(stamp.mtime);

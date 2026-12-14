@@ -62,7 +62,7 @@ inline std::vector<double> UnitHydrograph(const std::string & method, double are
     {
         if(method == "reservoir") n = 1.0;
         double k = std::max(k_h,1e-6);
-        //(the mean of the impulse response over each step: Gamma(n, k) density integrated by sub steps)
+        // the mean of the impulse response over each step: Gamma(n, k) density integrated by sub steps
         double end = k * (n + 10.0 * std::sqrt(n)) + step_h;
         for(double t0 = 0.0; t0 < end; t0 += step_h)
         {

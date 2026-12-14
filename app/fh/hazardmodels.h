@@ -14,6 +14,7 @@
 #include "../fha_cli/fhaoptions.h"
 #include "../fd_cli/fdoptions.h"
 #include "../fc_cli/fcoptions.h"
+#include "../ft_cli/ftoptions.h"
 #include "../fe_cli/feoptions.h"
 #include "../fn_cli/fnoptions.h"
 #include "../fr_cli/froptions.h"
@@ -60,6 +61,9 @@ inline void AddHazardModelPrograms()
         {"drought","spei","deficit","soil moisture"},AddCLDroughtOptions,{"speiout","sevout","durout"});
     add("coast","fastcoast","FastCoast","Hazard models/Coastal","Coastal floods from storm surge and sea level rise.",
         {"coast","coastal","surge","sea level"},AddCLCoastOptions,{"hmaxout","vmaxout"});
+    add("tsunami","fasttsunami","FastTsunami","Hazard models/Tsunami","Tsunamis from earthquakes, landslides and impacts: wave height, inundation, flow speed and arrival time, with global bathymetry and return periods.",
+        {"tsunami","earthquake","wave","inundation","run-up","subduction","bathymetry"},AddCLTsunamiOptions,{"waveout","inunout","vmaxout","arrivalout"});
+    p.back().input_outputs = {"dout","oceandout"};
     add("erosion","fasterosion","FastErosion","Hazard models/Erosion","Soil erosion, deposition and sediment yield.",
         {"erosion","sediment","soil loss","deposition"},AddCLErosionOptions,{"erout","depout","sdyout"});
     add("noise","fastnoise","FastNoise","Hazard models/Noise","Noise pollution from roads, railways, industry and aircraft (Lden, Lnight).",

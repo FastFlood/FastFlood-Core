@@ -484,7 +484,7 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 const int r_src = (int)culverts_source_row[idc], c_src = (int)culverts_source_col[idc];
                 const int r_tgt = (int)culverts_target_row[idc], c_tgt = (int)culverts_target_col[idc];
                 if(r_src < 0 || c_src < 0 || r_src >= DEM->nrRows() || c_src >= DEM->nrCols()) continue;
-                //(the culvert that took the water at this inlet, see culvid)
+                // the culvert that took the water at this inlet, see culvid
                 if(culvid == nullptr || (int)culvid->data[r_src][c_src] != (int)idc) continue;
                 float q = qculv_map->data[r_src][c_src];
                 qculv_map->data[r_src][c_src] = 0.0f;
@@ -508,13 +508,13 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 around(r_tgt,c_tgt,[&](int, int, float z, float h){ n_out++; l_out += z + h; z_out += z; z_min = std::min(z_min,z); z_max = std::max(z_max,z); });
                 if(n_in == 0 || n_out == 0 || !(h_in > 0.0)) continue;
                 l_in /= n_in; l_out /= n_out; z_out /= n_out;
-                //(equal levels at most)
+                // equal levels at most
                 q = std::min(q,(float)std::max(0.0,0.5 * (l_in - l_out)/(1.0/n_in + 1.0/n_out)));
-                //(the outlet at most at the normal depth of the capacity flow)
+                // the outlet at most at the normal depth of the capacity flow
                 const double slope = std::min(0.1,std::max(0.001,(double)(z_max - z_min)/(2.0 * std::fabs(dx))));
                 const double h_q = std::pow(std::max(0.0f,culvert_q[idc]) * 0.035/(3.0 * std::fabs(dx) * std::sqrt(slope)),0.6);
                 q = std::min(q,(float)std::max(0.0,n_out * (z_out + h_q - l_out)));
-                //(a subtle dip at the inlet)
+                // a subtle dip at the inlet
                 q = std::min(q,(float)(0.1 * h_in));
                 if(!(q > 0.0f)) continue;
                 around(r_src,c_src,[&](int rn, int cn, float, float h)
@@ -525,7 +525,7 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                     culvert_takes[idc].push_back({(float)(rn * DEM->nrCols() + cn),t,0.0f});
                 });
             }
-            //(the total take of every cell before the flux limiter, to know which part of each take went through)
+            // the total take of every cell before the flux limiter, to know which part of each take went through
             for(auto & tk : culvert_takes)
             {
                 for(auto & e : tk)

@@ -152,7 +152,7 @@ inline std::vector<Section> Sections(const Poly & pl, GeoMapf * dem, double spac
     std::vector<Section> out;
     double kx, ky;
     MetersPerUnit(dem,kx,ky);
-    //(the line in meters)
+    // the line in meters
     std::vector<LSMVector2> q;
     for(const LSMVector2 & v : pl.p) q.push_back(LSMVector2((float)(v.x * kx),(float)(v.y * ky)));
     std::vector<double> cum(1,0.0);
@@ -173,7 +173,7 @@ inline std::vector<Section> Sections(const Poly & pl, GeoMapf * dem, double spac
         if(len <= 0.0) continue;
         dx /= len;
         dy /= len;
-        //(left of the direction)
+        // left of the direction
         double nx = -dy, ny = dx;
         Section sc;
         sc.feature = pl.feature;
@@ -328,7 +328,7 @@ inline bool WriteHecRas(const std::string & path, const std::vector<Poly> & reac
         LSMVector2 mid = r.p[r.p.size()/2];
         f << "Rch Text X Y=" << mid.x << "," << mid.y << "\r\n";
         f << "Reverse River Text= 0 \r\n\r\n";
-        //(river stations: the distance to the downstream end, the upstream section first)
+        // river stations: the distance to the downstream end, the upstream section first
         double total = rs.back()->station + (rs.size() > 1? rs.back()->station - rs[rs.size() - 2]->station : 0.0);
         for(size_t k = 0; k < rs.size(); k++)
         {

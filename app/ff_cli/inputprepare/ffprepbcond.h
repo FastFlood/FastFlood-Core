@@ -494,9 +494,9 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
 
             if(errorfc)
             {
-                //(no forecast of the rivers for this date, or none here: the GloFAS tiles cover the larger rivers. The
+                // no forecast of the rivers for this date, or none here: the GloFAS tiles cover the larger rivers. The
                 //run goes on with the forecast rain alone; an error here made a finished run end as failed, and the
-                //steps of the boundaries after this one were skipped)
+                //steps of the boundaries after this one were skipped
                 Safe_Delete_MapVector(data_qda);
                 FF::coutI << "Warning: could not download the forecast river discharge (GloFAS) of " << date
                           << ": no river inflow from the forecast, the forecast rain only" << std::endl;
@@ -699,10 +699,10 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                     //FF::cout << "windowsi " << windowsi << std::endl;
                     int rt_final = 0;
                     int ct_final = 0;
-                    //(large rivers, -inflowsnap km2, default 1000: the inflow on the centre line of the estimated river
+                    // large rivers, -inflowsnap km2, default 1000: the inflow on the centre line of the estimated river
                     //bed nearest to where the river crosses the edge (the OpenStreetMap river with its matched width, the
                     //deepest cut across the bed), not the lowest cell, which in a detailed elevation model can be a pond,
-                    //a side arm or a ditch next to the river; without a bed nearby the lowest cell as before)
+                    //a side arm or a ditch next to the river; without a bed nearby the lowest cell as before
                     double snap_da = 1000.0;
                     if(g_parser.IsArgSet("inflowsnap")) snap_da = g_parser.GetValueD("inflowsnap",0);
                     GeoMapf * BD = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
@@ -725,7 +725,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                                 if(pcr::isMV(g_input.DEM->data[rt][ct]) || g_input.DEM->CheckIsEdgeOfMaskedDomain(rt,ct)) continue;
                                 float b = bd(rt,ct);
                                 if(!(b > 0.25f)) continue;
-                                //(the centre of the bed: the deepest across it, in one of the four directions)
+                                // the centre of the bed: the deepest across it, in one of the four directions
                                 bool ridge = (b >= bd(rt,ct-1) && b >= bd(rt,ct+1)) || (b >= bd(rt-1,ct) && b >= bd(rt+1,ct)) ||
                                              (b >= bd(rt-1,ct-1) && b >= bd(rt+1,ct+1)) || (b >= bd(rt-1,ct+1) && b >= bd(rt+1,ct-1));
                                 if(!ridge) continue;
@@ -840,7 +840,7 @@ inline int FFPrepBoundaryBlockEdges(FFPrepContext &ctx)
                     FFFetchPMTiles(
                         g_input.ff_ret_WH.get(),
                         FF_URL_RIVERS,
-                        //(at least zoom 9 here; on most grids the same request as the river filter, so shared)
+                        // at least zoom 9 here; on most grids the same request as the river filter, so shared
                         std::vector<int>{std::max(9,FFRiverLevels(g_input.ff_ret_WH.get())[0])},
                         g_input.ff_input_token,1.25,ff_zl_ratio_globalrivers);
         }

@@ -107,7 +107,7 @@ void FHShell::DrawServices()
     std::shared_ptr<FHServicesState> st = FHServices();
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
-    ImGui::SetNextWindowSize(ImVec2(720.0f * s,560.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(720.0f * s,560.0f * s)),ImGuiCond_Appearing);
     if(!ImGui::Begin(ICON_LC_SERVER "  Web services###services",&m_ServicesOpen,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         ImGui::End();
@@ -187,7 +187,7 @@ void FHShell::DrawServices()
             ImGui::SameLine();
             ImGui::TextUnformatted(l.title.c_str());
             if(!l.info.empty()) FHUI::Tooltip(l.info.substr(0,600).c_str());
-            //(an image in another coordinate system than web mercator: shown reprojected; the map can take that system)
+            // an image in another coordinate system than web mercator: shown reprojected; the map can take that system
             bool other_crs = l.kind == "tiles" && !l.crs.empty() && l.crs != "EPSG:3857";
             if(other_crs)
             {

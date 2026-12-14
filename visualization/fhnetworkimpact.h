@@ -106,7 +106,7 @@ inline Blocked Block(const Graph & g, const GeoMapf * hazard, double threshold)
         {
             const auto & a = g.xy[u];
             const auto & c = g.xy[(size_t)(g.adj[u][k].to)];
-            //(samples along the segment: every quarter, so a narrow flood across a long segment is found)
+            // samples along the segment: every quarter, so a narrow flood across a long segment is found
             double h = 0;
             for(int s = 0; s <= 4; s++) { double t = s / 4.0; h = std::max(h,HazardAt(hazard,a.first + t * (c.first - a.first),a.second + t * (c.second - a.second))); }
             bl.d[u][k] = (float)(h);

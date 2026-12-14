@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fd_cli/fd_mainclifunc.h"
 
-// the fastdrought command line program (fdmainclifunc, the same function as fastdrought.exe): the options, the licence check,
+// the fastdrought command line program (fdmainclifunc, the same function as fastdrought.exe): the options, runs without a key,
 // and a run offline on synthetic data (a dry climate)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastdroughtCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastdroughtCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastdroughtCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastdroughtCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastdrought_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastdroughtCLISuite, OfflineRun)

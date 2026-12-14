@@ -98,7 +98,7 @@ install(FILES "${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOT
 # the programs of the hazard models in fasthazard/bin (the module finds them there)
 if(FH_PYTHON_PROGRAMS)
   set(_fh_py_programs)
-  foreach(p IN ITEMS fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion fastnoise fastrisk fastwildfire)
+  foreach(p IN ITEMS fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasttsunami fasterosion fastnoise fastrisk fastwildfire)
     if(TARGET ${p})
       list(APPEND _fh_py_programs ${p})
     endif()

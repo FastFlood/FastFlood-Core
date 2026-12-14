@@ -155,7 +155,7 @@ inline bool FHRegisterLinkHandler(std::string & err)
         err = "Could not write " + (dir / "fasthazard-links.desktop").string();
         return false;
     }
-    //(the default for the scheme; without xdg-mime the desktop may still pick it up from the file)
+    // the default for the scheme; without xdg-mime the desktop may still pick it up from the file
     int r = std::system("xdg-mime default fasthazard-links.desktop x-scheme-handler/fasthazard >/dev/null 2>&1");
     (void)r;
     return true;

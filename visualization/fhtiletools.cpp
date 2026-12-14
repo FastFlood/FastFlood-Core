@@ -412,7 +412,7 @@ void FHRegisterTileTools()
             if(inputs.empty()) { ctx.error = "Give inputs"; return false; }
             int gminz = (int)(ctx.args.GetNumber("minzoom",0)), gmaxz = (int)(ctx.args.GetNumber("maxzoom",-1));
             std::string format = ctx.args.GetText("format","PNG"), render = ctx.args.GetText("render","as is"), resampling = ctx.args.GetText("resampling","bilinear");
-            //(a GDAL without the WEBP or JPEG driver: the tiles become PNG instead of failing)
+            // a GDAL without the WEBP or JPEG driver: the tiles become PNG instead of failing
             if(format != "PNG" && GetGDALDriverManager()->GetDriverByName(format.c_str()) == nullptr)
             {
                 ctx.Log("This GDAL has no " + format + " driver: the tiles are PNG");
@@ -453,7 +453,7 @@ void FHRegisterTileTools()
                     TryParseNumber(ctx.args.GetText("min",""),mn);
             TryParseNumber(ctx.args.GetText("max",""),mx);
                 }
-                //(the bounds in longitude and latitude)
+                // the bounds in longitude and latitude
                 {
                     double gt[6];
                     if(sd->GetGeoTransform(gt) == CE_None && sd->GetSpatialRef() != nullptr)
@@ -497,7 +497,7 @@ void FHRegisterTileTools()
                 }else if(render == "colors")
                 {
                     GDALClose(sh);
-                    //(the gradient between min and max as percentages of the values: written with the values)
+                    // the gradient between min and max as percentages of the values: written with the values
                     std::string table;
                     {
                         std::string pct = ColorTable(ctx.args.GetText("gradient","viridis"));
@@ -593,7 +593,7 @@ void FHRegisterTileTools()
                 }
                 //every zoom level: the colored data warped to web mercator at the resolution of the level (aligned to the
                 //tiles), written as MBTiles by GDAL and packed into the archive
-                const double world = 156543.03392804097;     //(meters per cell at zoom 0)
+                const double world = 156543.03392804097;     // meters per cell at zoom 0
                 std::string warp_r = render == "terrarium"? std::string("near") : (resampling == "nearest"? std::string("near") : resampling);
                 auto warp = [&](double res, const std::string & vrt) -> bool
                 {
@@ -623,7 +623,7 @@ void FHRegisterTileTools()
                 int top = maxz;
                 if(top < 0)
                 {
-                    //(the level with cells as fine as the data)
+                    // the level with cells as fine as the data
                     std::string probe = tag + ".probe.vrt";
                     temps.push_back(probe);
                     if(!warp(0.0,probe)) { ctx.error = err; RemoveFiles(temps); return false; }
@@ -650,7 +650,7 @@ void FHRegisterTileTools()
                     a.Co("QUALITY",std::to_string((int)(ctx.args.GetNumber("quality",80))));
                     a.Co("RESAMPLING","NEAREST");
                     a.Co("ZOOM_LEVEL_STRATEGY","AUTO");
-                    if(render == "terrarium") a.Co("TILE_FORMAT","PNG");    //(encoded heights must be exact: lossless PNG)
+                    if(render == "terrarium") a.Co("TILE_FORMAT","PNG");    // encoded heights must be exact: lossless PNG
                     a.Co("NAME",ctx.args.GetText("name","FastHazard"));
                     std::vector<char *> argv = a.Argv();
                     GDALTranslateOptions * o = GDALTranslateOptionsNew(argv.data(),nullptr);
@@ -670,7 +670,7 @@ void FHRegisterTileTools()
                         RemoveFiles(temps);
                         return false;
                     }
-                    //(the files of this level are not needed any more: large data does not pile up on disk)
+                    // the files of this level are not needed any more: large data does not pile up on disk
                     RemoveFiles({vrt,mb});
                 }
                 ctx.Log("Source " + std::to_string(i + 1) + ": zoom " + std::to_string(minz) + " to " + std::to_string(top));

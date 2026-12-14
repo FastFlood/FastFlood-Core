@@ -55,6 +55,10 @@
 #include <algorithm>
 #include <memory>
 #include "uiscripthost.h"
+#include "ui/fhanimexport.h"
+#include <thread>
+#include <fstream>
+#include <nlohmann/json.hpp>
 
 
 // --- the script functions -----------------------------------------------------------------------------------------------
@@ -203,9 +207,66 @@ inline bool UIScriptSimHistoryOpen(const std::string & path)
     bool ok = false;
     std::string report;
     UIInvoke([&](){ if(h.sim_history_open) ok = h.sim_history_open(path,report); });
-    //(without a window there is no time slider to open it in: nothing to do)
+    // without a window there is no time slider to open it in: nothing to do
     if(!ok && !UIScriptNoMap()) UIScriptError("Could not open the history: " + report);
     return ok;
+}
+
+// an animation of a saved history (its folder or history.json): opened in the player, every frame shown on the map and
+// written as a GIF or a video (by the extension of out); waits until it is written
+inline bool UIScriptSimAnimation(const std::string & history, const std::string & out, double fps, int width, const std::string & title, int every)
+{
+    UIScriptHost & h = GetUIScriptHost();
+    bool ok = false;
+    std::string report;
+    UIInvoke([&](){ if(h.sim_history_open) ok = h.sim_history_open(history,report); });
+    if(!ok)
+    {
+        if(!UIScriptNoMap()) UIScriptError("Could not open the history: " + report);
+        return false;
+    }
+    // the times of the frames
+    std::filesystem::path hp(history);
+    std::error_code ec;
+    if(std::filesystem::is_directory(hp,ec)) hp /= "history.json";
+    std::vector<double> times;
+    try
+    {
+        std::ifstream in(hp);
+        nlohmann::json j;
+        in >> j;
+        times = j.value("times",std::vector<double>());
+    }catch(...) {}
+    if(times.size() < 2) { UIScriptError("The history has fewer than two frames"); return false; }
+    FHAnimationRequest req;
+    req.source = 1;
+    req.times = times;
+    req.first = 0;
+    req.last = times.size() - 1;
+    req.every = std::max(1,every);
+    req.path = out;
+    req.fps = std::clamp(fps,0.5,60.0);
+    req.max_width = std::max(0,width);
+    req.title = title;
+    req.stamp = true;
+    req.history = hp.parent_path().string();
+    UIInvoke([&](){ FHAnimationBegin(req); });
+    // on the interface thread itself, as a command typed in the app, it is started and written while the app draws: no
+    // waiting there, that would stop the drawing
+    if(UIInvokeQueue::Get().IsUIThread()) return true;
+    // the frames are written by the interface while it draws them
+    while(true)
+    {
+        bool active = true;
+        UIInvoke([&](){ active = FHAnimation().active; });
+        if(!active) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    int done = 0;
+    std::string rep;
+    UIInvoke([&](){ done = FHAnimation().done; rep = FHAnimation().last_report; });
+    if(done != 1) UIScriptError("The animation was not written: " + rep);
+    return done == 1;
 }
 
 inline std::string UIScriptSimMaxMap(const std::string & name)
@@ -599,7 +660,7 @@ inline bool UIScriptChartSave(const std::string & title, const std::string & fil
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
-    //(two frames so the chart is drawn where it is now)
+    // two frames so the chart is drawn where it is now
     std::this_thread::sleep_for(std::chrono::milliseconds(150));
     if(!GetScriptChartRects().Get(title,r))
     {
@@ -1550,7 +1611,7 @@ inline std::string UIScriptShowStreamed(const std::string & id_or_url, int band)
     {
         return "";
     }
-    //(the header is read here, on the thread of the script: the interface then finds it in the cache and does not wait)
+    // the header is read here, on the thread of the script: the interface then finds it in the cache and does not wait
     {
         std::string oerr;
         if(!FHOpenCog(url,oerr))
@@ -1562,7 +1623,7 @@ inline std::string UIScriptShowStreamed(const std::string & id_or_url, int band)
     std::string title = d != nullptr? d->title : url.substr(url.find_last_of("/:") + 1);
     UIScriptHost & h = GetUIScriptHost();
     std::string name = title;
-    //(a name no layer has yet)
+    // a name no layer has yet
     for(int k = 2; k < 1000; k++)
     {
         bool used = false;
@@ -1926,7 +1987,7 @@ inline void UIScriptChartClear()
 
 inline std::string UIScriptClimateStats(const std::string & hazard, double lon, double lat)
 {
-    //(the rainfall forecast is open data)
+    // the rainfall forecast is open data
     if(hazard != "forecast" && !UIScriptAccess("the climate statistics",FHAccessNeed::Data))
     {
         return "";
@@ -1981,7 +2042,7 @@ void RegisterUIScriptAPI(asIScriptEngine * engine)
 {
     std::vector<UIScriptFunctionDoc> & docs = UIScriptDocs();
     docs.clear();
-    //(the statistics and matrices of the scripting library)
+    // the statistics and matrices of the scripting library
     for(const FHScriptStatsDoc & d : ScriptStatsDocs())
     {
         docs.push_back({d.decl,"Analysis/" + d.category,d.description});
@@ -2033,6 +2094,7 @@ void RegisterUIScriptAPI(asIScriptEngine * engine)
     reg("string MapSelectionToLayer(const string &in name = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptSelectionToLayer),"Interface/Map","The selected features as a new vector layer (a copy); returns its name.");
     reg("bool SimulationHistorySave(const string &in folder)",FH_SCRIPT_PTR_FUNCTION(UIScriptSimHistorySave),"Interface/Simulation","Saves the frames that the live simulation kept (every map of every frame as a GeoTIFF, with history.json) in a folder, to play back later with SimulationHistoryOpen.");
     reg("bool SimulationHistoryOpen(const string &in path)",FH_SCRIPT_PTR_FUNCTION(UIScriptSimHistoryOpen),"Interface/Simulation","Opens a saved simulation history (its folder or history.json) to play it back on the map.");
+    reg("bool SimulationAnimation(const string &in history, const string &in path, double fps = 8, int width = 1280, const string &in title = \"\", int every = 1)",FH_SCRIPT_PTR_FUNCTION(UIScriptSimAnimation),"Interface/Simulation","Writes the frames of a saved simulation history (its folder or history.json, as the dynamic models write it) as an animation, as the map shows them, with the legend and the time: an animated GIF (out ending in .gif, built in) or a video (.mp4, .webm, .mov) with the ffmpeg of the system. fps: frames per second; width: pixels (0: as the map); title: above the time; every: every n-th frame. Waits until it is written.");
     reg("string SimulationMaxMap(const string &in map = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptSimMaxMap),"Interface/Simulation","The maximum of a kept map of the simulation over all frames (empty: the first, the water height) and the time it was reached, as new data; returns the name of the maximum.");
     reg("bool MapSetCrs(const string &in crs)",FH_SCRIPT_PTR_FUNCTION(UIScriptSetMapCrs),"Interface/Map","Sets the coordinate system of the map (an EPSG code such as EPSG:28992, a PROJ string or WKT; EPSG:3857 is web mercator, the default). Layers, background maps and web layers are reprojected to it; the view stays where it is.");
     reg("string MapCrs()",FH_SCRIPT_PTR_FUNCTION(UIScriptMapCrs),"Interface/Map","The coordinate system of the map (as set with MapSetCrs, EPSG:3857 by default).");
@@ -2046,7 +2108,7 @@ void RegisterUIScriptAPI(asIScriptEngine * engine)
     reg("string MapRasterize(const string &in vector_layer, const string &in target_raster_layer, const string &in attribute = \"\", bool burn = false, double burn_value = 1.0, const string &in out_name = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptMapRasterize),"Interface/Processing","Rasterizes a vector layer onto a target raster layer's grid and adds the result to the map.");
     reg("string MapVectorWarp(const string &in layer, const string &in target_crs_or_layer, const string &in out_name = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptMapVectorWarp),"Interface/Processing","Reprojects a vector layer to a target EPSG/CRS or another layer's CRS and adds the result to the map.");
     reg("string MapVectorClip(const string &in layer, const Region &in area, const string &in out_name = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptMapVectorClip),"Interface/Processing","Clips a vector layer to a WGS84 Region(west, east, south, north) and adds the result to the map.");
-    reg("void UIPanel(const string &in name)",FH_SCRIPT_PTR_FUNCTION(UIScriptPanel),"Interface/Panels","Opens a panel: layers, data, tools, runs, simulation, adaptation, charts, reference, console, settings.");
+    reg("void UIPanel(const string &in name)",FH_SCRIPT_PTR_FUNCTION(UIScriptPanel),"Interface/Panels","Opens a panel: layers, data, tools, runs, simulation, adaptation, structures, charts, reference, console, settings.");
     reg("void UITool(const string &in id)",FH_SCRIPT_PTR_FUNCTION(UIScriptTool),"Interface/Panels","Opens the form of a tool.");
     reg("void UIMessage(const string &in title, const string &in text)",FH_SCRIPT_PTR_FUNCTION(UIScriptMessage),"Interface/Panels","Shows a message.");
     reg("void UITheme(const string &in name)",FH_SCRIPT_PTR_FUNCTION(UIScriptTheme),"Interface/Panels","Sets the theme: light or dark.");

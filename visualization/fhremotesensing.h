@@ -52,7 +52,7 @@ inline bool SensorOf(const std::string & name, Sensor & s, std::string & err)
     s = Sensor();
     if(n == "sentinel2" || n == "sentinel-2" || n == "s2" || n == "sentinel2_l2a")
     {
-        //(L2A: 12 bands B1 B2 B3 B4 B5 B6 B7 B8 B8A B9 B11 B12; reflectance = value / 10000 - 0.1 since baseline 04.00)
+        // L2A: 12 bands B1 B2 B3 B4 B5 B6 B7 B8 B8A B9 B11 B12; reflectance = value / 10000 - 0.1 since baseline 04.00
         s.band = {{"coastal",1},{"blue",2},{"green",3},{"red",4},{"re1",5},{"re2",6},{"re3",7},{"nir",8},{"nir2",9},{"wv",10},{"swir1",11},{"swir2",12}};
         s.scale = 0.0001; s.offset = -0.1;
     }else if(n == "sentinel2_l1c")
@@ -61,12 +61,12 @@ inline bool SensorOf(const std::string & name, Sensor & s, std::string & err)
         s.scale = 0.0001; s.offset = -0.1;
     }else if(n == "landsat8" || n == "landsat9" || n == "landsat")
     {
-        //(OLI collection 2 level 2: SR_B1..SR_B7; reflectance = 0.0000275 value - 0.2)
+        // OLI collection 2 level 2: SR_B1..SR_B7; reflectance = 0.0000275 value - 0.2
         s.band = {{"coastal",1},{"blue",2},{"green",3},{"red",4},{"nir",5},{"swir1",6},{"swir2",7}};
         s.scale = 0.0000275; s.offset = -0.2;
     }else if(n == "landsat5" || n == "landsat7" || n == "landsat4")
     {
-        //(TM/ETM+ collection 2 level 2 without the thermal band: SR_B1 B2 B3 B4 B5 B7)
+        // TM/ETM+ collection 2 level 2 without the thermal band: SR_B1 B2 B3 B4 B5 B7
         s.band = {{"blue",1},{"green",2},{"red",3},{"nir",4},{"swir1",5},{"swir2",6}};
         s.scale = 0.0000275; s.offset = -0.2;
     }else if(n == "planetscope" || n == "rgbn" || n == "bgrn")
@@ -170,7 +170,7 @@ inline bool ComputeIndices(const std::vector<const Grid *> & bands, const Sensor
         if(it->second < 1 || it->second > (int)(bands.size())) { err = "The " + n + " band is band " + std::to_string(it->second) + ", but there are " + std::to_string(bands.size()) + " bands"; return false; }
         g[n] = bands[(size_t)(it->second - 1)];
     }
-    //(digital numbers or reflectance: from the values)
+    // digital numbers or reflectance: from the values
     double mx = 0;
     for(auto & kv : g) for(size_t i = 0; i < kv.second->N(); i += 97) if(!std::isnan(kv.second->v[i])) mx = std::max(mx,(double)(kv.second->v[i]));
     bool dn = mx > 1.5;
@@ -208,13 +208,13 @@ inline Grid CloudMaskOf(const Grid & qa, const std::string & kind, bool snow, bo
         bool bad = false;
         if(kind == "scl")
         {
-            //(0 no data, 1 saturated, 2 dark, 3 cloud shadow, 4 vegetation, 5 bare, 6 water, 7 unclassified, 8 cloud medium,
-            // 9 cloud high, 10 thin cirrus, 11 snow)
+            // 0 no data, 1 saturated, 2 dark, 3 cloud shadow, 4 vegetation, 5 bare, 6 water, 7 unclassified, 8 cloud medium,
+            // 9 cloud high, 10 thin cirrus, 11 snow
             if(q == 0) continue;
             bad = q == 1 || q == 8 || q == 9 || (shadow && q == 3) || (cirrus && q == 10) || (snow && q == 11);
         }else
         {
-            //(bit 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow)
+            // bit 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow
             if(q & 1) continue;
             bad = (q & (1 << 3)) || (q & (1 << 1)) || (cirrus && (q & (1 << 2))) || (shadow && (q & (1 << 4))) || (snow && (q & (1 << 5)));
         }
@@ -239,7 +239,7 @@ inline Grid CloudMaskSpectral(const Grid & blue, const Grid & green, const Grid 
         {
             float s = swir1->v[i];
             float ndsi = (g + s) > 0? (g - s) / (g + s) : 0;
-            if(ndsi > 0.4f) cloud = false;   //(snow)
+            if(ndsi > 0.4f) cloud = false;   // snow
         }
         float ndwi = (g + n) > 0? (g - n) / (g + n) : 0;
         bool dark = n < 0.08f && (swir1 == nullptr || std::isnan(swir1->v[i]) || swir1->v[i] < 0.06f) && ndwi < 0.0f;
@@ -427,7 +427,7 @@ inline bool Coregister(const Grid & reference, const Grid & moving, int window, 
     int n = 1;
     while(n * 2 <= std::min({window,reference.w,reference.h})) n *= 2;
     if(n < 16) return false;
-    //(coarse: a quarter of the resolution, then the moving image shifted by that and refined)
+    // coarse: a quarter of the resolution, then the moving image shifted by that and refined
     double cx = 0, cy = 0, cp = 0;
     if(std::min(reference.w,reference.h) >= 4 * 32)
     {
@@ -452,8 +452,8 @@ inline bool Coregister(const Grid & reference, const Grid & moving, int window, 
     double fx = 0, fy = 0;
     if(!PhaseCorrelation(reference,m1,n,fx,fy,peak)) return false;
     dx = cx + fx; dy = cy + fy;
-    //(the peak of the correlation is not exact between cells: the rest of the shift is measured again on the moved
-    // image, a few times)
+    // the peak of the correlation is not exact between cells: the rest of the shift is measured again on the moved
+    // image, a few times
     for(int it = 0; it < 4; it++)
     {
         double rx = 0, ry = 0, p2 = 0;
@@ -477,7 +477,7 @@ inline bool DateOf(const std::string & name, double & days)
     auto mk = [&](int y, int mo, int d) -> bool
     {
         if(y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
-        //(days since 1970 without the time zone: the civil date algorithm)
+        // days since 1970 without the time zone: the civil date algorithm
         int yy = y - (mo <= 2? 1 : 0);
         int era = (yy >= 0? yy : yy - 399) / 400;
         unsigned yoe = (unsigned)(yy - era * 400);
@@ -500,7 +500,7 @@ inline bool DateOf(const std::string & name, double & days)
 inline bool DateText(const std::string & t, double & days) { return DateOf("d" + t,days); }
 inline int MonthOf(double days)
 {
-    //(civil from days)
+    // civil from days
     long z = (long)(std::floor(days)) + 719468;
     long era = (z >= 0? z : z - 146096) / 146097;
     unsigned doe = (unsigned)(z - era * 146097);
@@ -566,7 +566,7 @@ inline bool SeriesOfCells(const std::vector<const Grid *> & series, const std::v
             {
                 size_t m = v.size();
                 if(m < 3) continue;
-                //(Theil-Sen: the median of the pairwise slopes, per year; Mann-Kendall S with its normal approximation)
+                // Theil-Sen: the median of the pairwise slopes, per year; Mann-Kendall S with its normal approximation
                 std::vector<double> sl;
                 sl.reserve(m * (m - 1) / 2);
                 double S = 0;

@@ -38,7 +38,7 @@ struct FHClassTable
             std::transform(c.begin(),c.end(),c.begin(),[](unsigned char x){ return (char)(std::tolower(x)); });
             if(c == l) return (int)(i);
         }
-        //(a number: the column by its position, from 1)
+        // a number: the column by its position, from 1
         char * end = nullptr;
         long k = std::strtol(n.c_str(),&end,10);
         if(end != n.c_str() && *end == 0 && k >= 1 && k <= (long)(columns.size())) return (int)(k - 1);
@@ -129,7 +129,7 @@ inline bool FHReadClassTable(const std::string & source, FHClassTable & t, std::
         cells.push_back(FHClassTrim(cur));
         if(t.columns.empty())
         {
-            //(a first line of numbers has no header)
+            // a first line of numbers has no header
             bool numbers = true;
             for(const std::string & c : cells) { char * e = nullptr; std::strtod(c.c_str(),&e); if(e == c.c_str()) numbers = false; }
             if(numbers)
@@ -283,7 +283,7 @@ inline std::vector<GeoMapf *> FHReclassify(const GeoMapf * m, const std::vector<
     std::vector<GeoMapf *> out;
     for(size_t k = 0; k < nvalues; k++) out.push_back(m->GetCopy());
     unmatched = 0;
-    //(exact keys through a lookup, ranges in order)
+    // exact keys through a lookup, ranges in order
     std::map<long long,size_t> exact;
     std::vector<size_t> ranges;
     for(size_t i = 0; i < rules.size(); i++)

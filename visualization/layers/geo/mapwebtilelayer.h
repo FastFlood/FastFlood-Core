@@ -34,7 +34,7 @@ struct WebTileBuffer
     bool is_downloading = false;
     BoundingBox m_TileExtent;
     bool is_done = false;
-    //(the type is qualified, the member has the same name)
+    // the type is qualified, the member has the same name
     std::shared_ptr<::Image> Image = nullptr;
     std::shared_ptr<GeoMapf> TifMapR = nullptr;
     std::shared_ptr<GeoMapf> TifMapG = nullptr;

@@ -49,7 +49,7 @@ double PaletteScore(const std::string & title, const std::string & more, const s
             return 0.0;
         }
     }
-    //(shorter titles that match are closer)
+    // shorter titles that match are closer
     return score + 1.0 / (1.0 + 0.05 * (double)(t.size()));
 }
 
@@ -189,7 +189,7 @@ void FHShell::DrawPalette()
         std::string words;
         for(const std::string & k : t->keywords) words += k + " ";
         add(it,t->id + " " + t->category + " " + words + t->description.substr(0,200));
-        //(pinned and recent first, the recent in their order)
+        // pinned and recent first, the recent in their order
         if(!items.empty() && items.back().pin == t->id)
         {
             if(is_pinned) items.back().score += 100.0;
@@ -254,7 +254,7 @@ void FHShell::DrawPalette()
     //the best first, and at most 60
     std::stable_sort(items.begin(),items.end(),[](const PaletteItem & a, const PaletteItem & b){ return a.score > b.score; });
     if(items.size() > 60) items.resize(60);
-    //(without a query: grouped by their section in a fixed order)
+    // without a query: grouped by their section in a fixed order
     if(q.empty())
     {
         static const std::vector<std::string> order = {"Pinned tools","Recent tools","Actions","Tools"};
@@ -286,18 +286,18 @@ void FHShell::DrawPalette()
             FHUI::SectionHeader(section.c_str());
         }
         ImGui::PushID(i);
-        //(a pin at the right of tools: pinned tools come first, here and in the list of tools)
+        // a pin at the right of tools: pinned tools come first, here and in the list of tools
         ImVec2 row = ImGui::GetCursorScreenPos();
         float rw = ImGui::GetContentRegionAvail().x;
         ImGui::SetNextItemAllowOverlap();
         if(FHUI::ListRow(it.icon.c_str(),it.title.c_str(),it.pin.empty()? it.detail.c_str() : "",i == m_PaletteSel)) clicked = i;
-        //(the mouse chooses too, when it moves)
+        // the mouse chooses too, when it moves
         ImVec2 md = ImGui::GetIO().MouseDelta;
         if(ImGui::IsItemHovered() && md.x * md.x + md.y * md.y > 0.0f) m_PaletteSel = i;
         float rh = ImGui::GetItemRectSize().y;
         if(!it.pin.empty())
         {
-            //(the category, and a pin at the right: pinned tools come first, here and in the list of tools)
+            // the category, and a pin at the right: pinned tools come first, here and in the list of tools
             ImVec2 after = ImGui::GetCursorScreenPos();
             float pb = ImGui::GetFrameHeight();
             ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
@@ -320,11 +320,11 @@ void FHShell::DrawPalette()
     {
         ImGui::TextColored(c.text_secondary,"%s",q.empty()? "Type to search" : "Nothing found");
     }
-    //(an item after the cursor was put back below the pin of the last row)
+    // an item after the cursor was put back below the pin of the last row
     ImGui::Dummy(ImVec2(0.0f,0.0f));
     ImGui::EndChild();
     ImGui::TextColored(c.text_disabled,"%s",ICON_LC_ARROW_UP_DOWN "  choose     Enter  open     Esc  close");
-    //(Esc, or a click outside it, closes it)
+    // Esc, or a click outside it, closes it
     bool close = !open || ImGui::IsKeyPressed(ImGuiKey_Escape,false) ||
                  (ImGui::IsMouseClicked(0) && !ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem));
     ImGui::End();

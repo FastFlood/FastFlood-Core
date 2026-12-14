@@ -24,7 +24,7 @@ bool FHAnimation::Add(double t, const std::string & layer, const GeoMapf * map)
         std::lock_guard<std::mutex> lock(m_Mutex);
         std::error_code ec;
         fs::create_directories(folder,ec);
-        //(the file is named after the frame of the timeline at that time, else the count of the layer; never twice)
+        // the file is named after the frame of the timeline at that time, else the count of the layer; never twice
         size_t n = 0;
         bool found = false;
         for(int i = 0; i < timeline.frames && !found; i++) if(std::fabs(timeline.Time(i) - t) <= 1e-9 * std::max(1.0,std::fabs(t))) { n = (size_t)(i); found = true; }
@@ -38,6 +38,17 @@ bool FHAnimation::Add(double t, const std::string & layer, const GeoMapf * map)
     return true;
 }
 
+bool FHAnimation::SetTerrain(const GeoMapf * dem)
+{
+    if(dem == nullptr) return false;
+    std::error_code ec;
+    fs::create_directories(folder,ec);
+    if(writeRaster(*dem,(fs::path(folder) / "terrain.tif").string(),"GTiff") < 0) { std::lock_guard<std::mutex> lock(m_Mutex); error = "Could not write terrain.tif"; return false; }
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    terrain = "terrain.tif";
+    return true;
+}
+
 std::string FHAnimation::Save()
 {
     std::lock_guard<std::mutex> lock(m_Mutex);
@@ -46,7 +57,14 @@ std::string FHAnimation::Save()
     fs::create_directories(folder,ec);
     fs::path p = fs::path(folder) / "history.json";
     std::ofstream o(p);
-    o << history.Json();
+    std::string js = history.Json();
+    // the terrain: one more field, before the end of the object
+    if(!terrain.empty())
+    {
+        size_t e = js.find_last_of('}');
+        if(e != std::string::npos) js = js.substr(0,e) + ",\n  \"terrain\": \"" + terrain + "\"\n" + js.substr(e);
+    }
+    o << js;
     if(!o) { error = "Could not write " + p.string(); return ""; }
     return p.string();
 }

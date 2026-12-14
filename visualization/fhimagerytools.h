@@ -151,7 +151,7 @@ inline std::vector<int> KMeans(const Pixels & p, int k, int iterations, size_t s
         for(int c = 0; c < k; c++) if(cnt[(size_t)(c)] > 0) for(size_t b = 0; b < nb; b++) centers[(size_t)(c)][b] = s[(size_t)(c)][b] / cnt[(size_t)(c)];
         if(!changed && it > 0) break;
     }
-    //(the classes ordered by the first band of their centre)
+    // the classes ordered by the first band of their centre
     std::vector<int> ord((size_t)(k));
     std::iota(ord.begin(),ord.end(),0);
     std::sort(ord.begin(),ord.end(),[&](int a, int b){ return centers[(size_t)(a)][0] < centers[(size_t)(b)][0]; });
@@ -209,7 +209,7 @@ inline void Eigen(std::vector<std::vector<double>> a, std::vector<double> & val,
     for(size_t k = 0; k < n; k++)
     {
         val.push_back(a[o[k]][o[k]]);
-        //(the sign: the largest part positive)
+        // the sign: the largest part positive
         double big = 0;
         for(size_t i = 0; i < n; i++) if(std::fabs(vec[i][o[k]]) > std::fabs(big)) big = vec[i][o[k]];
         double sg = big < 0? -1.0 : 1.0;
@@ -241,9 +241,9 @@ inline bool MaxLikelihood(const Pixels & p, const std::vector<int> & label, std:
         double tr = 0;
         for(size_t a = 0; a < nb; a++) tr += cov[a * nb + a];
         for(double & v : cov) v /= (kv.second.size() - 1);
-        //(regularized: a little of the diagonal)
+        // regularized: a little of the diagonal
         for(size_t a = 0; a < nb; a++) cov[a * nb + a] += 1e-6 * (tr / nb / (kv.second.size() - 1)) + 1e-12;
-        //(the inverse and the determinant by Gauss-Jordan)
+        // the inverse and the determinant by Gauss-Jordan
         std::vector<double> m = cov, inv(nb * nb,0.0);
         for(size_t a = 0; a < nb; a++) inv[a * nb + a] = 1.0;
         double logdet = 0;

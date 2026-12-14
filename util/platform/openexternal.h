@@ -146,11 +146,11 @@ inline std::string FHOpenExternalProblem(const std::string & target)
     }
     std::string ext = p.extension().string();
     for(char & c : ext) c = (char)(std::tolower((unsigned char)(c)));
-    //(trailing dots and spaces are dropped by Windows: program.exe. is program.exe)
+    // trailing dots and spaces are dropped by Windows: program.exe. is program.exe
     while(!ext.empty() && (ext.back() == '.' || ext.back() == ' ')) ext.pop_back();
     if(std::filesystem::is_directory(p,ec))
     {
-        //(a folder is opened in the file manager, but bundles of macOS, program.app, are programs)
+        // a folder is opened in the file manager, but bundles of macOS, program.app, are programs
         if(ext == ".app" || ext == ".workflow" || ext == ".pkg" || ext == ".mpkg" || ext == ".prefpane" || ext == ".saver")
         {
             return "Not opened: " + p.filename().string() + " is a program (show it in its folder instead)";
@@ -209,7 +209,7 @@ inline bool FHRevealFile(const std::string & path)
     HINSTANCE r = ShellExecuteW(nullptr,L"open",L"explorer.exe",args.c_str(),nullptr,SW_SHOWNORMAL);
     return (INT_PTR)(r) > 32;
 #elif defined(__APPLE__)
-    //(a bundle, program.app, is shown in Finder, not started)
+    // a bundle, program.app, is shown in Finder, not started
     return (dir && FHOpenExternalProblem(p.string()).empty())? FHSpawnDetached("open",p.string()) : FHSpawnDetached("open","-R",p.string());
 #else
     return FHSpawnDetached("xdg-open",dir? p.string() : p.parent_path().string());

@@ -86,7 +86,7 @@ void FHRegisterNetworkAnalysisTools()
             {
                 std::pair<int,int> k = {std::min((int)(u),e.to),std::max((int)(u),e.to)};
                 if(!done.insert(k).second) continue;
-                //(the segment belongs to the facility of its nearer end)
+                // the segment belongs to the facility of its nearer end
                 int a = t[u] <= t[(size_t)(e.to)]? (int)(u) : e.to;
                 bool ok = std::isfinite(t[(size_t)(a)]);
                 int f = AddLine(l,{g.xy[u],g.xy[(size_t)(e.to)]});
@@ -164,7 +164,7 @@ void FHRegisterNetworkAnalysisTools()
             if(nk.size() < 2) { ctx.error = "At least 2 points on the network"; return false; }
             std::vector<std::vector<int>> prev;
             std::vector<std::vector<double>> m = fhnet2::TimeMatrix(g,nk,prev);
-            //(Prim on the matrix)
+            // Prim on the matrix
             size_t n = nk.size();
             std::vector<char> in(n,0);
             std::vector<double> key(n,std::numeric_limits<double>::infinity());

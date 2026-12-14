@@ -97,11 +97,11 @@ TEST(ImageFilters, BoxAndGaussianKeepConstantsAndSkipMissing)
     Grid g = G(40,50,[](int r, int c){ return (r == 10 && c == 10)? NAN : 7.0f; });
     Grid b = fhfilt::BoxMean(g,3,3), s = fhfilt::Gaussian(g,2.0,2.0);
     for(size_t i = 0; i < g.N(); i++) { EXPECT_NEAR(b.v[i],7.0f,1e-4); EXPECT_NEAR(s.v[i],7.0f,1e-4); }
-    //(a box of radius 1 over a ramp: the mean of the neighbours is the cell itself)
+    // a box of radius 1 over a ramp: the mean of the neighbours is the cell itself
     Grid ramp = G(30,30,[](int r, int c){ return (float)(2 * c + 3 * r); });
     Grid rb = fhfilt::BoxMean(ramp,1,1);
     EXPECT_NEAR(rb.At(15,15),ramp.At(15,15),1e-3);
-    //(an impulse spreads symmetrically and keeps its sum)
+    // an impulse spreads symmetrically and keeps its sum
     Grid imp = G(41,41,[](int r, int c){ return (r == 20 && c == 20)? 1.0f : 0.0f; });
     Grid gi = fhfilt::Gaussian(imp,3.0,3.0);
     double sum = 0;
@@ -141,13 +141,13 @@ TEST(ImageFilters, EdgePreservingFiltersKeepAStep)
 
 TEST(ImageFilters, NonLocalMeansDenoisesOneAndSeveralBands)
 {
-    //(squares of 16 cells: patches of 5 x 5 cells that are alike are within the search window)
+    // squares of 16 cells: patches of 5 x 5 cells that are alike are within the search window
     Grid clean = G(64,64,[](int r, int c){ return (float)(((r / 16 + c / 16) % 2) * 20.0 + 0.2 * r); });
     Grid n = Noisy(clean,3.0,11);
     std::vector<Grid> one = fhfilt::NonLocalMeans({&n},0,2,7);
     ASSERT_EQ(one.size(),1u);
     EXPECT_LT(Rmse(one[0],clean,4),0.5 * Rmse(n,clean,4));
-    //(three bands with the same pattern: the patches over all bands)
+    // three bands with the same pattern: the patches over all bands
     Grid n2 = Noisy(clean,3.0,12), n3 = Noisy(clean,3.0,13);
     std::vector<Grid> three = fhfilt::NonLocalMeans({&n,&n2,&n3},0,2,7);
     ASSERT_EQ(three.size(),3u);
@@ -174,15 +174,15 @@ TEST(ImageFilters, MorphologyGrowsShrinksOpensAndCloses)
     Grid o = fhfilt::Morphology(g,"open",1,false,1);
     EXPECT_EQ(o.At(30,30),0.0f);
     EXPECT_EQ(o.At(12,12),1.0f);
-    //(a hole of one cell closes)
+    // a hole of one cell closes
     Grid h = G(20,20,[](int r, int c){ return (r == 10 && c == 10)? 0.0f : 1.0f; });
     EXPECT_EQ(fhfilt::Morphology(h,"close",1,true,1).At(10,10),1.0f);
-    //(the disk of radius 3 is round: its corner cells are not reached)
+    // the disk of radius 3 is round: its corner cells are not reached
     Grid pt = G(21,21,[](int r, int c){ return (r == 10 && c == 10)? 1.0f : 0.0f; });
     Grid dd = fhfilt::Morph(pt,3,true,true);
     EXPECT_EQ(dd.At(10,13),1.0f);
     EXPECT_EQ(dd.At(7,7),0.0f);
-    //(the running maximum of van Herk / Gil-Werman against a plain one)
+    // the running maximum of van Herk / Gil-Werman against a plain one
     std::vector<float> in(37), out(37);
     std::mt19937 rng(5);
     for(float & x : in) x = (float)(rng() % 100);
@@ -197,7 +197,7 @@ TEST(ImageFilters, SobelAndCannyFindAStep)
     Grid g = G(40,40,[](int, int c){ return c < 20? 0.0f : 10.0f; });
     Grid gx, gy;
     fhfilt::Gradient(g,"sobel",10.0,10.0,gx,gy);
-    EXPECT_NEAR(gx.At(20,19),0.5,1e-4);     //(10 over 2 cells of 10 m, as Sobel / 8)
+    EXPECT_NEAR(gx.At(20,19),0.5,1e-4);     // 10 over 2 cells of 10 m, as Sobel / 8
     EXPECT_NEAR(gy.At(20,19),0.0,1e-6);
     Grid e = fhfilt::Canny(g,1.0,0.5,0,0,10.0,10.0);
     int n = 0;
@@ -206,7 +206,7 @@ TEST(ImageFilters, SobelAndCannyFindAStep)
     MapPtr m = Make(40,40,[](int, int c){ return c < 20? 0.0f : 10.0f; });
     TRes t = Tool("EdgeDetection",{{"map",m.get()},{"method",std::string("sobel")}});
     ASSERT_TRUE(t.Map(2) != nullptr);
-    EXPECT_NEAR(t.Map(2)->data[20][19],90.0,1.0);   //(the values rise to the east)
+    EXPECT_NEAR(t.Map(2)->data[20][19],90.0,1.0);   // the values rise to the east
 }
 
 TEST(ImageFilters, DetectionOfEdgesLinesCirclesAndBoxes)
@@ -228,7 +228,7 @@ TEST(ImageFilters, DetectionOfEdgesLinesCirclesAndBoxes)
     for(int f = 0; f < Features(hl.Shapes()); f++) if(Attr(hl.Shapes(),"length_m",f) > 400) ang.push_back(Attr(hl.Shapes(),"angle",f));
     ASSERT_GE(ang.size(),2u);
     std::sort(ang.begin(),ang.end());
-    //(the row is east-west: 90 degrees; the diagonal goes south-east: 135)
+    // the row is east-west: 90 degrees; the diagonal goes south-east: 135
     EXPECT_NEAR(ang[0],90.0,2.0);
     EXPECT_NEAR(ang[1],135.0,2.0);
 
@@ -250,7 +250,7 @@ TEST(ImageFilters, DetectionOfEdgesLinesCirclesAndBoxes)
     EXPECT_NEAR(lw[0].first,200.0,1.0); EXPECT_NEAR(lw[0].second,150.0,1.0);
     EXPECT_NEAR(lw[1].first,300.0,1.0); EXPECT_NEAR(lw[1].second,100.0,1.0);
     EXPECT_NEAR(Attr(hb.Shapes(),"fill",0),1.0,1e-6);
-    //(a disk is not a box)
+    // a disk is not a box
     TRes hd = Tool("DetectBoxes",{{"map",ci.get()},{"sensitivity",0.0}});
     EXPECT_EQ(Features(hd.Shapes()),0);
 }
@@ -293,7 +293,7 @@ TEST(ImageFilters, InpaintingFillsAPlaneAndAHill)
 
 TEST(ImageFilters, FastFloodFillStillFills)
 {
-    //(MapDataFill of FastFlood after the change of its smoothing: a hole in a plane is filled close to the plane)
+    // MapDataFill of FastFlood after the change of its smoothing: a hole in a plane is filled close to the plane
     MapPtr m = Make(50,50,[](int r, int c){ return (float)(10.0 + 0.2 * c + 0.1 * r); });
     for(int r = 20; r < 30; r++) for(int c = 20; c < 30; c++) pcr::setMV(m->data[r][c]);
     MapDataFill(m.get(),10,10,false,false);
@@ -320,7 +320,7 @@ TEST(ImageFilters, ShapeFromShadingRecoversAHill)
     for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) { double x = z(r,c), y = e.At(r,c); sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; N++; }
     double corr = (sxy - sx * sy / N) / std::sqrt((sxx - sx * sx / N) * (syy - sy * sy / N));
     EXPECT_GT(corr,0.9);
-    //(the height of the hill above its foot, about right)
+    // the height of the hill above its foot, about right
     EXPECT_NEAR(e.At(48,44) - e.At(5,5),40.0,15.0);
 }
 
@@ -341,7 +341,7 @@ TEST(ImageFilters, SegmentationFindsTheRegions)
     EXPECT_EQ(gs[(size_t)(5) * 60 + 5],gs[(size_t)(25) * 60 + 25]);
     auto sl = fhfilt::SLIC({&g},16,5.0,10);
     EXPECT_GE(*std::max_element(sl.begin(),sl.end()),8);
-    //(no superpixel crosses the quadrant boundaries)
+    // no superpixel crosses the quadrant boundaries
     std::map<int,std::set<int>> quad;
     for(int r = 0; r < 60; r++) for(int c = 0; c < 60; c++) if(std::abs(r - 30) > 2 && std::abs(c - 30) > 2) quad[sl[(size_t)(r) * 60 + c]].insert((r < 30) * 2 + (c < 30));
     for(auto & kv : quad) EXPECT_EQ(kv.second.size(),1u) << "superpixel " << kv.first;
@@ -372,7 +372,7 @@ TEST(ImageFilters, SpectralAngleMapperIgnoresBrightness)
     fhfilt::SpectralAngle({&b1,&b2,&b3},{{1,2,3},{3,2,1}},5.0,cls,ang);
     EXPECT_EQ(cls[0],1); EXPECT_EQ(cls[20 + 1],1); EXPECT_EQ(cls[15],2); EXPECT_EQ(cls[20 + 15],2);
     EXPECT_NEAR(ang.v[0],0.0,1e-3);
-    //(a spectrum far from both: no class)
+    // a spectrum far from both: no class
     Grid c1 = b1, c2 = b2, c3 = b3;
     c1.At(0,0) = 0; c2.At(0,0) = 1; c3.At(0,0) = 0;
     fhfilt::SpectralAngle({&c1,&c2,&c3},{{1,2,3},{3,2,1}},5.0,cls,ang);
@@ -482,7 +482,7 @@ TEST(ImageFilters, StreamingGivesTheResultOfTheWholeMap)
     double mx = 0;
     for(size_t i = 0; i < s.N(); i++) mx = std::max(mx,(double)(std::fabs(s.v[i] - whole.v[i])));
     EXPECT_LT(mx,1e-3);
-    //(the overlap as a percentage of the block: 13 % of 64 is 9 cells)
+    // the overlap as a percentage of the block: 13 % of 64 is 9 cells
     ASSERT_TRUE(fhstream::Run({dir + "/in.tif"},dir + "/out2.tif",{},StreamOpts(64,"13%","none"),gauss,res,err)) << err;
     EXPECT_EQ(res.overlap,9);
     //without the overlap the edges of the blocks differ
@@ -515,9 +515,9 @@ TEST(ImageFilters, StreamingBlendsWithoutSeams)
         double step = 0;
         for(int r = 0; r < g.h; r++) for(int c = 1; c < g.w; c++) step = std::max(step,(double)(std::fabs(g.At(r,c) - g.At(r,c - 1))));
         for(int r = 1; r < g.h; r++) for(int c = 0; c < g.w; c++) step = std::max(step,(double)(std::fabs(g.At(r,c) - g.At(r - 1,c))));
-        if(blend == "none") EXPECT_NEAR(step,3.0,1e-6) << blend;   //(block 0 to block 3 below it)
+        if(blend == "none") EXPECT_NEAR(step,3.0,1e-6) << blend;   // block 0 to block 3 below it
         else EXPECT_LT(step,0.25) << blend;
-        //(the middle of a block keeps its value; no gaps)
+        // the middle of a block keeps its value; no gaps
         EXPECT_NEAR(g.At(32,32),0.0,1e-6) << blend;
         EXPECT_NEAR(g.At(96,160),5.0,1e-6) << blend;
         for(float v : g.v) ASSERT_GT(v,-1.0f) << blend;
@@ -562,7 +562,7 @@ TEST(ImageFilters, StreamingBandsInAndOut)
     EXPECT_NEAR(ReadBand(dir + "/last.tif",1).At(5,7),21.0,1e-6);
     EXPECT_FALSE(fhstream::Run({dir + "/s.tif:4"},dir + "/no.tif",{},StreamOpts(32,"0","none"),first,res,err));
     EXPECT_NE(err.find("bands 1 to 3"),std::string::npos);
-    //(a COG at the end)
+    // a COG at the end
     fhstream::Options oc = StreamOpts(32,"0","none");
     oc.cog = true;
     ASSERT_TRUE(fhstream::Run({dir + "/s.tif:1"},dir + "/cog.tif",{},oc,first,res,err)) << err;
@@ -605,7 +605,7 @@ TEST(RemoteSensing, IndicesOfSentinel2AndLandsat)
     EXPECT_NEAR(out[1].At(1,1),(0.08 - 0.20) / 0.28,1e-4);
     EXPECT_NEAR(out[2].At(1,1),(0.40 - 0.20) / 0.60,1e-4);
     EXPECT_TRUE(std::isnan(out[0].At(0,0)));
-    //(ratios do not depend on the scale; reflectances 0-1 are used as they are)
+    // ratios do not depend on the scale; reflectances 0-1 are used as they are
     std::vector<Grid> r = {G(2,2,[](int, int){ return 0.1f; }),G(2,2,[](int, int){ return 0.5f; })};
     ASSERT_TRUE(fhrs::SensorOf("custom",s,err));
     ASSERT_TRUE(fhrs::ApplyBandText("red=1, nir=2",s,err));
@@ -629,7 +629,7 @@ TEST(RemoteSensing, CloudMasks)
     Grid qa = G(1,4,[](int, int c){ return (float)(c == 0? (1 << 6) : (c == 1? (1 << 3) : (c == 2? (1 << 4) : 1))); });
     Grid q = fhrs::CloudMaskOf(qa,"qa",false,true,true);
     EXPECT_EQ(q.At(0,0),0.0f); EXPECT_EQ(q.At(0,1),1.0f); EXPECT_EQ(q.At(0,2),1.0f); EXPECT_TRUE(std::isnan(q.At(0,3)));
-    //(the buffer grows the mask)
+    // the buffer grows the mask
     Grid one = G(9,9,[](int r, int c){ return (r == 4 && c == 4)? 1.0f : 0.0f; });
     Grid g = fhrs::GrowMask(one,2);
     EXPECT_EQ(g.At(4,6),1.0f); EXPECT_EQ(g.At(4,7),0.0f);
@@ -663,7 +663,7 @@ TEST(RemoteSensing, ChangeAndFloodExtent)
 TEST(RemoteSensing, CoregistrationFindsTheShift)
 {
     //a textured image and the same image moved 3.4 cells east and 2.25 cells north
-    //(a texture as of a landscape: smoothed noise at two scales)
+    // a texture as of a landscape: smoothed noise at two scales
     Grid n0 = fhfilt::AddNoise(G(256,256,[](int, int){ return 0.0f; }),"gaussian",1.0,5);
     Grid a1 = fhfilt::Gaussian(n0,6.0,6.0), a2 = fhfilt::Gaussian(n0,1.5,1.5);
     Grid ref = G(256,256,[&](int r, int c){ return 5.0f * a1.At(r,c) + a2.At(r,c); });
@@ -673,7 +673,7 @@ TEST(RemoteSensing, CoregistrationFindsTheShift)
     EXPECT_NEAR(dx,-3.4,0.2);
     EXPECT_NEAR(dy,2.25,0.2);
     EXPECT_GT(peak,0.2);
-    //(a large shift: found at the coarse level)
+    // a large shift: found at the coarse level
     Grid far2 = fhrs::Shifted(ref,-21.0,13.0);
     ASSERT_TRUE(fhrs::Coregister(ref,far2,256,dx,dy,peak));
     EXPECT_NEAR(dx,21.0,0.3);
@@ -684,7 +684,7 @@ TEST(RemoteSensing, TimeSeries)
 {
     double d = 0;
     ASSERT_TRUE(fhrs::DateOf("S2A_MSIL2A_20240315T103021_x.tif",d));
-    EXPECT_NEAR(d,19797.0,1e-9);   //(2024-03-15)
+    EXPECT_NEAR(d,19797.0,1e-9);   // 2024-03-15
     ASSERT_TRUE(fhrs::DateOf("ndvi_2024-03-15.tif",d)); EXPECT_NEAR(d,19797.0,1e-9);
     ASSERT_TRUE(fhrs::DateOf("LC08_2024075.tif",d)); EXPECT_NEAR(d,19797.0,1e-9);
     EXPECT_FALSE(fhrs::DateOf("dem.tif",d));
@@ -709,7 +709,7 @@ TEST(RemoteSensing, TimeSeries)
     EXPECT_LT(out[1].At(1,1),0.01);
     s.method = "median";
     ASSERT_TRUE(fhrs::SeriesOfCells(fhfilt::Ptrs(g),fhfilt::Ptrs(mk),t,s,out,err));
-    EXPECT_NEAR(out[0].At(0,0),4.0,1e-4);   //(of 0,1,2,4,5,6,7 years times 2 / 2... the median of 0,1,2,4,5,6,7)
+    EXPECT_NEAR(out[0].At(0,0),4.0,1e-4);   // of 0,1,2,4,5,6,7 years times 2 / 2... the median of 0,1,2,4,5,6,7
     s.method = "count";
     ASSERT_TRUE(fhrs::SeriesOfCells(fhfilt::Ptrs(g),fhfilt::Ptrs(mk),t,s,out,err));
     EXPECT_EQ(out[0].At(0,0),7.0f);
@@ -789,7 +789,7 @@ TEST(HazardTerrain, BreachingCutsThroughADam)
     EXPECT_GT(br.pits,0);
     EXPECT_GE(br.breached,1);
     EXPECT_EQ(CountPits(z,R,C),0);
-    //(the cut goes through the dam at the bottom of the valley; the terrain beside it stays)
+    // the cut goes through the dam at the bottom of the valley; the terrain beside it stays
     EXPECT_LT(z[(size_t)(20) * C + 30],dem->data[20][29]);
     EXPECT_EQ(z[(size_t)(5) * C + 30],dem->data[5][30]);
     //much less changed than by filling (the depression behind the dam)
@@ -798,12 +798,12 @@ TEST(HazardTerrain, BreachingCutsThroughADam)
     EXPECT_LT(changed,20);
     TRes t = Tool("BreachDepressions",{{"dem",dem.get()}});
     EXPECT_NE(t.ctx->result_text.find("breached"),std::string::npos);
-    //(max_depth 0.5: the dam is 2 m, so the depression is filled instead)
+    // max_depth 0.5: the dam is 2 m, so the depression is filled instead
     std::vector<float> zf = fhhazterrain::Breach(dem.get(),0,0.5,true,0.001,br);
     EXPECT_GE(br.filled,1);
     EXPECT_EQ(CountPits(zf,R,C),0);
-    EXPECT_GE(zf[(size_t)(20) * C + 30],dem->data[20][30] - 1e-4);   //(the dam stays)
-    EXPECT_GT(zf[(size_t)(20) * C + 29],dem->data[20][29] + 0.1);    //(the depression behind it is filled)
+    EXPECT_GE(zf[(size_t)(20) * C + 30],dem->data[20][30] - 1e-4);   // the dam stays
+    EXPECT_GT(zf[(size_t)(20) * C + 29],dem->data[20][29] + 0.1);    // the depression behind it is filled
 }
 
 TEST(HazardTerrain, CulvertsUnderARoad)
@@ -818,7 +818,7 @@ TEST(HazardTerrain, CulvertsUnderARoad)
     ASSERT_TRUE(t.ok);
     EXPECT_EQ(Features(t.Shapes(1)),1);
     GeoMapf * b = t.Map(0);
-    //(under the road the bed is between the beds above and below it)
+    // under the road the bed is between the beds above and below it
     EXPECT_LT(b->data[20][40],dem->data[20][38]);
     EXPECT_GT(b->data[20][40],dem->data[20][42] - 0.01);
     EXPECT_EQ(b->data[5][40],dem->data[5][40]);
@@ -828,7 +828,7 @@ TEST(HazardTerrain, LandslideSusceptibility)
 {
     //hills; landslides on steep slopes (above 20 degrees) in most places, rarely elsewhere
     int R = 90, C = 90;
-    //(hills in the west, a plain in the east)
+    // hills in the west, a plain in the east
     MapPtr dem = Make(R,C,[](int r, int c){ double f = std::max(0.0,std::min(1.0,(60.0 - c) / 30.0)); return (float)(300.0 + f * (60.0 * std::sin(r * 0.11) * std::cos(c * 0.09) + 20.0 * std::sin(c * 0.23)) - 0.02 * c); });
     std::vector<double> sl = fhstream::SlopeOf(dem.get());
     std::mt19937 rng(4);
@@ -844,7 +844,7 @@ TEST(HazardTerrain, LandslideSusceptibility)
     ASSERT_NE(p,std::string::npos);
     auc = std::atof(t.ctx->result_text.c_str() + p + 4);
     EXPECT_GT(auc,0.8) << t.ctx->result_text;
-    //(the steep cells are in the high classes; the factor of safety is low where it is steep)
+    // the steep cells are in the high classes; the factor of safety is low where it is steep
     double hi = 0, n = 0;
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) if(sl[(size_t)(r) * C + c] * 180.0 / 3.14159265 > 25.0) { n++; if(t.Map(1)->data[r][c] >= 4) hi++; }
     EXPECT_GT(hi / n,0.7);
@@ -872,7 +872,7 @@ TEST(Tables, CsvSqlStatisticsAndSpreadsheets)
     EXPECT_EQ(fhtable::GetRN(0,"name",t),"A, north");
     EXPECT_NEAR(fhtable::NumRN(1,"depth",t),3.0,1e-12);
     EXPECT_TRUE(std::isnan(fhtable::NumRN(3,"depth",t)));
-    //(editing: a cell, a column, a row)
+    // editing: a cell, a column, a row
     fhtable::IndexRN(3,"depth",t) = "4.0";
     EXPECT_NEAR(fhtable::NumRC(3,1,t),4.0,1e-12);
     fhtable::AddColumnS("checked","no",t);
@@ -1062,7 +1062,7 @@ TEST(Model3D, ExportAndImportAtItsPlace)
     ASSERT_TRUE(e2.ok);
     std::string text;
     {
-        //(closed before the file is removed: Windows can not remove an open file)
+        // closed before the file is removed: Windows can not remove an open file
         std::ifstream in(gltf);
         text.assign((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
     }
@@ -1170,7 +1170,7 @@ TEST(VectorStyle, TextColorsDashesAndIcons)
     size_t c = (16 * 32 + 16) * 4;
     EXPECT_GT(red[c],200); EXPECT_LT(red[c + 2],50);
     EXPECT_GT(blue[c + 2],200);
-    //(SVG text and a file)
+    // SVG text and a file
     std::string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect x='0' y='0' width='10' height='10' fill='#00ff00'/></svg>";
     std::vector<unsigned char> g;
     ASSERT_TRUE(FHRasterizeIcon(svg,8,"",g,err));
@@ -1204,7 +1204,7 @@ TEST(ImageFilters, KernelsGiveTheResultOfTheFilters)
     TRes a0 = Tool("AnisotropicDiffusion",{{"map",m.get()},{"kappa",3.0}}), a1 = Tool("AnisotropicDiffusion",{{"map",m.get()},{"kappa",3.0},{"gpu",std::string("auto")}});
     diff(a0.Map(),a1.Map(),2,mx,mean);
     EXPECT_LT(mean,0.1);
-    //(the step stays)
+    // the step stays
     EXPECT_GT(a1.Map()->data[30][40] - a1.Map()->data[30][30],6.0);
 }
 
@@ -1213,7 +1213,7 @@ TEST(ImageFilters, SegmentStatisticsAndCancelling)
     MapPtr seg = Make(20,20,[](int r, int c){ return (float)(1 + (r >= 10) * 2 + (c >= 10)); });
     MapPtr band = Make(20,20,[](int r, int c){ return (float)(10.0 * (1 + (r >= 10) * 2 + (c >= 10)) + 5.0 * ((r + c) % 2)); });
     Register();
-    FHRegisterGISTools();   //(the polygons of the segments: Polygonize)
+    FHRegisterGISTools();   // the polygons of the segments: Polygonize
     GetDataCatalog().Set<GeoMapf>(band->GetCopy(),"seg_band","");
     TRes t = Tool("SegmentStatistics",{{"segments",seg.get()},{"bands",std::string("seg_band")},{"stats",std::string("mean,max")}});
     ASSERT_TRUE(t.ok);

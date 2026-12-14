@@ -85,7 +85,7 @@ void NodeMatrix(const tinygltf::Node & n, double M[16])
     double R[9] = {1 - 2 * (y * y + z * z),2 * (x * y + z * w),2 * (x * z - y * w),
                    2 * (x * y - z * w),1 - 2 * (x * x + z * z),2 * (y * z + x * w),
                    2 * (x * z + y * w),2 * (y * z - x * w),1 - 2 * (x * x + y * y)};
-    //(column major: column c has R[c * 3 + r] scaled by s[c])
+    // column major: column c has R[c * 3 + r] scaled by s[c]
     for(int c = 0; c < 3; c++)
     {
         for(int r = 0; r < 3; r++) M[c * 4 + r] = R[c * 3 + r] * s[c];
@@ -238,7 +238,7 @@ bool FHReadGltf(const std::string & path, std::vector<FHTriangle3D> & tris, FHGe
 {
     tinygltf::Model m;
     tinygltf::TinyGLTF g;
-    //(images are not needed: their data is left out)
+    // images are not needed: their data is left out
     g.SetImageLoader([](tinygltf::Image *, const int, std::string *, std::string *, int, int, const unsigned char *, int, void *){ return true; },nullptr);
     std::string warn;
     std::string ext = path.size() > 4? path.substr(path.size() - 4) : "";

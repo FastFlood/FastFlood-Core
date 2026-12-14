@@ -233,7 +233,7 @@ struct DataTypeInfo
 class DataTypeRegistry
 {
     std::mutex m_Mutex;
-    //(a deque: the pointers returned by Find stay valid when more types are registered)
+    // a deque: the pointers returned by Find stay valid when more types are registered
     std::deque<DataTypeInfo> m_Types;
 
 public:

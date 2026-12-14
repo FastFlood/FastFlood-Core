@@ -26,6 +26,10 @@ set(FD_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fd_cli/fastdrought_cmd.cpp)
 
 set(FC_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fc_cli/fastcoast_cmd.cpp)
 
+set(FT_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/ft_cli/fasttsunami_cmd.cpp)
+set(FDEM_CLI_MAIN    ${CMAKE_CURRENT_SOURCE_DIR}/fdem_cli/fastdem_cmd.cpp)
+set(FX_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fx_cli/fastexposure_cmd.cpp)
+
 set(FE_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fe_cli/fasterosion_cmd.cpp)
 
 set(FN_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fn_cli/fastnoise_cmd.cpp)
@@ -46,6 +50,7 @@ list(REMOVE_ITEM APP_ALL_SRC
     ${FHA_CLI_MAIN}
     ${FD_CLI_MAIN}
     ${FC_CLI_MAIN}
+    ${FT_CLI_MAIN}
     ${FE_CLI_MAIN}
     ${FN_CLI_MAIN}
     ${FR_CLI_MAIN}
@@ -163,11 +168,6 @@ if(FF_HAS_VISUAL AND NOT APPLE)
 endif()
 
 
-# the server programs of the official builds (FastFlood-Core-Private: private/app/server.cmake)
-if(FH_PRIVATE_DIR)
-  include("${FH_PRIVATE_DIR}/app/server.cmake" OPTIONAL)
-endif()
-
 add_executable(fastslide ${FS_CLI_MAIN})
 target_include_directories(fastslide PUBLIC "${FH_BUNDLED_INCLUDE}")
 target_link_libraries(fastslide PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
@@ -177,6 +177,20 @@ add_executable(fastwind ${FW_CLI_MAIN})
 target_include_directories(fastwind PUBLIC "${FH_BUNDLED_INCLUDE}")
 target_link_libraries(fastwind PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
         ${FH_PLATFORM_LIBS} )
+
+# fastwind with the GPU for the dynamic mode (-dynamic, -dynamic_gpu): the same code, linked with glfw and OpenGL, as
+# fastflood_gpu
+if(FF_HAS_VISUAL AND NOT APPLE)
+    add_executable(fw_cli_gpu ${FW_CLI_MAIN})
+    set_target_properties(fw_cli_gpu PROPERTIES OUTPUT_NAME fastwind_gpu)
+    target_compile_definitions(fw_cli_gpu PRIVATE FF_HAS_FULLFLOOD_GPU=1)
+    target_include_directories(fw_cli_gpu PUBLIC "${FH_BUNDLED_INCLUDE}")
+    target_link_libraries(fw_cli_gpu PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
+       glfw glad OpenGL::GL ${FH_PLATFORM_LIBS} )
+    if(TARGET fh_webgpu)
+        target_link_libraries(fw_cli_gpu PRIVATE fh_webgpu)
+    endif()
+endif()
 
 
 add_executable(fastheat ${FH_CLI_MAIN})
@@ -200,6 +214,22 @@ target_include_directories(fastcoast PUBLIC "${FH_BUNDLED_INCLUDE}")
 target_link_libraries(fastcoast PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
         ${FH_PLATFORM_LIBS} )
 
+
+add_executable(fasttsunami ${FT_CLI_MAIN})
+target_include_directories(fasttsunami PUBLIC "${FH_BUNDLED_INCLUDE}")
+target_link_libraries(fasttsunami PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
+        ${FH_PLATFORM_LIBS} )
+
+# elevation (national and global elevation, DTM filter, rivers) and exposure (buildings, roads, population) of an area
+add_executable(fastdem ${FDEM_CLI_MAIN})
+target_include_directories(fastdem PUBLIC "${FH_BUNDLED_INCLUDE}")
+target_link_libraries(fastdem PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
+        ${FH_PLATFORM_LIBS} )
+
+add_executable(fastexposure ${FX_CLI_MAIN})
+target_include_directories(fastexposure PUBLIC "${FH_BUNDLED_INCLUDE}")
+target_link_libraries(fastexposure PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
+        ${FH_PLATFORM_LIBS} )
 
 add_executable(fasterosion ${FE_CLI_MAIN})
 target_include_directories(fasterosion PUBLIC "${FH_BUNDLED_INCLUDE}")
@@ -298,7 +328,7 @@ if(_fh_dist_files)
     VERBATIM)
   # (programs written elsewhere, CMAKE_RUNTIME_OUTPUT_DIRECTORY: also next to them)
   fh_runtime_copy_commands(_fh_cmds_target "$<TARGET_FILE_DIR:@T@>")
-  foreach(_fh_t fh fh_minimal fhscript fastflood ff_cli_gpu fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion fastnoise fastrisk fastwildfire)
+  foreach(_fh_t fh fh_minimal fhscript fastflood ff_cli_gpu fastslide fastwind fw_cli_gpu fastheat fasthail fastdrought fastcoast fasttsunami fasterosion fastnoise fastrisk fastwildfire fastdem fastexposure)
     if(TARGET ${_fh_t})
       string(REPLACE "@T@" "${_fh_t}" _cmds "${_fh_cmds_target}")
       add_custom_command(TARGET ${_fh_t} POST_BUILD ${_cmds} VERBATIM)

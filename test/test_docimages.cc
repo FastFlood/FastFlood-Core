@@ -205,7 +205,7 @@ const std::map<std::string,std::map<int,std::string>> & InputClasses()
 // the examples that need other inputs or values than the defaults; by the id of the tool or the name of the function
 const std::map<std::string,Override> & Overrides()
 {
-    //(coordinates are UTM 31N: the hill in the north east, a point on the river)
+    // coordinates are UTM 31N: the hill in the north east, a point on the river
     static std::map<std::string,Override> m = {
         {"Viewshed",O({},{{"x","692500"},{"y","5698300"},{"observer_height","2"}})},
         {"Buffer",O({{"shapes","river"}},{{"distance","150"}})},
@@ -320,7 +320,7 @@ const std::map<std::string,Override> & Overrides()
         {"InpaintTerrain",O({{"dem","dem_gaps"}},{{"channel_cells","300"}})},
         {"PatchDisplacement",O({{"before","shade"},{"after","shade_moved"}},{{"max_shift","6"},{"patch","9"}})},
         {"DTMFilter",Skip("downloads canopy and building heights")},
-        //(imagery: filters, morphology, edges, segmentation)
+        // imagery: filters, morphology, edges, segmentation
         {"BoxFilter",O({{"map","noisy_shade"}},{{"radius","3"}})},
         {"GaussianBlur",O({{"map","noisy_shade"}},{{"sigma","2"}})},
         {"MedianFilter",O({{"map","spiky_shade"}},{{"radius","1"}})},
@@ -351,7 +351,7 @@ const std::map<std::string,Override> & Overrides()
         {"CoregisterDEM",O({{"reference","dem"},{"moving","dem_moved"}})},
         {"PoissonSolve",O({{"fixed","dem_gaps"}})},
         {"SkyViewFactor",O({{"dem","dem"},{"buildings","heights"}})},
-        //(the building blocks of the hazard models)
+        // the building blocks of the hazard models
         {"SlopeStability",O({{"dem","steep"}},{{"soil_depth","1.5"},{"cohesion","1"},{"friction","20"},{"saturation","1"}})},
         {"SoilDepth",O({{"dem","dem"}})},
         {"FlowDebrisFast",O({{"dem","steep"},{"solids","failure"}},{{"pulses","1"},{"spread","16"}})},
@@ -373,12 +373,12 @@ const std::map<std::string,Override> & Overrides()
         {"TimeSeries",Skip("by hand: HandmadeExamples")},
         {"NetworkTour",O({{"network","road_net"},{"stops","gauges"}})},
         {"NetworkSteiner",O({{"network","road_net"},{"points","gauges"}})},
-        //(steps of the solvers of the flow models: they need the state of a model run, not data)
+        // steps of the solvers of the flow models: they need the state of a model run, not data
         {"FlowDiffusiveMax",Skip("a step of a flow model")},{"FlowDiffusiveMaxCG",Skip("a step of a flow model")},
         {"FlowDynamicSuspendedTransport",Skip("a step of a flow model")},{"FlowSteady",Skip("a step of a flow model")},
         {"FlowBoussinesq",Skip("a step of a flow model")},{"FlowDebris",Skip("a step of a flow model")},
         {"FlowDynamic",Skip("a step of a flow model")},{"FlowDynamicRigid",Skip("a step of a flow model")},
-        //(a single number as a map, or nothing to see)
+        // a single number as a map, or nothing to see
         {"MapAverage",Skip("one number")},{"MapMajority",Skip("one number")},{"MapMaximum",Skip("one number")},{"MapMinimum",Skip("one number")},
         {"MapStandardDeviation",Skip("one number")},{"MapTotal",Skip("one number")},{"MapVariance",Skip("one number")},
         {"IsMV",Skip("the example has no missing values")},{"SetMV",Skip("all cells missing")},
@@ -471,9 +471,9 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
     bool script = t.id.rfind("script.",0) == 0;
     e.function = script? t.name : t.id;
     e.key = e.function;
-    //(the functions of numbers that also take maps, abs, sin, max, ..., are not drawn: their names start with a small letter)
+    // the functions of numbers that also take maps, abs, sin, max, ..., are not drawn: their names start with a small letter
     if(script && !e.function.empty() && std::islower((unsigned char)(e.function[0]))) { e.skip = "math " + e.function; return e; }
-    //(the functions of the interface, the data catalog, downloads, files and models are not drawn)
+    // the functions of the interface, the data catalog, downloads, files and models are not drawn
     static const std::vector<std::string> skip_cat = {"Data","Tools","Interface","Simulation","Hazard","Tiles","Geo/","Calibration","Machine","Online","Download"};
     for(const std::string & c : skip_cat) if(t.category.rfind(c,0) == 0 && !(c == "Hazard" && t.origin == "C++")) { e.skip = "category " + t.category; return e; }
     bool has_output = false;
@@ -482,7 +482,7 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
     const Override * ov = OverrideOf(t,e.function);
     if(ov && !ov->skip.empty()) { e.skip = "override " + ov->skip; return e; }
     if(ov) { e.hide = ov->hide; e.attribute = ov->attribute; e.vertices = ov->vertices; e.classes = ov->classes; e.town = ov->town; }
-    //(an override by the name of the parameter, or by its place: #0, #1, ...)
+    // an override by the name of the parameter, or by its place: #0, #1, ...
     auto find = [](const std::map<std::string,std::string> & m, const ToolParam & p, size_t i) -> const std::string * {
         auto f = m.find(p.name);
         if(f == m.end()) f = m.find("#" + std::to_string(i));
@@ -509,7 +509,7 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
             if(p.data_type == "Map") nmap++; else nshapes++;
             if(in.empty() || Inputs().count(in) == 0 || Inputs().at(in).type != p.data_type) { e.skip = "no input for " + p.name; return e; }
             if(std::find(used.begin(),used.end(),in) == used.end()) used.push_back(in);
-            //(the grid of the result only)
+            // the grid of the result only
             if(fhdocimg::Has(p.name,{"reference","like","grid","template"})) e.hide.push_back(in);
             lit[i] = in;
             needed[i] = true;
@@ -521,7 +521,7 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
         if(const std::string * ov_v = ov? find(ov->values,p,i) : nullptr) { lit[i] = *ov_v; needed[i] = true; continue; }
         if((p.type == ParamType::Text || p.type == ParamType::Choice) && fhdocimg::Has(p.name,{"attribute","field","column"}) && p.choices.empty())
         {
-            //(an attribute of the shapes of the example)
+            // an attribute of the shapes of the example
             std::string at;
             for(const std::string & k : used)
             {
@@ -559,7 +559,7 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
     if(ndata == 0) { e.skip = "no inputs"; return e; }
 
     //the inputs in the order they are made
-    //(the lidar of the island for the terrain examples: all inputs from the elevation, no coordinates of the valley)
+    // the lidar of the island for the terrain examples: all inputs from the elevation, no coordinates of the valley
     bool lidar = !(ov && (ov->values.count("x") || ov->values.count("y") || ov->values.count("lon") || ov->values.count("lat") || ov->valley));
     for(const std::string & k : used) if(LidarKeys().count(k) == 0) lidar = false;
     for(size_t i = 0; i < t.params.size() && lidar; i++) if((t.params[i].name == "lon" || t.params[i].name == "lat") && needed[i]) lidar = false;
@@ -625,7 +625,7 @@ Example MakeExample(const ToolInfo & t, const std::string & out)
         for(const ToolOutputInfo & x : t.outputs) if(DataType(x.data_type)) { o = &x; break; }
         if(script)
         {
-            //(the return type of the declaration)
+            // the return type of the declaration
             std::string d = t.description;
             size_t p = d.find(" " + t.name + "(");
             rt = p == std::string::npos? o->data_type : d.substr(0,p);
@@ -752,8 +752,8 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         if(p.shapes != nullptr && !e.input_attribute.empty() && AttributesOf(p.shapes).count(e.input_attribute)) p.attribute = e.input_attribute;
         if(p.shapes != nullptr) p.vertices = e.vertices;
     }
-    //(the names of classes are those of the map of the results named classes, otherwise of the first map whose values are
-    //all classes, otherwise of the first map)
+    // the names of classes are those of the map of the results named classes, otherwise of the first map whose values are
+    //all classes, otherwise of the first map
     fhdocimg::Panel * named = nullptr;
     for(fhdocimg::Panel & p : fig.outputs) if(p.map != nullptr && (named == nullptr || p.title == "classes")) { if(named != nullptr && named->title == "classes") break; named = &p; }
     if(named != nullptr && named->title != "classes" && !e.classes.empty())
@@ -779,7 +779,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         if(first_in != nullptr) p.under = first_in;
         std::set<std::string> out = AttributesOf(p.shapes);
         if(!e.attribute.empty() && out.count(e.attribute)) { p.attribute = e.attribute; continue; }
-        //(the first attribute the function adds: text with a few values, otherwise a number)
+        // the first attribute the function adds: text with a few values, otherwise a number
         std::string text, number;
         for(const std::string & a : out)
         {
@@ -791,7 +791,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         }
         p.attribute = !text.empty()? text : number;
     }
-    //(a filtered hillshade: in grey as its input)
+    // a filtered hillshade: in grey as its input
     if(first_map != nullptr && fhdocimg::Has(fig.inputs[0].title,{"shade"}))
     {
         fhdocimg::Style si = fhdocimg::StyleOf(first_map,fig.inputs[0].title);
@@ -800,7 +800,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
         {
             if(p.map == nullptr || !fhdocimg::SameGridAs(first_map,p.map)) continue;
             fhdocimg::Style so = fhdocimg::StyleOf(p.map,p.title);
-            //(values of the same kind: about the range of the hillshade, not a measure of it such as texture)
+            // values of the same kind: about the range of the hillshade, not a measure of it such as texture
             if(so.kind == fhdocimg::Style::Continuous && so.lo >= si.lo - 0.25 * span && so.hi <= si.hi + 0.25 * span) p.style_name = fig.inputs[0].title;
         }
     }
@@ -834,7 +834,7 @@ void DressResults(fhdocimg::Figure & fig, const Example & e, std::vector<std::un
             fig.outputs.push_back(p);
         }else if(!continuous && changed > 0 && changed < all / 5)
         {
-            //(classes: the cells that changed, with their new class)
+            // classes: the cells that changed, with their new class
             GeoMapf * d = fhgis::NewMV(o);
             for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
             {
@@ -871,7 +871,7 @@ TEST(DocImages, ExamplesRunAndArePictured)
     std::map<std::string,int> skipped;
     int drawn = 0;
     std::vector<const ToolInfo *> all = GetToolRegistry().All();
-    //(FH_DOC_RANGE=from:to: only the functions with these numbers in the list, for runs in parts)
+    // FH_DOC_RANGE=from:to: only the functions with these numbers in the list, for runs in parts
     size_t from = 0, to = (size_t)(-1), index = 0;
     if(const char * rg = std::getenv("FH_DOC_RANGE"))
     {
@@ -1105,7 +1105,7 @@ std::vector<Handmade> HandmadeExamples()
         h.chart = [](std::vector<FHChart> & out) {
             std::unique_ptr<GeoMapf> m(readRaster(ExampleData() + "/valley_dem.tif",0));
             if(!m) return false;
-            //(the slope as Slope computes it: the steepest of the central differences, m/m)
+            // the slope as Slope computes it: the steepest of the central differences, m/m
             double dx = std::fabs(m->cellSizeX());
             std::vector<double> x, y;
             for(int r = 1; r + 1 < m->nrRows(); r++) for(int c = 1; c + 1 < m->nrCols(); c++)
@@ -1498,7 +1498,7 @@ TEST(DocImages, ChartsTablesAndMaps)
                     if(p.map == nullptr) return;
                     auto ic = InputClasses().find(f.first == "training areas"? "landuse" : f.first);
                     if(ic != InputClasses().end()) p.class_names = ic->second;
-                    //(cells outside the training areas, 0 for the tool, are left blank in the picture)
+                    // cells outside the training areas, 0 for the tool, are left blank in the picture
                     if(f.first == "training areas") { GeoMapf * t = maps.back().get(); for(int r = 0; r < t->nrRows(); r++) for(int c = 0; c < t->nrCols(); c++) if(t->data[r][c] == 0.0f) pcr::setMV(t->data[r][c]); }
                 }else
                 {

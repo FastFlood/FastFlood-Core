@@ -123,7 +123,7 @@ private:
         if(!cache.Read(job.part,r.tile)) return r;
         fhvec::TileGeometry & t = r.tile;
         const Inputs & in = *job.in;
-        //(features drawn from memory are left out)
+        // features drawn from memory are left out
         if(in.hidden && !in.hidden->empty())
         {
             std::vector<char> keep(t.fids.size(),1);
@@ -134,7 +134,7 @@ private:
             }
             if(any) Filter(t,keep);
         }
-        //(the coordinate system of the map)
+        // the coordinate system of the map
         if(in.reproject)
         {
             std::string key = in.data_wkt + "|" + in.v.crs;
@@ -142,7 +142,7 @@ private:
             if(!tr) tr = GeoCoordTransformer::GetCoordTransformerSP(in.data,in.map);
             if(tr && !tr->IsGeneric()) Reproject(t,*tr);
         }
-        //(colors from an attribute: the values of the features of this part)
+        // colors from an attribute: the values of the features of this part
         if(!in.attribute.empty() && src != nullptr) src->Values(in.attribute,t.fids,r.values);
         r.ok = true;
         return r;
@@ -251,7 +251,7 @@ private:
             bool known = vmax > vmin;
             if(!known)
             {
-                //(no range set: the range of the data, known after a moment)
+                // no range set: the range of the data, known after a moment
                 double a, b;
                 if(m_Data->AttributeRange(attr,a,b)) { vmin = a; vmax = b > a? b : a + 1.0; known = true; }
             }
@@ -341,7 +341,7 @@ public:
         std::shared_ptr<const fhvec::Cache> cache = m_Data->GetCache();
         if(!cache || !target) return;
         m_Frame++;
-        //(a new cache (built again): its parts are other parts)
+        // a new cache (built again): its parts are other parts
         if(cache != m_CacheSeen)
         {
             m_Entries.clear();
@@ -354,7 +354,7 @@ public:
         MarkHiddenChanges();
         m_In = CurrentInputs(st,map);
 
-        //(the meshes that the workers finished, for a few milliseconds)
+        // the meshes that the workers finished, for a few milliseconds
         auto t0 = std::chrono::steady_clock::now();
         for(;;)
         {
@@ -379,7 +379,7 @@ public:
             if(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > UPLOAD_SECONDS) break;
         }
 
-        //(the parts of the view, in the coordinates of the data)
+        // the parts of the view, in the coordinates of the data
         BoundingBox vd = view;
         if(m_In->reproject)
         {
@@ -396,7 +396,7 @@ public:
         std::vector<fhvec::DrawPart> parts;
         cache->Select(box,upp,parts);
 
-        //(what is missing is asked for, coarse parts first; the rest of the queue is dropped)
+        // what is missing is asked for, coarse parts first; the rest of the queue is dropped
         std::vector<Job> wanted;
         std::set<fhvec::DrawPart,PartKey> fallback;
         std::vector<const Entry *> draw;
@@ -411,7 +411,7 @@ public:
                 draw.push_back(&it->second);
                 continue;
             }
-            //(not there at all: the overview of the nearest parent that is there)
+            // not there at all: the overview of the nearest parent that is there
             for(uint64_t k = p.key; fhvec::KeyDepth(k) > 0; )
             {
                 k = fhvec::KeyParent(k);
@@ -434,7 +434,7 @@ public:
         }
         m_Cv.notify_all();
 
-        //(the fallbacks below, then the parts of the view from the top of the tree down)
+        // the fallbacks below, then the parts of the view from the top of the tree down
         for(const fhvec::DrawPart & p : fallback)
         {
             if(std::find_if(parts.begin(),parts.end(),[&](const fhvec::DrawPart & q){ return q == p; }) != parts.end()) continue;

@@ -106,7 +106,7 @@ inline int Burn(GeoMapf * dem, const std::vector<std::vector<std::pair<double,do
         std::vector<double> z(pts.size(),1e30);
         std::vector<char> ok(pts.size(),0);
         for(size_t i = 0; i < pts.size(); i++) ok[i] = sample_min(pts[i].first,pts[i].second,z[i]);
-        //(the direction of flow)
+        // the direction of flow
         double z0 = 1e30, z1 = 1e30;
         for(size_t i = 0; i < pts.size(); i++) if(ok[i]) { z0 = z[i]; break; }
         for(size_t i = pts.size(); i-- > 0;) if(ok[i]) { z1 = z[i]; break; }

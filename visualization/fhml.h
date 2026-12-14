@@ -359,7 +359,7 @@ inline void GrowImpurity(Tree & t, const Data & d, const std::vector<std::vector
                     if(ln < g.min_leaf || rn < g.min_leaf) continue;
                     double rs = ts - ls;
                     double gain = (base - (tss - ls * ls / ln - rs * rs / rn)) / n;
-                    //(the sum of squares left and right: tss - ls^2/ln - rs^2/rn)
+                    // the sum of squares left and right: tss - ls^2/ln - rs^2/rn
                     if(gain > best_gain) { best_gain = gain; best_f = k; best_b = b; }
                 }
             }
@@ -939,7 +939,7 @@ inline bool Train(const std::string & name, const std::string & kind, Data d, Ta
             Score s = ScoreOf(*m,d,te_idx);
             rep << "  fold " << f + 1 << ": " << s.Text(task) << "\n";
             if(std::isfinite(s.main)) { sum += s.main; counted++; }
-            //(the importance: the loss of the score with a predictor shuffled)
+            // the importance: the loss of the score with a predictor shuffled
             for(size_t k = 0; k < features.size(); k++)
             {
                 Score sk = ScoreOf(*m,d,te_idx,(int)(k),(unsigned)(f * 31 + (int)(k)));

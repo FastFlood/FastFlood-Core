@@ -222,10 +222,10 @@ inline bool ServeStart(int port, const std::string & options)
     so.port = port;
     so.bind = o.count("bind")? o["bind"] : (Flag(o,"public",false)? "0.0.0.0" : "127.0.0.1");
     so.token = o.count("token")? o["token"] : "";
-    //(token=none or open=true: no token, for this computer only)
+    // token=none or open=true: no token, for this computer only
     so.open = so.token == "none" || Flag(o,"open",false);
     if(so.token == "none") so.token.clear();
-    //(cors=true: any web page may read the data; cors=<origins>: these pages may also use handlers and controls)
+    // cors=true: any web page may read the data; cors=<origins>: these pages may also use handlers and controls
     auto list = [](const std::string & v)
     {
         std::vector<std::string> out;
@@ -391,7 +391,7 @@ inline void DashboardMap(const std::string & id, const std::string & name, const
         if(std::find(served.begin(),served.end(),l) == served.end()) { ScriptSetException("Serve " + l + " first (ServeMap or ServeShapes)"); return; }
         ls.push_back({{"name",l}});
     }
-    //(the type, bounds and style of the layers: from the server)
+    // the type, bounds and style of the layers: from the server
     fhserve::Widget(id,name,"map",json({{"layers",ls},{"basemap",o.count("basemap")? o["basemap"] : "osm"}}).dump(),o.count("width")? Width(o) : 2);
 }
 inline void Control(const std::string & id, const std::string & name, const std::string & kind, const json & data, asIScriptFunction * f, int width)

@@ -231,7 +231,7 @@ vec2 GetTexCoordsWithTransform(vec2 vin)
     vec2 texcoordt = texcoord;
     float xcoordtf = texture2D(texX,texcoordt).r;
     float ycoordtf = texture2D(texY,texcoordt).r;
-    //(no valid transformation here: far outside the area of the coordinate system; outside every image)
+    // no valid transformation here: far outside the area of the coordinate system; outside every image
     if(isnan(xcoordtf) || isnan(ycoordtf) || abs(xcoordtf) > 1e30 || abs(ycoordtf) > 1e30)
     {
         return vec2(-10.0,-10.0);
@@ -299,7 +299,7 @@ vec2 GetCellTexCoordsWithTransform(vec2 vin, int cx, int cy)
     vec2 texcoordt = texcoord;
     float xcoordtf = texture2D(texX,texcoordt).r;
     float ycoordtf = texture2D(texY,texcoordt).r;
-    //(no valid transformation here: far outside the area of the coordinate system; outside every image)
+    // no valid transformation here: far outside the area of the coordinate system; outside every image
     if(isnan(xcoordtf) || isnan(ycoordtf) || abs(xcoordtf) > 1e30 || abs(ycoordtf) > 1e30)
     {
         return vec2(-10.0,-10.0);
@@ -393,7 +393,7 @@ float SampleVal(vec2 uv)
     }
     if(interp_mode == 1)
     {
-        //(within the data: half a cell from its edge, so nothing outside it is mixed in)
+        // within the data: half a cell from its edge, so nothing outside it is mixed in
         vec2 ts = vec2(textureSize(tex,0));
         vec2 t = clamp(uv * vec2(sz),vec2(0.5),vec2(sz) - vec2(0.5)) / ts;
         return texture2D(tex,t).r;
@@ -729,7 +729,7 @@ void main()
                 float h1 = max(0.0,dot(nrm,l1))/fl, h2 = max(0.0,dot(nrm,l2))/fl;
                 vec3 c1 = vec3(0.35,0.62,1.00), c2 = vec3(1.00,0.55,0.20);
                 vec3 c = (h1 * c1 + h2 * c2)/(c1 + c2);
-                //(some light everywhere: no black; flat ground a light grey-blue)
+                // some light everywhere: no black; flat ground a light grey-blue
                 c = vec3(0.86,0.86,0.92) * (0.25 + 0.75 * clamp(c,0.0,1.5));
                 color = vec4(clamp(c,0.0,1.0),1.0);
             }else if(hs_mode == 2 || hs_mode == 3)
@@ -753,7 +753,7 @@ void main()
                     float up = 0.45 * (1.0 - exp(-2.5 * (f - 1.0)));
                     c = c + (vec3(1.0) - c) * up;
                 }
-                //(the alpha of the colors: Hide lowest)
+                // the alpha of the colors: Hide lowest
                 color = vec4(clamp(c,0.0,1.0),ec.a);
             }else
             {
@@ -787,8 +787,8 @@ void main()
                 texcoordn = GetTexCoords(texcoord);
             }
 
-            //(outside the image, or where the transformation of the coordinates has no valid value: nothing, not the
-            //edge stretched)
+            // outside the image, or where the transformation of the coordinates has no valid value: nothing, not the
+            //edge stretched
             if(isnan(texcoordn.x) || isnan(texcoordn.y) || texcoordn.x < -0.001 || texcoordn.x > 1.001 || texcoordn.y < -0.001 || texcoordn.y > 1.001)
             {
                 discard;
@@ -1039,7 +1039,7 @@ void main() {
     //length and color by the speed (square root: slow and fast flow both readable)
     float ref = max(1e-4, v_ref);
     float tVis = sqrt(clamp(mag / ref, 0.0, 1.0));
-    //(the length follows the speed itself, so slow and fast flow differ clearly; the color its square root)
+    // the length follows the speed itself, so slow and fast flow differ clearly; the color its square root
     float lenPx = mix(tilePx * 0.14, tilePx * 0.95, clamp(mag / ref, 0.0, 1.0));
     vec2 vPx = (vec2(vx, vy) / mag) * lenPx;
 

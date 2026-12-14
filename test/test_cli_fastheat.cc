@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fh_cli/fh_mainclifunc.h"
 
-// the fastheat command line program (fhmainclifunc, the same function as fastheat.exe): the options, the licence check,
+// the fastheat command line program (fhmainclifunc, the same function as fastheat.exe): the options, runs without a key,
 // and a run offline on synthetic data (a hot day)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastheatCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastheatCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastheatCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastheatCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastheat_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastheatCLISuite, OfflineRun)

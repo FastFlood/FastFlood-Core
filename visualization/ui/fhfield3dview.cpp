@@ -318,7 +318,7 @@ static const char * s_F3DMaps[] = {"Turbo","Viridis","Inferno","Blue to red","Gr
 
 static void FHColorMapAt(int map, float t, float rgb[3])
 {
-    //(control points, linearly interpolated)
+    // control points, linearly interpolated
     static const float turbo[][3] = {{0.19f,0.07f,0.23f},{0.27f,0.43f,0.92f},{0.12f,0.81f,0.83f},{0.36f,0.98f,0.40f},{0.84f,0.91f,0.21f},{0.99f,0.60f,0.16f},{0.85f,0.22f,0.05f},{0.48f,0.02f,0.01f}};
     static const float viridis[][3] = {{0.27f,0.00f,0.33f},{0.28f,0.23f,0.52f},{0.21f,0.41f,0.56f},{0.15f,0.56f,0.55f},{0.21f,0.72f,0.47f},{0.53f,0.83f,0.29f},{0.99f,0.91f,0.14f}};
     static const float inferno[][3] = {{0.00f,0.00f,0.02f},{0.26f,0.04f,0.41f},{0.58f,0.15f,0.40f},{0.87f,0.32f,0.23f},{0.99f,0.65f,0.04f},{0.99f,1.00f,0.64f}};
@@ -407,7 +407,7 @@ void FHShell::ShowField3D(std::shared_ptr<FHField3D> f)
     v.tr_made_dir = -1;
     v.vec_made.clear();
     v.open = true;
-    //(an exaggeration that makes the field about a fifth as high as wide)
+    // an exaggeration that makes the field about a fifth as high as wide
     double top = f->levels.back();
     if(!f->ground.empty() && f->terrain_following)
     {
@@ -455,7 +455,7 @@ bool FHShell::Field3DSettings(const std::string & settings)
             else if(k == "stream_spacing") v.stream_spacing = std::stof(val);
             else if(k == "mode")
             {
-                //(presets: what the wind result offers as views)
+                // presets: what the wind result offers as views
                 if(val == "slice") { v.show_slice = true; v.show_transect = true; v.show_volume = false; v.show_arrows = false; v.show_streams = false; }
                 else if(val == "volume") { v.show_slice = false; v.show_transect = false; v.show_volume = true; v.show_arrows = false; v.show_streams = false; }
                 else if(val == "arrows") { v.show_slice = true; v.show_transect = false; v.show_volume = false; v.show_arrows = true; v.arrow_levels = 0; v.show_streams = false; }
@@ -558,7 +558,7 @@ static void F3DMakeTransect(FHField3DView & v)
     else if(v.transect_dir == 1) { v0 = 0.0f; v1 = 1.0f; u0 = u1 = v.transect_pos; }
     else
     {
-        //(a line at an angle through the point at the position along the east-west middle line, clipped to the box)
+        // a line at an angle through the point at the position along the east-west middle line, clipped to the box
         float a = v.transect_angle * (float)(M_PI) / 180.0f;
         float cx = v.transect_pos, cy = 0.5f, dx = std::cos(a), dy = -std::sin(a);
         float tlo = -10.0f, thi = 10.0f;
@@ -631,7 +631,7 @@ static void F3DMakeVectors(FHField3DView & v, float scale, float hx, float hy, f
             float t = (float)(std::clamp(k - i,0.0,1.0));
             return f.levels[(size_t)(i)] + (f.levels[(size_t)(j)] - f.levels[(size_t)(i)]) * t;
         };
-        //(the place of a column, row and level in the view)
+        // the place of a column, row and level in the view
         auto world = [&](double c, double r, double k, float * p)
         {
             float elev = f.terrain_following? ground(c,r) + level_h(k) : level_h(k);
@@ -671,19 +671,19 @@ static void F3DMakeVectors(FHField3DView & v, float scale, float hx, float hy, f
                         float ww = has_w? f.w[i0] + (f.w[i1] - f.w[i0]) * tk : 0.0f;
                         float spd = std::sqrt(uu * uu + vv * vv + ww * ww);
                         if(!(spd > 1e-6f)) continue;
-                        //(the direction in the view: the horizontal in cells, the vertical in levels of the exaggerated height)
+                        // the direction in the view: the horizontal in cells, the vertical in levels of the exaggerated height
                         float a[3], b[3];
                         world(c,r,kz,a);
                         double len_cells = sp * 0.85 * v.arrow_size * (0.25 + 0.75 * std::min(1.0f,spd / smax));
                         double dc = uu / spd * len_cells, dr = rsign * vv / spd * len_cells;
-                        //(the vertical part: meters, shown with the exaggeration)
+                        // the vertical part: meters, shown with the exaggeration
                         double dzm = ww / spd * len_cells * cw;
                         world(c + dc,r + dr,kz,b);
                         b[2] += (float)(dzm * scale * v.exag);
                         float col[3];
                         color(spd,col);
                         push(a,col); push(b,col);
-                        //(the head: two short lines back from the tip, across in the horizontal)
+                        // the head: two short lines back from the tip, across in the horizontal
                         float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
                         float L = std::sqrt(dx * dx + dy * dy + dz * dz);
                         if(L <= 0.0f) continue;
@@ -926,7 +926,7 @@ static void F3DRender(FHField3DView & v, int w, int h)
         glActiveTexture(GL_TEXTURE0);
         glDisable(GL_BLEND);
     }
-    //(the state of the interface again)
+    // the state of the interface again
     glBindVertexArray(0);
     glUseProgram(0);
     glActiveTexture(GL_TEXTURE0);
@@ -949,7 +949,7 @@ void FHShell::DrawField3D()
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
-    ImGui::SetNextWindowSize(ImVec2(1000.0f * s,640.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(1000.0f * s,640.0f * s)),ImGuiCond_Appearing);
     std::string title = std::string(ICON_LC_BOX "  3D field: ") + f.name + "###field3d";
     if(!ImGui::Begin(title.c_str(),&v.open,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
@@ -962,7 +962,7 @@ void FHShell::DrawField3D()
     ImGui::SeparatorText("Values");
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::Combo("##cmap",&v.colormap,s_F3DMaps,5);
-    //(the color bar)
+    // the color bar
     {
         ImVec2 p = ImGui::GetCursorScreenPos();
         float bw = ImGui::GetContentRegionAvail().x, bh = 12.0f * s;

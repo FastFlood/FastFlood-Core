@@ -85,7 +85,7 @@ TEST(ForecastSuite, RunsAndHours)
     EXPECT_EQ(r.run,2);
     EXPECT_FALSE(FFForecast::ParseRun("latest",r));
     EXPECT_FALSE(FFForecast::ParseRun("2026_11_23/6",r));
-    //(the runs before 2026-11-23 10:00 UTC: 00 UTC of that day first, then the day before)
+    // the runs before 2026-11-23 10:00 UTC: 00 UTC of that day first, then the day before
     FFForecast::Run t;
     FFForecast::ParseRun("2026_11_23/1",t);
     std::vector<FFForecast::Run> runs = FFForecast::RunsBefore(t.BaseUtc() + 10 * 3600,3);
@@ -93,7 +93,7 @@ TEST(ForecastSuite, RunsAndHours)
     EXPECT_EQ(runs[0].Day() + "/" + std::to_string(runs[0].run),"2026_11_23/1");
     EXPECT_EQ(runs[1].Day() + "/" + std::to_string(runs[1].run),"2026_11_22/2");
     EXPECT_EQ(runs[2].Day() + "/" + std::to_string(runs[2].run),"2026_11_22/1");
-    //(the turn of a year)
+    // the turn of a year
     FFForecast::ParseRun("2027_01_01/1",t);
     EXPECT_EQ(FFForecast::RunsBefore(t.BaseUtc() + 3600,2)[1].Day(),"2026_12_31");
     EXPECT_EQ(FFForecast::ParseHours("0-12:6").size(),3u);
@@ -112,7 +112,7 @@ TEST(ForecastSuite, FieldsOfALocalBucket)
     std::unique_ptr<GeoMapf> g = Grid();
     std::string err;
     LSMVector2 mid = g->GetPixelLngLat(10,10);
-    //(wind: linear between the steps of 6 hours)
+    // wind: linear between the steps of 6 hours
     std::shared_ptr<GeoMapf> u = FFForecast::Field(g.get(),run,"u10",9.0,reader,err);
     ASSERT_TRUE(u) << err;
     EXPECT_NEAR(Mean(u),1.5 + 0.01 * mid.x,0.02);
@@ -124,11 +124,11 @@ TEST(ForecastSuite, FieldsOfALocalBucket)
     EXPECT_NEAR(Mean(sp),std::hypot(12.0 + u0,2.0),0.05);
     std::shared_ptr<GeoMapf> t = FFForecast::Field(g.get(),run,"t2m",100.0,reader,err);       // after the last step: the last
     EXPECT_NEAR(Mean(t),22.0 - 0.1 * mid.y,0.2);
-    //(the rain: the median accumulates 1 mm per hour)
+    // the rain: the median accumulates 1 mm per hour
     EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain",10.0,reader,err)),1.0,1e-3);
     EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_24h",30.0,reader,err)),24.0,1e-3);
     EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_acc",150.0,reader,err)),150.0,1e-2);
-    //(the newest run of the copy, from a day later; a run that is not there)
+    // the newest run of the copy, from a day later; a run that is not there
     FFForecast::Run latest;
     ASSERT_TRUE(FFForecast::LatestRun(reader,latest,err,run.BaseUtc() + 30 * 3600,mid.x,mid.y)) << err;
     EXPECT_EQ(latest.Day(),"2026_11_23");
@@ -146,7 +146,7 @@ TEST(ForecastSuite, WeatherViewFramesAndPlaces)
     fhweather::BandReader reader = fhweather::FolderBandReader(Bucket());
     FFForecast::Run run;
     ASSERT_TRUE(FFForecast::ParseRun("2026_11_23/1",run));
-    //(the grid: cells of 0.25 degrees on theirs, larger for a large region; never past 85 degrees)
+    // the grid: cells of 0.25 degrees on theirs, larger for a large region; never past 85 degrees
     fhweather::Grid g = fhweather::GridFor(3.1,50.1,7.9,53.9);
     EXPECT_DOUBLE_EQ(g.dx,0.25);
     EXPECT_DOUBLE_EQ(g.west,3.0);
@@ -182,7 +182,7 @@ TEST(ForecastSuite, WeatherViewFramesAndPlaces)
     EXPECT_DOUBLE_EQ(r->FirstHour(),1.5);
     ASSERT_TRUE(r->At(5.0,52.0,200.0,a,b));
     EXPECT_NEAR(a,1.0,1e-3);
-    //(outside the grid: nothing)
+    // outside the grid: nothing
     EXPECT_FALSE(r->At(40.0,10.0,10.0,a,b));
     //the colors: a picture twice as large each way, clear where there is no rain
     int pw = 0, ph = 0;
@@ -220,7 +220,7 @@ TEST(ForecastSuite, WeatherViewFramesAndPlaces)
     EXPECT_STREQ(fhweather::Compass(p.from[0]),"N");
     ASSERT_EQ(p.rain.size(),p.rain_from.size());
     EXPECT_NEAR(p.rain.back(),1.0,1e-3);
-    //(the names of the kinds)
+    // the names of the kinds
     fhweather::Kind k;
     EXPECT_TRUE(fhweather::KindOf("Temperature",k));
     EXPECT_EQ(k,fhweather::Kind::Temperature);

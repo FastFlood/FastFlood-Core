@@ -55,7 +55,7 @@ void FHRegisterNetworkImpactTools()
             ShapeFile * ro = fhnetx::CopyFeatures(roads,{"depth_max","cut","component"},rl,idx);
             for(size_t i = 0; i < idx.size(); i++)
             {
-                //(the features of fhnet are numbered per layer: the first layer)
+                // the features of fhnet are numbered per layer: the first layer
                 if(idx[i].first != 0) continue;
                 int f = idx[i].second;
                 rl->SetFeatureAttribute((int)(i),"depth_max",fdepth.count(f)? fdepth[f] : 0.0);
@@ -84,7 +84,7 @@ void FHRegisterNetworkImpactTools()
                     fhnetx::Times(g,&bl,f.node,t1,pr,src);
                 }else
                 {
-                    //(no facilities: reachable means connected to the largest part during the flood)
+                    // no facilities: reachable means connected to the largest part during the flood
                     t0.assign(g.xy.size(),0.0);
                     t1.assign(g.xy.size(),INFINITY);
                     for(size_t i = 0; i < g.xy.size(); i++) if(comp[i] == largest && largest >= 0) t1[i] = 0.0;
@@ -102,7 +102,7 @@ void FHRegisterNetworkImpactTools()
                 {
                     int n = p.node[i];
                     double a = n >= 0? t0[(size_t)(n)] : INFINITY, c = n >= 0? t1[(size_t)(n)] : INFINITY;
-                    //(the time from the place to its junction at walking pace is not added: the snap distance is small)
+                    // the time from the place to its junction at walking pace is not added: the snap distance is small
                     int state = 0;
                     if(i < pxy.size() && fhnetx::HazardAt(hz,pxy[i].first,pxy[i].second) > th) state = 3;
                     else if(!std::isfinite(a)) state = 4;
@@ -139,7 +139,7 @@ void FHRegisterNetworkImpactTools()
             if(!fhnet::Build(lines,"drive",nullptr,0.0,g,err,b)) { ctx.error = err; return false; }
             std::vector<double> clen;
             std::vector<int> comp = fhnetx::Components(g,nullptr,clen);
-            //(numbered from the largest)
+            // numbered from the largest
             std::vector<int> order(clen.size());
             std::iota(order.begin(),order.end(),0);
             std::sort(order.begin(),order.end(),[&](int a, int c){ return clen[(size_t)(a)] > clen[(size_t)(c)]; });
@@ -309,7 +309,7 @@ void FHRegisterNetworkImpactTools()
                 used[i] = 1;
                 std::vector<int> chain = {(int)(i)};
                 std::vector<int> ns = {pieces[i].a,pieces[i].b};
-                //(forward from b, and backward from a)
+                // forward from b, and backward from a
                 for(int dir = 0; dir < 2; dir++)
                 {
                     int cur = (int)(i);
@@ -384,7 +384,7 @@ void FHRegisterNetworkImpactTools()
             fhnetx::Places o = fhnetx::PlacesOf(g,sn,org,roads,""), d = fhnetx::PlacesOf(g,sn,dst,roads,"");
             if((double)(o.node.size()) * d.node.size() > 5e7) { ctx.error = "More than 50 million pairs: use k"; return false; }
             int k = (int)(ctx.args.GetNumber("k",0));
-            //(from every destination: one search per destination, the network is the same both ways)
+            // from every destination: one search per destination, the network is the same both ways
             std::vector<std::vector<double>> T(o.node.size(),std::vector<double>(d.node.size(),INFINITY)), L = T;
             for(size_t j = 0; j < d.node.size(); j++)
             {

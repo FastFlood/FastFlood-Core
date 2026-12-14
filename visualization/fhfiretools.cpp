@@ -45,7 +45,7 @@ void FHRegisterFireTools()
             };
             in.FUEL = opt("flammability"); in.BH = opt("buildings"); in.MAN = opt("roughness"); in.FUELCODES = opt("fuel_models");
             if(!ctx.error.empty()) return false;
-            //(the ignitions)
+            // the ignitions
             if(ShapeFile * s = ctx.args.GetData<ShapeFile>("ignitions"))
             {
                 bool w = false;
@@ -87,7 +87,7 @@ void FHRegisterFireTools()
             in.progress = [&ctx](double f, const std::string & what) { ctx.Progress(f,what); };
             FireSpreadRun::Outputs out;
             if(!FireSpreadRun::Run(in,out,err)) { ctx.error = err; return false; }
-            //(the arrival in hours)
+            // the arrival in hours
             fhalg::Grid hours = out.result.arrival;
             for(float & v : hours.v) if(std::isfinite(v)) v /= 60.0f;
             ctx.Output(FireSpreadRun::MapOf(hours,dem)->GetCopy(),"arrival","Fire arrival time (hours)","FireSpread");
@@ -102,7 +102,7 @@ void FHRegisterFireTools()
                 SetClassNames(ctx.Output(fm->GetCopy(),"fuel_models","Scott and Burgan fuel models","FireSpread"),names);
             }
             ctx.result_text = out.log + fuel_note + (in.use_forecast? ", forecast run " + in.run.Label() + " from +" + std::to_string((int)(in.start_hour)) + " h" : std::string());
-            //(the animation: the burned area every step, and the wind of the weather frame)
+            // the animation: the burned area every step, and the wind of the weather frame
             std::string folder = ctx.args.GetText("folder","");
             if(!folder.empty())
             {

@@ -1,3 +1,4 @@
+#include "fhi18n.h"
 #include "../../common/defines.h"
 #include "../../util/platform/fhplatform.h"
 
@@ -10,8 +11,10 @@
 #include <iterator>
 #include <cstdarg>
 #include <cmath>
+#include <set>
 #include <algorithm>
 #include <map>
+#include <set>
 #include <vector>
 #include <string>
 #include "glad/glad.h"
@@ -35,6 +38,26 @@ static std::map<std::string,std::pair<ImTextureID,ImVec2>> s_Images;
 float Scale()
 {
     return s_Scale;
+}
+
+static bool s_Compact = false;
+static int s_Touch = -1;          // -1: from the page of the browser (FH_TOUCH=1)
+void SetCompact(bool compact) { s_Compact = compact; }
+static bool s_RibbonArea = false;
+void SetRibbonArea(bool in) { s_RibbonArea = in; }
+bool Compact() { return s_Compact; }
+bool Touch()
+{
+    if(s_Touch < 0) s_Touch = fhplatform::Env("FH_TOUCH") == "1"? 1 : 0;
+    return s_Touch == 1;
+}
+void SetTouch(bool touch) { s_Touch = touch? 1 : 0; }
+ImVec2 FitScreen(ImVec2 size)
+{
+    ImVec2 d = ImGui::GetIO().DisplaySize;
+    if(d.x > 0.0f && size.x > d.x * 0.96f) size.x = std::floor(d.x * 0.96f);
+    if(d.y > 0.0f && size.y > d.y * 0.92f) size.y = std::floor(d.y * 0.92f);
+    return size;
 }
 
 const Palette & Colors()
@@ -103,7 +126,7 @@ static void LoadFonts(float scale)
     bool has_icons = !icons.empty() && std::filesystem::exists(icons,ec);
 
     static const ImWchar icon_ranges[] = {ICON_MIN_LC,ICON_MAX_LC,0};
-    //(all glyphs of the fonts: the atlas of Dear ImGui loads them when they are first drawn)
+    // all glyphs of the fonts: the atlas of Dear ImGui loads them when they are first drawn
     static const ImWchar * text_ranges = nullptr;
     //fonts of the system for the scripts that Inter has not (Chinese, Japanese, Korean, Arabic, Hebrew, Indic, Thai,
     //symbols), merged after the text fonts; read once and shared by all sizes
@@ -125,7 +148,7 @@ static void LoadFonts(float scale)
         for(const std::string & c : candidates)
         {
             std::error_code fe;
-            std::filesystem::path p(std::u8string(c.begin(),c.end()));       //(the names are UTF-8)
+            std::filesystem::path p(std::u8string(c.begin(),c.end()));       // the names are UTF-8
             if(!std::filesystem::exists(p,fe) || std::filesystem::file_size(p,fe) > 64u * 1024u * 1024u) continue;
             std::ifstream in(p,std::ios::binary);
             std::vector<char> d((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
@@ -277,14 +300,13 @@ void SetTheme(bool light)
     st.InputTextCursorSize = 2.0f;
     st.ScrollbarSize = 9;
     st.TabBarOverlineSize = 2;
-    //(tooltips sooner, as native ones: the delays of Dear ImGui are long)
+    // tooltips sooner, as native ones: the delays of Dear ImGui are long
     st.HoverStationaryDelay = 0.10f;
     st.HoverDelayShort = 0.10f;
     st.HoverDelayNormal = 0.30f;
-    //(a touch screen, as the page of the browser says (FH_TOUCH=1): fingers are less precise than a mouse, the
-    //scroll bars wider and the items reach a little beyond what they show)
-    static const bool touch = fhplatform::Env("FH_TOUCH") == "1";
-    if(touch)
+    // a touch screen, as the page of the browser says (FH_TOUCH=1): fingers are less precise than a mouse, the
+    //scroll bars wider and the items reach a little beyond what they show
+    if(Touch())
     {
         st.ScrollbarSize = 16;
         st.TouchExtraPadding = ImVec2(6.0f,6.0f);
@@ -298,10 +320,10 @@ void SetTheme(bool light)
     c[ImGuiCol_ChildBg] = ImVec4(0,0,0,0);
     c[ImGuiCol_PopupBg] = p.surface;
     c[ImGuiCol_Border] = p.border;
-    //(the hover of buttons and the press: a step darker each, so a click is seen)
+    // the hover of buttons and the press: a step darker each, so a click is seen
     c[ImGuiCol_BorderShadow] = ImVec4(0,0,0,0);
     c[ImGuiCol_FrameBg] = light? Hex(0xF8FAFC) : Hex(0x111827);
-    //(fields: a clearer hover, and a tint of the accent while they are used)
+    // fields: a clearer hover, and a tint of the accent while they are used
     c[ImGuiCol_FrameBgHovered] = light? Hex(0xEEF2F7) : Hex(0x1B2433);
     c[ImGuiCol_FrameBgActive] = Mix(c[ImGuiCol_FrameBg],p.accent,light? 0.07f : 0.14f);
     c[ImGuiCol_TitleBg] = p.surface;
@@ -313,6 +335,8 @@ void SetTheme(bool light)
     c[ImGuiCol_ScrollbarGrabHovered] = light? Hex(0x94A3B8) : Hex(0x6B7280);
     c[ImGuiCol_ScrollbarGrabActive] = p.accent;
     c[ImGuiCol_CheckMark] = p.accent;
+    // a checked box: the soft accent with the check in the accent (the default of ImGui is a dark box in both themes)
+    c[ImGuiCol_CheckboxSelectedBg] = p.accent_soft;
     c[ImGuiCol_SliderGrab] = p.accent;
     c[ImGuiCol_SliderGrabActive] = p.accent_pressed;
     c[ImGuiCol_Button] = p.surface;
@@ -345,7 +369,7 @@ void SetTheme(bool light)
     c[ImGuiCol_TextSelectedBg] = ImVec4(p.accent.x,p.accent.y,p.accent.z,0.30f);
     c[ImGuiCol_DragDropTarget] = p.accent;
     c[ImGuiCol_NavCursor] = p.accent;
-    //(the caret: the defaults are white, invisible on the light theme)
+    // the caret: the defaults are white, invisible on the light theme
     c[ImGuiCol_InputTextCursor] = p.accent;
     c[ImGuiCol_ModalWindowDimBg] = light? Hex(0x0F172A,0.25f) : Hex(0x000000,0.45f);
 }
@@ -393,8 +417,8 @@ ImTextureID Image(const std::string & name, ImVec2 * size)
 
 ImTextureID ImageFile(const std::string & path, ImVec2 * size)
 {
-    //(by the time of the file too: a picture that is written again is read again; the tick count is a 128 bit integer
-    // with libc++ (macOS), for which std::to_string has no overload, and fits in 64 bits everywhere)
+    // by the time of the file too: a picture that is written again is read again; the tick count is a 128 bit integer
+    // with libc++ (macOS), for which std::to_string has no overload, and fits in 64 bits everywhere
     std::error_code tec;
     auto mt = std::filesystem::last_write_time(path,tec);
     std::string key = "file:" + path + ":" + (tec? std::string("0") : std::to_string(static_cast<long long>(mt.time_since_epoch().count())));
@@ -430,7 +454,7 @@ ImTextureID HazardImage(const std::string & hazard, ImVec2 * size)
     std::transform(t.begin(),t.end(),t.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
     static const std::vector<std::pair<std::string,std::string>> keys = {
         {"flood","house_flood.png"},{"slide","house_landslide.png"},{"wind","house_wind.png"},{"heat","house_heat.png"},
-        {"hail","house_hail.png"},{"drought","house_drought.png"},{"coast","housen_coast.png"},{"erosion","house_erosion.png"},
+        {"hail","house_hail.png"},{"drought","house_drought.png"},{"tsunami","housen_coast.png"},{"coast","housen_coast.png"},{"erosion","house_erosion.png"},
         {"noise","house_noise.png"},{"risk","house_risk.png"},{"fire","house_fire.png"},{"tech","house_techrisk.png"}};
     for(const auto & k : keys)
     {
@@ -469,7 +493,7 @@ float Anim(ImGuiID id, float target, float speed)
     auto it = s_Anim.find(id);
     if(it == s_Anim.end() || frame - it->second.frame > 2)
     {
-        //(new, or not drawn for a while: starts where it should be; a hover fades in from 0)
+        // new, or not drawn for a while: starts where it should be; a hover fades in from 0
         AnimValue a;
         a.v = target > 0.5f && it == s_Anim.end()? 0.0f : target;
         it = s_Anim.insert_or_assign(id,a).first;
@@ -480,7 +504,7 @@ float Anim(ImGuiID id, float target, float speed)
     if(std::fabs(target - a.v) < 0.003f) a.v = target;
     else FHRequestFrames(0.15);
     a.frame = frame;
-    //(now and then the values of items that are gone)
+    // now and then the values of items that are gone
     if(frame % 600 == 0)
     {
         for(auto i = s_Anim.begin(); i != s_Anim.end();)
@@ -508,20 +532,26 @@ struct RibbonLayoutState
     std::vector<float> measured;                    // the widths of the groups in this frame
     std::map<std::string,std::vector<float>> widths;   // the widths of the groups of every tab, of the last frame
     bool overflow = false;
+    // a group wider than the room next to "More" (the one that always stays in the ribbon): the buttons past the room
+    // are not drawn in the ribbon but in the menu (group index, button index), and their widths still count
+    int button = 0;                                 // the button of the current group
+    float skipped_w = 0.0f;                         // the width of the buttons of this group not drawn
+    std::set<std::pair<int,int>> skipped;           // this frame, in the ribbon
+    std::set<std::pair<int,int>> to_menu;           // of the ribbon pass, for the menu pass
 };
 static RibbonLayoutState s_Layout;
-static const float RIBBON_GROUP_GAP = 17.0f;
+static float RibbonGroupGap() { return s_Compact? 9.0f : 17.0f; }
 
 float RibbonMoreWidth()
 {
-    return 64.0f * s_Scale;
+    return (s_Compact? 40.0f : 64.0f) * s_Scale;
 }
 
 float RibbonGroupAvail()
 {
     if(!s_Layout.active) return ImGui::GetContentRegionAvail().x;
     if(s_Layout.place == RibbonInMenu) return FLT_MAX;
-    //(a hidden group is drawn far to the left: where it would have started)
+    // a hidden group is drawn far to the left: where it would have started
     float x = s_Layout.hidden? s_Layout.resume.x : ImGui::GetCursorScreenPos().x;
     return ImGui::GetWindowPos().x + 12.0f * s_Scale + s_Layout.width - x;
 }
@@ -540,6 +570,7 @@ void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place)
     s_Layout.index = 0;
     s_Layout.hidden = false;
     s_Layout.measured.clear();
+    s_Layout.skipped.clear();
     //which groups fit, from the widths of the last frame: all when they fit in the full width, else as many as fit
     //next to the "More" button (the groups keep their order: the first one that does not fit and all after it go)
     s_Layout.first_hidden = -1;
@@ -547,7 +578,7 @@ void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place)
     if(it != s_Layout.widths.end())
     {
         const std::vector<float> & w = it->second;
-        float gap = RIBBON_GROUP_GAP * s_Scale;
+        float gap = RibbonGroupGap() * s_Scale;
         float total = 0.0f;
         for(float x : w) total += x + gap;
         if(total > width)
@@ -560,7 +591,7 @@ void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place)
                 cum += w[i] + gap;
                 if(cum > avail)
                 {
-                    //(at least one group stays in the ribbon)
+                    // at least one group stays in the ribbon
                     s_Layout.first_hidden = std::max(1,(int)(i));
                     break;
                 }
@@ -573,11 +604,12 @@ void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place)
 bool RibbonLayoutEnd()
 {
     s_Layout.active = false;
-    //(the widths of the groups for the next frame; the menu pass measures the same groups, the ribbon pass is used)
+    // the widths of the groups for the next frame; the menu pass measures the same groups, the ribbon pass is used
     if(s_Layout.place == RibbonInRibbon)
     {
         s_Layout.widths[s_Layout.key] = s_Layout.measured;
-        s_Layout.overflow = s_Layout.first_hidden >= 0;
+        s_Layout.to_menu = s_Layout.skipped;
+        s_Layout.overflow = s_Layout.first_hidden >= 0 || !s_Layout.skipped.empty();
     }
     return s_Layout.overflow;
 }
@@ -589,16 +621,21 @@ void RibbonGroupBegin()
     {
         int i = s_Layout.index;
         bool in_menu = s_Layout.first_hidden >= 0 && i >= s_Layout.first_hidden;
-        s_Layout.hidden = s_Layout.place == RibbonInRibbon? in_menu : !in_menu;
+        // the menu also has the buttons of a group that did not all fit in the ribbon
+        bool partly = !in_menu && s_Layout.place == RibbonInMenu && s_Layout.to_menu.lower_bound({i,0}) != s_Layout.to_menu.end() &&
+                      s_Layout.to_menu.lower_bound({i,0})->first == i;
+        s_Layout.hidden = s_Layout.place == RibbonInRibbon? in_menu : !(in_menu || partly);
+        s_Layout.button = 0;
+        s_Layout.skipped_w = 0.0f;
         if(s_Layout.hidden)
         {
-            //(drawn far outside the window: measured, not seen and not clickable)
+            // drawn far outside the window: measured, not seen and not clickable
             s_Layout.resume = ImGui::GetCursorScreenPos();
             ImGui::SetCursorScreenPos(ImVec2(-100000.0f,s_Layout.resume.y));
         }
     }
-    //(the buttons of a group have their own ID scope: the same label in two groups, such as a category and a button,
-    //is no conflict)
+    // the buttons of a group have their own ID scope: the same label in two groups, such as a category and a button,
+    //is no conflict
     static int s_GroupSerial = 0;
     ImGui::PushID(s_Layout.active? s_Layout.index : 100000 + (s_GroupSerial++ % 1000));
     ImGui::BeginGroup();
@@ -619,7 +656,7 @@ void RibbonGroupEnd(const char * name)
     ImVec2 max = ImGui::GetItemRectMax();
     if(s_Layout.active)
     {
-        s_Layout.measured.push_back(max.x - min.x);
+        s_Layout.measured.push_back(max.x - min.x + s_Layout.skipped_w);
         s_Layout.index++;
         if(s_Layout.hidden)
         {
@@ -629,18 +666,30 @@ void RibbonGroupEnd(const char * name)
         }
         if(s_Layout.place == RibbonInMenu)
         {
-            //(in the menu: the name of the group below its buttons, every group on a row of its own)
+            // in the menu: the name of the group below its buttons, every group on a row of its own
             if(name != nullptr && name[0] != 0)
             {
                 ImGui::PushFont(Font(FontSmall));
-                ImGui::TextColored(s_Palette.text_disabled,"%s",name);
+                ImGui::TextColored(s_Palette.text_secondary,"%s",fhi18n::Tr(name));
                 ImGui::PopFont();
             }
+            ImGui::Dummy(ImVec2(0.0f,2.0f * s_Scale));
             ImGui::Separator();
+            ImGui::Dummy(ImVec2(0.0f,2.0f * s_Scale));
             return;
         }
     }
     ImDrawList * dl = ImGui::GetWindowDrawList();
+    if(s_Compact)
+    {
+        // small: no name under the group, a short line between groups
+        float x = max.x + 4.0f * s_Scale;
+        dl->AddLine(ImVec2(x,min.y + 6 * s_Scale),ImVec2(x,max.y - 6 * s_Scale),Col(s_Palette.border),1.0f);
+        ImGui::SameLine(0.0f,RibbonGroupGap() * s_Scale);
+        return;
+    }
+    std::string name_tr = name != nullptr? fhi18n::Text(name) : std::string();
+    if(name != nullptr) name = name_tr.c_str();
     if(name != nullptr && name[0] != 0)
     {
         ImGui::PushFont(Font(FontSmall));
@@ -654,13 +703,49 @@ void RibbonGroupEnd(const char * name)
     ImGui::SameLine(0.0f,17.0f * s_Scale);
 }
 
-static bool RibbonButtonImpl(const char * id, const std::function<void(ImDrawList *, const ImVec2 &, const ImVec2 &)> & draw_icon, const char * label, bool active, const char * tooltip, bool enabled)
+static bool RibbonButtonImpl(const char * id, const std::function<void(ImDrawList *, const ImVec2 &, const ImVec2 &)> & draw_icon, const char * label_en, bool active, const char * tooltip_en, bool enabled)
 {
+    // the words in the language of the interface; the id stays the English label
+    std::string lab = fhi18n::Text(label_en), tip = tooltip_en != nullptr? std::string(fhi18n::Tr(tooltip_en)) : std::string();
+    const char * label = lab.c_str();
+    const char * tooltip = tooltip_en != nullptr? tip.c_str() : nullptr;
     float s = s_Scale;
     ImGui::PushFont(Font(FontSmall));
     ImVec2 ls = ImGui::CalcTextSize(label);
     ImGui::PopFont();
-    ImVec2 size(std::max(56.0f * s,ls.x + 16.0f * s),52.0f * s);
+    // small: the icon only, the label in the tooltip
+    // (in the ribbon only: in panels and in the "More" menu the buttons keep their names, which a finger can not hover)
+    bool small = s_Compact && s_RibbonArea && !(s_Layout.active && s_Layout.place == RibbonInMenu);
+    ImVec2 size = small? ImVec2(34.0f * s,32.0f * s) : ImVec2(std::max(56.0f * s,ls.x + 16.0f * s),52.0f * s);
+    std::string small_tip;
+    if(small)
+    {
+        small_tip = lab + (tooltip != nullptr && tooltip[0] != 0? std::string("\n") + tooltip : std::string());
+        tooltip = small_tip.c_str();
+    }
+    if(s_Layout.active && !s_Layout.hidden)
+    {
+        int gi = s_Layout.index, bi = s_Layout.button++;
+        if(s_Layout.place == RibbonInRibbon && s_Layout.first_hidden >= 0)
+        {
+            // no button under the "More" button: past the room next to it, it goes to the menu
+            float room = ImGui::GetWindowPos().x + 12.0f * s + s_Layout.width - RibbonMoreWidth() - RibbonGroupGap() * s;
+            if(ImGui::GetCursorScreenPos().x + size.x > room)
+            {
+                s_Layout.skipped.insert({gi,bi});
+                s_Layout.skipped_w += size.x + 2.0f * s;
+                return false;
+            }
+        }
+        if(s_Layout.place == RibbonInMenu)
+        {
+            bool partly = s_Layout.first_hidden < 0 || gi < s_Layout.first_hidden;
+            if(partly && s_Layout.to_menu.count({gi,bi}) == 0) return false;
+            // the menu is at most as wide as the window: the buttons go on to the next line
+            float right = ImGui::GetWindowPos().x + s_Layout.width;
+            if(ImGui::GetCursorScreenPos().x + size.x > right && ImGui::GetCursorPosX() > ImGui::GetStyle().WindowPadding.x + 1.0f) ImGui::NewLine();
+        }
+    }
     ImVec2 pos = ImGui::GetCursorScreenPos();
     ImGui::PushID(id);
     if(!enabled)
@@ -686,18 +771,24 @@ static bool RibbonButtonImpl(const char * id, const std::function<void(ImDrawLis
     }
     if(on > 0.01f)
     {
-        //(the active one: a short bar of the accent at the bottom, growing from the middle)
+        // the active one: a short bar of the accent at the bottom, growing from the middle
         float bw = size.x * 0.36f * on, by = pos.y + size.y - 1.5f * s;
         dl->AddLine(ImVec2(pos.x + (size.x - bw) * 0.5f,by),ImVec2(pos.x + (size.x + bw) * 0.5f,by),Col(s_Palette.accent),2.0f * s);
     }
-    //(pressed: the icon and the label move down a little, as a pushed key)
+    // pressed: the icon and the label move down a little, as a pushed key
     if(held && enabled) pos.y += 1.0f * s;
-    ImVec2 icon_c(pos.x + size.x * 0.5f,pos.y + 18.0f * s);
-    draw_icon(dl,icon_c,ImVec2(24.0f * s,24.0f * s));
-    ImGui::PushFont(Font(FontSmall));
-    ImVec4 tc = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : s_Palette.text);
-    dl->AddText(ImVec2(pos.x + (size.x - ls.x) * 0.5f,pos.y + size.y - ls.y - 5.0f * s),Col(tc),label);
-    ImGui::PopFont();
+    if(small)
+    {
+        draw_icon(dl,ImVec2(pos.x + size.x * 0.5f,pos.y + size.y * 0.5f),ImVec2(18.0f * s,18.0f * s));
+    }else
+    {
+        ImVec2 icon_c(pos.x + size.x * 0.5f,pos.y + 18.0f * s);
+        draw_icon(dl,icon_c,ImVec2(24.0f * s,24.0f * s));
+        ImGui::PushFont(Font(FontSmall));
+        ImVec4 tc = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : s_Palette.text);
+        dl->AddText(ImVec2(pos.x + (size.x - ls.x) * 0.5f,pos.y + size.y - ls.y - 5.0f * s),Col(tc),label);
+        ImGui::PopFont();
+    }
     if(tooltip != nullptr && hovered)
     {
         Tooltip(tooltip);
@@ -709,12 +800,14 @@ static bool RibbonButtonImpl(const char * id, const std::function<void(ImDrawLis
 
 bool RibbonButton(const char * icon, const char * label, bool active, const char * tooltip, bool enabled)
 {
-    return RibbonButtonImpl(label,[icon, active, enabled](ImDrawList * dl, const ImVec2 & c, const ImVec2 &)
+    return RibbonButtonImpl(label,[icon, active, enabled](ImDrawList * dl, const ImVec2 & c, const ImVec2 & box)
     {
         ImFont * f = Font(FontIconLarge);
-        ImVec2 is = f->CalcTextSizeA(f->LegacySize,FLT_MAX,0.0f,icon);
+        // the size of the icon: the large one in the ribbon, smaller in a small ribbon (box)
+        float fs = f->LegacySize * std::min(1.0f,box.y / (24.0f * s_Scale));
+        ImVec2 is = f->CalcTextSizeA(fs,FLT_MAX,0.0f,icon);
         ImVec4 col = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : (s_Palette.light? ImVec4(0.278f,0.333f,0.412f,1.0f) : s_Palette.text));
-        dl->AddText(f,f->LegacySize,ImVec2(c.x - is.x * 0.5f,c.y - is.y * 0.5f),Col(col),icon);
+        dl->AddText(f,fs,ImVec2(c.x - is.x * 0.5f,c.y - is.y * 0.5f),Col(col),icon);
     },label,active,tooltip,enabled);
 }
 
@@ -771,7 +864,7 @@ bool PrimaryButton(const char * label, const ImVec2 & size)
     ImGui::PushStyleColor(ImGuiCol_Text,ImVec4(1,1,1,1));
     ImGui::PushStyleColor(ImGuiCol_Border,s_Palette.accent);
     ImGui::PushFont(Font(FontBold));
-    bool r = ImGui::Button(label,size);
+    bool r = ImGui::Button(fhi18n::Label(label).c_str(),size);
     ImGui::PopFont();
     ImGui::PopStyleColor(5);
     return r;
@@ -779,19 +872,130 @@ bool PrimaryButton(const char * label, const ImVec2 & size)
 
 bool SecondaryButton(const char * label, const ImVec2 & size)
 {
-    return ImGui::Button(label,size);
+    return ImGui::Button(fhi18n::Label(label).c_str(),size);
 }
 
 void SectionHeader(const char * text)
 {
-    ImGui::Spacing();
-    ImGui::PushFont(Font(FontSmall));
-    ImGui::PushStyleColor(ImGuiCol_Text,s_Palette.text_secondary);
-    std::string up = text;
-    std::transform(up.begin(),up.end(),up.begin(),[](unsigned char ch){ return (char)(std::toupper(ch)); });
-    ImGui::TextUnformatted(up.c_str());
-    ImGui::PopStyleColor();
+    // the title of a part of a panel or form: bold, with a hairline to the right edge (the labels of the fields are not
+    //bold, so a title reads as the start of a part)
+    ImGui::Dummy(ImVec2(0.0f,8.0f * s_Scale));
+    ImGui::PushFont(Font(FontBold));
+    std::string t = fhi18n::Text(text);
+    ImGui::TextUnformatted(t.c_str());
     ImGui::PopFont();
+    ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    float y = std::floor((a.y + b.y) * 0.5f) + 0.5f;
+    if(right > b.x + 16.0f * s_Scale)
+    {
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(b.x + 10.0f * s_Scale,y),ImVec2(right,y),Col(s_Palette.border),1.0f);
+    }
+    ImGui::Dummy(ImVec2(0.0f,1.0f * s_Scale));
+}
+
+struct SectionFrame { float x, y0, indent; int level; };
+static std::vector<SectionFrame> s_Sections;
+
+bool BeginSection(const char * id, const char * icon, const char * title, const char * note, bool default_open, const char * tip, int level, bool force_open)
+{
+    float s = s_Scale;
+    ImGuiStorage * st = ImGui::GetStateStorage();
+    ImGuiID sid = ImGui::GetID(id);
+    int kept = st->GetInt(sid,-1);
+    bool open = kept < 0? default_open : kept == 1;
+    ImDrawList * dl = ImGui::GetWindowDrawList();
+    float w = std::max(1.0f,ImGui::GetContentRegionAvail().x);
+    float sp = ImGui::GetStyle().ItemSpacing.y;
+    if(level == 0) ImGui::Dummy(ImVec2(0.0f,2.0f * s));
+    ImVec2 pos = ImGui::GetCursorScreenPos();
+    float h = level == 0? ImGui::GetFrameHeight() + 8.0f * s : ImGui::GetFrameHeight();
+    // the line above: half way between this row and the item before it, so rows next to each other share one line
+    if(level == 0) dl->AddLine(ImVec2(pos.x,pos.y - sp * 0.5f),ImVec2(pos.x + w,pos.y - sp * 0.5f),Col(s_Palette.border),1.0f);
+    ImGui::PushID(id);
+    bool clicked = ImGui::InvisibleButton("##section",ImVec2(w,h));
+    bool hovered = ImGui::IsItemHovered();
+    ImGuiID aid = ImGui::GetItemID();
+    ImGui::PopID();
+    if(tip != nullptr && tip[0] != 0) Tooltip(tip);
+    if(clicked)
+    {
+        open = !open;
+        st->SetInt(sid,open? 1 : 0);
+    }
+    if(force_open) open = true;
+    float a = Anim(aid,hovered? 1.0f : 0.0f);
+    if(a > 0.0f)
+    {
+        ImVec4 hov = s_Palette.surface_hover;
+        dl->AddRectFilled(ImVec2(pos.x - 4.0f * s,pos.y + 1.0f * s),ImVec2(pos.x + w + 4.0f * s,pos.y + h - 1.0f * s),Col(ImVec4(hov.x,hov.y,hov.z,hov.w * a)),6.0f * s);
+    }
+    ImFont * f = Font(level == 0? FontBold : FontRegular);
+    float fs = f->LegacySize;
+    float cy = pos.y + h * 0.5f;
+    float x = pos.x + 2.0f * s;
+    std::string t = fhi18n::Text(title);
+    if(icon != nullptr && icon[0] != 0)
+    {
+        ImVec2 is = f->CalcTextSizeA(fs,FLT_MAX,0.0f,icon);
+        dl->AddText(f,fs,ImVec2(x,cy - is.y * 0.5f),Col(s_Palette.text_secondary),icon);
+        x += is.x + 10.0f * s;
+    }
+    // the chevron at the right, the note before it
+    const char * chev = open? ICON_LC_CHEVRON_UP : ICON_LC_CHEVRON_DOWN;
+    ImFont * rf = Font(FontRegular);
+    float rfs = rf->LegacySize;
+    ImVec2 cs = rf->CalcTextSizeA(rfs,FLT_MAX,0.0f,chev);
+    float right = pos.x + w - 4.0f * s;
+    dl->AddText(rf,rfs,ImVec2(right - cs.x,cy - cs.y * 0.5f),Col(s_Palette.text_secondary),chev);
+    right -= cs.x + 10.0f * s;
+    if(note != nullptr && note[0] != 0)
+    {
+        ImFont * sf = Font(FontSmall);
+        float sfs = sf->LegacySize;
+        std::string n = fhi18n::Text(note);
+        ImVec2 ns = sf->CalcTextSizeA(sfs,FLT_MAX,0.0f,n.c_str());
+        // a pill of the soft accent
+        ImVec2 b0(right - ns.x - 12.0f * s,cy - ns.y * 0.5f - 3.0f * s), b1(right,cy + ns.y * 0.5f + 3.0f * s);
+        dl->AddRectFilled(b0,b1,Col(s_Palette.accent_soft),(b1.y - b0.y) * 0.5f);
+        dl->AddText(sf,sfs,ImVec2(b0.x + 6.0f * s,cy - ns.y * 0.5f),Col(s_Palette.accent),n.c_str());
+        right = b0.x - 8.0f * s;
+    }
+    // the title, cut to the room before the note
+    ImVec2 ts = f->CalcTextSizeA(fs,FLT_MAX,0.0f,t.c_str());
+    ImVec4 tc = level == 0? s_Palette.text : s_Palette.text_secondary;
+    ImVec4 clip(x,pos.y,std::max(x,right),pos.y + h);
+    dl->AddText(f,fs,ImVec2(x,cy - ts.y * 0.5f),Col(tc),t.c_str(),nullptr,0.0f,&clip);
+    if(!open) return false;
+    float indent = (level == 0? 14.0f : 12.0f) * s;
+    s_Sections.push_back({pos.x + 3.0f * s,ImGui::GetCursorScreenPos().y,indent,level});
+    ImGui::Indent(indent);
+    return true;
+}
+
+void EndSection()
+{
+    if(s_Sections.empty()) return;
+    SectionFrame fr = s_Sections.back();
+    s_Sections.pop_back();
+    float s = s_Scale;
+    float y1 = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y;
+    if(y1 > fr.y0)
+    {
+        // the line at the left of the open contents
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(fr.x,fr.y0),ImVec2(fr.x,y1),Col(fr.level == 0? s_Palette.accent_soft : s_Palette.border),2.0f * s);
+    }
+    ImGui::Unindent(fr.indent);
+    ImGui::Dummy(ImVec2(0.0f,(fr.level == 0? 6.0f : 2.0f) * s));
+}
+
+void SectionListEnd()
+{
+    float sp = ImGui::GetStyle().ItemSpacing.y;
+    ImVec2 pos = ImGui::GetCursorScreenPos();
+    float w = ImGui::GetContentRegionAvail().x;
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x,pos.y - sp * 0.5f),ImVec2(pos.x + w,pos.y - sp * 0.5f),Col(s_Palette.border),1.0f);
+    ImGui::Dummy(ImVec2(0.0f,4.0f * s_Scale));
 }
 
 void TextSecondary(const char * fmt, ...)
@@ -799,7 +1003,7 @@ void TextSecondary(const char * fmt, ...)
     ImGui::PushStyleColor(ImGuiCol_Text,s_Palette.text_secondary);
     va_list args;
     va_start(args,fmt);
-    ImGui::TextWrappedV(fmt,args);
+    ImGui::TextWrappedV(fhi18n::Tr(fmt),args);
     va_end(args);
     ImGui::PopStyleColor();
 }
@@ -845,17 +1049,41 @@ bool SearchField(const char * id, std::string & value, const char * hint, float 
     return changed;
 }
 
+float TooltipWidth()
+{
+    float pad = 10.0f * s_Scale;
+    return std::max(80.0f * s_Scale,std::min(ImGui::GetFontSize() * 26.0f,ImGui::GetIO().DisplaySize.x - 2.0f * pad - 24.0f * s_Scale));
+}
+
+void ShowTooltip(const std::string & text)
+{
+    if(text.empty()) return;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(10.0f * s_Scale,7.0f * s_Scale));
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(TooltipWidth());
+    std::string t = fhi18n::Tr(text.c_str());
+    size_t nl = t.find('\n');
+    // a short first line (the name of a button) is the title, in bold
+    if(nl != std::string::npos && nl > 0 && nl < 40)
+    {
+        ImGui::PushFont(Font(FontBold));
+        ImGui::TextUnformatted(t.substr(0,nl).c_str());
+        ImGui::PopFont();
+        ImGui::TextUnformatted(t.substr(nl + 1).c_str());
+    }else
+    {
+        ImGui::TextUnformatted(t.c_str());
+    }
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+    ImGui::PopStyleVar();
+}
+
 void Tooltip(const char * text)
 {
     if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal | ImGuiHoveredFlags_AllowWhenDisabled) && text != nullptr && text[0] != 0)
     {
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(10.0f * s_Scale,7.0f * s_Scale));
-        ImGui::BeginTooltip();
-        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.0f);
-        ImGui::TextUnformatted(text);
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
-        ImGui::PopStyleVar();
+        ShowTooltip(text);
     }
 }
 
@@ -880,7 +1108,7 @@ bool ListRow(const char * icon, const char * title, const char * right, bool sel
     }
     if(on > 0.01f)
     {
-        //(the selected row: a bar of the accent at its left, growing from the middle)
+        // the selected row: a bar of the accent at its left, growing from the middle
         float bh = (h - 10.0f * s) * on, cy = pos.y + h * 0.5f;
         dl->AddRectFilled(ImVec2(pos.x + 1.0f * s,cy - bh * 0.5f),ImVec2(pos.x + 4.0f * s,cy + bh * 0.5f),Col(s_Palette.accent),2.0f * s);
     }

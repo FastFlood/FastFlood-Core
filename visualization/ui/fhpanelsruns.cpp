@@ -37,7 +37,7 @@ void FHShell::DrawRuns()
     ImGui::BeginDisabled(share_input[0] == '\0');
     if(FHUI::PrimaryButton("Open", ImVec2(-1, 0)))
     {
-        //(shown first: what it is and where, then run it here or open its form; fhscenariolink.cpp)
+        // shown first: what it is and where, then run it here or open its form; fhscenariolink.cpp
         OpenScenarioLink(share_input,"");
         share_input[0] = '\0';
     }
@@ -56,7 +56,7 @@ void FHShell::DrawRuns()
     ImGui::BeginChild("##runlist",ImVec2(0,-log_h));
     if(runs.empty())
     {
-        //(what to do next)
+        // what to do next
         ImGui::PushTextWrapPos(0);
         ImGui::TextColored(c.text_secondary,"Nothing ran yet. Models and tools you start show here, with their progress, log and results.");
         ImGui::PopTextWrapPos();
@@ -74,7 +74,7 @@ void FHShell::DrawRuns()
         {
             m_SelectedRun = r->id == m_SelectedRun? 0 : r->id;
         }
-        //(a right click: compare the results with those of another run)
+        // a right click: compare the results with those of another run
         if(st == ToolRunState::Done && ImGui::BeginPopupContextItem("##runcmp"))
         {
             auto rasters = [](const std::shared_ptr<ToolRun> & x)
@@ -83,7 +83,7 @@ void FHShell::DrawRuns()
                 if(x && x->ctx) for(const auto & o : x->ctx->Outputs()) if(o && o->Kind() == DataKind::Raster) v.push_back(o->Name());
                 return v;
             };
-            //(the name without a number at its end: the same output of two runs)
+            // the name without a number at its end: the same output of two runs
             auto base = [](std::string n)
             {
                 while(!n.empty() && (std::isdigit((unsigned char)(n.back())) || n.back() == ' ' || n.back() == '(' || n.back() == ')' || n.back() == '_')) n.pop_back();
@@ -192,7 +192,7 @@ void FHShell::DrawRuns()
                         Message("No results","The run folder has no maps: " + e.run_dir,2);
                     }
                 }
-                if(ImGui::IsItemHovered()) ImGui::SetTooltip("Loads the maps of the run folder on the map");
+                if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Loads the maps of the run folder on the map");
                 ImGui::SameLine();
             }
             if(ImGui::SmallButton(ICON_LC_PLAY " Run again"))
@@ -244,7 +244,7 @@ void FHShell::DrawRuns()
                     },"opening a run of the history");
                 }
             }
-            if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",e.share_url.empty()? "Makes a link of this run on the website and opens it in the browser" : e.share_url.c_str());
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip(e.share_url.empty()? std::string("Makes a link of this run on the website and opens it in the browser") : e.share_url);
             ImGui::SameLine();
             if(ImGui::SmallButton(ICON_LC_SHARE_2 " Share"))
             {
@@ -278,7 +278,7 @@ void FHShell::DrawRuns()
                         Message("Could not open the folder",e.run_dir,2);
                     }
                 }
-                if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",e.run_dir.c_str());
+                if(ImGui::IsItemHovered()) FHUI::ShowTooltip(e.run_dir);
             }
             //the settings of the run (settings.json in its folder): view them, or load them in the form
             static std::string settings_open;
@@ -291,14 +291,14 @@ void FHShell::DrawRuns()
                 {
                     settings_open = settings_open == e.id? std::string() : e.id;
                 }
-                if(ImGui::IsItemHovered()) ImGui::SetTooltip("The settings of this run");
+                if(ImGui::IsItemHovered()) FHUI::ShowTooltip("The settings of this run");
             }
             ImGui::SameLine();
             if(ImGui::SmallButton(ICON_LC_TRASH_2))
             {
                 GetSimulationHistory().Remove(e.id);
             }
-            if(ImGui::IsItemHovered()) ImGui::SetTooltip("Remove from the history (the files stay)");
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Remove from the history (the files stay)");
             if(has_settings && settings_open == e.id)
             {
                 nlohmann::json js;
@@ -403,7 +403,7 @@ void FHShell::DrawRuns()
                     ImGui::SetClipboardText(modal_url.c_str());
                     Message("Share link copied", modal_url, 1);
                 }
-                //(the same scenario for someone with the program: fasthazard://open?modelid=..., scenariolink.h)
+                // the same scenario for someone with the program: fasthazard://open?modelid=..., scenariolink.h
                 fhlink::Parsed sp = fhlink::Parse(modal_url);
                 if(sp.kind == fhlink::Parsed::Kind::ShareId)
                 {
@@ -572,8 +572,8 @@ void FHShell::DrawSimulation()
     //which map
     if(!m_SimSnap.names.empty())
     {
-        //(the maps as buttons, as the card of the results: one click shows one; the components of the velocity are in
-        //the arrows)
+        // the maps as buttons, as the card of the results: one click shows one; the components of the velocity are in
+        //the arrows
         FHFieldLabel("Show","The map of the simulation shown on the map",false);
         bool first = true;
         bool has_vectors = false;
@@ -716,7 +716,7 @@ void FHShell::DrawSimulation()
         {
             std::string lname = "Simulation: " + in.first;
             std::shared_ptr<UILayer> l = m_Window->GetLayerByName(lname);
-            //(the boundary conditions on the map at once, as with the flood hazard; the others on request)
+            // the boundary conditions on the map at once, as with the flood hazard; the others on request
             static std::set<std::string> auto_shown;
             if(!l && (FHLower(in.first).find("boundary") != std::string::npos || FHLower(in.first).find("culvert") != std::string::npos) && auto_shown.insert(in.second).second)
             {

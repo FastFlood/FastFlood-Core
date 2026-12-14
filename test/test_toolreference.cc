@@ -32,7 +32,7 @@ TEST(ToolReference, OutputsOnTheGridOfAnInputGetItsCoordinateSystem)
     EXPECT_DOUBLE_EQ(q->west(),dem->west());
     EXPECT_DOUBLE_EQ(q->north(),dem->north());
 
-    //(the rule itself: the same grid only, and never over a coordinate system the output has)
+    // the rule itself: the same grid only, and never over a coordinate system the output has
     const DataTypeInfo * map = DataTypeRegistry::Get().Find(std::type_index(typeid(GeoMapf)));
     ASSERT_TRUE(map != nullptr && map->inherit_reference);
     GeoMapf other(MaskedRaster<float>(20,20,dem->north(),dem->west(),10.0,-10.0),"","");

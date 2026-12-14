@@ -108,7 +108,7 @@ template <typename T, typename Callable, typename CallableAtomic>
 inline double MapReduceByOperatorMultiThreadedCounted(const GeoMap<T> *map, Callable && f, CallableAtomic && g, size_t & count, double init = 0.0)
 {
 
-    //(as MapReduceByOperatorMultiThreaded: every row starts at the neutral value init)
+    // as MapReduceByOperatorMultiThreaded: every row starts at the neutral value init
     std::atomic<double> result = init;
     std::atomic<size_t> count_t = 0;
     std::mutex m;
@@ -165,7 +165,7 @@ inline GeoMap<T>* MapWindowReduceByOperatorMultiThreadedCounted(const GeoMap<T> 
 
                 double w =0.0;
 
-                //(the start of the reduction: 0 for sums, +-infinity for the minimum and maximum)
+                // the start of the reduction: 0 for sums, +-infinity for the minimum and maximum
                 double resultj = init;
                 for(int rn = rbegin; rn < rend + 1; rn++)
                 {

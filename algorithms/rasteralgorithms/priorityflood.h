@@ -49,7 +49,7 @@ void Flood(std::vector<float> & z, int R, int C, const std::vector<size_t> & sta
     std::vector<char> done(N,0);
     if(from) from->assign(N,-1);
     if(order) { order->clear(); order->reserve(N); }
-    //(lowest first; of equal heights the first reached)
+    // lowest first; of equal heights the first reached
     using Key = std::pair<float,unsigned long long>;
     using Item = std::pair<Key,size_t>;
     std::priority_queue<Item,std::vector<Item>,std::greater<Item>> pq;
@@ -76,7 +76,7 @@ void Flood(std::vector<float> & z, int R, int C, const std::vector<size_t> & sta
             done[j] = 1;
             double step = (diagonal && NR[k] != 0 && NC[k] != 0)? eps * 1.4142135623730951 : eps;
             float lo = (float)((double)(z[i]) + step);
-            //(a rise smaller than the precision of the heights: the next float up, so the way down stays)
+            // a rise smaller than the precision of the heights: the next float up, so the way down stays
             if(eps > 0.0 && lo <= z[i]) lo = std::nextafter(z[i],INFINITY);
             if(z[j] < lo) z[j] = lo;
             if(from) (*from)[j] = (int)(i);

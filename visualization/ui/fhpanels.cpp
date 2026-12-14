@@ -1,5 +1,6 @@
 // The panels of the interface: the drawers, opening tools and scripts, keyboard shortcuts, the list of tools and the
 // data catalog (the other panels: fhpanelsshared.h).
+#include "fhi18n.h"
 #include "../../common/defines.h"
 
 #if FF_HAS_VISUAL
@@ -63,6 +64,9 @@ bool FHShell::ShowPanel(const std::string & name_in)
     }else if(name == "adaptation" || name == "measures")
     {
         ShowDrawer(Drawer::Adaptation);
+    }else if(name == "structures" || name == "loads")
+    {
+        ShowDrawer(Drawer::Structures);
     }else if(name == "help" || name == "docs")
     {
         OpenDoc(m_DocKey);
@@ -208,7 +212,7 @@ bool FHShell::OpenTool(const std::string & id, bool simulation)
             m_FormCache.erase(cached);
             m_FormCacheOrder.erase(std::remove(m_FormCacheOrder.begin(),m_FormCacheOrder.end(),cache_key),m_FormCacheOrder.end());
             m_Form->message.clear();
-            //(an area drawn since: for an area that is not filled in)
+            // an area drawn since: for an area that is not filled in
             for(const ToolParam & p : m_Form->tool.params)
             {
                 FormField & f = m_Form->fields[p.name];
@@ -232,6 +236,16 @@ bool FHShell::OpenTool(const std::string & id, bool simulation)
             FormField f;
             f.text = p.default_value;
             f.set = !p.default_value.empty();
+            // a number whose default means "not set" (-1: of the material): an empty field, its meaning as the hint
+            if((p.type == ParamType::Number || p.type == ParamType::Integer) && !p.default_value.empty())
+            {
+                size_t k = p.description.find(p.default_value + ": ");
+                if(k != std::string::npos && (k == 0 || p.description[k - 1] == '(' || p.description[k - 1] == ' '))
+                {
+                    f.text.clear();
+                    f.set = false;
+                }
+            }
             if(p.type == ParamType::Bool)
             {
                 std::string d = FHLower(p.default_value);
@@ -264,7 +278,7 @@ bool FHShell::OpenTool(const std::string & id, bool simulation)
             it->second.text = long_term? "25" : "50";
             it->second.set = true;
         }
-        if(info->id == "AutoHazardFlood")
+        if(info->id == "AutoHazardFlood" || info->id == "AutoForecastFlood")
         {
             auto sc = m_Form->fields.find("scenario");
             if(sc != m_Form->fields.end() && sc->second.text == "flashflood")
@@ -274,27 +288,60 @@ bool FHShell::OpenTool(const std::string & id, bool simulation)
             }
         }
     }
-    //the input: the layer selected in the list of layers, when it is data of the kind the tool takes
-    if(std::shared_ptr<UILayer> sl = m_SelectedLayerUID != 0? m_Window->GetLayerByUID(m_SelectedLayerUID) : nullptr)
+    //the input: the layer selected in the list of layers, when it is data of the kind the tool takes; an input that is an
+    //elevation model only gets a layer that is one (by its name: a selected "discharge" is not the elevation), else
+    //the first elevation model of the data
     {
-        std::shared_ptr<DataItem> di = GetDataCatalog().Find(sl->GetName());
+        auto lower = [](std::string t) { for(char & ch : t) ch = (char)(std::tolower((unsigned char)(ch))); return t; };
+        auto is_elevation_input = [&lower](const ToolParam & p)
+        {
+            std::string n = lower(p.name), d = lower(p.description), l = lower(p.label);
+            return n == "dem" || n == "dtm" || n == "dsm" || n == "elevation" || d.rfind("the elevation model",0) == 0 || l.find("elevation") != std::string::npos;
+        };
+        auto looks_elevation = [&lower](const std::string & name)
+        {
+            std::string n = lower(name);
+            for(const char * w : {"dem","dtm","dsm","elev","height","terrain","topo","srtm","cop30","cop90","ahn","lidar","bathy","gebco","relief","hoogte"})
+                if(n.find(w) != std::string::npos) return true;
+            return false;
+        };
+        std::shared_ptr<UILayer> sl = m_SelectedLayerUID != 0? m_Window->GetLayerByUID(m_SelectedLayerUID) : nullptr;
+        std::shared_ptr<DataItem> di = sl? GetDataCatalog().Find(sl->GetName()) : nullptr;
         for(const ToolParam & p : info->params)
         {
             if(p.type != ParamType::Data || p.advanced) continue;
             FormField & f = m_Form->fields[p.name];
-            if(di && f.text.empty() && (p.data_type.empty() || di->TypeName() == p.data_type))
+            bool fits = di && (p.data_type.empty() || di->TypeName() == p.data_type);
+            if(is_elevation_input(p))
+            {
+                if(fits && !looks_elevation(di->Name())) fits = false;
+                if(f.text.empty() && !fits)
+                {
+                    for(const auto & it : GetDataCatalog().Items())
+                    {
+                        if((p.data_type.empty() || it->TypeName() == p.data_type) && looks_elevation(it->Name()))
+                        {
+                            f.text = it->Name();
+                            f.set = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if(fits && f.text.empty())
             {
                 f.text = di->Name();
                 f.set = true;
             }
-            //(only the first input)
+            // only the first input
             break;
         }
     }
     //for AutoHazard* tools, also attach the full CLI tool form for the Custom tab
-    if(!simulation && info->id.rfind("AutoHazard",0) == 0)
+    // also for the scenario and the forecast: options of the model can be added to them too
+    std::string shortname;
+    if(!simulation && FHAutoHazardKind(info->id,&shortname) >= 0)
     {
-        std::string shortname = info->id.substr(10);
         for(const CommandLineProgram & prog : GetCommandLinePrograms())
         {
             std::string sn = prog.name.rfind("Fast",0) == 0? prog.name.substr(4) : prog.name;
@@ -436,7 +483,7 @@ void FHShell::OpenScriptNow(const std::string & path, const std::string & text, 
         }
         if(ImGui::IsItemHovered())
         {
-            ImGui::SetTooltip("Breakpoint (F9): the script stops before this line");
+            FHUI::ShowTooltip("Breakpoint (F9): the script stops before this line");
         }
     });
     t.editor->SetTextContextMenuCallback([this, ed_ptr](TextEditor::PopupData & data)
@@ -663,7 +710,7 @@ void FHShell::DrawScriptTrust()
                     t->foreign_reason.clear();
                 }else if(!a.file.empty())
                 {
-                    //(an included file from elsewhere)
+                    // an included file from elsewhere
                     bool ok = false;
                     std::string text = fhtrust::ReadText(a.file,ok);
                     if(ok) fhtrust::Store::Get().Add(text,a.file);
@@ -798,7 +845,7 @@ void FHShell::SaveActiveScript(bool ask)
     tab->path = path;
     tab->title = std::filesystem::path(path).filename().string();
     tab->saved_undo = tab->editor->GetUndoIndex();
-    //(written here: known from now on; a script from elsewhere stays so until it is trusted)
+    // written here: known from now on; a script from elsewhere stays so until it is trusted
     if(!tab->foreign)
     {
         fhtrust::Store::Get().Add(text,path);
@@ -925,7 +972,7 @@ void FHShell::MapInput()
     if(!typing && io.KeyCtrl)
     {
         if(ImGui::IsKeyPressed(ImGuiKey_K,false)) { if(m_PaletteOpen) m_PaletteOpen = false; else OpenPalette(); }
-        //(the undo of style changes; the editors of rasters and vectors have their own)
+        // the undo of style changes; the editors of rasters and vectors have their own
         if(m_MapTool != MapTool::EditRaster && m_MapTool != MapTool::EditVector && !m_ShowEditor)
         {
             if(ImGui::IsKeyPressed(ImGuiKey_Z,false) && !io.KeyShift) UndoStyle();
@@ -983,14 +1030,24 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     float h = m_MapMax.y - m_MapMin.y;
-    m_DrawerWidth = std::min(m_DrawerWidth,std::max(280.0f * s,(m_MapMax.x - m_MapMin.x) * 0.6f));
-    ImGui::SetNextWindowPos(ImVec2(m_MapMax.x - m_DrawerWidth,m_MapMin.y));
-    ImGui::SetNextWindowSize(ImVec2(m_DrawerWidth,h));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16.0f * s,12.0f * s));
+    // a sheet below the map on narrow screens, else at the side of the map
+    bool sheet = m_Sheet && m_SheetHeight > 0.0f;
+    if(sheet)
+    {
+        h = m_SheetHeight;
+        ImGui::SetNextWindowPos(ImVec2(m_MapMin.x,m_MapMax.y));
+        ImGui::SetNextWindowSize(ImVec2(m_MapMax.x - m_MapMin.x,h));
+    }else
+    {
+        m_DrawerWidth = std::min(m_DrawerWidth,std::max(280.0f * s,(m_MapMax.x - m_MapMin.x) * 0.6f));
+        ImGui::SetNextWindowPos(ImVec2(m_MapMax.x - m_DrawerWidth,m_MapMin.y));
+        ImGui::SetNextWindowSize(ImVec2(m_DrawerWidth,h));
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,sheet? ImVec2(16.0f * s,14.0f * s) : ImVec2(18.0f * s,14.0f * s));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
     ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
-    //(opened from a search field of the ribbon: it appears without taking the focus, so the typing goes on there)
+    // opened from a search field of the ribbon: it appears without taking the focus, so the typing goes on there
     ImGuiWindowFlags keep = m_DrawerKeepFocus? ImGuiWindowFlags_NoFocusOnAppearing : 0;
     ImGui::Begin("##drawer",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | keep);
     m_DrawerKeptFocus = m_DrawerKeepFocus && ImGui::IsWindowAppearing();
@@ -999,6 +1056,31 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     ImGui::PopStyleVar(3);
     ImDrawList * dl = ImGui::GetWindowDrawList();
     ImVec2 wp = ImGui::GetWindowPos();
+    if(sheet)
+    {
+        //a sheet: a shadow above it, a handle in the middle of its top edge, dragged up or down to resize it
+        float ww = ImGui::GetWindowWidth();
+        for(int i = 1; i <= 6; i++)
+        {
+            float a = 0.06f * (1.0f - i/7.0f);
+            ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(wp.x,wp.y - i * s),ImVec2(wp.x + ww,wp.y - (i - 1) * s),ImGui::ColorConvertFloat4ToU32(ImVec4(0,0,0,a)));
+        }
+        dl->AddLine(wp,ImVec2(wp.x + ww,wp.y),ImGui::ColorConvertFloat4ToU32(c.border));
+        ImVec2 cur = ImGui::GetCursorPos();
+        ImGui::SetCursorPos(ImVec2(0,0));
+        ImGui::InvisibleButton("##sheetsize",ImVec2(ww,12.0f * s));
+        bool act = ImGui::IsItemActive();
+        if(ImGui::IsItemHovered() || act) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+        dl->AddRectFilled(ImVec2(wp.x + ww * 0.5f - 18.0f * s,wp.y + 4.0f * s),ImVec2(wp.x + ww * 0.5f + 18.0f * s,wp.y + 8.0f * s),
+                          ImGui::ColorConvertFloat4ToU32(act? c.accent : c.text_disabled),2.0f * s);
+        if(act)
+        {
+            float total = m_MapMax.y - m_MapMin.y + m_SheetHeight;
+            if(total > 0.0f) m_SheetFrac = std::clamp(m_SheetFrac - ImGui::GetIO().MouseDelta.y / total,0.2f,0.9f);
+        }
+        ImGui::SetCursorPos(ImVec2(cur.x,std::max(cur.y,14.0f * s)));
+    }else
+    {
     //a shadow and a border on the left side
     for(int i = 1; i <= 6; i++)
     {
@@ -1020,6 +1102,7 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
         m_DrawerWidth = std::max(300.0f * s,m_DrawerWidth - ImGui::GetIO().MouseDelta.x);
     }
     ImGui::SetCursorPos(cur);
+    }
 
     //header
     ImGui::AlignTextToFramePadding();
@@ -1029,8 +1112,8 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
     ImGui::AlignTextToFramePadding();
     {
-        //(the title cut to the room left of the help and close buttons, the whole title on hover)
-        std::string t = title;
+        // the title cut to the room left of the help and close buttons, the whole title on hover
+        std::string t = fhi18n::Text(title);
         float room = ImGui::GetWindowWidth() - bs * 2.0f - 24.0f * s - ImGui::GetCursorPosX();
         bool cut = ImGui::CalcTextSize(t.c_str()).x > room;
         if(cut)
@@ -1095,6 +1178,7 @@ void FHShell::DrawDrawer()
         case Drawer::Files: DrawFiles(); break;
         case Drawer::Module: DrawModulePanel(); break;
         case Drawer::Adaptation: DrawAdaptation(); break;
+        case Drawer::Structures: DrawStructures(); break;
         default: break;
     }
 }
@@ -1116,7 +1200,7 @@ void FHShell::DrawToolList()
     ImGui::Spacing();
     ImGui::BeginChild("##tools");
     std::vector<const ToolInfo *> tools = GetToolRegistry().Search(m_ToolSearch);
-    //(pinned and recent tools first, when nothing is searched and no category is chosen)
+    // pinned and recent tools first, when nothing is searched and no category is chosen
     if(m_ToolSearch.empty() && m_ToolCategory.empty())
     {
         for(const char * key : {"PinnedTools","RecentTools"})
@@ -1126,7 +1210,7 @@ void FHShell::DrawToolList()
             for(const std::string & id : ids) if(const ToolInfo * t = GetToolRegistry().Find(id)) list.push_back(t);
             if(std::string(key) == "RecentTools")
             {
-                //(the recent ones that are not pinned, at most five)
+                // the recent ones that are not pinned, at most five
                 list.erase(std::remove_if(list.begin(),list.end(),[](const ToolInfo * t){ return FHInSettingList("PinnedTools",t->id); }),list.end());
                 if(list.size() > 5) list.resize(5);
             }
@@ -1159,7 +1243,7 @@ void FHShell::DrawToolList()
                 FHUI::SectionHeader(group.c_str());
             }
         }
-        //(Enter in the search field: the first tool of the list)
+        // Enter in the search field: the first tool of the list
         if(enter_open && shown == 0)
         {
             enter_open = false;
@@ -1182,7 +1266,7 @@ void FHShell::DrawToolList()
             ImGui::TextWrapped("%s",FHFirstSentence(t->description,200).c_str());
             ImGui::EndTooltip();
         }
-        //(a pin at the right of the row under the mouse: pinned tools come first)
+        // a pin at the right of the row under the mouse: pinned tools come first
         float rh = ImGui::GetItemRectSize().y;
         if(pinned || ImGui::IsMouseHoveringRect(row,ImVec2(row.x + rw,row.y + rh)))
         {
@@ -1199,7 +1283,7 @@ void FHShell::DrawToolList()
     {
         ImGui::TextColored(c.text_secondary,"No tools found");
     }
-    //(an item after the cursor was put back below the pin of the last row: ImGui needs one to end the list there)
+    // an item after the cursor was put back below the pin of the last row: ImGui needs one to end the list there
     ImGui::Dummy(ImVec2(0.0f,0.0f));
     ImGui::EndChild();
     EndDrawer();
@@ -1237,7 +1321,7 @@ void FHShell::DrawCatalog()
         ImGui::Spacing();
         if(m_CatalogSearch.empty())
         {
-            //(what to do next)
+            // what to do next
             ImGui::PushTextWrapPos(0);
             ImGui::TextColored(c.text_secondary,"No data yet. Open files, drop them on the window, or run a model.");
             ImGui::PopTextWrapPos();

@@ -151,7 +151,7 @@ inline bool FHServiceArea(const FHServiceTileSource & s, double x0, double y0, d
         double res = m.scale * 0.00028 / s.meters_per_unit;
         if(best == nullptr) { best = &m; continue; }
         double bres = best->scale * 0.00028 / s.meters_per_unit;
-        //(the coarsest level that is still at least as fine as asked, else the finest)
+        // the coarsest level that is still at least as fine as asked, else the finest
         bool ok = res <= want * 1.01, bok = bres <= want * 1.01;
         if((ok && (!bok || res > bres)) || (!ok && !bok && res < bres)) best = &m;
     }

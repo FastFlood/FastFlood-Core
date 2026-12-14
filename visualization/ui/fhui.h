@@ -60,6 +60,17 @@ void SetTheme(bool light);
 bool IsLight();
 const Palette & Colors();
 float Scale();
+// the layout of small windows and screens (set by the shell every frame): the ribbon with icons only, its group names
+// left out, less room everywhere
+void SetCompact(bool compact);
+// the buttons drawn now are those of the ribbon (small in the compact layout; elsewhere they keep their names)
+void SetRibbonArea(bool in);
+bool Compact();
+// a touch screen (the page of the browser says so, or the setting): larger targets, drags scroll
+bool Touch();
+void SetTouch(bool touch);
+// a size for a window of the interface that fits on the screen (at most 96% of it)
+ImVec2 FitScreen(ImVec2 size);
 ImFont * Font(FontId id);
 // the folder with the data of the application (fonts, images), data/ next to the program or above it
 std::string DataFolder();
@@ -129,6 +140,14 @@ inline void CenterNextWindow(float frac = 0.85f)
     CapNextWindow(frac);
 }
 // secondary (gray) text, wrapped
+// a section of a form or panel that opens and closes: a row across the width (icon, title, a note at the right such as
+// "2 changed", a chevron) with a line above it; open, its contents are indented with a line at their left. Level 0 is
+// a section of a form, level 1 a smaller one inside it. The open state is kept (default_open the first time);
+// force_open opens it without changing that (a search in the options). EndSection only when it returned true;
+// SectionListEnd draws the line under the last section of a list.
+bool BeginSection(const char * id, const char * icon, const char * title, const char * note, bool default_open, const char * tip = nullptr, int level = 0, bool force_open = false);
+void EndSection();
+void SectionListEnd();
 void TextSecondary(const char * fmt, ...);
 // a small rounded label
 void Badge(const char * text, const ImVec4 & color);
@@ -136,6 +155,10 @@ void Badge(const char * text, const ImVec4 & color);
 bool SearchField(const char * id, std::string & value, const char * hint, float width = -1.0f);
 // a tooltip after a short hover
 void Tooltip(const char * text);
+// a tooltip now (the item is hovered already), wrapped to fit in the window
+void ShowTooltip(const std::string & text);
+// the widest a tooltip is: about 26 characters of text, at most the window less a margin
+float TooltipWidth();
 // a row of a list (selectable with an icon, a title and an optional secondary text on the right)
 bool ListRow(const char * icon, const char * title, const char * right = nullptr, bool selected = false);
 // start and end of a card (rounded area with a border)

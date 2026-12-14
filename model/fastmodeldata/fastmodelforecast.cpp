@@ -22,7 +22,7 @@ std::string Run::Label() const { char b[32]; std::snprintf(b,sizeof(b),"%04d-%02
 
 static std::time_t TimeGm(int y, int m, int d, int h)
 {
-    //(days from 1970 by the civil calendar, without the time zone of the computer)
+    // days from 1970 by the civil calendar, without the time zone of the computer
     y -= m <= 2;
     long era = (y >= 0? y : y - 399) / 400;
     long yoe = y - era * 400;
@@ -157,7 +157,7 @@ RegionReader CogReader(const std::string & token, const std::string & customurl)
         {
             if(path.rfind("http",0) == 0) m = read(path,"");
             else m = read(FFCogUrl(g_cog_base_url,customurl,path,token),token);
-            //(the rain: also the public copy of the website, DD_MM_YYYY_0R.tif)
+            // the rain: also the public copy of the website, DD_MM_YYYY_0R.tif
             if(!m && path.find("forecast/ensq/") == 0)
             {
                 int y = 0, mo = 0, d = 0, r = 0;
@@ -270,7 +270,7 @@ std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string
             if(var == "speed") u->data[r][c] = std::sqrt(a * a + b * b);
             else
             {
-                //(the direction the wind comes from, clockwise from the north)
+                // the direction the wind comes from, clockwise from the north
                 double d = std::atan2(-a,-b) * 180.0 / 3.14159265358979;
                 u->data[r][c] = (float)(d < 0? d + 360.0 : d);
             }
@@ -278,7 +278,7 @@ std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string
         return u;
     }
     if(!IsRain(var)) return Interpolated(ref,run,var,hour,reader,err);
-    //(the rain: the median accumulation in m, to mm; never decreasing)
+    // the rain: the median accumulation in m, to mm; never decreasing
     auto acc = [&](double h) -> std::shared_ptr<GeoMapf>
     {
         if(h <= 0.0) { std::shared_ptr<GeoMapf> z(ref->GetCopy0()); return z; }
@@ -292,7 +292,7 @@ std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string
     else if(var == "rain_24h") h0 = std::max(0.0,hour - 24.0);
     else
     {
-        //(the step that holds the hour)
+        // the step that holds the hour
         double hh = std::clamp(hour,hs.front(),hs.back());
         size_t i = 0;
         while(i + 1 < hs.size() && hs[i + 1] <= hh) i++;
@@ -316,7 +316,7 @@ std::shared_ptr<GeoMapf> Field(GeoMapf * ref, const Run & run, const std::string
 bool LatestRun(const RegionReader & reader, Run & run, std::string & err, std::time_t now, double lng, double lat)
 {
     if(now == 0) now = std::time(nullptr);
-    //(a run is there some hours after its time)
+    // a run is there some hours after its time
     for(const Run & r : RunsBefore(now,8))
     {
         std::string e;

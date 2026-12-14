@@ -190,7 +190,7 @@ int main(int argc, const char ** argv)
     {
         GetStartupLink() = g_parser.GetValue("open",0);
     }
-    //(the links of the website to this program: registered for this user; also from the settings of the program)
+    // the links of the website to this program: registered for this user; also from the settings of the program
     if(g_parser.IsArgSet("registerlinks"))
     {
         std::string err;
@@ -211,30 +211,27 @@ int main(int argc, const char ** argv)
         ff_input_token = g_parser.GetValue("token",0);
     }
 
-#if FF_HAS_AUTH
-    //the visual tool starts without a key as well: the user signs in with the account in the application
-    if(g_parser.IsArgSet("key"))
-    {
-        ff_input_token = CLICheckAuth(g_parser,ff_input_token);
-        if(ff_input_token == "")
-        {
-            FF::coutE << "The key could not be validated, sign in from the application" << std::endl;
-        }
-    }
-#else
-    if(g_parser.IsArgSet("key"))
-    {
-        ff_input_token = FHDataToken(g_parser.GetValue("key",0));
-    }
-#endif
-
 #if FF_HAS_VISUAL
-    //the hazard models started from the interface get the same key and number of cores
-    if(g_parser.IsArgSet("key") && ff_input_token != "")
+    //the application starts without a key as well (local data, or signing in to the account in the application). A key
+    //is kept as it is: its data token is made when data is downloaded (FHDataToken), so a slow or missing connection
+    //does not hold up the start; the hazard models started from the interface get the same key and number of cores
+    if(g_parser.IsArgSet("key"))
     {
         GetCommandLineSettings().key = g_parser.GetValue("key",0);
         GetSessionManager().UseKey(g_parser.GetValue("key",0));
     }
+    if(!ff_input_token.empty())
+    {
+        GetCommandLineSettings().token = ff_input_token;
+    }
+#else
+    if(g_parser.IsArgSet("key"))
+    {
+        ff_input_token = CLICheckAuth(g_parser,ff_input_token);
+    }
+    (void)(ff_input_token);
+#endif
+#if FF_HAS_VISUAL
     if(g_parser.IsArgSet("cores"))
     {
         GetCommandLineSettings().cores = g_parser.GetValueI("cores",0);
@@ -287,12 +284,12 @@ int main(int argc, const char ** argv)
         CloseAndJoinAppOnUserQuit();
 
         //the window is closed: stop what runs in the background, keep the settings, and end the program right away
-        //(threads of downloads, tools and scripts would otherwise keep the process alive)
+        // threads of downloads, tools and scripts would otherwise keep the process alive
         GetToolRunManager().CancelAll();
-        //(no new background tasks; the running ones get a moment to finish what they write)
+        // no new background tasks; the running ones get a moment to finish what they write
         FHBackgroundStop(0.5);
-        //(the caches back within their limits, or cleared when the settings say so: on a thread of its own, for a moment
-        //at most, so closing is not held up; what it did not reach goes at the next start)
+        // the caches back within their limits, or cleared when the settings say so: on a thread of its own, for a moment
+        //at most, so closing is not held up; what it did not reach goes at the next start
         fhcache::TrimOnExit(0.3,GeneralSettingsManager::getInstance().getSetting<std::string>("ClearCachesOnExit","0") == "1");
         GeneralSettingsManager::getInstance().Flush();
         std::cout.flush();

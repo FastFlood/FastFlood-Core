@@ -4,6 +4,7 @@
 
 #if FF_HAS_VISUAL
 
+#include "fhi18n.h"
 #include "fhshell.h"
 #include "fhchartspanel.h"
 #include "../fhdatasources.h"
@@ -68,7 +69,7 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
     //a mistake in the interface code is logged, it does not stop the program
     io.ConfigErrorRecoveryEnableAssert = false;
     io.ConfigErrorRecoveryEnableDebugLog = true;
-    //(no red box of ImGui on the screen that can not be closed: the log is enough)
+    // no red box of ImGui on the screen that can not be closed: the log is enough
     io.ConfigErrorRecoveryEnableTooltip = false;
 
     //the scale of the interface from the pixel density of the screen the window is on (96 dpi is 1); followed when the
@@ -77,7 +78,7 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
     bool light = GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","light") != "dark";
     FHUI::SetImageContext(nvg);
     //the size of the interface chosen in the settings, on top of the size of the monitor
-    //(a touch screen, as the page says: FH_TOUCH=1, wasm/app/index.html; larger by default, and fingers get room)
+    // a touch screen, as the page says: FH_TOUCH=1, wasm/app/index.html; larger by default, and fingers get room
     bool touch = fhplatform::Env("FH_TOUCH") == "1";
     try
     {
@@ -147,7 +148,7 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
         }
     }
     m_Initialized = true;
-    //(the caches kept in bounds: the limits of the settings, then old files and the files beyond the limits go, see fhcache.h)
+    // the caches kept in bounds: the limits of the settings, then old files and the files beyond the limits go, see fhcache.h
     for(const fhcache::Kind & k : fhcache::Kinds())
     {
         std::string v = GeneralSettingsManager::getInstance().getSetting<std::string>("CacheLimitMB_" + k.key,"");
@@ -160,6 +161,12 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
 // 96 dpi is 1, in steps of a quarter, 1 - 3
 float FHScreenUIScale(GLFWwindow * win)
 {
+    // FH_SCREEN_SCALE=1.75: the scale of a screen of 168 dpi (to check the layout at the scale of another screen)
+    std::string forced = fhplatform::Env("FH_SCREEN_SCALE");
+    if(!forced.empty())
+    {
+        try { return std::max(0.5f,std::min(4.0f,std::stof(forced))); } catch(...) {}
+    }
     GLFWmonitor * mon = glfwGetPrimaryMonitor();
     if(win != nullptr)
     {
@@ -333,6 +340,40 @@ void FHShell::OnMouseButton(int button, int action, int mods)
                ScreenToLonLat(p,lon,lat) && m_Form && !m_PickTarget.empty())
             {
                 ToolForm & target_form = (m_Form->form_tab == 1 && m_Form->custom_form)? *m_Form->custom_form : *m_Form;
+                // a point as two numbers (name_x, name_y): in the coordinates of the elevation model of the form (else
+                // longitude and latitude), and the pick ends
+                if(m_PickTarget.size() > 2 && m_PickTarget.compare(m_PickTarget.size() - 2,2,"_x") == 0)
+                {
+                    std::string base = m_PickTarget.substr(0,m_PickTarget.size() - 2);
+                    double x = lon, y = lat;
+                    for(const char * dn : {"dem","elevation","map"})
+                    {
+                        auto it = target_form.fields.find(dn);
+                        if(it == target_form.fields.end() || it->second.text.empty()) continue;
+                        std::shared_ptr<DataItem> di = GetDataCatalog().Find(it->second.text);
+                        GeoMapf * m = di? di->As<GeoMapf>() : nullptr;
+                        if(m == nullptr) continue;
+                        GeoProjection to = m->GetProjection();
+                        if(!IsGenericCRSName(to.GetWKT()))
+                        {
+                            std::shared_ptr<GeoCoordTransformer> tr = GeoCoordTransformer::GetCoordTransformerSP(GeoProjection::GetFromEPSG(4326),to);
+                            double tx = lon, ty = lat;
+                            if(tr && tr->Transform(1,&tx,&ty) >= 0 && std::isfinite(tx) && std::isfinite(ty)) { x = tx; y = ty; }
+                        }
+                        break;
+                    }
+                    char bx[64], by[64];
+                    std::snprintf(bx,sizeof(bx),"%.3f",x);
+                    std::snprintf(by,sizeof(by),"%.3f",y);
+                    target_form.fields[base + "_x"].text = bx;
+                    target_form.fields[base + "_x"].set = true;
+                    target_form.fields[base + "_y"].text = by;
+                    target_form.fields[base + "_y"].set = true;
+                    m_MapTool = MapTool::Navigate;
+                    m_PickTarget.clear();
+                    m_Window->GetMapWidget()->SetInteractive(true);
+                    return;
+                }
                 FormField & f = target_form.fields[m_PickTarget];
                 ShapePoint pt;
                 pt.lon = lon;
@@ -630,7 +671,7 @@ void FHShell::Message(const std::string & title, const std::string & text, int k
     {
         m_Toasts.pop_front();
     }
-    //(and in the notifications, the last 50)
+    // and in the notifications, the last 50
     {
         Notice n;
         n.title = title;
@@ -659,7 +700,7 @@ void FHShell::Frame()
     {
         return;
     }
-    //(the window moved to a screen with another pixel density: the interface follows, checked twice a second)
+    // the window moved to a screen with another pixel density: the interface follows, checked twice a second
     {
         static double last_check = -1.0;
         double t = ImGui::GetTime();
@@ -685,7 +726,7 @@ void FHShell::Frame()
         m_LayersWidth *= f;
         GeneralSettingsManager::getInstance().setSetting<std::string>("InterfaceSize",std::to_string(m_UserScale));
     }
-    //(every 30 seconds the files that are open, which the trims keep; every 5 minutes a trim of the caches)
+    // every 30 seconds the files that are open, which the trims keep; every 5 minutes a trim of the caches
     {
         static auto last_open = std::chrono::steady_clock::now();
         static auto last_trim = std::chrono::steady_clock::now();
@@ -717,7 +758,7 @@ void FHShell::Frame()
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
-    //(an exception while drawing is reported and the interface recovers: the windows that were open are closed)
+    // an exception while drawing is reported and the interface recovers: the windows that were open are closed
     ImGuiErrorRecoveryState recovery;
     ImGui::ErrorRecoveryStoreState(&recovery);
     try
@@ -737,9 +778,13 @@ void FHShell::Frame()
     FinishExport();
 }
 
+// the desktop around the window while models run (fhdesktopui.cpp)
+void FHDesktopFrame(GLFWwindow * win, bool sim_running);
+
 // the windows of a frame (between NewFrame and Render)
 void FHShell::FrameContents()
 {
+    FHDesktopFrame(m_GLFW,m_Sim && m_Sim->Active());
     if(FHGetAppConfig().account)
     {
         CheckSession();
@@ -754,12 +799,23 @@ void FHShell::FrameContents()
 
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
-    m_RibbonHeight = 116.0f * s;
-    m_StatusHeight = 28.0f * s;
-    float editor_w = (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
+    LayoutForScreen();
+    m_RibbonHeight = m_Small? TabHeight() + 42.0f * s : 116.0f * s;
+    m_StatusHeight = (m_Small? 24.0f : 28.0f) * s;
+    // (the script editor and the agent beside the map: not on a narrow screen, where they cover it)
+    float editor_w = m_Sheet? 0.0f : (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
     //the map: everything between the ribbon and the status bar, left of the script editor
     m_MapMin = ImVec2(0.0f,m_RibbonHeight);
     m_MapMax = ImVec2(std::max(100.0f,io.DisplaySize.x - editor_w),std::max(m_RibbonHeight + 50.0f,io.DisplaySize.y - m_StatusHeight));
+    // a panel as a sheet: the map above it
+    m_SheetHeight = 0.0f;
+    if(m_Sheet && m_Drawer != Drawer::None)
+    {
+        float mh = m_MapMax.y - m_MapMin.y;
+        m_SheetHeight = std::clamp(m_SheetFrac * mh,std::min(160.0f * s,mh * 0.5f),std::max(mh - 110.0f * s,mh * 0.5f));
+        m_MapMax.y -= m_SheetHeight;
+    }
+    TouchScroll();
 
     UpdateRuns();
     UpdateSimulation();
@@ -787,7 +843,7 @@ void FHShell::FrameContents()
 
     DrawRibbon();
     DrawStatusBar();
-    //(an export of the map as on the screen: one frame without the panels)
+    // an export of the map as on the screen: one frame without the panels
     bool clean = ExportHidesPanels();
     if(m_ShowEditor && !clean)
     {
@@ -801,7 +857,7 @@ void FHShell::FrameContents()
     {
         DrawMapControls();
     }
-    //(the comparison: its labels and divider also in an export as on the screen, its bar not)
+    // the comparison: its labels and divider also in an export as on the screen, its bar not
     DrawCompareOverlay();
     if(!clean)
     {
@@ -842,7 +898,7 @@ void FHShell::FrameContents()
     DrawShortcuts();
     DrawPalette();
     DrawStructure();
-    DrawNotices();
+    if(!clean) DrawNotices();
     if(!clean) DrawResultCard();
     TrackStyles();
     UpdateRecent();
@@ -925,6 +981,7 @@ static const char * FHCategoryIcon(const std::string & c)
 {
     std::string l = c;
     std::transform(l.begin(),l.end(),l.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
+    if(l.find("experimental") != std::string::npos) return ICON_LC_FLASK_CONICAL;
     if(l.find("autohazard") != std::string::npos) return ICON_LC_ZAP;
     if(l.find("hazard") != std::string::npos) return ICON_LC_TRIANGLE_ALERT;
     if(l.find("terrain") != std::string::npos || l.find("dem") != std::string::npos) return ICON_LC_MOUNTAIN;
@@ -955,7 +1012,7 @@ void FHShell::DrawRibbon()
     ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
     ImGui::Begin("##ribbon",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
     ImDrawList * dl = ImGui::GetWindowDrawList();
-    float tab_h = 40.0f * s;
+    float tab_h = TabHeight();
 
     //logo (or the name of the program)
     const FHAppConfig & cfg = FHGetAppConfig();
@@ -988,25 +1045,50 @@ void FHShell::DrawRibbon()
     float tabs_w = 0.0f;
     for(const char * t : tabs)
     {
-        tabs_w += ImGui::CalcTextSize(t).x + 24.0f * s;
+        tabs_w += ImGui::CalcTextSize(fhi18n::Text(t).c_str()).x + 24.0f * s;
     }
-    m_Compact = x + tabs_w + RibbonRightWidth() > io.DisplaySize.x;
+    // the room up to the buttons at the right (their left edge of the last frame, else the estimate)
+    float right_left = m_TopRightLeft > 0.0f? m_TopRightLeft : io.DisplaySize.x - RibbonRightWidth();
+    m_Compact = x + tabs_w + (io.DisplaySize.x - right_left) + 16.0f * s > io.DisplaySize.x;
     if(m_Compact)
     {
-        std::string label = std::string(ICON_LC_MENU) + "  " + m_Tab + "  " + ICON_LC_CHEVRON_DOWN;
+        // the name of the tab when it fits before the buttons at the right, else the menu icon alone
+        float room = right_left - x - 10.0f * s;
+        std::string full = std::string(ICON_LC_MENU) + " " + fhi18n::Text(m_Tab.c_str()) + " " + ICON_LC_CHEVRON_DOWN;
+        float fw = ImGui::CalcTextSize(full.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+        std::string label = (fw <= room? full : std::string(ICON_LC_MENU) + " " + ICON_LC_CHEVRON_DOWN) + "###tabmenu";
         ImGui::SetCursorPos(ImVec2(x,(tab_h - ImGui::GetFrameHeight()) * 0.5f));
         if(ImGui::Button(label.c_str()))
         {
             ImGui::OpenPopup("##tabmenu");
         }
+        FHUI::Tooltip(fhi18n::Text(m_Tab.c_str()).c_str());
         FHUI::CapNextWindow();
-        if(ImGui::BeginPopup("##tabmenu"))
+        // (the top row has no padding: the menu has its own)
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(8.0f * s,8.0f * s));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8.0f * s,4.0f * s));
+        bool tab_menu = ImGui::BeginPopup("##tabmenu");
+        ImGui::PopStyleVar(2);
+        if(tab_menu)
         {
             for(const char * t : tabs)
             {
-                if(ImGui::MenuItem(t,nullptr,m_Tab == t))
+                if(ImGui::MenuItem(fhi18n::Label(t).c_str(),nullptr,m_Tab == t))
                 {
                     SelectTab(t);
+                }
+            }
+            // a narrow window: the theme and the shortcuts are here, not in the top row
+            if(TopRowNarrow())
+            {
+                ImGui::Separator();
+                if(ImGui::MenuItem(FHUI::IsLight()? ICON_LC_MOON "  Dark theme" : ICON_LC_SUN "  Light theme"))
+                {
+                    m_Window->Command(std::string("UITheme(\"") + (FHUI::IsLight()? "dark" : "light") + "\")");
+                }
+                if(ImGui::MenuItem(ICON_LC_KEYBOARD "  Keyboard shortcuts",nullptr,m_ShowShortcuts))
+                {
+                    m_ShowShortcuts = !m_ShowShortcuts;
                 }
             }
             ImGui::EndPopup();
@@ -1018,7 +1100,8 @@ void FHShell::DrawRibbon()
         {
             break;
         }
-        ImVec2 ts = ImGui::CalcTextSize(t);
+        std::string tt = fhi18n::Text(t);
+        ImVec2 ts = ImGui::CalcTextSize(tt.c_str());
         float w = ts.x + 24.0f * s;
         ImGui::SetCursorPos(ImVec2(x,0));
         bool active = m_Tab == t;
@@ -1028,7 +1111,7 @@ void FHShell::DrawRibbon()
         }
         bool hov = ImGui::IsItemHovered();
         ImVec4 tc = active? c.accent : (hov? c.text : c.text_secondary);
-        dl->AddText(ImVec2(x + 12.0f * s,(tab_h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(tc),t);
+        dl->AddText(ImVec2(x + 12.0f * s,(tab_h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(tc),tt.c_str());
         if(active)
         {
             dl->AddRectFilled(ImVec2(x + 8.0f * s,tab_h - 3.0f * s),ImVec2(x + w - 8.0f * s,tab_h),ImGui::ColorConvertFloat4ToU32(c.accent),2.0f * s);
@@ -1071,16 +1154,17 @@ void FHShell::DrawRibbon()
         }
     };
     float body_h = m_RibbonHeight - tab_h - 2.0f;
-    //(the Home tab keeps Layers, Settings and Help at the right edge, never in the "More" menu)
+    // the Home tab keeps Layers, Settings and Help at the right edge, never in the "More" menu
     float pinned_w = m_Tab == "Home"? RibbonPinnedWidth() : 0.0f;
     float body_w = io.DisplaySize.x - 24.0f * s - pinned_w;
     ImGui::SetCursorPos(ImVec2(0,tab_h + 1.0f));
     ImGui::PushStyleColor(ImGuiCol_ChildBg,ImVec4(0,0,0,0));
     ImGui::BeginChild("##ribbonbody",ImVec2(io.DisplaySize.x,body_h),ImGuiChildFlags_None,ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBackground);
-    //(the ribbon never scrolls: focusing a field or a keyboard move to a button outside it shifted the whole ribbon)
+    // the ribbon never scrolls: focusing a field or a keyboard move to a button outside it shifted the whole ribbon
     ImGui::SetScrollX(0.0f);
     ImGui::SetScrollY(0.0f);
     ImGui::SetCursorPos(ImVec2(12.0f * s,5.0f * s));
+    FHUI::SetRibbonArea(true);
     FHUI::RibbonLayoutBegin(m_Tab,body_w,FHUI::RibbonInRibbon);
     draw_tab();
     bool overflow = FHUI::RibbonLayoutEnd();
@@ -1095,13 +1179,19 @@ void FHShell::DrawRibbon()
         }
         ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 8.0f * s,tab_h + body_h),ImGuiCond_Always,ImVec2(1.0f,0.0f));
         FHUI::CapNextWindow();
-        if(ImGui::BeginPopup("##ribbonmore"))
+        // at most the window wide: the buttons wrap (FHUI::RibbonButton in the menu)
+        float menu_w = io.DisplaySize.x - 16.0f * s;
+        ImGui::SetNextWindowSizeConstraints(ImVec2(0,0),ImVec2(menu_w,io.DisplaySize.y * 0.8f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,10.0f * s));
+        bool more_open = ImGui::BeginPopup("##ribbonmore");
+        ImGui::PopStyleVar();
+        if(more_open)
         {
-            FHUI::RibbonLayoutBegin(m_Tab,body_w,FHUI::RibbonInMenu);
+            FHUI::RibbonLayoutBegin(m_Tab,menu_w - ImGui::GetStyle().WindowPadding.x,FHUI::RibbonInMenu);
             int popups = GImGui->OpenPopupStack.Size;
             draw_tab();
             FHUI::RibbonLayoutEnd();
-            //(closed after a click on a button, unless the button opened a menu of its own)
+            // closed after a click on a button, unless the button opened a menu of its own
             if(ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && GImGui->OpenPopupStack.Size == popups)
             {
                 ImGui::CloseCurrentPopup();
@@ -1113,6 +1203,7 @@ void FHShell::DrawRibbon()
     {
         DrawRibbonPinned(io.DisplaySize.x - pinned_w - 8.0f * s,5.0f * s);
     }
+    FHUI::SetRibbonArea(false);
     ImGui::EndChild();
     ImGui::PopStyleColor();
 
@@ -1159,6 +1250,12 @@ void FHShell::SelectTab(const std::string & t)
     }
 }
 
+// a window too narrow for the theme and the shortcuts in the top row (they are in the menu of the tabs)
+bool FHShell::TopRowNarrow() const
+{
+    return ImGui::GetIO().DisplaySize.x < 640.0f * FHUI::Scale();
+}
+
 float FHShell::RibbonRightWidth()
 {
     ImGuiIO & io = ImGui::GetIO();
@@ -1167,7 +1264,7 @@ float FHShell::RibbonRightWidth()
     float w = 12.0f * s + 120.0f * s + bs + 8.0f * s + 2.0f * bs + 12.0f * s;
     if(io.DisplaySize.x < 1000.0f * s)
     {
-        w = 12.0f * s + 4.0f * (bs + 8.0f * s) + bs;
+        w = 12.0f * s + (TopRowNarrow()? 2.0f : 4.0f) * (bs + 8.0f * s) + bs;
     }else
     {
         w += std::min(320.0f * s,std::max(140.0f * s,io.DisplaySize.x * 0.18f)) + 12.0f * s;
@@ -1180,7 +1277,7 @@ void FHShell::DrawRibbonRight()
     const FHUI::Palette & c = FHUI::Colors();
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
-    float tab_h = 40.0f * s;
+    float tab_h = TabHeight();
     float bs = 30.0f * s;
     float right = io.DisplaySize.x - 12.0f * s;
 
@@ -1214,20 +1311,22 @@ void FHShell::DrawRibbonRight()
         ImGui::PopFont();
     }
 
-    //theme
-    right -= bs + 8.0f * s;
-    ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-    if(FHUI::IconButton(FHUI::IsLight()? ICON_LC_MOON : ICON_LC_SUN,FHUI::IsLight()? "Dark theme" : "Light theme",false,bs))
+    //theme and the keyboard shortcuts (in the menu of the tabs on a narrow window)
+    if(!TopRowNarrow())
     {
-        m_Window->Command(std::string("UITheme(\"") + (FHUI::IsLight()? "dark" : "light") + "\")");
-    }
+        right -= bs + 8.0f * s;
+        ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
+        if(FHUI::IconButton(FHUI::IsLight()? ICON_LC_MOON : ICON_LC_SUN,FHUI::IsLight()? "Dark theme" : "Light theme",false,bs))
+        {
+            m_Window->Command(std::string("UITheme(\"") + (FHUI::IsLight()? "dark" : "light") + "\")");
+        }
 
-    //the keyboard shortcuts
-    right -= bs + 8.0f * s;
-    ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-    if(FHUI::IconButton(ICON_LC_KEYBOARD,FHTip("Keyboard shortcuts","shortcuts").c_str(),m_ShowShortcuts,bs))
-    {
-        m_ShowShortcuts = !m_ShowShortcuts;
+        right -= bs + 8.0f * s;
+        ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
+        if(FHUI::IconButton(ICON_LC_KEYBOARD,FHTip("Keyboard shortcuts","shortcuts").c_str(),m_ShowShortcuts,bs))
+        {
+            m_ShowShortcuts = !m_ShowShortcuts;
+        }
     }
 
     //2D / 3D
@@ -1255,14 +1354,16 @@ void FHShell::DrawRibbonRight()
         {
             OpenPalette();
         }
+        m_TopRightLeft = right;
         return;
     }
     float sw = std::min(320.0f * s,std::max(140.0f * s,io.DisplaySize.x * 0.18f));
     right -= sw + 12.0f * s;
     ImGui::SetCursorPos(ImVec2(right,(tab_h - ImGui::GetFrameHeight()) * 0.5f));
-    //(the search of everything: a click or typing opens the command palette with what was typed)
+    // the search of everything: a click or typing opens the command palette with what was typed
     std::string hint = std::string("Search everything   ") + FHShortcutKeys("search");
     FHUI::SearchField("##globalsearch",m_GlobalSearch,hint.c_str(),sw);
+    m_TopRightLeft = right;
     if(ImGui::IsItemActivated() || !m_GlobalSearch.empty())
     {
         OpenPalette();
@@ -1302,6 +1403,34 @@ static void FHRibbonMenu(const char * icon, const char * label, const char * tip
         }
         ImGui::EndPopup();
     }
+}
+
+// the dynamic models (those of this build): debris flows, landslide runout, coastal waves, the RANS wind; then the
+// experimental ones (multi-hazard, gusts) with their flask
+static std::vector<FHRibbonItem> FHDynamicModelItems(const std::function<void(const char *)> & open, const std::function<bool(const char *)> & active)
+{
+    struct Entry { const char * icon; const char * id; const char * label; const char * tip; };
+    static const Entry established[] = {
+        {ICON_LC_MOUNTAIN,"SimulateDebrisFlow","Debris flow","Debris flows, mudflows, rock avalanches and lahars from a release or an inflow: the dynamic multiphase model (on the GPU when there is one)"},
+        {ICON_LC_MOUNTAIN_SNOW,"SimulateLandslideDynamic","Landslide runout","The dynamic runout of the landslides of FastSlide: the cells under a factor of safety fail and run out"},
+        {ICON_LC_SHIP,"SimulateCoastalWaves","Coastal waves","Surge, tide and waves running up the coast (dispersive, Boussinesq-type)"},
+        {ICON_LC_WIND,"SimulateWindRANS","Wind field (RANS)","The steady wind over terrain and buildings with k-epsilon turbulence: the dynamic mode of FastWind (also fastwind -dynamic)"},
+    };
+    static const Entry experimental[] = {
+        {ICON_LC_FLASK_CONICAL,"ExperimentalMultiHazard","Multi-hazard (experimental)","Rain, landslides, debris flows, wind, trees, boulders, logs and cars in one live model"},
+        {ICON_LC_TORNADO,"ExperimentalWindGusts","Wind gusts, LES (experimental)","Gusts with a lattice Boltzmann large-eddy simulation nested in the RANS wind field"},
+    };
+    std::vector<FHRibbonItem> v;
+    for(const Entry & e : established)
+        if(GetToolRegistry().Find(e.id)) v.push_back({e.icon,e.label,e.tip,[open,e](){ open(e.id); },active(e.id)});
+    bool sep = false;
+    for(const Entry & e : experimental)
+    {
+        if(!GetToolRegistry().Find(e.id)) continue;
+        if(!sep && !v.empty()) { v.push_back({"","","",nullptr}); sep = true; }
+        v.push_back({e.icon,e.label,e.tip,[open,e](){ open(e.id); },active(e.id)});
+    }
+    return v;
 }
 
 void FHShell::DrawRibbonHome()
@@ -1367,7 +1496,7 @@ void FHShell::DrawRibbonHome()
     FHUI::RibbonGroupEnd("Data");
 
     FHUI::RibbonGroupBegin();
-    //(Layers: in the pinned buttons at the right, DrawRibbonPinned)
+    // Layers: in the pinned buttons at the right, DrawRibbonPinned
     if(FHUI::RibbonButton(ICON_LC_MAP,"Basemap",false,"Background map"))
     {
         ImGui::OpenPopup("basemap");
@@ -1429,6 +1558,11 @@ void FHShell::DrawRibbonHome()
         {
             OpenTool("SimulateFullFlood",true);
         }
+        if(cfg.simulation)
+        {
+            std::vector<FHRibbonItem> dyn = FHDynamicModelItems([this](const char * id){ OpenTool(id); },[this](const char * id){ return m_Drawer == Drawer::Tool && m_DrawerHelp == id; });
+            if(!dyn.empty()) FHRibbonMenu(ICON_LC_ACTIVITY,"Dynamic","Debris flows, landslide runout, coastal waves and the RANS wind field; experimental: multi-hazard and gusts","##dynamichome",dyn);
+        }
         if(cfg.simulation && FHUI::RibbonButton(ICON_LC_HISTORY,"History",m_ArchiveOpen,"Play back a saved simulation history (Save history in the panel of a simulation)"))
         {
             std::vector<std::string> f = openFileDialog({{"json","Simulation history (history.json)"},{"*","All files"}},false,false);
@@ -1472,7 +1606,7 @@ void FHShell::DrawRibbonHome()
     {
         ShowDrawer(m_Drawer == Drawer::Console? Drawer::None : Drawer::Console);
     }
-    //(Settings and Help: in the pinned buttons at the right, DrawRibbonPinned)
+    // Settings and Help: in the pinned buttons at the right, DrawRibbonPinned
     FHUI::RibbonGroupEnd("Session");
     (void)s;
 }
@@ -1484,7 +1618,7 @@ float FHShell::RibbonPinnedWidth() const
     float s = FHUI::Scale();
     float w = 17.0f * s;
     ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
-    for(const char * l : g_PinnedLabels) w += std::max(56.0f * s,ImGui::CalcTextSize(l).x + 16.0f * s) + 2.0f * s;
+    for(const char * l : g_PinnedLabels) w += (FHUI::Compact()? 34.0f * s : std::max(56.0f * s,ImGui::CalcTextSize(l).x + 16.0f * s)) + 2.0f * s;
     ImGui::PopFont();
     return w;
 }
@@ -1493,8 +1627,8 @@ void FHShell::DrawRibbonPinned(float x, float y)
     float s = FHUI::Scale();
     ImDrawList * dl = ImGui::GetWindowDrawList();
     ImVec2 o = ImGui::GetWindowPos();
-    //(a line between the other groups and the pinned buttons)
-    dl->AddLine(ImVec2(o.x + x + 4.0f * s,o.y + y + 4.0f * s),ImVec2(o.x + x + 4.0f * s,o.y + y + 66.0f * s),ImGui::ColorConvertFloat4ToU32(FHUI::Colors().border),1.0f);
+    // a line between the other groups and the pinned buttons
+    dl->AddLine(ImVec2(o.x + x + 4.0f * s,o.y + y + 4.0f * s),ImVec2(o.x + x + 4.0f * s,o.y + y + (FHUI::Compact()? 28.0f : 66.0f) * s),ImGui::ColorConvertFloat4ToU32(FHUI::Colors().border),1.0f);
     ImGui::SetCursorPos(ImVec2(x + 17.0f * s,y));
     ImGui::PushID("##pinned");
     if(FHUI::RibbonButton(ICON_LC_LAYERS,"Layers",m_ShowLayers,"The layers on the map"))
@@ -1539,6 +1673,21 @@ void FHShell::DrawRibbonModels()
     {
         OpenTool("SimulateFullFlood",true);
     }
+    // the other dynamic models: their own buttons here, the experimental ones in a menu with a flask
+    if(FHGetAppConfig().simulation)
+    {
+        auto open = [this](const char * id){ OpenTool(id); };
+        auto act = [this](const char * id){ return m_Drawer == Drawer::Tool && m_DrawerHelp == id; };
+        std::vector<FHRibbonItem> dyn = FHDynamicModelItems(open,act), exper;
+        bool past = false;
+        for(const FHRibbonItem & it : dyn)
+        {
+            if(it.label.empty()) { past = true; continue; }
+            if(past) { exper.push_back(it); continue; }
+            if(FHUI::RibbonButton(it.icon,it.label.c_str(),it.active,it.tip.c_str())) it.act();
+        }
+        if(!exper.empty()) FHRibbonMenu(ICON_LC_FLASK_CONICAL,"Experimental","Experimental dynamic models: the multi-hazard model and the gusts (their names and results may still change)","##experimentalmodels",exper);
+    }
     FHUI::RibbonGroupEnd("Simulation");
 
     FHUI::RibbonGroupBegin();
@@ -1551,14 +1700,14 @@ void FHShell::DrawRibbonModels()
     {
         for(const CommandLineProgram & p : GetCommandLinePrograms())
         {
-            //(the names of the hazards as on their buttons, with the program)
+            // the names of the hazards as on their buttons, with the program
             std::string item = FHHazardLabel(p.name) + "   (" + p.name + ")";
             if(ImGui::MenuItem(item.c_str()))
             {
                 //the hazard form on its custom tab (the full tool when the model has no automatic hazard)
                 OpenTool("Run" + p.name);
             }
-            if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",p.description.c_str());
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip(p.description);
         }
         ImGui::EndPopup();
     }
@@ -1571,7 +1720,11 @@ void FHShell::DrawRibbonModels()
             if(!hz.empty()) SetAdaptationHazard(hz);
         }
     }
-    //(the programs of the hazard models: not where programs can not be started, the browser)
+    if(FHUI::RibbonButton(ICON_LC_BRIDGE,"Structures",m_Drawer == Drawer::Structures,"Levees, walls, buildings, bridges and 3D objects: the models flow around them, and their loads from the results"))
+    {
+        ShowDrawer(m_Drawer == Drawer::Structures? Drawer::None : Drawer::Structures);
+    }
+    // the programs of the hazard models: not where programs can not be started, the browser
     if(fhplatform::Caps().run_programs && FHUI::RibbonButton(ICON_LC_SETTINGS_2,"Model setup",false,"Folder of the model programs, folder for runs, cores"))
     {
         OpenTool("SetHazardSettings");
@@ -1875,7 +2028,7 @@ void FHShell::DrawRibbonScript()
         };
         auto item = [this](const std::pair<std::string,std::string> & it)
         {
-            //(the number in front of the name only sorts the scripts)
+            // the number in front of the name only sorts the scripts
             std::string name = std::filesystem::path(it.first).stem().string();
             size_t us = name.find('_');
             if(us != std::string::npos && us > 0 && std::all_of(name.begin(),name.begin() + (long)(us),[](char c){ return c >= '0' && c <= '9'; }))
@@ -1893,7 +2046,7 @@ void FHShell::DrawRibbonScript()
             }
             if(!it.second.empty() && ImGui::IsItemHovered())
             {
-                ImGui::SetTooltip("%s",it.second.c_str());
+                FHUI::ShowTooltip(it.second);
             }
         };
         std::error_code ec;
@@ -1909,7 +2062,7 @@ void FHShell::DrawRibbonScript()
             }
             std::sort(cats.begin(),cats.end());
             //a fixed order for the known categories (from simple to specialised), the others after them
-            const std::vector<std::string> order = {"Basics","Terrain","Hydrology","Flood models","Hazard models","Vectors","Statistics","Imagery and classification","Machine learning","Data and downloads","Animation"};
+            const std::vector<std::string> order = {"Basics","Terrain","Hydrology","Flood models","Hazard models","Dynamic models","Vectors","Statistics","Imagery and classification","Machine learning","Data and downloads","Animation"};
             std::stable_sort(cats.begin(),cats.end(),[&order](const std::filesystem::path & a, const std::filesystem::path & b)
             {
                 auto ia = std::find(order.begin(),order.end(),a.filename().string()), ib = std::find(order.begin(),order.end(),b.filename().string());
@@ -1997,6 +2150,26 @@ void FHShell::DrawStatusBar()
     dl->AddLine(ImVec2(0,io.DisplaySize.y - m_StatusHeight),ImVec2(io.DisplaySize.x,io.DisplaySize.y - m_StatusHeight),ImGui::ColorConvertFloat4ToU32(c.border));
     ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
     float ty = (m_StatusHeight - ImGui::GetFontSize()) * 0.5f;
+    // the right of the bar (the running tasks and the bell) is kept free: the items at the left are shown while they fit
+    size_t running = 0;
+    double prog = 0.0;
+    for(const auto & r : GetToolRunManager().Runs())
+    {
+        if(r->State() == ToolRunState::Running)
+        {
+            running++;
+            prog += r->ctx->progress.load();
+        }
+    }
+    if(m_Sim && m_Sim->Active())
+    {
+        running++;
+    }
+    std::string running_text = running == 0? std::string() : std::to_string(running) + (running == 1? " task running" : " tasks running");
+    float bell_w = ImGui::CalcTextSize(ICON_LC_BELL " 00").x;
+    float reserved = bell_w + 14.0f * s + (running > 0? ImGui::CalcTextSize(running_text.c_str()).x + ImGui::GetFontSize() + 40.0f * s : 0.0f);
+    float left_limit = io.DisplaySize.x - reserved - 16.0f * s;
+    auto fits = [&](float w) { return ImGui::GetItemRectMax().x + 24.0f * s + w <= left_limit; };
     ImGui::SetCursorPos(ImVec2(12.0f * s,ty));
     char buf[128];
     std::snprintf(buf,sizeof(buf),"%s  %.5f%s  %.5f%s",ICON_LC_CROSSHAIR,std::fabs(m_CursorLat),m_CursorLat >= 0? "\xC2\xB0N" : "\xC2\xB0S",std::fabs(m_CursorLon),m_CursorLon >= 0? "\xC2\xB0""E" : "\xC2\xB0W");
@@ -2019,15 +2192,20 @@ void FHShell::DrawStatusBar()
             ImGui::TextColored(c.text_secondary,"%s  %.2f  %.2f",m_StatusCrs.c_str(),x,y);
         }
     }
-    ImGui::SameLine(0,24.0f * s);
     std::string crs = m_Window->GetMapWidget()->GetProjection().GetName();
-    ImGui::TextColored(c.text_secondary,"%s  %s",ICON_LC_GLOBE,crs.empty()? "WGS 84" : crs.c_str());
-    if(ImGui::IsItemHovered())
+    std::string crs_text = std::string(ICON_LC_GLOBE) + "  " + (crs.empty()? std::string("WGS 84") : crs);
+    bool crs_shown = fits(ImGui::CalcTextSize(crs_text.c_str()).x);
+    if(crs_shown)
+    {
+        ImGui::SameLine(0,24.0f * s);
+        ImGui::TextColored(c.text_secondary,"%s",crs_text.c_str());
+    }
+    if(crs_shown && ImGui::IsItemHovered())
     {
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        ImGui::SetTooltip("Show the coordinates of the cursor in another coordinate system");
+        FHUI::ShowTooltip("Show the coordinates of the cursor in another coordinate system");
     }
-    if(ImGui::IsItemClicked())
+    if(crs_shown && ImGui::IsItemClicked())
     {
         ImGui::OpenPopup("##statuscrs");
     }
@@ -2056,7 +2234,7 @@ void FHShell::DrawStatusBar()
             ImGui::SameLine();
             if(ImGui::SmallButton("Of the selected layer"))
             {
-                //(the system of the top raster or vector layer that is not a web layer)
+                // the system of the top raster or vector layer that is not a web layer
                 std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
                 for(size_t i = ls.size(); i > 0; i--)
                 {
@@ -2093,12 +2271,13 @@ void FHShell::DrawStatusBar()
         int ne = 0, nw = 0;
         FHIssues::Get().Unseen(ne,nw);
         size_t total = FHIssues::Get().List().size();
-        if(total > 0)
+        std::string t = ne + nw > 0? std::to_string(ne + nw) + (ne + nw == 1? " issue" : " issues") : std::to_string(total) + " seen";
+        std::string it = std::string(ICON_LC_TRIANGLE_ALERT) + "  " + t;
+        if(total > 0 && fits(ImGui::CalcTextSize(it.c_str()).x))
         {
             ImGui::SameLine(0,24.0f * s);
             ImVec4 col = ne > 0? c.error : (nw > 0? c.warning : c.text_disabled);
-            std::string t = ne + nw > 0? std::to_string(ne + nw) + (ne + nw == 1? " issue" : " issues") : std::to_string(total) + " seen";
-            ImGui::TextColored(col,"%s  %s",ICON_LC_TRIANGLE_ALERT,t.c_str());
+            ImGui::TextColored(col,"%s",it.c_str());
             if(ImGui::IsItemHovered())
             {
                 ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -2117,45 +2296,41 @@ void FHShell::DrawStatusBar()
     {
         const CommandEntry & e = entries.back();
         std::string t = e.command.empty()? (e.output.empty()? std::string() : e.output.back()) : e.command;
-        if(t.size() > 90)
+        // as much of it as fits (cut on whole characters, with an ellipsis)
+        std::string pre = std::string(e.state == 2? ICON_LC_CIRCLE_ALERT : ICON_LC_CHEVRON_RIGHT) + "  ";
+        float room = left_limit - ImGui::GetItemRectMax().x - 24.0f * s - ImGui::CalcTextSize(pre.c_str()).x;
+        if(ImGui::CalcTextSize(t.c_str()).x > room)
         {
-            t = t.substr(0,90) + "...";
+            while(!t.empty() && ImGui::CalcTextSize((t + "...").c_str()).x > room)
+            {
+                t.pop_back();
+                while(!t.empty() && (((unsigned char)(t.back())) & 0xC0) == 0x80) t.pop_back();
+                if(!t.empty() && ((unsigned char)(t.back())) >= 0xC0) t.pop_back();
+            }
+            if(!t.empty()) t += "...";
         }
-        ImGui::SameLine(0,24.0f * s);
-        ImGui::TextColored(e.state == 2? c.error : c.text_disabled,"%s  %s",e.state == 2? ICON_LC_CIRCLE_ALERT : ICON_LC_CHEVRON_RIGHT,t.c_str());
-        if(ImGui::IsItemClicked())
+        if(!t.empty() && room > 40.0f * s)
         {
-            ShowDrawer(Drawer::Console);
+            ImGui::SameLine(0,24.0f * s);
+            ImGui::TextColored(e.state == 2? c.error : c.text_disabled,"%s%s",pre.c_str(),t.c_str());
+            if(ImGui::IsItemClicked())
+            {
+                ShowDrawer(Drawer::Console);
+            }
         }
     }
 
-    //running tasks on the right
-    size_t running = 0;
-    double prog = 0.0;
-    for(const auto & r : GetToolRunManager().Runs())
-    {
-        if(r->State() == ToolRunState::Running)
-        {
-            running++;
-            prog += r->ctx->progress.load();
-        }
-    }
-    if(m_Sim && m_Sim->Active())
-    {
-        running++;
-    }
     //the notifications (the bell, at the right edge)
     {
-        float bw = ImGui::CalcTextSize(ICON_LC_BELL " 00").x;
-        ImGui::SameLine(io.DisplaySize.x - bw - 14.0f * s);
+        ImGui::SameLine(io.DisplaySize.x - bell_w - 14.0f * s);
         ImGui::SetCursorPosY((m_StatusHeight - ImGui::GetFontSize()) * 0.5f);
         DrawNoticesButton();
     }
     if(running > 0)
     {
-        std::string t = std::to_string(running) + (running == 1? " task running" : " tasks running");
+        const std::string & t = running_text;
         float tw = ImGui::CalcTextSize(t.c_str()).x;
-        ImGui::SameLine(io.DisplaySize.x - tw - 40.0f * s - ImGui::CalcTextSize(ICON_LC_BELL " 00").x - 16.0f * s);
+        ImGui::SameLine(io.DisplaySize.x - tw - 40.0f * s - bell_w - 16.0f * s);
         ImGui::SetCursorPosY((m_StatusHeight - ImGui::GetFontSize()) * 0.5f);
         FHUI::Spinner(ImGui::GetFontSize() * 0.45f);
         ImGui::SameLine();
@@ -2178,7 +2353,7 @@ void FHShell::DrawMapControls()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImDrawList * fg = ImGui::GetBackgroundDrawList();
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth + 12.0f * s : 0.0f);
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f);
     ImU32 card = ImGui::ColorConvertFloat4ToU32(c.surface);
     ImU32 border = ImGui::ColorConvertFloat4ToU32(c.border);
 
@@ -2264,10 +2439,16 @@ void FHShell::DrawMapControls()
         if(!att.empty())
         {
             ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
-            ImVec2 ts = ImGui::CalcTextSize(att.c_str());
-            ImVec2 p(right - ts.x - 10.0f * s,m_MapMax.y - ts.y - 6.0f * s);
+            // on one line right of the scale bar when it fits there, else above the scale bar across the map
+            ImFont * f = ImGui::GetFont();
+            float beside = right - m_MapMin.x - 200.0f * s;
+            float one = ImGui::CalcTextSize(att.c_str()).x;
+            float wrap = one <= beside? 0.0f : std::max(120.0f * s,right - m_MapMin.x - 32.0f * s);
+            ImVec2 ts = f->CalcTextSizeA(ImGui::GetFontSize(),FLT_MAX,wrap,att.c_str());
+            float lift = one <= beside? 0.0f : 46.0f * s;
+            ImVec2 p(right - ts.x - 10.0f * s,m_MapMax.y - ts.y - 6.0f * s - lift);
             fg->AddRectFilled(ImVec2(p.x - 6.0f * s,p.y - 2.0f * s),ImVec2(p.x + ts.x + 6.0f * s,p.y + ts.y + 2.0f * s),ImGui::ColorConvertFloat4ToU32(ImVec4(c.surface.x,c.surface.y,c.surface.z,0.75f)),3.0f * s);
-            fg->AddText(p,ImGui::ColorConvertFloat4ToU32(c.text_secondary),att.c_str());
+            fg->AddText(f,ImGui::GetFontSize(),p,ImGui::ColorConvertFloat4ToU32(c.text_secondary),att.c_str(),nullptr,wrap);
             ImGui::PopFont();
         }
     }
@@ -2400,6 +2581,7 @@ void FHShell::DrawMapControls()
         if(m_MapTool == MapTool::Profile) hint = ICON_LC_CHART_SPLINE "   Click the points of the profile line, double click to end    Esc to stop";
         if(m_MapTool == MapTool::EditRaster) hint = ICON_LC_BRUSH "   Left button: brush    right button and wheel: move the map    Esc to stop";
         if(m_MapTool == MapTool::DrawMeasure) hint = ICON_LC_SHIELD "   Click the points of the measure, double click ends it    Esc to stop";
+        if(m_MapTool == MapTool::DrawStructure) hint = ICON_LC_BRIDGE "   Click the points of the structure, double click ends it    Esc to stop";
         if(m_MapTool == MapTool::EditVector) hint = ICON_LC_PENCIL "   Editing shapes    right button and wheel: move the map    Esc to stop";
         //a bar with the hint and a button that stops the tool (a window, so a click on it does not go to the map)
         float cx = (m_MapMin.x + right) * 0.5f;
@@ -2446,7 +2628,7 @@ void FHShell::DrawToasts()
         m_Toasts.pop_front();
     }
     float y = m_MapMax.y - 16.0f * s;
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
 
     //work with a progress (opening files, the display caches of large layers): a card with a bar and the time left,
     //below the messages, while it runs
@@ -2481,7 +2663,7 @@ void FHShell::DrawToasts()
         y -= ImGui::GetWindowHeight() + 8.0f * s;
         ImGui::End();
     }
-    //(the bar moves smoothly while something runs)
+    // the bar moves smoothly while something runs
     if(shown > 0) FHRequestFrames(0.25);
 
     int i = 0;
@@ -2495,7 +2677,7 @@ void FHShell::DrawToasts()
         ImGui::SetNextWindowBgAlpha(1.0f);
         std::string id = "##toast" + std::to_string(i);
         ImGui::Begin(id.c_str(),nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav);
-        //(a close button in the corner: every message can be closed)
+        // a close button in the corner: every message can be closed
         {
             ImVec2 keep = ImGui::GetCursorPos();
             float bs = ImGui::GetFrameHeight() * 0.8f;
@@ -2604,7 +2786,7 @@ int StartCard(const char * id, const std::string & image, const char * icon, con
     dl->AddText(ImVec2(tx,ty),ImGui::ColorConvertFloat4ToU32(missing? c.text_disabled : c.text),fit(title,tw).c_str());
     dl->AddText(ImVec2(tx,ty + th + 2.0f * s),ImGui::ColorConvertFloat4ToU32(c.text_secondary),fit(sub,tw).c_str());
     int res = clicked? 1 : 0;
-    //(the x to forget it, on the card under the mouse)
+    // the x to forget it, on the card under the mouse
     if(hov || missing)
     {
         float bs = 18.0f * s;
@@ -2688,23 +2870,70 @@ void FHShell::ReopenLastSession()
     }
 }
 
+float FHShell::TabHeight() const
+{
+    return (m_Small? 32.0f : 40.0f) * FHUI::Scale();
+}
+
+// the layout for the size of the window and the kind of screen: the setting "InterfaceLayout" (auto, full, compact),
+// automatic: small below about 900 x 600 (in units of the interface) or on a phone, a sheet for the panels when the map
+// is narrow
+void FHShell::LayoutForScreen()
+{
+    ImGuiIO & io = ImGui::GetIO();
+    float s = FHUI::Scale();
+    static std::string mode;
+    static int checked = -1;
+    // (the setting read again now and then: it is changed in the settings)
+    if(checked < 0 || ImGui::GetFrameCount() - checked > 30)
+    {
+        mode = GeneralSettingsManager::getInstance().getSetting<std::string>("InterfaceLayout","auto");
+        std::string t = GeneralSettingsManager::getInstance().getSetting<std::string>("InterfaceTouch","auto");
+        if(t == "on") FHUI::SetTouch(true);
+        else if(t == "off") FHUI::SetTouch(false);
+        else FHUI::SetTouch(fhplatform::Env("FH_TOUCH") == "1");
+        checked = ImGui::GetFrameCount();
+    }
+    float w = io.DisplaySize.x / std::max(0.1f,s), h = io.DisplaySize.y / std::max(0.1f,s);
+    bool small = mode == "compact" || (mode != "full" && (w < 900.0f || h < 600.0f));
+    // (with some room to spare, so the layout does not flip back and forth at the edge while a window is resized)
+    if(m_Small && mode == "auto" && (w < 940.0f || h < 640.0f)) small = true;
+    m_Small = small;
+    FHUI::SetCompact(small);
+    m_Sheet = small && w < 760.0f && h > w * 0.9f;
+}
+
+// on a touch screen a drag over a list or a panel scrolls it (not over a field, a slider or a button, which take the
+// drag themselves, and not over the map)
+void FHShell::TouchScroll()
+{
+    if(!FHUI::Touch()) return;
+    ImGuiContext & g = *GImGui;
+    ImGuiIO & io = ImGui::GetIO();
+    if(!ImGui::IsMouseDown(ImGuiMouseButton_Left) || g.ActiveId != 0 || std::fabs(io.MouseDelta.y) < 0.01f) return;
+    ImGuiWindow * w = g.HoveredWindow;
+    while(w != nullptr && w->ScrollMax.y <= 0.0f && (w->Flags & ImGuiWindowFlags_ChildWindow)) w = w->ParentWindow;
+    if(w == nullptr || w->ScrollMax.y <= 0.0f) return;
+    ImGui::SetScrollY(w,std::clamp(w->Scroll.y - io.MouseDelta.y,0.0f,w->ScrollMax.y));
+}
+
 void FHShell::DrawStart()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    //(large: most of the window below the ribbon, at most about 1200 px wide, in its middle: not of the map, which a
-    //side panel makes narrower, and the size of the window of this frame, not of the last layout)
+    // large: most of the window below the ribbon, at most about 1200 px wide, in its middle: not of the map, which a
+    //side panel makes narrower, and the size of the window of this frame, not of the last layout
     ImGuiIO & dio = ImGui::GetIO();
     float top = m_RibbonHeight, bottom = dio.DisplaySize.y - m_StatusHeight;
     float mw = dio.DisplaySize.x, mh = std::max(100.0f,bottom - top);
-    float W = std::clamp(mw * 0.86f,std::min(mw - 20.0f * s,620.0f * s),1240.0f * s);
-    float H = std::clamp(mh * 0.86f,std::min(mh - 20.0f * s,420.0f * s),860.0f * s);
+    float W = std::clamp(mw * (m_Small? 0.97f : 0.86f),std::min(mw - 12.0f * s,620.0f * s),1240.0f * s);
+    float H = std::clamp(mh * (m_Small? 0.97f : 0.86f),std::min(mh - 12.0f * s,420.0f * s),860.0f * s);
     ImVec2 center(mw * 0.5f,top + mh * 0.5f);
-    //(the map behind it dimmed)
+    // the map behind it dimmed
     ImGui::GetBackgroundDrawList()->AddRectFilled(m_MapMin,m_MapMax,IM_COL32(15,23,42,60));
     ImGui::SetNextWindowPos(center,ImGuiCond_Always,ImVec2(0.5f,0.5f));
     ImGui::SetNextWindowSize(ImVec2(W,H),ImGuiCond_Always);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(28.0f * s,22.0f * s));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,m_Small? ImVec2(14.0f * s,12.0f * s) : ImVec2(28.0f * s,22.0f * s));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,12.0f * s);
     ImGui::Begin("##start",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
     bool close = false;
@@ -2729,13 +2958,23 @@ void FHShell::DrawStart()
     if(ImGui::IsKeyPressed(ImGuiKey_Escape) && !ImGui::GetIO().WantTextInput) close = true;
     ImGui::Spacing();
 
-    float footer = ImGui::GetFrameHeightWithSpacing() + 10.0f * s;
+    // the footer: the websites and "Show at start" on one line, or two lines when they do not fit next to each other
+    float links_w = ImGui::CalcTextSize(ICON_LC_GLOBE).x + ImGui::CalcTextSize("www.fasthazard.com").x + ImGui::CalcTextSize("www.fastflood.org").x + 36.0f * s;
+    float check_w = ImGui::CalcTextSize("Show at start").x + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
+    bool footer_two = links_w + 24.0f * s + check_w > ImGui::GetContentRegionAvail().x;
+    float footer = ImGui::GetFrameHeightWithSpacing() * (footer_two? 2.0f : 1.0f) + 10.0f * s;
     float body_h = ImGui::GetContentRegionAvail().y - footer;
     float gap = 24.0f * s;
-    float left_w = std::floor((ImGui::GetContentRegionAvail().x - gap) * 0.5f);
+    // narrow: the two columns one above the other
+    bool stack = W < 720.0f * s;
+    float left_w = stack? ImGui::GetContentRegionAvail().x : std::floor((ImGui::GetContentRegionAvail().x - gap) * 0.5f);
+    float left_h = stack? std::floor(body_h * 0.62f) : body_h;
 
     //--- left: start something
-    ImGui::BeginChild("##start_left",ImVec2(left_w,body_h),false);
+    // narrow: one scrolling area with both parts, each as tall as what is in it
+    if(stack) ImGui::BeginChild("##start_all",ImVec2(0,body_h),false);
+    if(stack) ImGui::BeginChild("##start_left",ImVec2(left_w,0),ImGuiChildFlags_AutoResizeY);
+    else ImGui::BeginChild("##start_left",ImVec2(left_w,left_h),false);
     {
         //the last session: the files that were on the map
         std::error_code ec;
@@ -2821,7 +3060,7 @@ void FHShell::DrawStart()
             if(label == "Slide") label = "Landslide";
             if(label == "Coast") label = "Coastal";
             ImTextureID img = FHUI::HazardImage(prog.id);
-            //(as many in a row as fit)
+            // as many in a row as fit
             if(!first)
             {
                 ImGui::SameLine();
@@ -2837,7 +3076,11 @@ void FHShell::DrawStart()
         ImGui::Spacing();
         ImGui::Spacing();
         FHUI::SectionHeader("Or");
-        float bw = std::floor((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
+        // two buttons side by side when the longest label fits in half the width, else one under the other
+        float half = std::floor((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
+        float need = ImGui::CalcTextSize(ICON_LC_FLASK_CONICAL "  Try the example data").x + ImGui::GetStyle().FramePadding.x * 2.0f + 8.0f * s;
+        bool two = need <= half;
+        float bw = two? half : ImGui::GetContentRegionAvail().x;
         if(FHUI::SecondaryButton(ICON_LC_FOLDER_OPEN "  Open data...",ImVec2(bw,0)))
         {
             close = true;
@@ -2847,7 +3090,7 @@ void FHShell::DrawStart()
                 m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
             }
         }
-        ImGui::SameLine();
+        if(two) ImGui::SameLine();
         if(FHUI::SecondaryButton(ICON_LC_FOLDER_KANBAN "  Open a project...",ImVec2(bw,0)))
         {
             close = true;
@@ -2858,7 +3101,7 @@ void FHShell::DrawStart()
             close = true;
             OpenTool("SimulateFullFlood",true);
         }
-        ImGui::SameLine();
+        if(two) ImGui::SameLine();
         if(FHUI::SecondaryButton(ICON_LC_FLASK_CONICAL "  Try the example data",ImVec2(bw,0)))
         {
             close = true;
@@ -2869,7 +3112,7 @@ void FHShell::DrawStart()
             close = true;
             OpenPalette();
         }
-        ImGui::SameLine();
+        if(two) ImGui::SameLine();
         if(FHUI::SecondaryButton(ICON_LC_CODE "  Script",ImVec2(bw,0)))
         {
             close = true;
@@ -2884,8 +3127,9 @@ void FHShell::DrawStart()
     ImGui::EndChild();
 
     //--- right: recent projects and files, with their pictures
-    ImGui::SameLine(0.0f,gap);
-    ImGui::BeginChild("##start_right",ImVec2(0,body_h),false);
+    if(!stack) ImGui::SameLine(0.0f,gap);
+    if(stack) ImGui::BeginChild("##start_right",ImVec2(0,0),ImGuiChildFlags_AutoResizeY);
+    else ImGui::BeginChild("##start_right",ImVec2(0,body_h),false);
     {
         std::error_code ec;
         float avail = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;
@@ -2933,6 +3177,7 @@ void FHShell::DrawStart()
         grid("files","Recent files",ICON_LC_FILE,(size_t)(cols) * 3);
     }
     ImGui::EndChild();
+    if(stack) ImGui::EndChild();
 
     //--- footer: the websites, show at start
     ImGui::Separator();
@@ -2961,7 +3206,8 @@ void FHShell::DrawStart()
     link("www.fastflood.org","https://www.fastflood.org");
     bool show = GeneralSettingsManager::getInstance().getSetting<std::string>("ShowStartPage","1") == "1";
     float cbw = ImGui::CalcTextSize("Show at start").x + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
-    ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - cbw);
+    // on the line of the links at the right, or below them
+    if(!footer_two) ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - cbw);
     if(ImGui::Checkbox("Show at start",&show))
     {
         GeneralSettingsManager::getInstance().setSetting<std::string>("ShowStartPage",show? "1" : "0");
@@ -2999,7 +3245,7 @@ void FHShell::UpdateRuns()
 {
     for(const auto & r : GetToolRunManager().Runs())
     {
-        //(the run that a form started: it takes what the form said to do with the results)
+        // the run that a form started: it takes what the form said to do with the results
         if(!m_PendingResults.empty() && m_RunsSeen.count(r->id) == 0 && m_RunResults.count(r->id) == 0)
         {
             std::string key = (r->tool_id == "TiledRun" && r->ctx)? r->ctx->args.GetText("tool","") : r->tool_id;
@@ -3066,7 +3312,7 @@ void FHShell::UpdateRuns()
                         if(kv.second.find(';') == std::string::npos) all += (all.empty()? "" : "; ") + kv.first + "=" + kv.second;
                         js["args"][kv.first] = kv.second;
                     }
-                    //(what the form said to do with the results, so loading these settings gives the same)
+                    // what the form said to do with the results, so loading these settings gives the same
                     auto rr = m_RunResults.find(r->id);
                     if(rr != m_RunResults.end())
                     {
@@ -3095,15 +3341,15 @@ void FHShell::UpdateRuns()
                 m_RunResults.erase(rit);
             }
             int shown = 0;
-            //(a hazard model: its layers as they make sense for it, see PresentHazardResults)
+            // a hazard model: its layers as they make sense for it, see PresentHazardResults
             if(show_results && r->ctx && PresentHazardResults(r->tool_id,r->ctx.get(),r->id,shown))
             {
                 show_results = false;
             }
             if(show_results)
             {
-                //(the inputs a model wrote are hidden at first, unless the run made nothing else: a preview)
-                //(a flood run: its flood depth is the one layer that is on when it is done)
+                // the inputs a model wrote are hidden at first, unless the run made nothing else: a preview
+                // a flood run: its flood depth is the one layer that is on when it is done
                 auto is_depth = [](const std::string & name)
                 {
                     std::string ln = name;
@@ -3116,7 +3362,7 @@ void FHShell::UpdateRuns()
                     if(o->GetMeta("input","") != "1") has_results = true;
                     if(o->Kind() == DataKind::Raster && is_depth(o->Name())) flood = true;
                 }
-                //(the bands of one image, as ApplyToBands makes them, as that image in its colors)
+                // the bands of one image, as ApplyToBands makes them, as that image in its colors
                 std::map<std::string,std::vector<std::shared_ptr<DataItem>>> images;
                 for(const auto & o : r->ctx->Outputs())
                 {
@@ -3134,7 +3380,7 @@ void FHShell::UpdateRuns()
                     if(iit != images.end() && !iit->second.empty()) continue;
                     if((o->Kind() == DataKind::Raster || o->Kind() == DataKind::Vector) && GetDataCatalog().Find(o->Name()))
                     {
-                        //(a flood run: the map goes to its flood depth; otherwise to the first result)
+                        // a flood run: the map goes to its flood depth; otherwise to the first result
                         bool depth = flood && o->Kind() == DataKind::Raster && is_depth(o->Name());
                         m_Window->ShowData(o,flood? depth : shown == 0);
                         std::string ln = o->Name();
@@ -3182,7 +3428,7 @@ void FHShell::UpdateRuns()
                 done_text += (done_text.empty()? "" : "; ") + std::string("saved in ") + saved_at;
             }
             Message(r->tool_name + " finished",done_text,1);
-            //(the card of its results, with what can be done with them)
+            // the card of its results, with what can be done with them
             m_ResultRun = r->id;
             m_ResultCard = true;
             m_ResultSimCard = false;
@@ -3201,7 +3447,7 @@ bool FHShell::StartSimulation(const std::string & type, std::shared_ptr<ToolCont
     m_Sim.reset(new SimulationRunner());
     m_SimSnap = SimulationSnapshot();
     m_SimCtx = ctx;
-    //(started from a form: what to do with the results when it is done)
+    // started from a form: what to do with the results when it is done
     m_SimResultPending = false;
     {
         auto pit = m_PendingResults.find(type);
@@ -3351,8 +3597,8 @@ void FHShell::FinishSimulationResults()
     m_SimResultPending = false;
     std::string saved_at = SaveRunResults(*m_SimCtx,m_SimResult);
     int shown = 0;
-    //(as the results of the flood models: the maximum water height on, the peak velocity as arrows on top, the rest in
-    //the layers to switch on; the card of the results with its layers, profile and time series)
+    // as the results of the flood models: the maximum water height on, the peak velocity as arrows on top, the rest in
+    //the layers to switch on; the card of the results with its layers, profile and time series
     if(m_SimResult.show && PresentHazardResults(m_Sim->TypeId(),m_SimCtx.get(),FH_RESULT_SIM_KEY,shown))
     {
         if(!m_ResultArrowLayer.empty()) m_Window->RemoveLiveVectorField();
@@ -3368,7 +3614,7 @@ void FHShell::FinishSimulationResults()
                 continue;
             }
             m_Window->ShowData(o,false);
-            //(on at once the water height and the velocity, the others in the layers to switch on)
+            // on at once the water height and the velocity, the others in the layers to switch on
             std::string ln = o->Name();
             std::transform(ln.begin(),ln.end(),ln.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
             bool on = ln.find("water height") != std::string::npos || ln.find("velocity") != std::string::npos;
@@ -3822,7 +4068,7 @@ void FHShell::DrawLegend()
         std::string tn = l->GetTypeName();
         FFUIWindow::CogLayer cogl;
         bool is_cog = m_Window->GetCogLayer(l->GetName(),cogl);
-        //(vector tiles have no color scale)
+        // vector tiles have no color scale
         bool is_pmtiles = dynamic_cast<MapPMTilesLayer *>(l.get()) != nullptr;
         bool raster_like = st != nullptr && !st->m_IsRGB && !is_pmtiles && (is_cog || (tn != "webrasterlayer" && tn.find("vector") == std::string::npos && tn.find("shape") == std::string::npos));
         if(raster_like && tn.find("3d") == std::string::npos)
@@ -4056,7 +4302,7 @@ void FHShell::DrawStationsMenu()
         all = all && on;
         ImGui::PushID(s.id.c_str());
         ColorF col = FHStationColor(s.id);
-        //(a dot in the color of the kind)
+        // a dot in the color of the kind
         ImVec2 p = ImGui::GetCursorScreenPos();
         float h = ImGui::GetFrameHeight();
         ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + h * 0.5f,p.y + h * 0.5f),h * 0.22f,ImGui::GetColorU32(ImVec4(col.r,col.g,col.b,1.0f)));
@@ -4066,7 +4312,7 @@ void FHShell::DrawStationsMenu()
         {
             SetStationsVisible(s.id,on);
         }
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",s.description.c_str());
+        if(ImGui::IsItemHovered()) FHUI::ShowTooltip(s.description);
         if(m_StationState[s.id] == 1)
         {
             ImGui::SameLine();
@@ -4075,7 +4321,7 @@ void FHShell::DrawStationsMenu()
         {
             ImGui::SameLine();
             ImGui::TextColored(c.error,"%s",ICON_LC_CIRCLE_ALERT);
-            if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",m_StationError[s.id].c_str());
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip(m_StationError[s.id]);
         }
         ImGui::PopID();
     }

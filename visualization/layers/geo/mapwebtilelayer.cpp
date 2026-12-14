@@ -83,7 +83,7 @@ void WebTileBufferCache::Request(const std::vector<std::tuple<int,int,int>> & ti
     }
     if(!m_Queue.empty())
     {
-        //(workers that each take the next most important tile: a slow tile does not hold up the others)
+        // workers that each take the next most important tile: a slow tile does not hold up the others
         if(m_threads.empty())
         {
             for(int i = 0; i < 8; i++)
@@ -153,7 +153,7 @@ void WebTileBufferCache::Worker()
                     m_Tries.erase(it->first);
                 }else if(++m_Tries[it->first] < 3)
                 {
-                    //(a failed download is asked again when the view needs it, at most 3 times)
+                    // a failed download is asked again when the view needs it, at most 3 times
                     m_Tiles.erase(it);
                 }else
                 {
@@ -310,7 +310,7 @@ void MapWebTileLayer::StartCacheUpdates(GeoWindowState s,BoundingBox screen)
     {
         m_Needed.push_back(o.second);
     }
-    //(the tiles of the wide outer drawing of the 3D view of this frame after them)
+    // the tiles of the wide outer drawing of the 3D view of this frame after them
     if(m_OuterFresh)
     {
         std::vector<std::tuple<int,int,int>> all = m_Needed;

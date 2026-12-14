@@ -1,6 +1,6 @@
 //
-// the fastslide command line program: the function of fastslide.exe (fastslide_cmd.cpp; it sets FF_HAS_AUTH, the
-// licence check, before it includes this), and of the tests
+// the fastslide command line program: the function of fastslide.exe (fastslide_cmd.cpp; it sets FF_HAS_AUTH before it
+// includes this), and of the tests
 //
 #ifndef FS_MAINCLIFUNC_H
 #define FS_MAINCLIFUNC_H
@@ -166,10 +166,6 @@ inline int fsmainclifunc(int argc, const char ** argv)
 #if FF_HAS_AUTH
 
     ff_input_token = CLICheckAuth(g_parser,ff_input_token);
-    if(ff_input_token == "")
-    {
-        return -1;
-    }
 #else
     if(g_parser.IsArgSet("key"))
     {

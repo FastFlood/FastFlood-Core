@@ -17,7 +17,7 @@
 #include <cmath>
 #include <stdexcept>
 #include "../common/registry/toolregistry.h"
-//(fastwind.h needs the cascades of gridresample.h before it)
+// fastwind.h needs the cascades of gridresample.h before it
 #include "../algorithms/rasteralgorithms/gridresample.h"
 #include "../model/fastwind/fastwind.h"
 

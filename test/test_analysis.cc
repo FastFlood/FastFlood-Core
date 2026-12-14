@@ -166,7 +166,7 @@ TEST(Kernel, NeighboursAndCoordinates)
     std::map<std::string,GeoMapf *> m;
     for(size_t i = 0; i < k.names.size(); i++) m[k.names[i]] = k.maps[i];
     EXPECT_EQ(m["e"]->data[1][1],12.0f);
-    EXPECT_EQ(m["e"]->data[1][4],14.0f);       //(the edge: the nearest cell)
+    EXPECT_EQ(m["e"]->data[1][4],14.0f);       // the edge: the nearest cell
     EXPECT_EQ(m["w"]->data[2][0],20.0f);
     EXPECT_EQ(m["s"]->data[3][2],32.0f);
     EXPECT_NEAR(m["cx"]->data[0][2],150000.0 + 2.5 * 10.0,1e-1);
@@ -198,10 +198,10 @@ TEST(Kernel, IterationsDiffuseAndConserve)
     MapPtr h = MakeMap(21,21,[](int r, int c){ return r == 10 && c == 10? 100.0f : 0.0f; });
     FHKernelResult k = K("h = h + 0.2 * (h[1,0] + h[-1,0] + h[0,1] + h[0,-1] - 4 * h)",{h.get()},{"h"},{{"iterations","20"}});
     ASSERT_TRUE(k.error.empty());
-    EXPECT_NEAR(Sum(k.maps[0]),100.0,1e-2);         //(the mass stays: nothing reaches the edges in 20 steps)
+    EXPECT_NEAR(Sum(k.maps[0]),100.0,1e-2);         // the mass stays: nothing reaches the edges in 20 steps
     EXPECT_LT(k.maps[0]->data[10][10],20.0f);
     EXPECT_GT(k.maps[0]->data[10][13],0.0f);
-    EXPECT_NEAR(k.maps[0]->data[10][12],k.maps[0]->data[12][10],1e-4);   //(symmetric)
+    EXPECT_NEAR(k.maps[0]->data[10][12],k.maps[0]->data[12][10],1e-4);   // symmetric
     Free(k);
 }
 
@@ -471,7 +471,7 @@ TEST(Parallel, BlockProcessEqualsWholeMap)
     std::string err;
     bool ok = fhpar::BlockProcess({in},dir + "/out.tif",{{"block","64"},{"overlap","2"},{"threads","3"}},[](const std::vector<GeoMapf *> & m)
     {
-        //(a neighbourhood operation: the mean of the 3 x 3 cells)
+        // a neighbourhood operation: the mean of the 3 x 3 cells
         GeoMapf * o = m[0]->GetCopy();
         for(int r = 0; r < o->nrRows(); r++) for(int c = 0; c < o->nrCols(); c++)
         {
@@ -832,7 +832,7 @@ TEST(ClassTables, ReclassifyCodesRangesAndDefault)
     EXPECT_EQ(out[0]->data[0][1],1.0f);
     EXPECT_EQ(out[0]->data[0][2],2.0f);
     EXPECT_EQ(out[0]->data[0][3],3.0f);
-    EXPECT_EQ(out[0]->data[0][4],3.0f);      //(the last range includes its end)
+    EXPECT_EQ(out[0]->data[0][4],3.0f);      // the last range includes its end
     EXPECT_EQ(out[0]->data[0][5],-9.0f);
     EXPECT_EQ(un,1);
     for(GeoMapf * x : out) delete x;
@@ -851,7 +851,7 @@ TEST(ClassTables, ToolMakesSeveralMaps)
     ASSERT_EQ(r.ctx->Outputs().size(),2u);
     EXPECT_NEAR(r.Map(0)->data[0][0],0.12,1e-6);
     EXPECT_NEAR(r.Map(0)->data[2][2],0.05,1e-6);
-    EXPECT_NEAR(r.Map(1)->data[1][1],0.7,1e-6);      //(built-up)
+    EXPECT_NEAR(r.Map(1)->data[1][1],0.7,1e-6);      // built-up
     TRes bad = Tool("ReclassifyByTable",{{"map",lu.get()},{"table",std::string("preset:worldcover")},{"values",std::string("nothing")}},false);
     EXPECT_FALSE(bad.ok);
 }
@@ -883,7 +883,7 @@ TEST(DesignStorm, ChicagoStormHasTheDepthOfTheIdf)
         ASSERT_EQ(d.steps.size(),360u);
         double idf = s.a / std::pow(6.0 + s.b,s.n) * 6.0;
         EXPECT_NEAR(d.total,idf,0.03 * idf) << r;
-        //(the peak where it was asked for)
+        // the peak where it was asked for
         size_t peak = 0;
         for(size_t k = 0; k < d.steps.size(); k++) if(d.steps[k].intensity > d.steps[peak].intensity) peak = k;
         EXPECT_NEAR((double)(peak) / d.steps.size(),r,0.02);
@@ -901,7 +901,7 @@ TEST(DesignStorm, IdfFromChartIsConsistent)
 {
     FHTestInit();
     FHChart c;
-    //(a curve that rises with the duration and crosses another: made to fall, and larger for longer return periods)
+    // a curve that rises with the duration and crosses another: made to fall, and larger for longer return periods
     c.Add("10 years",{1,3,6},{5,8,4});
     c.Add("2 years",{1,3,6},{9,3,2});
     auto idf = FHIdfFromChart(c);
@@ -932,7 +932,7 @@ TEST(DemConditioning, BurnMakesMonotonicBeds)
 {
     FHTestInit();
     MapPtr dem(FHTestValley(60,100));
-    //(a bump in the bed: a road across the valley)
+    // a bump in the bed: a road across the valley
     for(int r = 0; r < 60; r++) dem->data[r][50] += 3.0f;
     double yc = 450000.0 - 30 * 10.0;
     std::vector<std::vector<std::pair<double,double>>> lines = {{{150005.0,yc},{150995.0,yc}}};
@@ -942,7 +942,7 @@ TEST(DemConditioning, BurnMakesMonotonicBeds)
     int row = 30;
     for(int c = 1; c < 99; c++) EXPECT_LE(res->data[row][c],res->data[row][c - 1] + 1e-4) << c;
     EXPECT_LT(res->data[row][50],dem->data[row][49]);
-    //(cells away from the line are not changed)
+    // cells away from the line are not changed
     EXPECT_EQ(res->data[5][20],dem->data[5][20]);
     //the direction as drawn: from the low end, the bed can not rise, so it stays at the lowest point
     MapPtr res2(dem->GetCopy());
@@ -986,7 +986,7 @@ TEST(DemConditioning, ToolsWithOwnShapes)
 TEST(DemConditioning, ExampleDataOfTheApplication)
 {
     FHTestInit();
-    //(the files of the examples and the feature tests: a river in UTM over the valley)
+    // the files of the examples and the feature tests: a river in UTM over the valley
     std::string d = std::string(FH_TEST_DATA_DIR) + "/examples/data/";
     if(!std::filesystem::exists(d + "valley_dem.tif")) GTEST_SKIP() << "no example data";
     std::unique_ptr<GeoMapf> dem(readRaster(d + "valley_dem.tif"));
@@ -1011,11 +1011,11 @@ TEST(Visibility, FlatPlaneAndWall)
     MapPtr vis(dem->GetCopy0());
     fhvis::Viewshed(dem.get(),25,10,2.0,0.0,0.0,vis.get());
     EXPECT_EQ(vis->data[25][20],1.0f);
-    EXPECT_EQ(vis->data[25][30],1.0f);              //(the wall itself)
-    EXPECT_EQ(vis->data[25][40],0.0f);              //(behind the wall)
+    EXPECT_EQ(vis->data[25][30],1.0f);              // the wall itself
+    EXPECT_EQ(vis->data[25][40],0.0f);              // behind the wall
     MapPtr vis2(dem->GetCopy0());
     fhvis::Viewshed(dem.get(),25,10,2.0,0.0,100.0,vis2.get());
-    EXPECT_EQ(vis2->data[25][25],0.0f);             //(beyond the distance)
+    EXPECT_EQ(vis2->data[25][25],0.0f);             // beyond the distance
     EXPECT_EQ(vis2->data[25][15],1.0f);
 }
 
@@ -1118,7 +1118,7 @@ TEST(Networks, Tools)
     EXPECT_NE(ev.ctx->result_text.find("0 can not reach"),std::string::npos) << ev.ctx->result_text;
     ShapeLayer * l = ev.Shapes(0)->GetLayer(0);
     EXPECT_EQ(l->GetFeatureCount(),3);
-    //(the farthest person: 2000 m over the grid at 5 km/h = 24 minutes, plus a few meters to the road)
+    // the farthest person: 2000 m over the grid at 5 km/h = 24 minutes, plus a few meters to the road
     double t0 = std::atof(l->GetAttributeValue(l->GetAttributeIndex("time_min"),0).c_str());
     EXPECT_NEAR(t0,24.0,0.3);
 }
@@ -1188,7 +1188,7 @@ TEST(Portfolio, AssessDamageAndExpectedAnnualDamage)
     EXPECT_NEAR(R.assets[0].hazard[0],1.0,1e-6);
     EXPECT_NEAR(R.assets[0].damage[0],40000.0,1e-6);
     EXPECT_NEAR(R.assets[0].damage[1],60000.0,1e-6);
-    //(trapezoid between p 0.01 and 0.1)
+    // trapezoid between p 0.01 and 0.1
     EXPECT_NEAR(R.assets[0].ead,0.5 * (40000.0 + 60000.0) * 0.09,1e-6);
     EXPECT_NEAR(R.assets[1].hazard[0],0.0,1e-9);
     EXPECT_EQ(R.assets[1].value,50000.0);
@@ -1223,7 +1223,7 @@ TEST(Torch, NpyRoundTrip)
     ASSERT_EQ(shape.size(),3u);
     EXPECT_EQ(shape[2],4u);
     EXPECT_EQ(back,v);
-    //(the header is a multiple of 64 bytes)
+    // the header is a multiple of 64 bytes
     EXPECT_EQ(std::filesystem::file_size(dir + "/a.npy") - v.size() * 4 % 64,std::filesystem::file_size(dir + "/a.npy") - v.size() * 4 % 64);
     EXPECT_EQ((std::filesystem::file_size(dir + "/a.npy") - v.size() * 4) % 64,0u);
     std::vector<float> one = {7};
@@ -1232,7 +1232,7 @@ TEST(Torch, NpyRoundTrip)
     EXPECT_EQ(shape.size(),1u);
     std::vector<long long> ints = {1,2};
     ASSERT_TRUE(fhtorch::WriteNpy(dir + "/c.npy",{1,2},ints.data(),"<i8",8));
-    EXPECT_FALSE(fhtorch::ReadNpy(dir + "/c.npy",shape,back));     //(not float32)
+    EXPECT_FALSE(fhtorch::ReadNpy(dir + "/c.npy",shape,back));     // not float32
     EXPECT_FALSE(fhtorch::ReadNpy(dir + "/missing.npy",shape,back));
 }
 
@@ -1256,7 +1256,7 @@ TEST(Torch, DatasetOfPatches)
     size_t ntrain = shape[0];
     size_t nval = 0;
     if(std::filesystem::exists(dir + "/val_x.npy")) { fhtorch::ReadNpy(dir + "/val_x.npy",shape,x); nval = shape[0]; }
-    //(9 positions of 32 cells; the one in the corner without labels is left out)
+    // 9 positions of 32 cells; the one in the corner without labels is left out
     EXPECT_EQ(ntrain + nval,8u);
     std::ifstream f(dir + "/dataset.json");
     nlohmann::json meta = nlohmann::json::parse(f);
@@ -1278,8 +1278,8 @@ TEST(Torch, GraphOfLines)
     std::vector<size_t> shape;
     std::vector<float> x;
     ASSERT_TRUE(fhtorch::ReadNpy(dir + "/nodes_x.npy",shape,x));
-    EXPECT_EQ(shape[0],4u);          //(the shared vertex is one node)
-    EXPECT_EQ(shape[1],3u);          //(z, x, y)
+    EXPECT_EQ(shape[0],4u);          // the shared vertex is one node
+    EXPECT_EQ(shape[1],3u);          // z, x, y
     std::ifstream f(dir + "/graph.json");
     nlohmann::json meta = nlohmann::json::parse(f);
     EXPECT_EQ(meta["edges"],3);
@@ -1465,7 +1465,7 @@ TEST(OnlineData, EnvironmentAgencyPegelonlineUsgs)
     nlohmann::json st = nlohmann::json::parse(R"({"items":[{"stationReference":"S1","label":"Bridge","lat":51.5,"long":-0.1,"stageScale":{"typicalRangeHigh":3.0}}]})");
     fhsens::Provider ea{"ea","EA","ea","https://e",""};
     auto r = fhsens::ParseEA(m,st,ea,"");
-    ASSERT_EQ(r.size(),1u);       //(the second station has no place)
+    ASSERT_EQ(r.size(),1u);       // the second station has no place
     EXPECT_EQ(r[0].station,"Bridge");
     EXPECT_EQ(r[0].quantity,"Water Level (Stage)");
     EXPECT_EQ(r[0].high,3.0);

@@ -53,6 +53,9 @@ inline void AddCLWindOptions(ArgParser &g_parser)
 
     g_parser.AddOption("forecast", "The 10 m wind of an ECMWF forecast as the boundary condition: the run (latest, or 2026_11_23/1) and the hour after it", 2, {"STRING","DOUBLE"}, {"Run (latest or YYYY_MM_DD/1|2)","Hour after the run"}, false);
     g_parser.AddOption("forecastdir", "A local copy of the forecast bucket (wind/, temp/, ensq/) instead of the cloud", 1, {"STRING"}, {"Folder"}, false);
+    g_parser.AddOption("dynamic","The steady RANS solver with k-epsilon turbulence (the dynamic mode) instead of the fast solver, for one wind: the boundary condition, -autoscenario or -forecast; slower, more detailed",0,{},{},false);
+    g_parser.AddOption("dynamic_grid","With -dynamic: the cells of the elevation per column of the solver (1: the same grid, 2: twice as coarse) and the largest number of iterations",2,{"INT","INT"},{"Cells per column","Iterations"},false);
+    g_parser.AddOption("dynamic_gpu","With -dynamic: the GPU (auto: when this program and computer have one, else the CPU; on: an error without it; off)",1,{"STRING"},{"auto|on|off"},false);
     g_parser.AddOption("angle","Angle of the wind boundary condition, in degrees relative to north, or 'max'",1,{"DOUBLE|STRING"},{"angle"},false);
     g_parser.AddOption("mult_man","Provide manning multiplier as a value",1,{"DOUBLE"},{"The value of the manning multiplier"},false);
     g_parser.AddOption("climate","Auto-sets climate change factors from CMIP6 extreme wind projections",1,{"STRING"},{"The climate change scenario, period (between 2020 and 2100), and quantile (q15, q50, q85) as a contiguous string (e.g. ssp2452050q50)"},false);

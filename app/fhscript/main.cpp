@@ -82,7 +82,7 @@ int main(int argc, const char ** argv)
     for(int i = 1; i < argc; i++) if(std::string(argv[i]) == "-quiet") quiet = true;
     std::cout.rdbuf(quiet? (std::streambuf *)(&null_buffer) : std::cerr.rdbuf());
 
-    //(the script may be the first argument, without -script)
+    // the script may be the first argument, without -script
     std::vector<const char *> args(argv,argv + argc);
     std::string script;
     if(argc > 1 && argv[1][0] != '-')
@@ -220,7 +220,7 @@ int main(int argc, const char ** argv)
     char took[64];
     std::snprintf(took,sizeof(took),"%.1f s",sec);
     say(std::string(good? "done" : "failed") + " in " + took);
-    //(what runs in the background stops, the settings are kept; the threads of downloads would keep the process)
+    // what runs in the background stops, the settings are kept; the threads of downloads would keep the process
     GetToolRunManager().CancelAll();
     FHBackgroundStop(0.5);
     GeneralSettingsManager::getInstance().Flush();

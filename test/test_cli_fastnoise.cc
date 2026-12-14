@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fn_cli/fn_mainclifunc.h"
 
-// the fastnoise command line program (fnmainclifunc, the same function as fastnoise.exe): the options, the licence check,
+// the fastnoise command line program (fnmainclifunc, the same function as fastnoise.exe): the options, runs without a key,
 // and a run offline on synthetic data (a road through the valley)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastnoiseCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastnoiseCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastnoiseCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastnoiseCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastnoise_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastnoiseCLISuite, OfflineRun)

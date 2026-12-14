@@ -54,6 +54,7 @@
 #include "gdal_priv.h"
 #include "cpl_vsi.h"
 #include "../util/platform/executablepath.h"
+#include "../common/registry/defaultfiles_models.h"
 #include "fhscriptcall.h"
 
 namespace fhonnx
@@ -321,8 +322,8 @@ inline PythonInfo & Python(bool force = false)
     static std::chrono::steady_clock::time_point last;
     static std::mutex m;
     std::lock_guard<std::mutex> lock(m);
-    //(found: kept; not found: looked for again after 5 seconds, so onnxruntime installed while the program runs is found
-    //without a restart)
+    // found: kept; not found: looked for again after 5 seconds, so onnxruntime installed while the program runs is found
+    //without a restart
     auto now = std::chrono::steady_clock::now();
     if(done && !force && (info.found || now - last < std::chrono::seconds(5))) return info;
     done = true;
@@ -412,7 +413,7 @@ inline std::vector<double> Numbers(const std::string & t)
 inline std::vector<double> Numbers(const json & j)
 {
     std::vector<double> v;
-    //(braces: without them the last else belonged to the if inside the loop, so a text was never read)
+    // braces: without them the last else belonged to the if inside the loop, so a text was never read
     if(j.is_number())
     {
         v.push_back(j.get<double>());
@@ -491,7 +492,7 @@ inline bool SetOption(Spec & s, const std::string & key, const json & v, const s
     }
     else if(k == "bands" && v.is_string() && v.get<std::string>().find_first_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::string::npos)
     {
-        //(names of bands: red,green,blue or B04,B03,B02)
+        // names of bands: red,green,blue or B04,B03,B02
         s.band_names.clear();
         for(const std::string & x : fhpar::SplitList(v.get<std::string>())) s.band_names.push_back(x);
         if(!s.bands_fixed) s.bands = (int)(s.band_names.size());
@@ -540,7 +541,7 @@ inline void FromShapes(Spec & s)
     auto fixed = [](const json & x){ return x.is_number_integer() && x.get<int>() > 0; };
     if(d.size() == 4)
     {
-        //(bands first or last: the small fixed dimension)
+        // bands first or last: the small fixed dimension
         bool c1 = fixed(d[1]) && d[1].get<int>() <= 64, c3 = fixed(d[3]) && d[3].get<int>() <= 64;
         if(c3 && !c1) { s.layout = "NHWC"; s.from["layout"] = "the model"; }
         int ci = s.layout == "NHWC"? 3 : 1, hi = s.layout == "NHWC"? 1 : 2, wi = s.layout == "NHWC"? 2 : 3;
@@ -598,7 +599,7 @@ inline bool FromMetadata(Spec & s, std::string & err)
         if(has("det_conf")) { std::vector<double> n = Numbers(val("det_conf")); if(!n.empty()) { s.conf = n[0]; s.from["conf"] = src; } }
         if(has("det_iou_thresh")) { std::vector<double> n = Numbers(val("det_iou_thresh")); if(!n.empty()) { s.iou = n[0]; s.from["iou"] = src; } }
         if(!SetOption(s,"task",t,src,err)) return false;
-        //(Deepness gives the model images of 0 to 255 as 0 to 1, then standardizes)
+        // Deepness gives the model images of 0 to 255 as 0 to 1, then standardizes
         if(!s.from.count("scale")) { s.scale = {1.0 / 255.0}; s.from["scale"] = src + " (Deepness: images of 0 to 255)"; }
         if(t == "superresolution") s.from["denormalize"] = src;
     }
@@ -652,7 +653,7 @@ inline bool FromCard(Spec & s, const std::string & file, std::string & err)
             }
             if(order.size() == 4 && order[3] == "channel") { s.layout = "NHWC"; s.from["layout"] = src; }
         }
-        //(value_scaling of mlm 1.4: a list per band or one for all; norm_type with statistics of mlm 1.3)
+        // value_scaling of mlm 1.4: a list per band or one for all; norm_type with statistics of mlm 1.3
         auto scaling = [&](const std::vector<json> & list)
         {
             std::vector<double> sc, of, me, sd;
@@ -735,7 +736,7 @@ inline fs::path DataDir()
     if(done) return cached;
     done = true;
     std::error_code ec;
-    //(the variable FH_DATA_DIR first: builds outside the sources, other layouts)
+    // the variable FH_DATA_DIR first: builds outside the sources, other layouts
     if(const char * d = std::getenv("FH_DATA_DIR")) if(fs::exists(fhutf8::U8Path(d),ec)) { cached = fhutf8::U8Path(d); return cached; }
     for(const fs::path & start : {fhutf8::U8Path(ExeDir()),fs::current_path(ec)})
     {
@@ -782,12 +783,10 @@ inline std::vector<fs::path> ModelDirs()
     return d;
 }
 
-inline bool ReadCatalog(const fs::path & file, std::map<std::string,Entry> & out, std::vector<std::string> & order, std::string & err)
+inline bool ReadCatalogText(const std::string & text, const std::string & from, std::map<std::string,Entry> & out, std::vector<std::string> & order, std::string & err)
 {
-    std::ifstream f(file,std::ios::binary);
-    if(!f) return true;
-    json j = json::parse(f,nullptr,false);
-    if(j.is_discarded() || !j.is_object() || !j.contains("models") || !j["models"].is_array()) { err = fhutf8::PathText(file) + " is not a catalog of models (JSON with \"models\": [...])"; return false; }
+    json j = json::parse(text,nullptr,false);
+    if(j.is_discarded() || !j.is_object() || !j.contains("models") || !j["models"].is_array()) { err = from + " is not a catalog of models (JSON with \"models\": [...]); the entries of the program are used"; return false; }
     for(const json & m : j["models"])
     {
         if(!m.is_object() || !m.contains("name")) continue;
@@ -803,22 +802,49 @@ inline bool ReadCatalog(const fs::path & file, std::map<std::string,Entry> & out
         e.output = m.value("output",json::object());
         e.options = m.value("options",json::object());
         if(e.file.empty()) e.file = e.name + ".onnx";
-        e.from = fhutf8::PathText(file);
+        e.from = from;
         if(!out.count(e.name)) order.push_back(e.name);
         out[e.name] = e;
     }
     return true;
 }
-// the models of the catalogs: of the program, then of the folders of models (later ones add and replace)
+inline bool ReadCatalog(const fs::path & file, std::map<std::string,Entry> & out, std::vector<std::string> & order, std::string & err)
+{
+    std::ifstream f(file,std::ios::binary);
+    if(!f) return true;
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ReadCatalogText(ss.str(),fhutf8::PathText(file),out,order,err);
+}
+// the catalog of the user (settings folder, models/catalog.json): written from the copy in the program when it is not
+// there, so the links can be changed when one breaks; its entries replace those of the program with the same name
+inline fs::path UserCatalogFile()
+{
+    fs::path f = UserModelDir() / "catalog.json";
+    std::error_code ec;
+    if(!fs::exists(f,ec))
+    {
+        fs::create_directories(f.parent_path(),ec);
+        std::ofstream o(f,std::ios::binary);
+        if(o) o << FHDefaultModelCatalog();
+    }
+    return f;
+}
+// the models of the catalogs: the copy in the program, the data folder, then the folders of models (later ones add and
+// replace, so the catalog of the user wins)
 inline std::vector<Entry> Catalog(std::string * err_out = nullptr)
 {
     std::map<std::string,Entry> m;
     std::vector<std::string> order;
     std::string err;
+    {
+        std::string e;
+        ReadCatalogText(FHDefaultModelCatalog(),"the program",m,order,e);
+    }
     std::vector<fs::path> files;
     if(!DataDir().empty()) files.push_back(DataDir() / "models" / "catalog.json");
     files.push_back(fhutf8::U8Path(ExeDir()) / "models" / "catalog.json");
-    files.push_back(UserModelDir() / "catalog.json");
+    files.push_back(UserCatalogFile());
     std::vector<fs::path> seen;
     for(const fs::path & f : files)
     {
@@ -874,7 +900,7 @@ inline bool Resolve(const std::string & model, const std::map<std::string,std::s
     }
     for(const std::string & f : CardFiles(model)) if(fs::exists(fhutf8::U8Path(f),ec)) { if(!FromCard(s,f,err)) return false; break; }
     for(const auto & kv : options) if(!SetOption(s,kv.first,Value(kv.second),"your options",err)) return false;
-    //(what is still open: from the rest)
+    // what is still open: from the rest
     if(s.task.empty()) { s.task = s.classes.size() > 1? "classes" : "regression"; s.from["task"] = "a guess (set task=)"; }
     if(s.task == "super_resolution" && !s.from.count("denormalize")) s.from["denormalize"] = "super resolution";
     if(s.activation == "auto")
@@ -998,7 +1024,7 @@ inline void Check(const Spec & s, const std::vector<const GeoMapf *> & maps, std
         }
         else if(q < 0.8 || q > 1.25) warnings.push_back(std::string(b) + " (results may be worse)");
     }
-    //(the range of the values given to the model, from a sample of cells)
+    // the range of the values given to the model, from a sample of cells
     for(size_t k = 0; k < maps.size() && maps[k] != nullptr; k++)
     {
         const GeoMapf * m = maps[k];
@@ -1034,7 +1060,7 @@ inline void Check(const Spec & s, const std::vector<const GeoMapf *> & maps, std
         double l2 = ((lo * a + b) - me) / sd, h2 = ((hi * a + b) - me) / sd;
         std::string band = "Band " + std::to_string(k + 1) + (k < s.band_names.size()? " (" + s.band_names[k] + ")" : std::string());
         char t[400];
-        //(without a range of the model: a guess from what models usually take)
+        // without a range of the model: a guess from what models usually take
         if(!std::isfinite(s.range_hi) && std::max(std::fabs(l2),std::fabs(h2)) > 50)
         {
             std::snprintf(t,sizeof(t),"%s: the values %.4g to %.4g become %.4g to %.4g for the model; models usually take about -5 to 5 or 0 to 1: check scale=, mean= and std=",band.c_str(),lo,hi,l2,h2);
@@ -1344,7 +1370,7 @@ inline std::string Fetch(const std::string & name, const std::string & folder, s
     h.progress = progress;
     h.timeout = 3600;
     if(!fhod::Request(e->url,h,nullptr,fhutf8::PathText(part),err)) { fs::remove(part,ec); err = "The model " + name + " could not be downloaded from " + e->url + ": " + err; return ""; }
-    //(a zip: the first .onnx in it)
+    // a zip: the first .onnx in it
     char sig[2] = {0,0};
     { std::ifstream f(part,std::ios::binary); f.read(sig,2); }
     if(sig[0] == 'P' && sig[1] == 'K')
@@ -1356,7 +1382,7 @@ inline std::string Fetch(const std::string & name, const std::string & folder, s
         CSLDestroy(list);
         fs::path un = file;
         un += ".unzip";
-        //(CPLCopyFile reads through the /vsizip/ path; it is in every GDAL version, VSICopyFile only in newer ones)
+        // CPLCopyFile reads through the /vsizip/ path; it is in every GDAL version, VSICopyFile only in newer ones
         if(inner.empty() || CPLCopyFile(fhutf8::PathText(un).c_str(),(zip + "/" + inner).c_str()) != 0)
         { fs::remove(part,ec); fs::remove(un,ec); err = inner.empty()? "The download of " + name + " has no .onnx file" : "Can not unpack " + inner; return ""; }
         fs::remove(part,ec);
@@ -1403,7 +1429,7 @@ inline std::string ModelFile(const std::string & model, std::string & err)
 inline std::map<std::string,std::string> Opts(const std::string & t)
 {
     std::map<std::string,std::string> o;
-    //(key=value; separated by ;  a value may hold commas: mean=0.1,0.2,0.3)
+    // key=value; separated by ;  a value may hold commas: mean=0.1,0.2,0.3
     for(const std::string & p : fhpar::SplitList(t,';'))
     {
         size_t q = p.find('=');

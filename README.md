@@ -14,6 +14,10 @@ It is made by Fast Hazard B.V. ([www.fasthazard.com](https://www.fasthazard.com)
 
 **Online**: the models also run in the browser, for any area on Earth, at [www.fastflood.org](https://www.fastflood.org).
 
+**In the browser (WebAssembly)**: the [full program](https://fastflood.github.io/FastFlood-Core/main/playground/app/) and the
+[toolbox](https://fastflood.github.io/FastFlood-Core/main/playground/toolbox/), built from this repository (`wasm/`), run on your
+computer in the page; your files stay on your computer.
+
 **Documentation**: [fastflood.github.io/FastFlood-Core](https://fastflood.github.io/FastFlood-Core/), with the guides,
 the hazard models, every tool and script function with its parameters and an example, the command line programs, and
 the code (building, architecture, a map of the code and the API reference). It is generated from this repository
@@ -22,8 +26,11 @@ the code (building, architecture, a map of the code and the API reference). It i
 ## What is in it
 
 - **Hazard models**: FastFlood (steady state) and FullFlood (dynamic, CPU and GPU), FastSlide, FastWind, FastHeat,
-  FastHail, FastDrought, FastCoast, FastErosion, FastNoise, FastWildfire and FastRisk; each as a command-line program
-  (`fastflood`, `fastwind`, ...) and in the application.
+  FastHail, FastDrought, FastCoast, FastTsunami, FastErosion, FastNoise, FastWildfire and FastRisk; each as a
+  command-line program (`fastflood`, `fastwind`, ...) and in the application. Tsunamis from earthquakes, landslides
+  and craters with global bathymetry and return periods: [documentation/tsunami.md](documentation/tsunami.md).
+- **Structures**: levees, walls, buildings, bridges and imported 3D objects that the models flow around, with the loads
+  of water and wind on their faces: [documentation/structures.md](documentation/structures.md).
 - **The application** (`fh`): a map with raster, vector, tile and PMTiles layers, styles, hillshading and a 3D view;
   a data catalog; tools (hydrology, terrain, statistics, interpolation, 26 GIS tools for vectors and rasters); live
   simulations with history and playback; projects; selection, measuring, profiles, export of maps and figures;
@@ -78,10 +85,11 @@ with the application).
 
 ### Official and community builds
 
-This repository builds a **community build**: all models, tools and the application, working with your own data,
-without the licence check and without the data services of FastHazard (the servers check every request). The licence
-check, the server programs, the installers and the branding of the official builds are not part of the public source:
-they are in the private repository FastFlood-Core-Private, with the prebuilt static libraries of the official programs.
+This repository builds a **community build**: all models, tools and the application. It runs without a key, with your
+own data; signed in to an account in the application, or with a key (`-key`) for the programs, it gets the data of
+the FastHazard services like an official build (the servers check every request). The installers, the branding and
+the salt of the data tokens of the official builds are in the private repository FastFlood-Core-Private, with the
+prebuilt static libraries of the official programs.
 Checked out next to this repository (`../FastFlood-Core-Private`), or given with `-DFH_PRIVATE_DIR`, the same CMake
 makes the official build (`-DFH_FORCE_COMMUNITY_BUILD=ON` for a community build anyway). The first line of the
 configure output says which build it is.

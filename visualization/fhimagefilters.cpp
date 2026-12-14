@@ -65,7 +65,7 @@ void FHRegisterImageFilterTools()
                 bool ok = false;
                 try { ok = t->run(inner); } catch(const std::exception & e) { inner.error = e.what(); }
                 if(!ok) { ctx.error = "Band " + std::to_string(b + 1) + ": " + (inner.error.empty()? std::string("failed") : inner.error); return false; }
-                //(its first map is the band of the result; the other outputs as they are)
+                // its first map is the band of the result; the other outputs as they are
                 bool first = true;
                 for(const auto & o : inner.Outputs())
                 {
@@ -152,7 +152,7 @@ void FHRegisterImageFilterTools()
                 double kappa = ctx.args.GetNumber("kappa",0.0);
                 if(kappa <= 0)
                 {
-                    //(as on the CPU: from the median gradient)
+                    // as on the CPU: from the median gradient
                     std::vector<float> gr;
                     for(int r = 0; r + 1 < g.h; r++) for(int c = 0; c + 1 < g.w; c++) { float a = g.At(r,c), b = g.At(r,c + 1), d = g.At(r + 1,c); if(!std::isnan(a) && !std::isnan(b)) gr.push_back(std::fabs(b - a)); if(!std::isnan(a) && !std::isnan(d)) gr.push_back(std::fabs(d - a)); }
                     kappa = std::max(1e-6,1.4826 * Quantile(gr,0.5) * 2.0);
@@ -227,7 +227,7 @@ void FHRegisterImageFilterTools()
                 edges = Grid(g.w,g.h,0.0f);
                 for(size_t i = 0; i < g.N(); i++) edges.v[i] = std::isnan(a.v[i])? NaNf : (a.v[i] >= hi? 1.0f : 0.0f);
             }
-            //(the direction where there is a gradient: above a thousandth of the largest, not on rounding noise of flats)
+            // the direction where there is a gradient: above a thousandth of the largest, not on rounding noise of flats
             double gmax = 0;
             for(size_t i = 0; i < g.N(); i++) if(!std::isnan(gx.v[i])) gmax = std::max(gmax,std::hypot((double)(gx.v[i]),(double)(gy.v[i])));
             Grid dir(g.w,g.h,NaNf);
@@ -243,7 +243,7 @@ void FHRegisterImageFilterTools()
         double s = ctx.args.GetNumber("sensitivity",0.5), sig = ctx.args.GetNumber("sigma",1.0);
         if(IsBinary(g))
         {
-            //(a map of 0 and 1: its cells are the edges; for the directions the gradient of the smoothed map)
+            // a map of 0 and 1: its cells are the edges; for the directions the gradient of the smoothed map
             e = g;
             for(float & x : e.v) if(std::isnan(x)) x = 0;
             if(gx) { Grid sm = Gaussian(g,std::max(1.0,sig),std::max(1.0,sig)); Gradient(sm,"sobel",1.0,1.0,*gx,*gy); }
@@ -408,7 +408,7 @@ void FHRegisterImageFilterTools()
                 if(me == "sweep") Relax(out,fill,1,it);
                 else
                 {
-                    //(the levels need values everywhere: cells beyond max_distance are left out at the end)
+                    // the levels need values everywhere: cells beyond max_distance are left out at the end
                     Grid full = SweepFill(g,1e30,0.0);
                     for(size_t i = 0; i < g.N(); i++) if(std::isnan(full.v[i])) full.v[i] = 0;
                     FillLevels(full,gap,me == "biharmonic"? 2 : 1,std::max(1,it));
@@ -548,7 +548,7 @@ void FHRegisterImageFilterTools()
             for(const std::string & x : fhstream::Split(ctx.args.GetText("stats","mean,std"),',')) stats.push_back(fhstream::Lower(x));
             for(const std::string & x : stats) if(x != "mean" && x != "std" && x != "min" && x != "max" && x != "median") { ctx.error = "Unknown statistic " + x + " (mean, std, min, max, median)"; return false; }
             int R = seg->nrRows(), C = seg->nrCols();
-            //(the cells of every segment)
+            // the cells of every segment
             std::map<int,std::vector<int>> cells;
             for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { float v = seg->data[r][c]; if(!IsMV(v) && v > 0) cells[(int)(std::lround(v))].push_back(r * C + c); }
             if(cells.empty()) { ctx.error = "No segments (ids > 0)"; return false; }
@@ -605,7 +605,7 @@ void FHRegisterImageFilterTools()
                 }
                 if(texture)
                 {
-                    //(grey level co-occurrence of horizontal and vertical neighbours within the segment)
+                    // grey level co-occurrence of horizontal and vertical neighbours within the segment
                     int sid = kv.first;
                     double P[16][16] = {{0}};
                     double n = 0;

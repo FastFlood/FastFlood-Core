@@ -21,6 +21,10 @@
 #include "../../util/platform/filedialog.h"
 #include "../../common/registry/datacatalog.h"
 #include "imgui.h"
+#include "misc/cpp/imgui_stdlib.h"
+#include "fhpanelsshared.h"
+#include "fhanimexport.h"
+#include "../../util/media/fhffmpeg.h"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
@@ -37,6 +41,8 @@ struct FHSimArchive
     std::vector<std::string> maps;
     std::vector<double> times;                      // seconds
     std::vector<std::vector<std::string>> files;    // [frame][map]
+    std::string terrain;                            // the terrain under the frames (a file in dir), or empty
+    bool terrain_shown = false;
 };
 
 // the frame closest to a time (seconds)
@@ -76,7 +82,7 @@ static bool FHPlaybackBar(size_t count, size_t & frame, bool & play, float & fps
     FHUI::Tooltip("Frames per second of the playback");
     ImGui::SameLine(0,6.0f * s);
     ImGui::Checkbox("Loop",&loop);
-    //(the time of playback)
+    // the time of playback
     static double acc = 0.0;
     if(play && count > 1)
     {
@@ -95,6 +101,156 @@ static bool FHPlaybackBar(size_t count, size_t & frame, bool & play, float & fps
     }
     ImGui::PopID();
     return changed;
+}
+
+// --- animations of the frames ---------------------------------------------------------------------------------------------
+
+// the settings of an animation and where it goes: a popup; true when it should start (req filled, the path chosen)
+static bool FHAnimationDialog(const char * id, const std::vector<double> & times, const std::string & title_default, FHAnimationRequest & req)
+{
+    const FHUI::Palette & c = FHUI::Colors();
+    float s = FHUI::Scale();
+    static int format = 0;                // 0 GIF, 1 MP4, 2 WebM
+    static int first = 0, last = -1, every = 1, size_i = 2, quality = 75;
+    static float fps = 8.0f;
+    static bool stamp = true, loop = true, fit = true;
+    static std::string title;
+    static std::string ffmpeg;
+    static bool ffmpeg_checked = false;
+    static const char * last_id = nullptr;
+    bool start = false;
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(440.0f * s,0.0f)),ImGuiCond_Always);
+    FHUI::CenterNextWindow();
+    if(!ImGui::BeginPopupModal(id,nullptr,ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) return false;
+    int n = (int)(times.size());
+    if(last_id != id || last < 0 || last >= n || ImGui::IsWindowAppearing())
+    {
+        if(last_id != id || last < 0 || last >= n) { first = 0; last = n - 1; title = title_default; }
+        last_id = id;
+        ffmpeg_checked = false;
+    }
+    if(!ffmpeg_checked) { ffmpeg = FHAnimationFFmpeg(); ffmpeg_checked = true; }
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextColored(c.text_secondary,"%s","Every frame is shown on the map and recorded as it looks there, with the legend. Zoom and style the map first.");
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+    //format
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("Format");
+    ImGui::PopFont();
+    const char * fmts[] = {"GIF","MP4","WebM"};
+    const char * tips[] = {"An animated image: plays everywhere (slides, chats, web pages), best for short loops up to tens of seconds",
+                           "A video (H.264): small and smooth, also for long animations; made with the ffmpeg of this computer",
+                           "A video (VP9) for web pages; made with the ffmpeg of this computer"};
+    for(int i = 0; i < 3; i++)
+    {
+        if(i > 0) ImGui::SameLine(0,4.0f * s);
+        bool off = i > 0 && ffmpeg.empty();
+        ImGui::BeginDisabled(off);
+        if(FHChip(fmts[i],format == i,tips[i])) format = i;
+        ImGui::EndDisabled();
+    }
+    if(ffmpeg.empty())
+    {
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextColored(c.text_disabled,"%s","Videos need ffmpeg, which was not found: install it (ffmpeg.org, brew, winget or apt) or set its place in Settings, Animations.");
+        ImGui::PopTextWrapPos();
+        if(format > 0) format = 0;
+    }
+    ImGui::Spacing();
+    //frames
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("Frames");
+    ImGui::PopFont();
+    ImGui::SetNextItemWidth(-1);
+    int fl[2] = {first + 1,last + 1};
+    std::string rng = FHAnimationTimeText(times[(size_t)(first)] - times.front()) + "  to  " + FHAnimationTimeText(times[(size_t)(last)] - times.front());
+    if(ImGui::SliderInt2("##frames",fl,1,n))
+    {
+        first = std::clamp(std::min(fl[0],fl[1]) - 1,0,n - 1);
+        last = std::clamp(std::max(fl[0],fl[1]) - 1,0,n - 1);
+    }
+    ImGui::TextColored(c.text_secondary,"%s",rng.c_str());
+    ImGui::SameLine();
+    ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - 150.0f * s);
+    ImGui::TextColored(c.text_secondary,"%s","every");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(100.0f * s);
+    ImGui::SliderInt("##every",&every,1,10,every == 1? "frame" : "%d frames");
+    int count = (last - first) / std::max(1,every) + 1;
+    //speed
+    ImGui::Spacing();
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("Speed");
+    ImGui::PopFont();
+    ImGui::SetNextItemWidth(-1);
+    ImGui::SliderFloat("##fps",&fps,1.0f,30.0f,"%.0f frames per second");
+    ImGui::TextColored(c.text_secondary,"%d frames, %.1f seconds long",count,count / std::max(0.5f,fps));
+    //size
+    ImGui::Spacing();
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("Width");
+    ImGui::PopFont();
+    const char * sizes[] = {"As the map","1920","1280","960","640"};
+    for(int i = 0; i < 5; i++)
+    {
+        if(i > 0) ImGui::SameLine(0,4.0f * s);
+        if(FHChip(sizes[i],size_i == i,i == 0? "The size of the map on the screen" : "Pixels wide (scaled down when the map is wider)")) size_i = i;
+    }
+    //on the frames
+    ImGui::Spacing();
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("On the frames");
+    ImGui::PopFont();
+    ImGui::Checkbox("Fit the view to the flow",&fit);
+    FHUI::Tooltip("Zooms to where the frames have values, with room around it, before recording (off: the view as it is now)");
+    ImGui::Checkbox("Time and title",&stamp);
+    if(stamp)
+    {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##title","A title above the time (optional)",&title);
+    }
+    if(format == 0) ImGui::Checkbox("Loop",&loop);
+    else
+    {
+        ImGui::SetNextItemWidth(-1);
+        ImGui::SliderInt("##q",&quality,10,100,"Quality %d");
+    }
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+    float bw = (ImGui::GetContentRegionAvail().x - 8.0f * s) * 0.5f;
+    if(FHUI::SecondaryButton("Cancel",ImVec2(bw,0))) ImGui::CloseCurrentPopup();
+    ImGui::SameLine(0,8.0f * s);
+    if(FHUI::PrimaryButton(ICON_LC_CIRCLE "  Record\xe2\x80\xa6",ImVec2(bw,0)))
+    {
+        const char * ext = format == 0? "gif" : (format == 1? "mp4" : "webm");
+        std::vector<std::string> res = openFileDialog({{ext,fmts[format]}},true,false);
+        if(!res.empty())
+        {
+            std::string path = res[0];
+            if(fs::path(path).extension().string().empty()) path += std::string(".") + ext;
+            const int widths[] = {0,1920,1280,960,640};
+            req = FHAnimationRequest();
+            req.times = times;
+            req.first = (size_t)(first);
+            req.last = (size_t)(last);
+            req.every = every;
+            req.path = path;
+            req.fps = fps;
+            req.max_width = widths[size_i];
+            req.quality = quality;
+            req.loop = loop;
+            req.stamp = stamp;
+            req.title = stamp? title : std::string();
+            req.ffmpeg = ffmpeg;
+            req.fit = fit;
+            start = true;
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::EndPopup();
+    return start;
 }
 
 // --- the history of the live simulation --------------------------------------------------------------------------------
@@ -116,7 +272,7 @@ void FHShell::DrawSimHistory()
     bool was_live = m_SimSeek < 0.0;
     if(FHPlaybackBar(times.size(),frame,m_SimPlay,m_SimPlayFps,m_SimLoop))
     {
-        //(playing from the live state goes into the history; the last frame of a running simulation is the live state again)
+        // playing from the live state goes into the history; the last frame of a running simulation is the live state again
         SimulationSeek(times[frame] / 3600.0);
     }
     (void)was_live;
@@ -141,6 +297,16 @@ void FHShell::DrawSimHistory()
         }
     }
     FHUI::Tooltip("Every frame as GeoTIFF files with history.json, to play back later (Open history)");
+    if(FHUI::SecondaryButton(ICON_LC_CLAPPERBOARD "  Export animation\xe2\x80\xa6",ImVec2(-1,0))) ImGui::OpenPopup("Export animation##sim");
+    FHUI::Tooltip("The frames as an animated GIF or a video (MP4, WebM), as the map shows them");
+    FHAnimationRequest req;
+    if(FHAnimationDialog("Export animation##sim",times,"Simulation",req))
+    {
+        req.source = 0;
+        SimulationSeek(times[req.first] / 3600.0);
+        m_SimPlay = false;
+        FHAnimationBegin(req);
+    }
 }
 
 std::string FHShell::SimulationMaxMap(const std::string & name_in)
@@ -272,6 +438,7 @@ bool FHShell::OpenSimHistory(const std::string & path, std::string & report)
     a->type = j.value("type",std::string());
     a->maps = j.value("maps",std::vector<std::string>());
     a->times = j.value("times",std::vector<double>());
+    a->terrain = j.value("terrain",std::string());
     for(const auto & f : j.value("frames",nlohmann::json::array()))
     {
         a->files.push_back(f.get<std::vector<std::string>>());
@@ -299,7 +466,7 @@ void FHShell::DrawArchivePlayer()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     FHSimArchive & a = *m_Archive;
-    //(the frame on the map, read when it changes)
+    // the frame on the map, read when it changes
     if(m_ArchiveShownFrame != m_ArchiveFrame || m_ArchiveShownMap != m_ArchiveMap)
     {
         m_ArchiveShownFrame = m_ArchiveFrame;
@@ -314,13 +481,50 @@ void FHShell::DrawArchivePlayer()
             {
                 bool first = !m_ArchiveFrameMap;
                 m_ArchiveFrameMap.reset(m);
-                m_Window->ShowLiveMap(m,a.maps[mi] + " (history)",first);
+                // the name as the legend shows it: "Depth", not "depth (history)"
+                std::string nm = a.maps[mi];
+                std::replace(nm.begin(),nm.end(),'_',' ');
+                if(!nm.empty()) nm[0] = (char)(std::toupper((unsigned char)(nm[0])));
+                m_Window->ShowLiveMap(m,nm,first);
+            }
+            //the terrain of the history under the frames: a light grey hillshade, once
+            if(!a.terrain.empty() && !a.terrain_shown)
+            {
+                a.terrain_shown = true;
+                std::string tname = "Terrain (" + fs::path(a.dir).filename().string() + ")";
+                std::shared_ptr<DataItem> d = GetDataCatalog().Find(tname);
+                if(!d) d = DataCatalog::Read((fs::path(a.dir) / a.terrain).string(),tname,"Results");
+                if(d)
+                {
+                    // once: a history opened again uses the layer it already has
+                    std::shared_ptr<UILayer> tl = m_Window->GetLayerByName(d->Name());
+                    if(!tl) { m_Window->ShowData(d,false); tl = m_Window->GetLayerByName(d->Name()); }
+                    if(tl)
+                    {
+                        if(MapLayerStyle * st = tl->GetStyleRP())
+                        {
+                            ColorGradient gr;
+                            gr.m_Gradient_Stops = {0.0f,1.0f};
+                            gr.m_Gradient_Colors = {ColorF(0.42f,0.43f,0.45f,1.0f),ColorF(1.0f,1.0f,1.0f,1.0f)};
+                            st->m_ColorGradientb1 = gr;
+                            st->m_HSMode = 3;
+                            st->m_HSAngleHor = 315.0;
+                            st->m_HSAngleVer = 45.0;
+                            st->m_transparency = 0.45f;
+                        }
+                        if(tl->IsHillshadeAble()) tl->SetHillshade(true);
+                        tl->SetActive(true);
+                        m_Window->MoveLayer(tl,-100000);
+                    }
+                }
             }
         }
     }
+    // while an animation is recorded the frames are loaded, the player is not drawn over the map
+    if(ExportHidesPanels()) return;
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y - 120.0f * s),ImGuiCond_Appearing,ImVec2(0.5f,1.0f));
-    ImGui::SetNextWindowSize(ImVec2(560.0f * s,0.0f),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(560.0f * s,0.0f)),ImGuiCond_Appearing);
     bool open = true;
     if(ImGui::Begin(ICON_LC_HISTORY "  Saved simulation###simarchive",&open,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
@@ -349,6 +553,22 @@ void FHShell::DrawArchivePlayer()
             m_ArchiveFrame = (int)(FHNearestFrame(a.times,hv * 3600.0));
         }
         ImGui::TextColored(c.text_secondary,"Frame %d of %d",m_ArchiveFrame + 1,(int)(a.times.size()));
+        ImGui::SameLine();
+        float bw = ImGui::CalcTextSize(ICON_LC_CLAPPERBOARD "  Export animation...").x + 24.0f * s;
+        ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - bw);
+        if(FHUI::SecondaryButton(ICON_LC_CLAPPERBOARD "  Export animation\xe2\x80\xa6",ImVec2(bw,0))) ImGui::OpenPopup("Export animation##archive");
+        FHUI::Tooltip("The frames as an animated GIF or a video (MP4, WebM), as the map shows them");
+        FHAnimationRequest req;
+        std::string ttl = a.maps.empty()? a.type : a.maps[(size_t)(std::clamp(m_ArchiveMap,0,(int)(a.maps.size()) - 1))];
+        if(FHAnimationDialog("Export animation##archive",a.times,ttl,req))
+        {
+            req.source = 1;
+            req.history = a.dir;
+            req.history_map = m_ArchiveMap;
+            m_ArchivePlay = false;
+            m_ArchiveFrame = (int)(req.first);
+            FHAnimationBegin(req);
+        }
     }
     ImGui::End();
     if(!open)

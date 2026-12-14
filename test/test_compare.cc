@@ -33,7 +33,7 @@ TEST(CompareSuite, InvalidExpressionsAreRefused)
 
 TEST(CompareSuite, GLSLHasOnlyTheTree)
 {
-    //(nothing of the text goes into the shader: names that are not A, B or the functions are refused)
+    // nothing of the text goes into the shader: names that are not A, B or the functions are refused
     FHExpr x;
     std::string err;
     ASSERT_TRUE(x.Parse("abs(B - A) > 0.5 ? 1 : 0",err));
@@ -45,7 +45,7 @@ TEST(CompareSuite, GLSLHasOnlyTheTree)
 
 TEST(CompareSuite, CategoriesAndStatistics)
 {
-    //(water depths: dry, newly wet, no longer wet, deeper, shallower, the same; no value counts as dry)
+    // water depths: dry, newly wet, no longer wet, deeper, shallower, the same; no value counts as dry
     const float NV = -1e30f;
     std::vector<float> a = {NV,NV,0.5f,0.5f,0.5f,0.5f};
     std::vector<float> b = {NV,0.4f,NV,0.9f,0.2f,0.51f};
@@ -60,7 +60,7 @@ TEST(CompareSuite, CategoriesAndStatistics)
     EXPECT_EQ(st.stats.cat[2],1u);
     EXPECT_EQ(st.stats.cat[3],1u);
     EXPECT_EQ(st.stats.cat[4],1u);
-    //(the difference without no data as 0: only the cells with both values)
+    // the difference without no data as 0: only the cells with both values
     FHCompareState sd;
     sd.diff = FHCMPD_DIFF;
     FHCompareComputeStats(a.data(),b.data(),a.size(),sd,nullptr);

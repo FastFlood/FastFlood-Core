@@ -26,6 +26,11 @@ red = fh.stac.load(items[0]["key"], "red", (5.9, 50.8, 6.1, 50.95))
 soil = fh.tools.ModelSoil(dem=dem)                  # the data of the hazard models for the area of a map: ModelLandUse,
 t50 = fh.tools.ExtremeTemperature(dem=dem, return_period=50)  # ModelSoilMoisture, ExtremeWind, WindChange, ExtremeHail, ...
 
+sc = fh.tools.TsunamiScenario(lon=141.0, lat=38.3, return_period=500)            # the earthquake of 500 years
+src = fh.tools.TsunamiSource(dem=dem, lon=141.9, lat=38.1, mw=8.8, sea_depth=2000)  # floor_change, sea_surface
+t = fh.tools.AutoHazardTsunami(...)                 # FastTsunami for an area (fh.tools.help(fh.tools.AutoHazardTsunami))
+loads = fh.tools.StructureLoads(structures=fh.read("levees.geojson"), dem=dem, depth=wh, vx=vx, vy=vy, table="loads.csv")
+
 wind = fh.tools.WindField(dem=dem, buildings=heights, speed=25, angle=45, layers="2,10,50", layer_scales="1,1,3")
 # the 3D wind field of FastWind: per layer u_<z>m, v_<z>m, w_<z>m, gust_<z>m, pressure_<z>m
 

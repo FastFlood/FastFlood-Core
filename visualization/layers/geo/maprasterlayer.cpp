@@ -11,7 +11,7 @@ bool MapRasterLayer::DirectReplace(std::vector<GeoMapf*> maps)
     unsigned int bands = m_RasterDataProvider->GetBandCount();
     if(maps.size() == bands &&  m_RasterDataProvider->IsMemoryMap())
     {
-        //(only maps of the same size: the data is copied cell by cell into the maps of the layer)
+        // only maps of the same size: the data is copied cell by cell into the maps of the layer
         for(unsigned int i = 0; i < bands; i++)
         {
             GeoMapf * own = m_RasterDataProvider->GetMemoryMap(i,0);
@@ -37,7 +37,7 @@ void MapRasterLayer::PrepareChannelBufferArray(std::vector<std::shared_ptr<Raste
 {
 
     //if there are more than 1 buffer in this channel buffer array, remove if unused intill 1 is left
-    //(never the last one: FillChannelBufferArray only updates the buffers there are, without one nothing is drawn again)
+    // never the last one: FillChannelBufferArray only updates the buffers there are, without one nothing is drawn again
 
     for(int i = channelbufferarray.size() -1; i > -1 ; i--)
     {
@@ -117,9 +117,9 @@ void MapRasterLayer::PrepareBuffers(GeoWindowState s,std::shared_ptr<GraphicsRes
 //called at most once per frame:
 void MapRasterLayer::OnDraw(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm )
 {
-    //(the wide outer drawing of the 3D view is a second drawing in the same frame: the buffers are prepared once, by the
+    // the wide outer drawing of the 3D view is a second drawing in the same frame: the buffers are prepared once, by the
     //main drawing; preparing them here as well dropped them all before the main drawing could use them, so the raster
-    //was not drawn in 3D)
+    //was not drawn in 3D
     if(s.cascade)
     {
         return;
@@ -161,7 +161,7 @@ void MapRasterLayer::OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetM
         }
     }
 
-    //(the wide outer drawing of the 3D view: the data that is loaded, nothing loaded for it)
+    // the wide outer drawing of the 3D view: the data that is loaded, nothing loaded for it
     if(!s.cascade)
     {
         PrepareBuffers(s,rm,crsmanager);
@@ -231,7 +231,7 @@ void MapRasterLayer::OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetM
         //cells as blocks or smooth
         if(BestBufferR->GetGLTexture())
         {
-            //(bicubic is done in the shader from the cells themselves)
+            // bicubic is done in the shader from the cells themselves
             GLenum f = style.m_Interpolation == 1? GL_LINEAR : GL_NEAREST;
             glad_glBindTexture(GL_TEXTURE_2D,BestBufferR->GetGLTexture()->m_texgl);
             glad_glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f);
@@ -286,7 +286,7 @@ bool MapRasterLayer::DrawRaw(std::shared_ptr<GLMSAARenderTarget> target, GeoWind
     {
         return false;
     }
-    //(the values themselves: no height scale, no hillshade, colors or transparency)
+    // the values themselves: no height scale, no hillshade, colors or transparency
     MapLayerStyle style = m_Style;
     style.m_ZScale = 1.0;
     style.m_IsHS = false;
@@ -299,7 +299,7 @@ bool MapRasterLayer::DrawRaw(std::shared_ptr<GLMSAARenderTarget> target, GeoWind
                              buf->GetCurrentOriginalRows(),buf->GetCurrentOriginalCols(),buf->GetCurrentOriginalDX(),buf->GetCurrentOriginalDY(),
                              s.map_scr_pixwidth,s.map_scr_pixheight,BoundingBox(s.map_crs_tlx,s.map_crs_brx,s.map_crs_bry,s.map_crs_tly),
                              buf->GetDataFracX(),buf->GetDataFracY());
-    //(the cells themselves, not smoothed: no values mixed with the cells around them)
+    // the cells themselves, not smoothed: no values mixed with the cells around them
     glad_glBindTexture(GL_TEXTURE_2D,buf->GetGLTexture()->m_texgl);
     GLenum f = m_Style.m_Interpolation == 1? GL_LINEAR : GL_NEAREST;
     glad_glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,f);

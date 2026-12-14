@@ -119,7 +119,7 @@ inline static FFDischargeCurve GetDischargeCurveShape(float MapQ, float MapSS, f
     double h_qpeak = MapQ;
     double h_qss = h_qpeak/h_ss;
     double h_qtotal = h_qss*h_tevent* 3600.0;
-    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; //(the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events)
+    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; // the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events
     double qtot_hydro_nonscale = 2.7172 * h_tpeak * 3600.0 * h_qpeak;
     double qtot_hydro_ratio =std::max(0.01* h_qtotal,(h_qtotal - h_qssdur))/qtot_hydro_nonscale;
     hc.h_qb = MapQB;
@@ -164,7 +164,7 @@ inline static float GetDischargeCurveAtTime(float MapQ, float MapSS, float MapL,
     double h_qpeak = MapQ;
     double h_qss = h_qpeak/h_ss;
     double h_qtotal = h_qss*h_tevent* 3600.0;
-    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; //(the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events)
+    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; // the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events
 
     //get baseflow
     double h_qb = MapQB;
@@ -234,7 +234,7 @@ inline static std::vector<std::vector<float>> GetDischargeCurve(std::shared_ptr<
     double h_qpeak = MapQ->data[r][c];
     double h_qss = h_qpeak/h_ss;
     double h_qtotal = h_qss*h_tevent* 3600.0;
-    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; //(the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events)
+    double h_qssdur = std::max(0.0,h_tevent - h_tpeak) * 3600.0 * h_qss; // the duration was in hours and the volume in seconds, which gave a near-flat hydrograph for longer events
 
     //get baseflow
     double h_qb = 0.0;

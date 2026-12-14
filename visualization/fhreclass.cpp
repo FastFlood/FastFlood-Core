@@ -50,7 +50,7 @@ void FHRegisterClassTools()
                 std::shared_ptr<DataItem> it = ctx.Output(maps[k],tb.columns[(size_t)(vcols[k])],tb.columns[(size_t)(vcols[k])] + " from the classes of " + src,"ReclassifyByTable");
                 if(it) it->SetMeta("classes_of",src);
             }
-            //(the names of the classes with the map of classes)
+            // the names of the classes with the map of classes
             std::string names = FHClassNamesText(rules);
             if(!names.empty())
             {
@@ -84,7 +84,7 @@ void FHRegisterClassTools()
             FHClassTable tb;
             std::string err;
             std::string src = ctx.args.GetText("table","");
-            //(text of names: 10=Trees; 20=Shrubs)
+            // text of names: 10=Trees; 20=Shrubs
             if(src.find('=') != std::string::npos && src.find(',') == std::string::npos && src.find('\n') == std::string::npos && src.rfind("preset:",0) != 0)
             {
                 it->SetMeta("classes",src);

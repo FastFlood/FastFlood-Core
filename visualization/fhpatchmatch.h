@@ -179,7 +179,7 @@ inline bool Inpaint(Image & img, const std::vector<char> & hole, int r, int iter
     for(char h : hole) holes += h != 0;
     if(holes == 0) return true;
     if(holes == hole.size()) { err = "Everything is a gap: nothing to fill from"; return false; }
-    //(the variance of the known values: the scale of the costs of patches)
+    // the variance of the known values: the scale of the costs of patches
     double gm = 0, gq = 0, gn = 0;
     for(size_t i = 0; i < hole.size(); i++) if(!hole[i] && std::isfinite(img.v[i])) { gm += img.v[i]; gq += (double)(img.v[i]) * img.v[i]; gn++; }
     double gv = gn > 1? std::max(1e-12,gq / gn - (gm / gn) * (gm / gn)) : 1.0;
@@ -192,7 +192,7 @@ inline bool Inpaint(Image & img, const std::vector<char> & hole, int r, int iter
         pyr.push_back(Down(pyr.back(),hp.back(),h2));
         hp.push_back(h2);
     }
-    //(the coarsest level: the holes filled by diffusion as a start)
+    // the coarsest level: the holes filled by diffusion as a start
     {
         Image & c = pyr.back();
         std::vector<char> & h = hp.back();
@@ -214,7 +214,7 @@ inline bool Inpaint(Image & img, const std::vector<char> & hole, int r, int iter
     {
         Image & cur = pyr[(size_t)(L)];
         std::vector<char> & h = hp[(size_t)(L)];
-        //(the cells near the hole are matched: their patches overlap it)
+        // the cells near the hole are matched: their patches overlap it
         std::vector<char> todo(h.size(),0);
         for(int y = 0; y < cur.h; y++) for(int x = 0; x < cur.w; x++)
         {
@@ -225,10 +225,10 @@ inline bool Inpaint(Image & img, const std::vector<char> & hole, int r, int iter
                 if(xx >= 0 && yy >= 0 && xx < cur.w && yy < cur.h) todo[(size_t)(yy) * cur.w + xx] = 1;
             }
         }
-        //(the patches to copy from: not over the hole)
+        // the patches to copy from: not over the hole
         std::vector<char> forbidden(h.size(),0);
         for(size_t i = 0; i < h.size(); i++) forbidden[i] = h[i] || !std::isfinite(cur.v[i]);
-        //(the source: a copy without the hole)
+        // the source: a copy without the hole
         for(int em = 0; em < 3; em++)
         {
             Image src = cur;
@@ -257,7 +257,7 @@ inline bool Inpaint(Image & img, const std::vector<char> & hole, int r, int iter
             for(size_t j = 0; j < h.size(); j++) if(h[j] && wsum[j] > 0) cur.v[j] = (float)(acc[j] / wsum[j]);
             if(!fhgis::Tick(0.0)) { err = "Cancelled"; return false; }
         }
-        //(up to the next finer level: the filled cells of the hole as its first guess)
+        // up to the next finer level: the filled cells of the hole as its first guess
         if(L > 0)
         {
             Image & fine = pyr[(size_t)(L - 1)];

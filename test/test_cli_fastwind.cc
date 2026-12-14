@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fw_cli/fw_mainclifunc.h"
 
-// the fastwind command line program (fwmainclifunc, the same function as fastwind.exe): the options, the licence check,
+// the fastwind command line program (fwmainclifunc, the same function as fastwind.exe): the options, runs without a key,
 // and a run offline on synthetic data (wind over a valley from the west)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastwindCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastwindCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastwindCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastwindCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastwind_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastwindCLISuite, OfflineRun)
@@ -88,4 +84,26 @@ TEST(FastwindCLISuite, OnlineAutoHazard)
     a.insert(a.end(),rest.begin(),rest.end());
     ASSERT_EQ(RunProgram(a),0) << ff_error;
     EXPECT_TRUE(FHTestOutputOk(dir + "/v.tif"));
+}
+
+// the dynamic mode (-dynamic): the RANS solver for the same wind writes the same outputs; the wind over the valley is
+// of the speed of the boundary condition, slower near the ground than higher up
+TEST(FastwindCLISuite, OfflineDynamicRun)
+{
+    std::string dir = FHTestDir("fastwind_dynamic");
+    std::string dem = Inputs(dir);
+    std::vector<std::string> a = Args(dir,dem);
+    a.insert(a.end(),{"-dynamic","-dynamic_grid","1","1500"});
+    FHTestOffline() = true;
+    int r = RunProgram(a);
+    FHTestOffline() = false;
+    ASSERT_EQ(r,0);
+    std::string f2 = dir + "/v_2m.tif", f20 = dir + "/v_20m.tif";
+    ASSERT_TRUE(std::filesystem::exists(f2));
+    ASSERT_TRUE(std::filesystem::exists(f20));
+    FHTestStats s2 = FHTestStatsOfFile(f2), s20 = FHTestStatsOfFile(f20);
+    ASSERT_GT(s20.n,(size_t)(0));
+    EXPECT_GT(s20.mean(),6.0);
+    EXPECT_LT(s20.mean(),20.0);
+    EXPECT_LT(s2.mean(),s20.mean());
 }

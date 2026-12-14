@@ -53,7 +53,7 @@ int GraphicsManager::CreateWindowAndContext()
     m_Monitor = glfwGetPrimaryMonitor();
     const GLFWvidmode* mode    = glfwGetVideoMode(m_Monitor);
 
-    //(the window is shown once it has its place and size, see fhwindowstate.h)
+    // the window is shown once it has its place and size, see fhwindowstate.h
     glfwWindowHint(GLFW_VISIBLE, GL_FALSE);
     FHWindowPlace place = FHWindowStartPlace();
     m_width = place.w;
@@ -103,7 +103,7 @@ int GraphicsManager::CreateWindowAndContext()
     glfwSetWindowUserPointer(m_Window, this);
     glfwSetWindowPos(m_Window, place.x, place.y);
     glfwSetWindowSize(m_Window, place.w, place.h);
-    //(maximized after it is shown, so on the screen it is on: maximizing a hidden window can take the whole desktop)
+    // maximized after it is shown, so on the screen it is on: maximizing a hidden window can take the whole desktop
     glfwShowWindow(m_Window);
     if(place.maximized)
     {

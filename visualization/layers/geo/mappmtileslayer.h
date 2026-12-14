@@ -205,7 +205,7 @@ private:
                 int j = (i + 1) % nv;
                 float x0 = (float)v[2 * i + 0], y0 = (float)v[2 * i + 1];
                 float x1 = (float)v[2 * j + 0], y1 = (float)v[2 * j + 1];
-                //(an edge along the cut of the tile is not an edge of the shape: no outline there)
+                // an edge along the cut of the tile is not an edge of the shape: no outline there
                 bool cut = false;
                 if(tile != nullptr)
                 {
@@ -343,7 +343,7 @@ private:
                 bool has_h = false;
                 if(st.extrude)
                 {
-                    //(the height of the style: an attribute times the scale, or one height)
+                    // the height of the style: an attribute times the scale, or one height
                     h = st.ext_height;
                     if(ext_idx >= 0)
                     {
@@ -373,7 +373,7 @@ private:
                         }
                     }else if(type == FH_SHAPE_POINT || type == FH_SHAPE_MULTIPOINT)
                     {
-                        //(a dot at the point, or at every point of a multipoint, in the point color of the feature)
+                        // a dot at the point, or at every point of a multipoint, in the point color of the feature
                         if(type == FH_SHAPE_POINT)
                         {
                             LSMPoint * pt = (LSMPoint *)s;
@@ -459,7 +459,7 @@ private:
         {
             if(!TryParseDouble(sv, v))
             {
-                //(no value: a faint grey)
+                // no value: a faint grey
                 fc = ColorF(0.6f, 0.6f, 0.6f, 0.25f * st.fill.a); pc = ColorF(0.6f, 0.6f, 0.6f, 0.5f);
                 return;
             }
@@ -468,7 +468,7 @@ private:
             c = g.ColorAt((float)std::clamp(t, 0.0, 1.0));
         }else
         {
-            //(a color per class: a hash of the text on a palette of distinct colors)
+            // a color per class: a hash of the text on a palette of distinct colors
             static const float pal[12][3] = {{0.12f,0.47f,0.71f},{1.0f,0.50f,0.05f},{0.17f,0.63f,0.17f},{0.84f,0.15f,0.16f},
                                              {0.58f,0.40f,0.74f},{0.55f,0.34f,0.29f},{0.89f,0.47f,0.76f},{0.50f,0.50f,0.50f},
                                              {0.74f,0.74f,0.13f},{0.09f,0.75f,0.81f},{0.65f,0.81f,0.89f},{0.98f,0.60f,0.60f}};
@@ -668,7 +668,7 @@ private:
             {
                 std::shared_ptr<ShapeFile> sf = PMTiles::TileArchive::DecodeMVTTile(bytes, target->z, target->x, target->y);
                 BuildTileGeometry(target, sf, snap);
-                //(the features are kept: for a click on them and to build the tile again with another style)
+                // the features are kept: for a click on them and to build the tile again with another style
                 target->features = sf;
             }
             std::lock_guard<std::mutex> lock(m_Mutex);
@@ -721,7 +721,7 @@ private:
         for(auto & e : to_free) ReleaseTileGL(e);
         for(auto & e : to_upload)
         {
-            //(a tile built again: its former buffers go)
+            // a tile built again: its former buffers go
             ReleaseTileGL(e);
             e->count_fill = e->count_line = e->count_point = e->count_3d = 0;
             auto upload_buf = [](GLuint & vao, GLuint & vbo, const void * data, size_t bytes, bool is3d)
@@ -1015,8 +1015,8 @@ public:
           m_HeightAttr(height_attr)
     {
         m_Style.m_transparency = 0.15;
-        //(the style starts with the colors of the layer; the colors of the layers of the archive by their names are on
-        //until colors or an attribute are chosen, see m_SourceLayerColors)
+        // the style starts with the colors of the layer; the colors of the layers of the archive by their names are on
+        //until colors or an attribute are chosen, see m_SourceLayerColors
         m_Style.m_FillStyle.m_Color1 = m_FillColor;
         m_Style.m_LineStyle.m_Color1 = m_LineColor;
         m_Style.m_LineStyle.m_Size = 1.0f;
@@ -1109,7 +1109,7 @@ public:
     void OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetMain2D, GeoWindowState s, std::shared_ptr<WorldGLTransformManager> crsmanager, std::shared_ptr<GraphicsResourceManager> rm) override
     {
         (void)crsmanager; (void)rm;
-        //(not in the wide outer drawing of the 3D view: its tiles are those of the detailed view)
+        // not in the wide outer drawing of the 3D view: its tiles are those of the detailed view
         if(s.cascade) return;
         BoundingBox bbload(s.map_crs_tlx, s.map_crs_brx, s.map_crs_bry, s.map_crs_tly);
         RequestVisibleTiles(s, bbload);
@@ -1137,7 +1137,7 @@ public:
                     {
                         int mz = std::get<0>(t), mx = std::get<1>(t), my = std::get<2>(t);
                         if(e->z == mz) continue;
-                        //(the stand-in overlaps the missing tile)
+                        // the stand-in overlaps the missing tile
                         if(e->z < mz)
                         {
                             int sh = mz - e->z;
@@ -1155,7 +1155,7 @@ public:
                         draw_tiles.push_back(e);
                     }
                 }
-                //(coarse ones below)
+                // coarse ones below
                 std::stable_sort(draw_tiles.begin(), draw_tiles.end(), [](const std::shared_ptr<TileEntry> & a, const std::shared_ptr<TileEntry> & b){ return a->z < b->z; });
             }
             for(const auto & t : m_Needed)

@@ -117,7 +117,7 @@ public:
                 }
             }
         }
-        //(a failed command is an issue of the session)
+        // a failed command is an issue of the session
         if(!ok)
         {
             std::string first = command.substr(0,command.find('\n'));
@@ -237,7 +237,7 @@ public:
         }
         for(auto & f : q)
         {
-            //(an action that fails does not stop the others; it is reported)
+            // an action that fails does not stop the others; it is reported
             try
             {
                 f();

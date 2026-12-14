@@ -203,7 +203,7 @@ void FHRegisterStatisticsTools()
             std::unique_ptr<GeoMapf> zown;
             if(z == nullptr && sf != nullptr)
             {
-                //(the polygons numbered 1, 2, ... and rasterized onto the grid of the map)
+                // the polygons numbered 1, 2, ... and rasterized onto the grid of the map
                 ShapeFile * cp = sf->GetCopy();
                 int k = 0;
                 for(int li = 0; li < cp->GetLayerCount(); li++)

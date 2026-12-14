@@ -63,7 +63,7 @@ std::vector<std::string> FHProjCandidateFolders()
     {
         const char * v = std::getenv(env);
         if(v == nullptr || *v == 0) continue;
-        //(a list of folders: ; on Windows, : elsewhere)
+        // a list of folders: ; on Windows, : elsewhere
 #if defined(_WIN32)
         const char sep = ';';
 #else
@@ -128,7 +128,7 @@ FHProjSetupResult FHProjSetup(bool force)
     }
     if(!r.ok)
     {
-        //(no folder of ours: the defaults of PROJ, when they work)
+        // no folder of ours: the defaults of PROJ, when they work
         r.ok = Works({});
         if(!r.ok)
         {

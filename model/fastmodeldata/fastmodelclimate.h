@@ -132,7 +132,7 @@ inline double ParseClimateTargetYear(const std::string& period_raw, int ymin = 2
     if (period_raw == "2041-2060") return 2050.0;
     if (period_raw == "2061-2080") return 2070.0;
     if (period_raw == "2081-2100") return 2090.0;
-    //(a number at the start, without exceptions)
+    // a number at the start, without exceptions
     char * end = nullptr;
     double yr = std::strtod(period_raw.c_str(), &end);
     if (end != period_raw.c_str() && yr >= ymin && yr <= ymax) return yr;

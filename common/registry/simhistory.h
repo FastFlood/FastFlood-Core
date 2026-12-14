@@ -110,7 +110,7 @@ class SimulationHistoryManager
             }
         }catch(const std::exception & e)
         {
-            //(a damaged history: the runs that were read stay, the file is rewritten at the next save)
+            // a damaged history: the runs that were read stay, the file is rewritten at the next save
             std::cerr << "The history of the simulations could not be read: " << e.what() << std::endl;
         }
     }
@@ -159,6 +159,7 @@ public:
         if(low.find("heat") != std::string::npos) return "heat";
         if(low.find("drought") != std::string::npos) return "drought";
         if(low.find("fire") != std::string::npos) return "fire";
+        if(low.find("tsunami") != std::string::npos) return "tsunami";
         if(low.find("coast") != std::string::npos || low.find("wave") != std::string::npos) return "coast";
         if(low.find("noise") != std::string::npos) return "noise";
         if(low.find("erosion") != std::string::npos) return "erosion";
@@ -174,6 +175,7 @@ public:
         if(hz == "drought") return "AutoHazardDrought";
         if(hz == "fire" || hz == "wildfire") return "AutoHazardWildfire";
         if(hz == "coast" || hz == "wave") return "AutoHazardCoastal";
+        if(hz == "tsunami") return "AutoHazardTsunami";
         if(hz == "noise") return "AutoHazardNoise";
         if(hz == "erosion") return "AutoHazardErosion";
         return "AutoHazardFlood";
@@ -249,6 +251,7 @@ public:
         if(nh == "drought") return "FastDrought";
         if(nh == "fire") return "FastFire";
         if(nh == "coast") return "FastWave";
+        if(nh == "tsunami") return "FastTsunami";
         if(nh == "noise") return "FastNoise";
         if(nh == "erosion") return "FastErosion";
         return "FastFlood";
@@ -263,6 +266,7 @@ public:
         if(nh == "drought") return "Drought";
         if(nh == "fire") return "Wildfire";
         if(nh == "coast") return "Coastal flood";
+        if(nh == "tsunami") return "Tsunami";
         if(nh == "noise") return "Noise";
         if(nh == "erosion") return "Soil erosion";
         return "Flood";
@@ -438,7 +442,7 @@ public:
 
         bool is_env = raw.contains("ff_share") && raw.contains("json_body");
         nlohmann::json jb = is_env ? raw["json_body"] : raw;
-        //(each field only when it is text: a share of another version, or a wrong one, must not stop the program)
+        // each field only when it is text: a share of another version, or a wrong one, must not stop the program
         auto text = [&](const char * k, const std::string & def)
         {
             return raw.contains(k) && raw[k].is_string() ? raw[k].get<std::string>() : def;

@@ -70,7 +70,7 @@ inline void Voronoi(const std::vector<XY> & pts, double x0, double y0, double x1
     size_t n = pts.size();
     cells.assign(n,Path());
     nb.assign(n,std::vector<int>());
-    //(a grid of the points to visit the nearest first)
+    // a grid of the points to visit the nearest first
     double cs = std::max((x1 - x0),(y1 - y0)) / std::max(1.0,std::sqrt((double)(n)));
     int gx = std::max(1,(int)((x1 - x0) / cs) + 1), gy = std::max(1,(int)((y1 - y0) / cs) + 1);
     std::vector<std::vector<int>> grid((size_t)(gx) * gy);
@@ -84,7 +84,7 @@ inline void Voronoi(const std::vector<XY> & pts, double x0, double y0, double x1
         cell(pts[(size_t)(i)].first,pts[(size_t)(i)].second,a,b);
         for(int ring = 0; ring <= std::max(gx,gy); ring++)
         {
-            //(the cells of the grid at this ring; stop when they are farther than twice the farthest corner)
+            // the cells of the grid at this ring; stop when they are farther than twice the farthest corner
             double far2 = 0;
             for(auto & v : poly) far2 = std::max(far2,std::hypot(v.first - pts[(size_t)(i)].first,v.second - pts[(size_t)(i)].second));
             if(ring > 1 && (ring - 1) * cs > 2 * far2) break;
@@ -97,13 +97,13 @@ inline void Voronoi(const std::vector<XY> & pts, double x0, double y0, double x1
             std::sort(cand.begin(),cand.end());
             for(auto & c : cand)
             {
-                if(c.first < 1e-12) continue;   //(duplicates)
+                if(c.first < 1e-12) continue;   // duplicates
                 bool cut = false;
                 Path p2 = HalfPlane(poly,pts[(size_t)(i)],pts[(size_t)(c.second)],cut);
                 if(cut) { poly = p2; used.push_back(c.second); }
             }
         }
-        //(the neighbours: points of which the bisector is an edge of the final cell)
+        // the neighbours: points of which the bisector is an edge of the final cell
         std::vector<int> nbi;
         for(int j : used)
         {
@@ -198,7 +198,7 @@ inline double E1(double x)
         }
         return -0.5772156649015329 - std::log(x) + s;
     }
-    //(the continued fraction, Lentz)
+    // the continued fraction, Lentz
     double b = x + 1.0, c = 1e300, d = 1.0 / b, h = d;
     for(int i = 1; i < 200; i++)
     {
@@ -219,7 +219,7 @@ inline double RstBasis(double r, double tension)
     if(r <= 0) return 0.0;
     double rho = 0.5 * tension * r;
     double x = rho * rho;
-    if(x < 1e-8) return -x;   //(E1 + ln + gamma -> x for small x)
+    if(x < 1e-8) return -x;   // E1 + ln + gamma -> x for small x
     return -(E1(x) + std::log(x) + 0.5772156649015329);
 }
 
@@ -367,7 +367,7 @@ inline GeoMapf * BSplineToMap(const std::vector<Pt> & p, const GeoMapf * like, d
     double mean = 0;
     for(auto & q : p) mean += q.z;
     mean /= std::max<size_t>(1,p.size());
-    //(the 16 coefficients and weights of every point)
+    // the 16 coefficients and weights of every point
     struct Obs { int k0; double w[16]; double z; };
     std::vector<Obs> obs;
     auto basis = [&](double x, double y, int & i0, int & j0, double w[16])

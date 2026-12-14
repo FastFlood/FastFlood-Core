@@ -80,7 +80,7 @@ public:
 
     inline ~RasterGPUBuffer()
     {
-        //(the texture is freed by the resource manager)
+        // the texture is freed by the resource manager
         //a load that still runs uses this buffer: wait for it (destroying a running thread ends the program)
         if(m_Thread.joinable())
         {
@@ -314,7 +314,7 @@ public:
 
                 m_DataSignalMutex.unlock();
 
-                //(a finished load that was not joined yet)
+                // a finished load that was not joined yet
                 if(m_Thread.joinable())
                 {
                     m_Thread.join();
@@ -354,7 +354,7 @@ public:
 
                     m_DataSignalMutex.lock();
 
-                    //(nothing of the data in the area: the texture keeps what it shows)
+                    // nothing of the data in the area: the texture keeps what it shows
                     if(!win.ok)
                     {
                         m_IsLoading = false;

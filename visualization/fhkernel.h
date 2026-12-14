@@ -54,4 +54,14 @@ FHKernelResult FHRunKernel(const std::string & code, const std::vector<const Geo
 // where kernels run: "GPU", or "CPU (the reason)"
 std::string FHKernelDevice();
 
+namespace fhcompute { class Device; }
+
+// runs work of its own on the GPU of the kernels (the same device, made once, locked while f runs): f(device, err)
+// returns false with err when it cannot; false with err also when there is no GPU
+bool FHWithGpu(const std::function<bool(fhcompute::Device &, std::string &)> & f, std::string & err);
+// the same for gpu = "auto" of the dynamic models: a software GPU (llvmpipe, lavapipe, SwiftShader, the Microsoft basic
+// renderer) runs the kernels on the CPU, slower than the CPU solvers themselves, so it is skipped (err says so)
+bool FHWithFastGpu(const std::function<bool(fhcompute::Device &, std::string &)> & f, std::string & err);
+bool FHIsSoftwareGpu(const std::string & device_name);
+
 #endif // FHKERNEL_H

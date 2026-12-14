@@ -483,7 +483,7 @@ FF::cout << "do channnels4" <<std::endl;
                     }
                     size_t in = (size_t)(rn) * cols + cn;
                     if (kept(rn,cn) && !filled[in]) {
-                        break;                                  //(a channel of its own: from there it goes on by itself)
+                        break;                                  // a channel of its own: from there it goes on by itself
                     }
                     if (!filled[in]) {
                         filled[in] = 1;

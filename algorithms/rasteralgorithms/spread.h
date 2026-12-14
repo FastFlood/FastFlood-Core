@@ -11,7 +11,7 @@ extern "C++"
 }
 
 #define FF_MULT_DELT 0.0000002
-//(-flatres 0: the flats of the routing elevation drain only towards their outlet, see SpreadMonotonicReconstructFlatRes)
+// -flatres 0: the flats of the routing elevation drain only towards their outlet, see SpreadMonotonicReconstructFlatRes
 extern "C++"
 {
 inline int g_ff_flatres = 1;
@@ -561,7 +561,7 @@ inline GeoMapf * SpreadMonotonicReconstructFlatRes(GeoMapf * DEM, float delta,in
         nlab++;
     }
     maxaway.assign((size_t)nlab,0);
-    //(breadth first from the low edges and from the high edges, inside each flat)
+    // breadth first from the low edges and from the high edges, inside each flat
     for(size_t h = 0; h < qlow.size(); h++)
     {
         int i = qlow[h], r = i / cols, c = i % cols;
@@ -598,10 +598,10 @@ inline GeoMapf * SpreadMonotonicReconstructFlatRes(GeoMapf * DEM, float delta,in
             if(flat[i] && tow[i] > 0)
             {
                 int l = label[i];
-                //(4 : 3, Barnes et al. use 2 : 1 for single flow directions; with the divergent routing a stronger pull to
-                //the middle; still at least 1 unit lower along the drainage: 4 - 3)
+                // 4 : 3, Barnes et al. use 2 : 1 for single flow directions; with the divergent routing a stronger pull to
+                //the middle; still at least 1 unit lower along the drainage: 4 - 3
                 double v = 4.0 * tow[i] + (awy[i] > 0? 3.0 * (double)(maxaway[(size_t)l] - awy[i]) : 0.0);
-                //(the increment per unit: at least the one of the reconstruction, at the level of the flat)
+                // the increment per unit: at least the one of the reconstruction, at the level of the flat
                 double eps = 1.05 * std::max(0.0001,FF_MULT_DELT * (std::fabs((double)f) + 1.0));
                 Z->data[r][c] = (float)((double)f + eps * v);
             }else

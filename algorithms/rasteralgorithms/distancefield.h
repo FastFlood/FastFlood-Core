@@ -16,7 +16,7 @@ inline float absMax(float a, float b)
 }
 inline float absMin(float a, float b)
 {
-    //(std::fabs: a plain abs of floats can be the abs of ints, which compares the whole numbers only)
+    // std::fabs: a plain abs of floats can be the abs of ints, which compares the whole numbers only
     return std::fabs(a) < std::fabs(b) ? a : b;
 }
 

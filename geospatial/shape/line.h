@@ -293,7 +293,7 @@ public:
 
             LSMVector2 centroid_this = LSMVector2(lx1,ly1)*0.5 + LSMVector2(lx2,ly2)*0.5;
 
-            //(weighted by the length of this segment, not by the length so far)
+            // weighted by the length of this segment, not by the length so far
             double seg = std::sqrt((lx2-lx1) *(lx2-lx1) + (ly2-ly1) *(ly2-ly1));
             length += seg;
 

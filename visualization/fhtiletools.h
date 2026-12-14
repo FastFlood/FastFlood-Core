@@ -286,7 +286,7 @@ inline std::string ColorTable(const std::string & gradient)
     else if(g == "reds" || g == "heat") stops = {"0% 255 245 240","50% 251 106 74","100% 103 0 13"};
     else if(g == "greys" || g == "grey") stops = {"0% 20 20 20","100% 245 245 245"};
     else if(g == "spectral") stops = {"0% 158 1 66","25% 244 109 67","50% 255 255 191","75% 102 194 165","100% 94 79 162"};
-    else stops = {"0% 68 1 84","25% 59 82 139","50% 33 145 140","75% 94 201 98","100% 253 231 37"};      //(viridis)
+    else stops = {"0% 68 1 84","25% 59 82 139","50% 33 145 140","75% 94 201 98","100% 253 231 37"};      // viridis
     std::string t = "nv 0 0 0 0\n";
     for(const std::string & s : stops) t += s + " 255\n";
     return t;

@@ -148,7 +148,7 @@ void FHShell::DrawOpenData()
     std::shared_ptr<FHOpenDataState> st = FHOpenData();
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
-    ImGui::SetNextWindowSize(ImVec2(760.0f * s,600.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(760.0f * s,600.0f * s)),ImGuiCond_Appearing);
     if(!ImGui::Begin(ICON_LC_GLOBE "  Online data###opendata",&m_OpenDataOpen,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         ImGui::End();
@@ -581,10 +581,10 @@ void FHShell::DrawOpenData()
                         ch.xlabel = "Hours ago";
                         ch.ylabel = r.quantity + " (" + r.unit + ")";
                         std::vector<double> x, y;
-                        //(the time as hours before the last measurement)
+                        // the time as hours before the last measurement
                         size_t n = st->series.size();
                         for(size_t k = 0; k < n; k++) { x.push_back(-(double)(n - 1 - k)); y.push_back(st->series[k].second); }
-                        //(when the steps are regular, hours from the timestamps would be exact; the index is a fair axis)
+                        // when the steps are regular, hours from the timestamps would be exact; the index is a fair axis
                         ch.Add(r.quantity,x,y);
                         if(std::isfinite(r.high)) ch.lines.push_back({r.high,"typical high",false});
                         ch.xlabel = "Measurements (latest at 0): " + st->series.front().first.substr(0,16) + " to " + st->series.back().first.substr(0,16);
@@ -613,7 +613,7 @@ void FHShell::DrawPortfolio()
     FHPortfolioState & p = FHPortfolio();
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
-    ImGui::SetNextWindowSize(ImVec2(620.0f * s,600.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(620.0f * s,600.0f * s)),ImGuiCond_Appearing);
     if(!ImGui::Begin(ICON_LC_BRIEFCASE "  Portfolio: hazard for addresses###portfolio",&m_PortfolioOpen,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         ImGui::End();

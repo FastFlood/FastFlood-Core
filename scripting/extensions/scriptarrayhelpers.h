@@ -46,7 +46,7 @@ engine->RegisterGlobalFunction("array<Map> @funcname(const array<Map> &in A, con
 tot asbind_convert(From x)
 {
     tot y= x;
-    //(no message: this runs for every call of a function that returns maps)
+    // no message: this runs for every call of a function that returns maps
     return y;
 }
 
@@ -225,7 +225,7 @@ public:
     inline static tot asbind_convert(From x)
     {
         tot y= x;
-        //(no message: this runs for every call of a function that returns maps)
+        // no message: this runs for every call of a function that returns maps
         return y;
     }
 

@@ -105,7 +105,7 @@ inline bool Request(const std::string & url, const Http & h, std::string * out, 
     }else if(h.method == "HEAD") curl_easy_setopt(c,CURLOPT_NOBODY,1L);
     else if(h.method != "GET")
     {
-        //(PUT, PATCH, DELETE: with the body, when there is one)
+        // PUT, PATCH, DELETE: with the body, when there is one
         curl_easy_setopt(c,CURLOPT_CUSTOMREQUEST,h.method.c_str());
         if(!h.body.empty())
         {
@@ -125,7 +125,7 @@ inline bool Request(const std::string & url, const Http & h, std::string * out, 
     CURLcode rc = curl_easy_perform(c);
     if(FHCurlIsCertificateError(rc) && h.allow_insecure)
     {
-        //(public data: when this computer can not check certificates the request is repeated without the check)
+        // public data: when this computer can not check certificates the request is repeated without the check
         if(f) { std::fclose(f); f = OpenWrite(file); curl_easy_setopt(c,CURLOPT_WRITEDATA,f); }
         buf.clear();
         curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,0L);
@@ -293,7 +293,7 @@ inline std::string AssetUrl(const StacItem & it, const std::string & href, std::
     std::string u = href;
     if(u.rfind("s3://",0) == 0)
     {
-        //(public buckets over https)
+        // public buckets over https
         std::string rest = u.substr(5);
         size_t sl = rest.find('/');
         u = "https://" + rest.substr(0,sl) + ".s3.amazonaws.com/" + (sl == std::string::npos? std::string() : rest.substr(sl + 1));
@@ -380,7 +380,7 @@ inline std::vector<StacItem> Search(const StacQuery & q, std::string & err)
     json j;
     if(!PostJson(base + "/search",body,j,err))
     {
-        //(a catalog without query extension: without the cloud filter, filtered here)
+        // a catalog without query extension: without the cloud filter, filtered here
         if(q.max_cloud < 0) return out;
         body.erase("query");
         err.clear();
@@ -402,7 +402,7 @@ inline bool ItemOf(const std::string & key, StacItem & it)
 inline std::vector<std::pair<std::string,std::string>> Assets(const StacItem & it)
 {
     std::vector<std::pair<std::string,std::string>> a;
-    //(a local copy: items() of a temporary would point to a destroyed object)
+    // a local copy: items() of a temporary would point to a destroyed object
     const json assets = it.raw.value("assets",json::object());
     for(const auto & kv : assets.items())
     {
@@ -442,7 +442,7 @@ inline std::vector<GeoMapf *> ReadCogArea(const std::string & url, const Boundin
     }
     double x0 = std::min({x[0],x[1],x[2],x[3]}), x1 = std::max({x[0],x[1],x[2],x[3]});
     double y0 = std::min({y[0],y[1],y[2],y[3]}), y1 = std::max({y[0],y[1],y[2],y[3]});
-    //(clipped to the file)
+    // clipped to the file
     double fx0 = gt[0], fx1 = gt[0] + gt[1] * cog->GetWidth(), fy1 = gt[3], fy0 = gt[3] + gt[5] * cog->GetHeight();
     x0 = std::max(x0,std::min(fx0,fx1)); x1 = std::min(x1,std::max(fx0,fx1));
     y0 = std::max(y0,std::min(fy0,fy1)); y1 = std::min(y1,std::max(fy0,fy1));
@@ -673,7 +673,7 @@ inline std::vector<S3Entry> S3List(const std::string & path, const std::string &
         Http h;
         if(!Request(url,h,&xml,"",err,&status))
         {
-            //(a bucket in another region answers 301 with its region)
+            // a bucket in another region answers 301 with its region
             size_t a = err.find("<Region>");
             if(a != std::string::npos && reg.empty()) { reg = err.substr(a + 8,err.find("</Region>") - a - 8); err.clear(); page--; continue; }
             return out;
@@ -721,7 +721,7 @@ inline std::string EcmwfUrl(const std::string & base, const std::string & model,
 
 inline std::string GfsUrl(const std::string & day, int hour, int step)
 {
-    char hh[16], ff[16];   //(room for any int, also when hour and step are not checked)
+    char hh[16], ff[16];   // room for any int, also when hour and step are not checked
     std::snprintf(hh,sizeof(hh),"%02d",hour);
     std::snprintf(ff,sizeof(ff),"%03d",step);
     return "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs." + day + "/" + hh + "/atmos/gfs.t" + hh + "z.pgrb2.0p25.f" + ff;
@@ -849,7 +849,7 @@ inline bool FetchStep(const ForecastRun & run, int step, const std::vector<std::
 inline std::vector<GeoMapf *> GribArea(const std::string & file, const BoundingBox & area, std::vector<std::string> & names, std::string & err)
 {
     std::vector<GeoMapf *> out;
-    //(global grids from 0 to 360 degrees are shifted to -180..180)
+    // global grids from 0 to 360 degrees are shifted to -180..180
     CPLSetConfigOption("GRIB_ADJUST_LONGITUDE_RANGE","YES");
     GDALDatasetH src = GDALOpen(file.c_str(),GA_ReadOnly);
     if(src == nullptr) { err = "This GDAL can not read GRIB files (" + file + ")"; return out; }

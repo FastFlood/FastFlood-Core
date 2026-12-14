@@ -118,7 +118,7 @@ inline std::string Env(const char * name)
     for(const char * p = name; *p; ++p) wname.push_back((wchar_t)(unsigned char)*p);
     const wchar_t * w = _wgetenv(wname.c_str());
     std::string s;
-    //(UTF-16 to UTF-8)
+    // UTF-16 to UTF-8
     for(const wchar_t * q = w; q != nullptr && *q; ++q)
     {
         unsigned int c = (unsigned int)*q;

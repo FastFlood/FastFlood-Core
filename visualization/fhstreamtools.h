@@ -126,7 +126,7 @@ inline std::vector<int> Orders(const Network & n, const std::vector<char> & stre
         if(outlet) res[(size_t)(i)] = method == "horton"? strahler[(size_t)(i)] : 1;
         const std::vector<int> & u = up[(size_t)(i)];
         if(u.empty()) continue;
-        //(the main branch: the highest Strahler order, then the longest)
+        // the main branch: the highest Strahler order, then the longest
         int main = u[0];
         for(int k : u)
         {
@@ -261,7 +261,7 @@ inline void HalfBasinsOf(const Network & n, const std::vector<int> & cells, cons
     labels = 2 * nseg;
     auto dirAt = [&](int p, double & ex, double & ey)
     {
-        //(the direction of the stream at p: to its next cell, else from the stream cell above it)
+        // the direction of the stream at p: to its next cell, else from the stream cell above it
         int q = n.parent[(size_t)(p)];
         if(q >= 0) { ex = (q % n.C - p % n.C) * n.dx; ey = -(q / n.C - p / n.C) * n.dy; return; }
         for(int k = n.istart[(size_t)(p)]; k < n.istart[(size_t)(p) + 1]; k++)
@@ -330,10 +330,10 @@ inline std::vector<int> SlopeUnits(const GeoMapf * dem, double threshold, double
     std::vector<Job> jobs;
     HalfBasinWork work;
     {
-        //(the cells in the order of the network: the parts of a job keep it)
+        // the cells in the order of the network: the parts of a job keep it
         Job j;
         for(int i : n.order) if(n.valid[(size_t)(i)]) j.cells.push_back(i);
-        for(size_t i = 0; i < N; i++) if(n.valid[i] && n.level[i] < 0) j.cells.push_back((int)(i));   //(cells in loops: one part)
+        for(size_t i = 0; i < N; i++) if(n.valid[i] && n.level[i] < 0) j.cells.push_back((int)(i));   // cells in loops: one part
         j.t = threshold;
         j.it = 0;
         jobs.push_back(j);
@@ -341,7 +341,7 @@ inline std::vector<int> SlopeUnits(const GeoMapf * dem, double threshold, double
     int next = 0;
     std::vector<char> inside(N,0), stream(N,0);
     size_t assigned = 0, steps = 0;
-    //(when cancelled the parts not split yet stay whole: every cell keeps a unit)
+    // when cancelled the parts not split yet stay whole: every cell keeps a unit
     bool stop = false;
     while(!jobs.empty())
     {
@@ -384,7 +384,7 @@ inline std::vector<int> SlopeUnits(const GeoMapf * dem, double threshold, double
     {
         for(int pass = 0; pass < 10; pass++)
         {
-            //(sizes per unit; borders only of the small units)
+            // sizes per unit; borders only of the small units
             std::vector<size_t> size((size_t)(next) + 1,0);
             for(size_t i = 0; i < N; i++) if(unit[i] > 0) size[(size_t)(unit[i])]++;
             std::vector<char> small((size_t)(next) + 1,0);
@@ -416,7 +416,7 @@ inline std::vector<int> SlopeUnits(const GeoMapf * dem, double threshold, double
             for(size_t i = 0; i < N; i++) if(unit[i] > 0 && to[(size_t)(unit[i])] > 0) unit[i] = to[(size_t)(unit[i])];
         }
     }
-    //(numbered 1..units)
+    // numbered 1..units
     std::vector<int> renum((size_t)(next) + 1,0);
     int k = 0;
     for(size_t i = 0; i < N; i++) if(unit[i] > 0 && renum[(size_t)(unit[i])] == 0) renum[(size_t)(unit[i])] = ++k;

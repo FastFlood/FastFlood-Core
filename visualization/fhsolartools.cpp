@@ -98,7 +98,7 @@ void FHRegisterSolarTools()
             GeoMapf * bh = ctx.args.GetData<GeoMapf>("buildings");
             GeoMapf * ch = ctx.args.GetData<GeoMapf>("vegetation");
             if(!fhsun::MakeSurface(dem,bh,ch,ctx.args.GetNumber("transmissivity",0.1),s,err)) { ctx.error = err; return false; }
-            //(the slope of the surface the light falls on: with the buildings)
+            // the slope of the surface the light falls on: with the buildings
             std::unique_ptr<GeoMapf> top(s.dem->GetCopy());
             if(s.bh) for(int r = 0; r < top->nrRows(); r++) for(int c = 0; c < top->nrCols(); c++) if(!IsMV(s.bh->data[r][c]) && !IsMV(top->data[r][c])) top->data[r][c] += std::max(0.0f,s.bh->data[r][c]);
             std::vector<float> slope, aspect, svf;
@@ -114,7 +114,7 @@ void FHRegisterSolarTools()
             fhsun::Radiation out;
             std::unique_ptr<GeoMapf> g(NewValue(s.dem.get(),0.0f)), b(NewValue(s.dem.get(),0.0f)), df(NewValue(s.dem.get(),0.0f)), rf(NewValue(s.dem.get(),0.0f)), hr(NewValue(s.dem.get(),0.0f));
             out.global = g.get(); out.beam = b.get(); out.diffuse = df.get(); out.reflected = rf.get(); out.hours = hr.get();
-            //(the elevation of the place for the air mass)
+            // the elevation of the place for the air mass
             double zsum = 0; size_t zn = 0;
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++) if(!IsMV(dem->data[r][c])) { zsum += dem->data[r][c]; zn++; }
             double zmean = zn? zsum / zn : 0.0;

@@ -60,6 +60,7 @@ REPO_PAGES = {
     "documentation/community-build.md": "develop/build.md",
     "documentation/adding-a-tool.md": "develop/adding-a-tool.md",
     "documentation/rendering-and-gpu.md": "develop/rendering-and-gpu.md",
+    "documentation/dynamic-models.md": "develop/dynamic-models.md",
     "SECURITY.md": "develop/security.md",
     "CODE_OF_CONDUCT.md": "develop/code-of-conduct.md",
     "CONTRIBUTORS.md": "develop/contributors.md",
@@ -72,6 +73,7 @@ DEV_TITLES = {
     "develop/code-map.md": "Code map",
     "develop/adding-a-tool.md": "Adding a tool",
     "develop/rendering-and-gpu.md": "Rendering and the GPU",
+    "develop/dynamic-models.md": "Dynamic models",
     "develop/api.md": "API reference",
     "develop/styleguide.md": "Style guide",
     "develop/contributing.md": "Contributing",
@@ -143,6 +145,8 @@ class Builder:
                 self.tools[t["id"]] = t
         self.api_url = api_url
         self.playground = False             # the page in the browser (wasm/) is part of the site
+        self.playground_app = False         # with the full program (playground/app/)
+        self.playground_toolbox = ""        # the folder of the toolbox in playground/ ("toolbox/", or "" for the old layout)
         self.version = None                 # the folder of this version of the site (--version), with its menu
         self.version_title = None
         self.pages = {}                     # key -> page path
@@ -338,22 +342,40 @@ class Builder:
 
     def browser_page(self):
         """The page about FastHazard in the browser (wasm/, published in playground/), and its card on the home page."""
+        tb = "../playground/" + self.playground_toolbox
+        buttons = []
+        if self.playground_app:
+            buttons.append('<a class="md-button md-button--primary" href="../playground/app/">Open the full program in the browser</a>')
+        buttons.append(f'<a class="md-button{"" if self.playground_app else " md-button--primary"}" href="{tb}">Open the toolbox in the browser</a>')
+        app_text = ([
+            "## The full program", "",
+            "The FastHazard program itself, compiled to WebAssembly: its window is drawn in the page (WebGL 2), with the "
+            "map, the layers, the tools, the scripts, the forms of the hazard models and the example data. It runs on your "
+            "computer, on all its cores; your files stay on your computer. It is a larger download than the toolbox and "
+            "needs a recent browser (Chrome, Edge, Firefox or Safari 17 or newer).", "",
+            "In the browser the hazard models (FastFlood, FastWind, ...) can not start as programs of their own: their forms "
+            f"are there, and they run at {ONLINE} or in the program on your computer. The downloads of the global datasets "
+            "need an access key of FastFlood.", ""] if self.playground_app else [])
         write(self.src / "browser.md", "\n".join([
             "# FastHazard in the browser", "",
+            " ".join(buttons), "",
+        ] + app_text + [
+            "## The toolbox", "",
             "A viewer with the tools and the scripting language of FastHazard, compiled to WebAssembly: they run on "
             "your computer, in the page, on all its cores. Add the example data, open or drop your own rasters and "
             "vectors (GeoTIFF, COG, GeoJSON, GeoPackage, shapefiles, also zipped) or files on the web, run tools and "
             "scripts with their progress, and export the results as GeoTIFF, cloud optimized GeoTIFF, GeoPackage, "
             "GeoJSON or a zipped shapefile. Your files stay on your computer.", "",
-            '<a class="md-button md-button--primary" href="../playground/">Open FastHazard in the browser</a>', "",
             "Every example of these pages that runs on the example data is in its list of examples. The hazard models "
             f"with the data of the whole world run at {ONLINE}.", "",
             "How it is built (Emscripten, threads, the calls of scripts to C++): "
             f"[wasm/README.md]({REPO_URL}/blob/{REF}/wasm/README.md).", ""]))
         idx = self.src / "index.md"
         text = idx.read_text(encoding="utf-8")
-        card = ('  <a class="fh-card" href="playground/"><img src="assets/images/icon_chart.svg" alt=""><strong>In the browser</strong>'
-                '<span>A viewer with the tools and scripts, on your own data.</span></a>\n')
+        target = "playground/app/" if self.playground_app else "playground/" + self.playground_toolbox
+        what = "The full program and the toolbox, on your own data." if self.playground_app else "A viewer with the tools and scripts, on your own data."
+        card = (f'  <a class="fh-card" href="{target}"><img src="assets/images/icon_chart.svg" alt=""><strong>In the browser</strong>'
+                f'<span>{what}</span></a>\n')
         i = text.find('<div class="fh-cards">')
         if i >= 0:
             j = text.find("\n", i) + 1
@@ -620,17 +642,26 @@ def main():
                     "menu in the header (main, release-1.2, ...; see publish_versions.py)")
     ap.add_argument("--version-title", help="the name of the version in the menu (default: --version)")
     ap.add_argument("--ref", default="main", help="the branch or tag the links to the source on GitHub point to")
-    ap.add_argument("--playground", help="the folder of the page for the browser (build-wasm/wasm/toolbox, copied to playground/)")
+    ap.add_argument("--playground", help="the folder of the page for the browser (build-wasm/wasm with toolbox/ and app/, or only a "
+                                         "toolbox folder; copied to playground/)")
     args = ap.parse_args()
     out = Path(args.out)
     tj = args.tools_json if args.tools_json and Path(args.tools_json).exists() else None
     if args.tools_json and not tj:
         print(f"no {args.tools_json}: the tool pages without parameters")
     b = Builder(out, tj, api_url="../../api/index.html" if args.api else None)
-    pg = args.playground if args.playground and (Path(args.playground) / "fasthazard.wasm").exists() else None
-    if args.playground and not pg:
-        print(f"no {args.playground}/fasthazard.wasm: the site without the page in the browser")
+    # (the page of the browser: build-wasm/wasm with the toolbox in toolbox/ and the full program in app/, or a toolbox
+    # folder alone as before)
+    pg = None
+    if args.playground:
+        p = Path(args.playground)
+        if (p / "toolbox" / "fasthazard.wasm").exists() or (p / "fasthazard.wasm").exists():
+            pg = args.playground
+        else:
+            print(f"no fasthazard.wasm in {args.playground} (or its toolbox/): the site without the page in the browser")
     b.playground = pg is not None
+    b.playground_app = pg is not None and (Path(pg) / "app" / "fasthazard_app.wasm").exists()
+    b.playground_toolbox = "toolbox/" if pg is not None and (Path(pg) / "toolbox" / "fasthazard.wasm").exists() else ""
     global REF
     REF = args.ref
     b.version, b.version_title = args.version, args.version_title or args.version

@@ -37,7 +37,7 @@ TEST(ImageBandsSuite, ApplyToBandsAndDataStructure)
         EXPECT_EQ(outs[i]->GetMeta("range",""),"0 255");
         GeoMapf * o = outs[i]->As<GeoMapf>();
         ASSERT_NE(o,nullptr);
-        //(blurred: an edge cell between 0 and 200 is in between)
+        // blurred: an edge cell between 0 and 200 is in between
         float v = o->data[5][9];
         EXPECT_GT(v,(float)(i * 20) + 1.0f);
         EXPECT_LT(v,200.0f + i * 20 - 1.0f);

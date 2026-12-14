@@ -44,7 +44,7 @@ TEST(ScenarioLink, RefusesOtherSitesAndOddIds)
     EXPECT_FALSE(Parse("file:///etc/passwd").Ok());
     EXPECT_FALSE(Parse("").Ok());
     EXPECT_TRUE(fhlink::ApiUrl("../x").empty());
-    //(a word pasted on the map is not a link: only addresses and fasthazard: open something)
+    // a word pasted on the map is not a link: only addresses and fasthazard: open something
     EXPECT_FALSE(fhlink::IsLink("Rotterdam"));
     EXPECT_TRUE(fhlink::IsLink("https://global.fastflood.org/?modelid=abc123"));
 }

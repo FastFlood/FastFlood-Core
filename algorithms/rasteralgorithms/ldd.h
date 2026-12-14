@@ -117,7 +117,7 @@ inline GeoMapf * Clump(GeoMapf * Other, float threshold = 0.0, bool adjust_thres
             if(!pcr::isMV(Other->data[ro][co]) && pcr::isMV(map->data[ro][co]))
             {
                 {
-                    //(the region of nearly equal values around this cell gets the next class)
+                    // the region of nearly equal values around this cell gets the next class
                     FHCellStack stack = {{ro,co}};
                     while(!stack.empty())
                     {

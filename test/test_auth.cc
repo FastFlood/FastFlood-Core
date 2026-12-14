@@ -13,18 +13,12 @@ TEST(AuthSuite, SHA256Hashing) {
     EXPECT_EQ(emptyHashed, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"); 
 }
 
+// an official build (FF_HAS_AUTH, the salt of FastFlood-Core-Private) makes the data token of a key itself: the
+// salted hash, the same token the authentication service gives for that key
 #if FF_HAS_AUTH
-
-TEST(AuthSuite, MagicKeyTest) {
-    std::string mkey = GetMagicKey();
-    EXPECT_GT(mkey.length(), 0);
+TEST(AuthSuite, OfficialBuildMakesTheKeyTokenItself) {
+    ASSERT_FALSE(FHAuthTokenSalt().empty());
+    EXPECT_EQ(FHDataToken("some-key"), FHSaltedKeyToken(FHAuthTokenSalt(), "some-key"));
+    EXPECT_EQ(FHDataToken("some-key").length(), 64u);
 }
-
-TEST(AuthSuite, UidTest) {
-    std::string uid = GetUID();
-    // In CI or environments without adapters, it could return empty string or "TODOONMACMACADRESS"
-    // So just verifying it doesn't crash.
-    EXPECT_GE(uid.length(), 0);
-}
-
 #endif

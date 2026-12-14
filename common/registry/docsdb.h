@@ -87,7 +87,7 @@ public:
         {
             return &it->second;
         }
-        //(not case sensitive as a second try)
+        // not case sensitive as a second try
         std::string l = Lower(key);
         for(const auto & kv : m_Pages)
         {

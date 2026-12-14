@@ -53,6 +53,18 @@ add_executable(
   test_scenariolink.cc
   test_compute.cc
   test_simulation.cc
+  test_multiphase.cc
+  test_multiphase_maps.cc
+  test_multiphase_gpu.cc
+  test_media.cc
+  test_desktop.cc
+  test_tsunami.cc
+  test_structures.cc
+  test_defaultfiles.cc
+  test_keytoken.cc
+  test_fwrans.cc
+  test_fwrans_gpu.cc
+  test_windrans_maps.cc
   test_cli_fastflood.cc
   test_cli_fastwind.cc
   test_cli_fastheat.cc
@@ -62,6 +74,7 @@ add_executable(
   test_cli_fastwildfire.cc
   test_cli_fastslide.cc
   test_cli_fastcoast.cc
+  test_cli_fasttsunami.cc
   test_cli_fasterosion.cc
   test_cli_fastrisk.cc
 )
@@ -94,6 +107,12 @@ if(FF_HAS_VISUAL)
 endif()
 
 target_include_directories(test_suite PRIVATE "${FH_BUNDLED_INCLUDE}" "${CMAKE_SOURCE_DIR}")
+# the experimental multi-hazard system (option FH_EXPERIMENTAL)
+if(FH_EXPERIMENTAL)
+  target_sources(test_suite PRIVATE test_mhbodies.cc test_multihazard.cc test_mhstructures.cc test_mhscript.cc test_mhgusts.cc test_mhgustsmaps.cc)
+endif()
+# the pictures of the dynamic models for the documentation (run with FH_DOC_DYNAMIC=1)
+target_sources(test_suite PRIVATE test_docdynamic.cc)
 target_link_libraries(test_suite FH_includes)
 
 # the data of the programs next to the tests too (the runs of the programs in the tests look next to the program for
@@ -134,10 +153,9 @@ endif()
 # ------------------------------------------------------------------------------
 # Smoke tests of the programs: they start, and print their options
 # ------------------------------------------------------------------------------
-# (FH_SERVER_PROGRAMS: the server programs of the official builds, private/app/server.cmake)
 set(FH_TEST_PROGRAMS
-  fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion fastnoise fastrisk fastwildfire
-  ff_cli_gpu fh fh_minimal ${FH_SERVER_PROGRAMS})
+  fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasttsunami fasterosion fastnoise fastrisk fastwildfire
+  fastdem fastexposure ff_cli_gpu fh fh_minimal)
 set(FH_TEST_PROGRAM_TARGETS "")
 foreach(p IN LISTS FH_TEST_PROGRAMS)
   if(TARGET ${p})
@@ -145,12 +163,6 @@ foreach(p IN LISTS FH_TEST_PROGRAMS)
     add_test(NAME ${p}_help COMMAND $<TARGET_FILE:${p}> -help WORKING_DIRECTORY $<TARGET_FILE_DIR:${p}>)
     set_tests_properties(${p}_help PROPERTIES LABELS "smoke" TIMEOUT 60
       FAIL_REGULAR_EXPRESSION "Segmentation fault|Unknown option|Error encountered while parsing")
-    # without a key the programs that run models refuse to run (and do not crash); not the application, and not the
-    # server programs: without a key they still run on open data, and only fail for data that needs it
-    if(NOT p MATCHES "^fh" AND NOT p IN_LIST FH_SERVER_PROGRAMS)
-      add_test(NAME ${p}_nokey COMMAND $<TARGET_FILE:${p}> -sim WORKING_DIRECTORY $<TARGET_FILE_DIR:${p}>)
-      set_tests_properties(${p}_nokey PROPERTIES LABELS "smoke" TIMEOUT 60 WILL_FAIL TRUE)
-    endif()
   endif()
 endforeach()
 set(FH_TEST_PROGRAM_TARGETS "${FH_TEST_PROGRAM_TARGETS}" PARENT_SCOPE)

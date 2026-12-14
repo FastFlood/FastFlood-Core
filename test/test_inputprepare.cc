@@ -46,7 +46,7 @@ TEST(InputPrepareSuite, RiverBoundaryConditionMatch) {
 }
 
 TEST(InputPrepareSuite, RainfallWarpSameCRSAndResolutionMismatch) {
-    //(the warping needs the GDAL drivers)
+    // the warping needs the GDAL drivers
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
     GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.05f, -0.05f, wgs84_wkt);
@@ -75,7 +75,7 @@ TEST(InputPrepareSuite, RainfallWarpSameCRSAndResolutionMismatch) {
 }
 
 TEST(InputPrepareSuite, RainfallWarpPartialOverlapSetsMissingDataToZero) {
-    //(the warping needs the GDAL drivers)
+    // the warping needs the GDAL drivers
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
     GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);
@@ -104,7 +104,7 @@ TEST(InputPrepareSuite, RainfallWarpPartialOverlapSetsMissingDataToZero) {
 }
 
 TEST(InputPrepareSuite, RainfallWarpInvalidCRSError) {
-    //(the warping needs the GDAL drivers)
+    // the warping needs the GDAL drivers
     FHTestInit();
     const std::string wgs84_wkt = "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]";
     GeoMapf target(nullptr, 10, 10, 50.0f, 10.0f, 0.1f, -0.1f, wgs84_wkt);

@@ -1,11 +1,18 @@
 // The panels of the interface: the tool form, its settings and results, and starting a run (see fhpanelsshared.h).
+#include "fhi18n.h"
 #include "../../common/defines.h"
+#include <cstring>
 
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
 
 // --- tool form ----------------------------------------------------------------------------------------------------------
+
+namespace
+{
+std::string FHSspLabel(const std::string & k);
+}
 
 std::string FHShell::FormSignature(const ToolForm & form)
 {
@@ -62,10 +69,70 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
     float s = FHUI::Scale();
     bool changed = false;
     bool required = !p.optional && p.default_value.empty() && p.type != ParamType::Bool;
-    std::string label = p.label.empty()? FHPrettyName(p.name) : p.label;
+    std::string label = fhi18n::Text((p.label.empty()? FHPrettyName(p.name) : p.label).c_str());
     if(!p.unit.empty())
     {
-        label += "  (" + p.unit + ")";
+        label += " (" + p.unit + ")";
+    }
+
+    //a point as two numbers (name_x and name_y): one field with both and a pick on the map; the _y is drawn with it
+    if((p.type == ParamType::Number || p.type == ParamType::Integer) && p.name.size() > 2 && m_Form)
+    {
+        std::string base = p.name.substr(0,p.name.size() - 2), end = p.name.substr(p.name.size() - 2);
+        ToolForm * tf = m_Form.get();
+        if(m_Form->custom_form && m_Form->custom_form->fields.count(p.name) > 0 && &m_Form->custom_form->fields[p.name] == &f) tf = m_Form->custom_form.get();
+        const ToolParam * other = (end == "_x" || end == "_y")? tf->tool.Param(base + (end == "_x"? "_y" : "_x")) : nullptr;
+        if(other != nullptr && end == "_y") return false;
+        if(other != nullptr)
+        {
+            FormField & fy = tf->fields[base + "_y"];
+            std::string pl = p.label;
+            if(pl.empty())
+            {
+                // the words of the description before the colon: "Inflow" of "Inflow: x of the point ..."
+                size_t colon = p.description.find(':');
+                pl = colon != std::string::npos && colon < 40? p.description.substr(0,colon) + " point" : FHPrettyName(base);
+            }
+            ImGui::PushID(p.name.c_str());
+            FHFieldLabel(fhi18n::Text(pl.c_str()),p.description + "\n" + other->description,false);
+            float bs = ImGui::GetFrameHeight();
+            float w = (ImGui::GetContentRegionAvail().x - bs - 12.0f * s) * 0.5f;
+            // -1 (or empty) is no point
+            auto coord = [&](const char * id, const char * hint, FormField & ff, const ToolParam & pp)
+            {
+                std::string t = ff.text.empty()? pp.default_value : ff.text;
+                if(t == "-1" || t == "-1.0") t.clear();
+                ImGui::SetNextItemWidth(w);
+                if(ImGui::InputTextWithHint(id,hint,&t,ImGuiInputTextFlags_CharsScientific))
+                {
+                    ff.text = t.empty()? std::string("-1") : t;
+                    ff.set = true;
+                    changed = true;
+                }
+            };
+            coord("##x","x (none)",f,p);
+            ImGui::SameLine(0,6.0f * s);
+            coord("##y","y",fy,*other);
+            ImGui::SameLine(0,6.0f * s);
+            bool picking = m_MapTool == MapTool::PickPoint && m_PickTarget == p.name;
+            if(FHUI::IconButton(ICON_LC_MAP_PIN,picking? "Click on the map to place the point" : "Pick the point on the map",picking,bs))
+            {
+                if(picking)
+                {
+                    m_MapTool = MapTool::Navigate;
+                    m_PickTarget.clear();
+                    m_Window->GetMapWidget()->SetInteractive(true);
+                }else
+                {
+                    m_MapTool = MapTool::PickPoint;
+                    m_PickTarget = p.name;
+                    m_Window->GetMapWidget()->SetInteractive(false);
+                }
+            }
+            ImGui::Dummy(ImVec2(1,0.0f));
+            ImGui::PopID();
+            return changed;
+        }
     }
     ImGui::PushID(p.name.c_str());
 
@@ -76,6 +143,8 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         {
             f.set = true;
             changed = true;
+            // an output that is off by default: its file name when it is switched on, see clitools.h
+            if(f.flag && (f.text.empty() || f.text == "none")) f.text = p.file_filter.empty()? p.name : p.file_filter;
         }
         ImGui::SameLine();
         ImGui::AlignTextToFramePadding();
@@ -172,10 +241,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         }
         if(!p.description.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
         {
-            ImGui::SetNextWindowSize(ImVec2(320.0f * s,0));
-            ImGui::BeginTooltip();
-            ImGui::TextWrapped("%s",p.description.c_str());
-            ImGui::EndTooltip();
+            FHUI::ShowTooltip(p.description);
         }
         ImGui::PopID();
         return changed;
@@ -369,10 +435,22 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         case ParamType::Number:
         case ParamType::Integer:
         {
-            //(typed as text: an empty field is no value, the tool chooses, and not a 0 that reads as a value; the range of
-            //the option is applied when the field is left)
+            // typed as text: an empty field is no value, the tool chooses, and not a 0 that reads as a value; the range of
+            //the option is applied when the field is left
             bool integer = p.type == ParamType::Integer;
             std::string hint = !p.default_value.empty()? "default: " + p.default_value : (p.optional? std::string("automatic (not set)") : std::string(integer? "a whole number" : "a number"));
+            // a default that means "not set" (-1: of the material): what it means, as the description says
+            if(!p.default_value.empty())
+            {
+                size_t k = p.description.find(p.default_value + ": ");
+                if(k != std::string::npos && (k == 0 || p.description[k - 1] == '(' || p.description[k - 1] == ' '))
+                {
+                    std::string m = p.description.substr(k + p.default_value.size() + 2);
+                    size_t e = m.find_first_of(");");
+                    if(e != std::string::npos) m = m.substr(0,e);
+                    if(!m.empty() && m.size() < 48) hint = m;
+                }
+            }
             if(ImGui::InputTextWithHint("##v",hint.c_str(),&f.text,integer? ImGuiInputTextFlags_CharsDecimal : ImGuiInputTextFlags_CharsScientific))
             {
                 f.set = !f.text.empty();
@@ -410,7 +488,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                     if(std::isfinite(p.min) && std::isfinite(p.max)) o << "from " << p.min << " to " << p.max;
                     else if(std::isfinite(p.min)) o << "at least " << p.min;
                     else o << "at most " << p.max;
-                    ImGui::SetTooltip("%s",o.str().c_str());
+                    FHUI::ShowTooltip(o.str());
                 }
             }
             break;
@@ -479,10 +557,43 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 FHUI::Tooltip(adv? "Choose a level of detail (the resolution follows the size of the area)" : "Choose the resolution in meters");
                 break;
             }
-            std::string cur = f.text.empty()? "(choose)" : FHPrettyName(f.text);
+            // the words shown for a choice: SSP2-4.5 for ssp245, the strength of a climate change, else the value in words
+            auto choice_label = [&p](const std::string & v) -> std::string
+            {
+                if(v.size() == 6 && v.rfind("ssp",0) == 0) return FHSspLabel(v);
+                if(p.name.find("quantile") != std::string::npos)
+                {
+                    if(v == "15") return "Mild (15th percentile)";
+                    if(v == "50") return "Median (50th)";
+                    if(v == "85") return "Strong (85th percentile)";
+                }
+                return FHPrettyName(v);
+            };
+            // "(none)" only when there is no default among the choices (else the default is the value when nothing is set)
+            bool none_item = p.optional && (p.default_value.empty() || std::find(p.choices.begin(),p.choices.end(),p.default_value) == p.choices.end());
+            std::string shown = f.text.empty() && !none_item? p.default_value : f.text;
+            // a few short choices side by side (one click, all of them in view), else a list
+            {
+                std::vector<std::string> labels;
+                float need = 0.0f;
+                for(const std::string & ch : p.choices) { labels.push_back(choice_label(ch)); need += ImGui::CalcTextSize(labels.back().c_str()).x + 26.0f * s; }
+                if(!none_item && labels.size() >= 2 && labels.size() <= 4 && need <= ImGui::GetContentRegionAvail().x)
+                {
+                    int sel = (int)(std::find(p.choices.begin(),p.choices.end(),shown) - p.choices.begin());
+                    int ns = FHSegmented("##seg",labels,sel < (int)(p.choices.size())? sel : -1,ImGui::GetContentRegionAvail().x);
+                    if(ns >= 0 && ns < (int)(p.choices.size()) && p.choices[ns] != f.text)
+                    {
+                        f.text = p.choices[ns];
+                        f.set = true;
+                        changed = true;
+                    }
+                    break;
+                }
+            }
+            std::string cur = shown.empty()? "(choose)" : choice_label(shown);
             if(ImGui::BeginCombo("##v",cur.c_str()))
             {
-                if(p.optional && ImGui::Selectable("(none)",f.text.empty()))
+                if(none_item && ImGui::Selectable("(none)",f.text.empty()))
                 {
                     f.text.clear();
                     f.set = false;
@@ -490,7 +601,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 }
                 for(const std::string & ch : p.choices)
                 {
-                    if(ImGui::Selectable(FHPrettyName(ch).c_str(),ch == f.text))
+                    if(ImGui::Selectable(choice_label(ch).c_str(),ch == shown))
                     {
                         f.text = ch;
                         f.set = true;
@@ -513,7 +624,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             }
             float bs = ImGui::GetFrameHeight();
             ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - bs - 6.0f * s);
-            std::string cur = f.text.empty()? (items.empty()? "No " + (p.data_type.empty()? std::string("data") : p.data_type) + " yet" : "(choose)") : f.text;
+            std::string cur = f.text.empty()? (items.empty()? "No " + (p.data_type.empty()? std::string("data") : p.data_type) + " yet" : (p.optional? "(none)" : "(choose)")) : f.text;
             if(ImGui::BeginCombo("##v",cur.c_str()))
             {
                 if(p.optional && ImGui::Selectable("(none)",f.text.empty()))
@@ -557,7 +668,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 std::vector<std::string> res = openFileDialog(FHDataFileFilter(p.data_type),false,false);
                 if(!res.empty())
                 {
-                    //(a name no data has: the field gets this file, not other data of the same name)
+                    // a name no data has: the field gets this file, not other data of the same name
                     std::string name = FHFreeDataName(res[0]);
                     m_Window->Command("DataLoad(" + ScriptQuote(res[0]) + ", " + ScriptQuote(name) + ")");
                     f.text = name;
@@ -630,7 +741,8 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             break;
         }
     }
-    ImGui::Dummy(ImVec2(1,4.0f * s));
+    // the space between two fields, the same everywhere: the item spacing on both sides of this line
+    ImGui::Dummy(ImVec2(1,0.0f));
     ImGui::PopID();
     return changed;
 }
@@ -718,7 +830,7 @@ bool FHShell::LoadFormSettings(ToolForm & form, const std::string & path, std::s
     std::string tool = js.value("tool",std::string());
     if(!tool.empty() && tool != form.tool.id)
     {
-        //(settings of another tool: open that one)
+        // settings of another tool: open that one
         if(GetToolRegistry().Find(tool) == nullptr)
         {
             err = "The settings are of the tool " + tool + ", which is not available";
@@ -877,7 +989,7 @@ std::string FHShell::FormArgs(const ToolForm & form)
 std::string FHShell::FormCommand(const ToolForm & form)
 {
     std::string args = FormArgs(form);
-    //(a simulation on tiles runs as a tool: each tile to the end, the results blended, no live view)
+    // a simulation on tiles runs as a tool: each tile to the end, the results blended, no live view
     if(form.tile_mode > 0 && FHToolTileKind(form.tool) != FHTileKind::None)
     {
         return "RunTiledAsync(" + ScriptQuote(form.tool.id) + ", " + ScriptQuote(args) + ", " + ScriptQuote(FormTiling(form).Text()) + ")";
@@ -897,7 +1009,7 @@ std::string FHShell::FormCommand(const ToolForm & form)
 
 bool FHShell::FormHasResult(const ToolForm & form) const
 {
-    return form.simulation || !form.tool.outputs.empty() || form.tool.id.rfind("AutoHazard",0) == 0;
+    return form.simulation || !form.tool.outputs.empty() || FHIsAutoHazardForm(form.tool.id);
 }
 
 // a path in the working folder (a relative name), or the path as it is
@@ -956,12 +1068,14 @@ std::string FHShell::FormResultFile(const ToolForm & form) const
     }
     std::string stem;
     bool vector = false;
-    if(form.tool.id.rfind("AutoHazard",0) == 0)
+    std::string model;
+    int kind = FHAutoHazardKind(form.tool.id,&model);
+    if(kind >= 0)
     {
-        stem = form.tool.id.substr(10);
+        stem = model + (kind == 1? "Scenario" : (kind == 2? "Forecast" : ""));
     }else if(form.simulation)
     {
-        //(SimulateFullFlood: flood)
+        // SimulateFullFlood: flood
         stem = form.tool.id.rfind("Simulate",0) == 0? form.tool.id.substr(8) : form.tool.id;
         if(stem.size() > 4 && stem.rfind("Full",0) == 0) stem = stem.substr(4);
     }else if(form.tool.outputs.size() == 1)
@@ -975,7 +1089,7 @@ std::string FHShell::FormResultFile(const ToolForm & form) const
     {
         vector = form.tool.outputs[0].data_type == "Shapes";
     }
-    //(lower case, letters, digits and _)
+    // lower case, letters, digits and _
     std::string clean;
     for(size_t i = 0; i < stem.size(); i++)
     {
@@ -1028,7 +1142,7 @@ void FHShell::DrawFormResult(ToolForm & form)
     std::string before = form.result_file;
     if(ImGui::InputTextWithHint("##file","File of the result (.tif, .gpkg)",&form.result_file))
     {
-        //(a typed name stays; emptied: the name after the tool again)
+        // a typed name stays; emptied: the name after the tool again
         form.result_named = !form.result_file.empty();
     }
     ImGui::EndDisabled();
@@ -1037,9 +1151,9 @@ void FHShell::DrawFormResult(ToolForm & form)
         std::string full = FormResultPath(form,form.result_file);
         std::error_code ec;
         bool exists = form.result_named && std::filesystem::exists(fhutf8::U8Path(full),ec);
-        bool several = form.tool.outputs.size() > 1 || form.tool.id.rfind("AutoHazard",0) == 0 || form.simulation;
-        ImGui::SetTooltip("%s%s%s",full.c_str(),several? "\nSeveral results: a folder of this name with a file for each (.tif maps, .gpkg shapes)" : "\n.tif for maps, .gpkg for shapes",
-                          exists? "\nThere is a file of this name: it is replaced" : "");
+        bool several = form.tool.outputs.size() > 1 || FHIsAutoHazardForm(form.tool.id) || form.simulation;
+        FHUI::ShowTooltip(full + (several? "\nSeveral results: a folder of this name with a file for each (.tif maps, .gpkg shapes)" : "\n.tif for maps, .gpkg for shapes") +
+                          (exists? "\nThere is a file of this name: it is replaced" : ""));
     }
     //choose the file and its folder
     ImGui::SameLine(0,4.0f * s);
@@ -1107,7 +1221,7 @@ std::string FHShell::SaveRunResults(ToolContext & ctx, const RunResult & rr)
         std::string ps = fhutf8::PathText(p);
         if(cat.Save(o->Name(),ps))
         {
-            //(the layer is named after its file, and the data points to it)
+            // the layer is named after its file, and the data points to it
             cat.Update(o,[&ps](DataItem & d){ d.SetSource(ps); });
             cat.Rename(o->Name(),fhutf8::PathText(p.stem()));
             where = ps;
@@ -1180,7 +1294,7 @@ void FHShell::StartForm()
             if(m_Form->form_tab == 1 && (p.name == "area" || p.name == "dem")) required = false;
         }
         bool has = p.type == ParamType::Region? f.has_region : (!f.text.empty() || !f.shape_source.empty() || !f.shape_points.empty());
-        //(a number that is not one)
+        // a number that is not one
         if((p.type == ParamType::Number || p.type == ParamType::Integer) && f.set && !f.text.empty())
         {
             bool bad = false;
@@ -1409,9 +1523,157 @@ void FHShell::DrawSolverChoice(ToolForm & form)
     ImGui::Spacing();
 }
 
+namespace
+{
+bool FHValueChips(const char * id, std::string & text, const std::vector<std::pair<std::string,std::string>> & values, const std::string & tip_prefix);
+std::string FHSspLabel(const std::string & k);
+
+// the categories of the extra options of the hazard forms: what users look for, each a closed section with the number
+// of changed options in its title (as the website: simple by default, the rest a click away)
+enum FHHazardCat { FHCatLandUse, FHCatHydrology, FHCatRivers, FHCatOcean, FHCatCalibration, FHCatClimate, FHCatElevation, FHCatForecast,
+                   FHCatDynamic, FHCatMore, FHCatCount };
+
+bool FHHasText(const std::string & s, const char * w)
+{
+    return s.find(w) != std::string::npos;
+}
+
+// the category of a parameter of the hazard form itself (the setup of the flood model in its groups, the forecast);
+// -1: not in the categories (the area and the outputs have their own place)
+int FHHazardParamCategory(const ToolParam & p)
+{
+    const std::string & g = p.group;
+    if(g == "Outputs" || g == "Area" || p.type == ParamType::Region) return -1;
+    if(g == "Forecast") return FHCatForecast;
+    if(p.name == "precalib" || p.name == "mult_bath" || g == "Setup/Multipliers") return FHCatCalibration;
+    if(g == "Setup/Climate change") return FHCatClimate;
+    if(g == "Setup/Land use" || g == "Setup/Infiltration") return FHCatLandUse;
+    if(g == "Setup/Rainfall") return FHCatHydrology;
+    if(g == "Setup/Boundary conditions") return FHCatRivers;
+    if(g == "Setup/Coastal") return FHCatOcean;
+    if(g == "Setup/Elevation") return FHCatElevation;
+    return FHCatMore;
+}
+
+// the category of an option of the model (its command line), by what it is about; -1: not offered here (the automatic
+// setup itself, the outputs, access keys and the run)
+int FHHazardOptionCategory(const ToolParam & p)
+{
+    static const std::set<std::string> skip = {"key","token","use_key_cache","version","help","helpfull","verbose","sim","outdir","cores",
+                                               "cog","pseudomercator","customurl","extra_arguments","load_outputs","prepareonly","gpulist",
+                                               "outputs","output_folder","autohazard","autoscenario","autoforecast"};
+    const std::string n = FHLower(p.name), d = FHLower(p.description);
+    if(skip.count(n) > 0 || p.group == "Automatic setup" || p.group == "Outputs" || p.group == "Run" || p.type == ParamType::SaveFile) return -1;
+    auto any = [&n](std::initializer_list<const char *> ws) { for(const char * w : ws) if(FHHasText(n,w)) return true; return false; };
+    auto starts = [&n](std::initializer_list<const char *> ws) { for(const char * w : ws) if(n.rfind(w,0) == 0) return true; return false; };
+    auto says = [&d](std::initializer_list<const char *> ws) { for(const char * w : ws) if(FHHasText(d,w)) return true; return false; };
+    // the solver and the forecast first: their names hold words of the other groups
+    if(starts({"dynamic","dyn_","dyn","gpu"}) || n == "dt" || n == "dtmin" || n == "whinitial") return FHCatDynamic;
+    if(n.rfind("forecast",0) == 0 && n != "forecast_q") return FHCatForecast;
+    if(any({"climate","ssp"}) || n == "climout") return FHCatClimate;
+    if(starts({"mult_","cal","obs_","d_obs"}) || n == "d_cal" || n == "precalib" || says({"calibrat","multiplier"})) return FHCatCalibration;
+    if(any({"coast","ocean","tide","surge","wave","slr","sealevel"}) || n == "d_hs" || n == "d_tp" || says({"sea level","storm surge","ocean"})) return FHCatOcean;
+    if(any({"bcond","baseflow","river","discharge","chan","backwater","predist","reach","culvert","swd","reservoir","watermanagement","protectionlevel",
+            "fpl","inflowsnap","flowlen","bath","qin","dain","split"}) || starts({"dam","slopemin","d_urban"}) || n == "nourban" || n == "keepdetail" ||
+       n == "difc" || n == "autoprocessgridfeed" || n == "relmindabcond" || n == "autoriver" || n == "noautoriver" || n == "noautobcond") return FHCatRivers;
+    if(any({"rain","storm","snow","runoff","idf","p24h","arf","critdur","evap","sscomp"}) || n == "dur" || n == "shape" || n == "raf" || n == "sm" ||
+       n == "d_sm" || n == "sm_offset" || n == "designdatadur" || n == "nowcheck" || says({"precipitation","rainfall","soil moisture"})) return FHCatHydrology;
+    if(any({"lu","manning","inf","ksat","soil","landuse","landcover","canopy","vegetation","building","roughness"}) || n == "man" || starts({"d_lu","d_inf"}) ||
+       says({"land use","roughness","infiltration","soil depth","cohesion"})) return FHCatLandUse;
+    if(any({"dem","fillgaps","burn","flat","osm","hydro"}) || starts({"df","d_dem"}) || n == "ddepr" || n == "delta" || n == "barriers" || n == "adaptations" ||
+       n == "bn" || n == "bs" || n == "be" || n == "bw" || n == "noautoblock" || n == "nogem15" || says({"elevation","terrain"})) return FHCatElevation;
+    return FHCatMore;
+}
+
+// the climate change option of a model (-climate) as choices: today or a future climate, the scenario, the year and
+// how strong the change is. The option is one text (ssp2452050q50) or five values (ssp245 2050 50 <return period>
+// <duration>); rp: the return period of the form. True when the value changed.
+bool FHClimateOption(const ToolParam & p, std::string & text, bool & set, const std::string & rp)
+{
+    std::string d = FHLower(p.description);
+    bool one = p.description.find("[5 values") == std::string::npos;
+    std::vector<std::string> scen;
+    for(size_t k = d.find("ssp"); k != std::string::npos; k = d.find("ssp",k + 3))
+    {
+        std::string key = d.substr(k,6);
+        bool digits = key.size() == 6 && std::isdigit((unsigned char)(key[3])) && std::isdigit((unsigned char)(key[4])) && std::isdigit((unsigned char)(key[5]));
+        if(digits && std::find(scen.begin(),scen.end(),key) == scen.end()) scen.push_back(key);
+    }
+    if(scen.size() < 2) scen = {"ssp126","ssp245","ssp370","ssp585"};
+    //the current choice
+    std::string sc, year = "2050", q = "50", dur = "1";
+    std::string t = FHLower(text);
+    if(one)
+    {
+        if(t.rfind("ssp",0) == 0 && t.size() >= 6)
+        {
+            sc = t.substr(0,6);
+            std::string r = t.substr(6);
+            size_t qp = r.find('q');
+            std::string y = r.substr(0,qp);
+            if(y.size() == 4) year = y;
+            if(qp != std::string::npos && qp + 1 < r.size()) q = r.substr(qp + 1);
+        }
+    }else
+    {
+        std::istringstream is(t);
+        std::vector<std::string> tok;
+        for(std::string w; is >> w;) tok.push_back(w);
+        if(!tok.empty() && tok[0].rfind("ssp",0) == 0) sc = tok[0];
+        if(tok.size() >= 2) year = tok[1];
+        if(tok.size() >= 3) q = tok[2];
+        if(tok.size() >= 5) dur = tok[4];
+    }
+    bool on = !sc.empty();
+    float w = ImGui::GetContentRegionAvail().x;
+    FHFieldLabel("Climate change",p.description + ". A future climate here sets the climate of the model, also when the scenario is today's.",false);
+    int sel = FHSegmented((std::string("##ccon") + p.name).c_str(),{ICON_LC_SUN "  Today",ICON_LC_THERMOMETER_SUN "  Future climate"},on? 1 : 0,w);
+    if(sel == 0) on = false;
+    if(sel == 1 && !on)
+    {
+        on = true;
+        sc = std::find(scen.begin(),scen.end(),"ssp245") != scen.end()? std::string("ssp245") : scen[0];
+    }
+    if(on)
+    {
+        ImGui::SetNextItemWidth(w);
+        if(ImGui::BeginCombo((std::string("##ccscen") + p.name).c_str(),FHSspLabel(sc).c_str()))
+        {
+            for(const std::string & k : scen) if(ImGui::Selectable(FHSspLabel(k).c_str(),k == sc)) sc = k;
+            ImGui::EndCombo();
+        }
+        FHUI::Tooltip("The emission scenario of the climate models: SSP1 low emissions to SSP5 very high");
+        static const char * years[] = {"2030","2050","2080","2100"};
+        int yi = 1;
+        for(int i = 0; i < 4; i++) if(year == years[i]) yi = i;
+        int ny = FHSegmented((std::string("##ccyear") + p.name).c_str(),{"2030","2050","2080","2100"},yi,w);
+        if(ny >= 0) year = years[ny];
+        static const char * qs[] = {"15","50","85"};
+        int qi = q == "15"? 0 : (q == "85"? 2 : 1);
+        int nq = FHSegmented((std::string("##ccq") + p.name).c_str(),{"Mild change","Median","Strong change"},qi,w);
+        if(nq >= 0) q = qs[nq];
+        FHUI::Tooltip("How strong the change is: the 15th, 50th or 85th percentile of the climate models");
+        if(!one && FHHasText(d,"1,3 or 7"))
+        {
+            static const char * ds[] = {"1","3","7"};
+            int di = dur == "3"? 1 : (dur == "7"? 2 : 0);
+            int nd = FHSegmented((std::string("##ccdur") + p.name).c_str(),{"1 day","3 days","7 days"},di,w);
+            if(nd >= 0) dur = ds[nd];
+            FHUI::Tooltip("The duration of the extreme event that the change is for");
+        }
+    }
+    std::string nt;
+    if(on) nt = one? sc + year + "q" + q : sc + " " + year + " " + q + " " + (rp.empty()? std::string("100") : rp) + " " + dur;
+    if(nt == text) return false;
+    text = nt;
+    set = !nt.empty();
+    return true;
+}
+}
+
 void FHShell::DrawToolForm()
 {
-    //(a tab of the hazard forms that is another tool: Hazard and Scenario; the form stays as it was left)
+    // a tab of the hazard forms that is another tool: Hazard and Scenario; the form stays as it was left
     if(!m_FormSwitchTool.empty())
     {
         std::string id = m_FormSwitchTool;
@@ -1428,9 +1690,11 @@ void FHShell::DrawToolForm()
     float s = FHUI::Scale();
     ToolForm & form = *m_Form;
     std::string title = form.tool.name.empty()? FHPrettyName(form.tool.id) : form.tool.name;
-    if(form.tool.id.rfind("AutoHazard",0) == 0)
+    std::string hz_model;
+    if(FHAutoHazardKind(form.tool.id,&hz_model) >= 0)
     {
-        title = FHHazardLabel(form.tool.id.substr(10)) + " hazard";
+        // the scenario and the forecast are tabs of the same form
+        title = FHHazardLabel(hz_model) + " hazard";
     }
     //a message about what is missing goes once something is changed
     if(!form.message.empty())
@@ -1455,6 +1719,23 @@ void FHShell::DrawToolForm()
     }
     ImGui::BeginChild("##formbody",ImVec2(0,-footer),ImGuiChildFlags_None);
 
+    // the experimental models: a badge, so it is clear that their names, settings and results may still change; the
+    // dynamic models: whether they run on the GPU
+    if(form.tool.category.rfind("Experimental",0) == 0)
+    {
+        FHUI::Badge(ICON_LC_FLASK_CONICAL " Experimental",c.warning);
+        FHUI::Tooltip("An experimental model: its names, settings and results may still change. Scripts call it as Experimental::...");
+        ImGui::SameLine();
+    }
+    {
+        bool gpu = false;
+        for(const ToolParam & p : form.tool.params) if(p.name == "gpu") gpu = true;
+        if(gpu)
+        {
+            FHUI::Badge(ICON_LC_CPU " Dynamic, GPU",c.accent);
+            FHUI::Tooltip("A dynamic model: it runs on the GPU when there is one (the option gpu under Solver or Run), else on the CPU");
+        }else if(form.tool.category.rfind("Experimental",0) == 0) ImGui::NewLine();
+    }
     //short description; the rest, the example picture of the help and the help itself when asked for (in place)
     if(!form.tool.description.empty())
     {
@@ -1467,7 +1748,7 @@ void FHShell::DrawToolForm()
         bool has_pic = !pic.empty() && std::filesystem::exists(pic,pec);
         if(first.size() + 2 < form.tool.description.size() || has_pic)
         {
-            if(ImGui::TreeNodeEx(has_pic? "More about this tool, with an example" : "More about this tool",ImGuiTreeNodeFlags_SpanAvailWidth))
+            if(FHUI::BeginSection("##about",nullptr,has_pic? "More about this tool, with an example" : "More about this tool",nullptr,false,nullptr,1))
             {
                 if(first.size() + 2 < form.tool.description.size())
                 {
@@ -1488,7 +1769,7 @@ void FHShell::DrawToolForm()
                 ImGui::PopStyleColor();
                 if(ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
                 if(ImGui::IsItemClicked()) OpenDoc(form.tool.id);
-                ImGui::TreePop();
+                FHUI::EndSection();
             }
         }
     }
@@ -1517,32 +1798,38 @@ void FHShell::DrawToolForm()
         int nt = FHSegmented("##simtab",{"Automatic","Custom"},form.form_tab);
         if(nt >= 0) form.form_tab = nt;
         ImGui::Spacing();
-        //(the solver: in the automatic tab with the advanced options)
+        // the solver: in the automatic tab with the advanced options
         if(form.form_tab == 1 || form.show_advanced || GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1") DrawSolverChoice(form);
     }else if(FHIsAutoHazardForm(form.tool.id))
     {
-        //as on the website: the hazard (return periods), a scenario (one event), or a custom simulation (every option)
-        bool is_scen = form.tool.id.rfind("AutoScenario",0) == 0;
-        std::string sn = form.tool.id.substr(is_scen? 12 : 10);
-        bool has_scen = GetToolRegistry().Find("AutoScenario" + sn) != nullptr;
-        bool has_custom = is_scen? GetToolRegistry().Find("AutoHazard" + sn) != nullptr : form.custom_form != nullptr;
-        std::vector<std::string> tabs = {"Hazard"};
-        if(has_scen) tabs.push_back("Scenario");
-        if(has_custom) tabs.push_back("Custom");
-        int cur = is_scen? 1 : (form.form_tab == 1? (int)(tabs.size()) - 1 : 0);
-        int nt = tabs.size() > 1? FHSegmented("##haztab",tabs,cur) : -1;
+        //as on the website: the hazard (return periods), a scenario (one event), a forecast (the weather of the coming
+        //days) or a custom simulation (every option); a tab of another kind opens that tool in the form
+        std::string sn;
+        int kind = FHAutoHazardKind(form.tool.id,&sn);
+        struct Tab { std::string label, tool; int form_tab; const char * what; };
+        std::vector<Tab> tabs;
+        bool has_hazard = GetToolRegistry().Find("AutoHazard" + sn) != nullptr;
+        if(has_hazard) tabs.push_back({"Hazard","AutoHazard" + sn,0,"Hazard maps for a return period: the automatic setup of the model for the area"});
+        if(GetToolRegistry().Find("AutoScenario" + sn) != nullptr) tabs.push_back({"Scenario","AutoScenario" + sn,0,"One event: a scenario of the model for the area"});
+        if(GetToolRegistry().Find("AutoForecast" + sn) != nullptr) tabs.push_back({"Forecast","AutoForecast" + sn,0,"The weather of the coming days (ECMWF forecasts): what is expected, with the automatic setup of the model"});
+        if(has_hazard && (kind != 0 || form.custom_form != nullptr)) tabs.push_back({"Custom","AutoHazard" + sn,1,"Your own inputs and every option of the model"});
+        int cur = 0;
+        for(size_t i = 0; i < tabs.size(); i++)
+        {
+            if(tabs[i].tool == form.tool.id && tabs[i].form_tab == (kind == 0? form.form_tab : 0)) cur = (int)(i);
+        }
+        int nt = tabs.size() > 1? FHSegmented("##haztab",[&tabs]{ std::vector<std::string> l; for(const Tab & t : tabs) l.push_back(t.label); return l; }(),cur) : -1;
         if(nt >= 0 && nt != cur)
         {
-            const std::string & t = tabs[(size_t)(nt)];
-            if(t == "Scenario") { m_FormSwitchTool = "AutoScenario" + sn; m_FormSwitchTab = 0; }
-            else if(is_scen) { m_FormSwitchTool = "AutoHazard" + sn; m_FormSwitchTab = t == "Custom"? 1 : 0; }
-            else form.form_tab = t == "Custom"? 1 : 0;
+            const Tab & t = tabs[(size_t)(nt)];
+            if(t.tool == form.tool.id) form.form_tab = t.form_tab;
+            else { m_FormSwitchTool = t.tool; m_FormSwitchTab = t.form_tab; }
         }
-        if(tabs.size() > 1)
+        if(tabs.size() > 1 && cur < (int)(tabs.size()))
         {
-            const char * what = cur == 0? "Hazard maps for a return period: the automatic setup of the model for the area" :
-                                (is_scen? "One event: a scenario of the model for the area" : "Your own inputs and every option of the model");
-            ImGui::TextColored(c.text_secondary,"%s",what);
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(c.text_secondary,"%s",tabs[(size_t)(cur)].what);
+            ImGui::PopTextWrapPos();
         }
         ImGui::Spacing();
     }
@@ -1555,7 +1842,7 @@ void FHShell::DrawToolForm()
         }
         return nullptr;
     };
-    //(a parameter shown only for a value of another: "mode=a|b" or "mode!=none")
+    // a parameter shown only for a value of another: "mode=a|b" or "mode!=none"
     auto visible = [&form](const ToolParam & p) -> bool
     {
         if(p.show_if.empty()) return true;
@@ -1585,22 +1872,203 @@ void FHShell::DrawToolForm()
             if(p.group == "Outputs") op.push_back(&p);
         }
         if(op.empty()) return;
-        ImGui::Spacing();
-        ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-        bool open = ImGui::TreeNodeEx("Output files and folder##outputs",ImGuiTreeNodeFlags_SpanAvailWidth);
-        ImGui::PopFont();
-        FHUI::Tooltip("Which files are written, their names, and the folder (by default a new folder for every run)");
-        if(open)
+        if(FHUI::BeginSection("##outputs",ICON_LC_FILE_OUTPUT,"Output files and folder",nullptr,false,"Which files are written, their names, and the folder (by default a new folder for every run)"))
         {
-            ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
             for(const ToolParam * p : op)
             {
                 if(!visible(*p)) continue;
                 DrawField(*p,form.fields[p->name]);
             }
-            ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-            ImGui::TreePop();
+            FHUI::EndSection();
         }
+    };
+    //the outputs of a hazard form: a closed, optional group. The main maps of the model are on (switches), every other
+    //output of it can be switched on; the file names and the folder in a section of their own
+    auto draw_hazard_outputs = [&]()
+    {
+        std::vector<const ToolParam *> mains, inputs, others, files;
+        for(const ToolParam & p : form.tool.params)
+        {
+            if(p.group != "Outputs") continue;
+            if(p.toggle) (p.advanced? others : (p.data_type == "input"? inputs : mains)).push_back(&p);
+            else if(p.name != "extra_arguments" && p.name != "extra_outputs") files.push_back(&p);
+        }
+        if(mains.empty() && others.empty()) return;
+        int non = 0;
+        for(const ToolParam * p : mains) if(form.fields[p->name].flag) non++;
+        for(const ToolParam * p : inputs) if(form.fields[p->name].flag) non++;
+        for(const ToolParam * p : others) if(form.fields[p->name].flag) non++;
+        std::string note = std::to_string(non) + (non == 1? " map" : " maps");
+        if(!FHUI::BeginSection("##hzoutputs",ICON_LC_FILE_OUTPUT,"Outputs",note.c_str(),false,"What the model writes: water height, velocity, discharge, the river network, ... Switch any on or off; the defaults are the main maps")) return;
+        float s = FHUI::Scale();
+        //where the files go: the folder of the form, else a new folder for every run in the runs folder
+        const ToolParam * pfold = form.tool.Param("output_folder");
+        std::string fold = pfold? form.fields[pfold->name].text : std::string();
+        // (with the separators of the system)
+        std::string where = fhutf8::PathText((fhutf8::U8Path(fold.empty()? CLIRunRoot() : fold) / (fold.empty()? "<a new folder for every run>" : "")).make_preferred());
+        while(!where.empty() && (where.back() == '/' || where.back() == '\\')) where.pop_back();
+        // an output as a row: the switch, what it is, the file it becomes; a click on the row opens what it is and its
+        // file name to change
+        static std::map<std::string,std::set<std::string>> expanded_of;
+        std::set<std::string> & expanded = expanded_of[form.tool.id];
+        auto chips = [&](std::vector<const ToolParam *> & list)
+        {
+            for(const ToolParam * p : list)
+            {
+                FormField & f = form.fields[p->name];
+                std::string lbl = p->label.empty()? p->name : p->label;
+                for(const char * pre : {"Downloads and writes to a csv table, ","Downloads and writes to a csv table "})
+                    if(lbl.rfind(pre,0) == 0) { lbl = lbl.substr(std::strlen(pre)); if(!lbl.empty()) lbl[0] = (char)(std::toupper((unsigned char)(lbl[0]))); }
+                for(const char * cut : {" (return"," (-",": the"," of the static"," in the simulation"})
+                {
+                    size_t cp = lbl.find(cut);
+                    if(cp != std::string::npos && cp > 10) lbl = lbl.substr(0,cp);
+                }
+                if(lbl.size() > 40) { size_t sp = lbl.rfind(' ',38); lbl = lbl.substr(0,sp == std::string::npos || sp < 20? 38 : sp) + "\xe2\x80\xa6"; }
+                std::string file = f.flag? f.text : (p->file_filter.empty()? p->default_value : p->file_filter);
+                if(file == "none" || file.empty()) file = p->file_filter.empty()? p->name : p->file_filter;
+                bool open = expanded.count(p->name) > 0;
+                ImGui::PushID(p->name.c_str());
+                // an open row: its background behind the switch too, so the switch and the row read as one
+                if(open)
+                {
+                    ImVec2 r0 = ImGui::GetCursorScreenPos();
+                    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(r0.x - 4.0f * s,r0.y - 2.0f * s),ImVec2(r0.x + ImGui::GetContentRegionAvail().x + 2.0f * s,r0.y + ImGui::GetFrameHeight() + 2.0f * s),
+                                                              ImGui::ColorConvertFloat4ToU32(c.accent_soft),6.0f * s);
+                }
+                if(ImGui::Checkbox("##on",&f.flag))
+                {
+                    f.set = true;
+                    if(f.flag && (f.text.empty() || f.text == "none")) f.text = file;
+                }
+                FHUI::Tooltip(f.flag? "Written: click to leave it out" : "Not written: click to write it too");
+                ImGui::SameLine(0,6.0f * s);
+                float row_w = ImGui::GetContentRegionAvail().x;
+                ImVec2 rp = ImGui::GetCursorPos();
+                if(ImGui::Selectable("##row",open,ImGuiSelectableFlags_AllowOverlap,ImVec2(row_w,ImGui::GetFrameHeight())))
+                {
+                    if(open) expanded.erase(p->name); else expanded.insert(p->name);
+                    open = !open;
+                }
+                if(ImGui::IsItemHovered())
+                {
+                    FHUI::Tooltip((lbl + "\nFile: " + where + "/" + file + "\n(click: what it is, and its file name)").c_str());
+                }
+                float ty = rp.y + (ImGui::GetFrameHeight() - ImGui::GetTextLineHeight()) * 0.5f;
+                ImGui::SetCursorPos(ImVec2(rp.x + 2.0f * s,ty));
+                // the name shortened to the room left of the file name; both in full in the tooltip
+                float fw = ImGui::CalcTextSize(file.c_str()).x;
+                float room = row_w - std::min(fw,row_w * 0.45f) - 18.0f * s;
+                std::string shown = lbl;
+                while(shown.size() > 4 && ImGui::CalcTextSize(shown.c_str()).x > room)
+                {
+                    shown.pop_back();
+                    while(!shown.empty() && ((unsigned char)(shown.back()) & 0xC0) == 0x80) shown.pop_back();
+                }
+                if(shown != lbl) shown += "\xe2\x80\xa6";
+                ImGui::TextColored(f.flag? c.text : c.text_secondary,"%s",shown.c_str());
+                // the file name shortened from the start when it is long: its end says what it is
+                if(fw > row_w * 0.45f)
+                {
+                    std::string fs = file;
+                    while(fs.size() > 6 && ImGui::CalcTextSize(("\xe2\x80\xa6" + fs).c_str()).x > row_w * 0.45f) fs.erase(0,1);
+                    file = "\xe2\x80\xa6" + fs;
+                    fw = ImGui::CalcTextSize(file.c_str()).x;
+                }
+                ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 8.0f * s,rp.x + row_w - fw - 4.0f * s));
+                ImGui::SetCursorPosY(ty);
+                ImGui::TextColored(c.text_disabled,"%s",file.c_str());
+                ImGui::SetCursorPos(ImVec2(rp.x - ImGui::GetFrameHeight() - 6.0f * s,rp.y + ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y));
+                ImGui::Dummy(ImVec2(0,0));
+                if(open)
+                {
+                    // what it is, its file name, where it goes
+                    ImGui::Indent(ImGui::GetFrameHeight() + 6.0f * s);
+                    // the description: "<title> (-<option>: <what it is>)" or "<title> (-<option>; ...)"
+                    std::string desc = p->description, opt, what;
+                    size_t dp = desc.rfind(" (-");
+                    if(dp != std::string::npos)
+                    {
+                        size_t e = desc.find_first_of(":;)",dp + 3);
+                        opt = desc.substr(dp + 2,(e == std::string::npos? desc.size() : e) - dp - 2);
+                        if(e != std::string::npos && desc[e] == ':')
+                        {
+                            what = desc.substr(e + 2);
+                            if(!what.empty() && what.back() == ')') what.pop_back();
+                        }
+                    }else what = desc;
+                    if(!what.empty())
+                    {
+                        what[0] = (char)(std::toupper((unsigned char)(what[0])));
+                        ImGui::PushTextWrapPos(0);
+                        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+                        ImGui::TextColored(c.text_secondary,"%s",what.c_str());
+                        ImGui::PopFont();
+                        ImGui::PopTextWrapPos();
+                    }
+                    ImGui::SetNextItemWidth(-1);
+                    char buf[512];
+                    std::snprintf(buf,sizeof(buf),"%s",file.c_str());
+                    if(ImGui::InputText("##file",buf,sizeof(buf)))
+                    {
+                        f.text = buf;
+                        f.flag = !f.text.empty() && f.text != "none";
+                        f.set = true;
+                    }
+                    FHUI::Tooltip("The file name (in the folder of the run), or a full path");
+                    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+                    ImGui::PushTextWrapPos(0);
+                    ImGui::TextColored(c.text_disabled,"Saved in %s",where.c_str());
+                    if(!opt.empty()) ImGui::TextColored(c.text_disabled,"Command line option: %s",opt.c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::PopFont();
+                    ImGui::Unindent(ImGui::GetFrameHeight() + 6.0f * s);
+                    ImGui::Spacing();
+                }
+                ImGui::PopID();
+            }
+        };
+        // the folder, first: where all of it goes
+        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+        ImGui::TextColored(c.text_secondary,"%s  %s",ICON_LC_FOLDER,fold.empty()? "A new folder for every run, in" : "Saved in");
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextColored(c.text_disabled,"%s",fold.empty()? CLIRunRoot().c_str() : fold.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        ImGui::Spacing();
+        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+        ImGui::TextColored(c.text_secondary,"%s","Results");
+        ImGui::PopFont();
+        chips(mains);
+        if(!inputs.empty())
+        {
+            ImGui::Spacing();
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            ImGui::TextColored(c.text_secondary,"The inputs it prepared");
+            ImGui::PopFont();
+            FHUI::Tooltip("The data the model downloaded and set up for the area, to check or use again");
+            chips(inputs);
+        }
+        if(!others.empty())
+        {
+            ImGui::Spacing();
+            int oon = 0;
+            for(const ToolParam * p : others) if(form.fields[p->name].flag) oon++;
+            std::string ol = "More outputs of the model (" + std::to_string(others.size()) + ")";
+            std::string on = oon > 0? std::to_string(oon) + " on" : std::string();
+            if(FHUI::BeginSection("##moreouts",nullptr,ol.c_str(),on.c_str(),oon > 0,nullptr,1))
+            {
+                chips(others);
+                FHUI::EndSection();
+            }
+        }
+        if(FHUI::BeginSection("##outfiles",nullptr,"Folder and other options",nullptr,false,nullptr,1))
+        {
+            for(const ToolParam * p : files) if(visible(*p)) { DrawField(*p,form.fields[p->name]); }
+            if(const ToolParam * ea = form.tool.Param("extra_arguments")) DrawField(*ea,form.fields[ea->name]);
+            FHUI::EndSection();
+        }
+        FHUI::EndSection();
     };
     //the detailed setup of a flood model (groups Setup/...): a closed section, the automatic setup by default
     auto draw_setup = [&]()
@@ -1611,14 +2079,8 @@ void FHShell::DrawToolForm()
             if(p.group.rfind("Setup/",0) == 0) sp.push_back(&p);
         }
         if(sp.empty()) return;
-        ImGui::Spacing();
-        ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-        bool open = ImGui::TreeNodeEx("Model setup: elevation, land use, rainfall, boundaries, ...##setup",ImGuiTreeNodeFlags_SpanAvailWidth);
-        ImGui::PopFont();
-        FHUI::Tooltip("By default the automatic setup of FastFlood; change a part here");
-        if(open)
+        if(FHUI::BeginSection("##setup",ICON_LC_SLIDERS_HORIZONTAL,"Model setup: elevation, land use, rainfall, boundaries, ...",nullptr,false,"By default the automatic setup of FastFlood; change a part here"))
         {
-            ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
             std::string group;
             for(const ToolParam * p : sp)
             {
@@ -1630,9 +2092,9 @@ void FHShell::DrawToolForm()
                 }
                 DrawField(*p,form.fields[p->name]);
             }
-            ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-            ImGui::TreePop();
+            FHUI::EndSection();
         }
+        FHUI::SectionListEnd();
     };
 
     if(form.tool.id == "SimulateFullFlood" && form.form_tab == 0)
@@ -1726,26 +2188,20 @@ void FHShell::DrawToolForm()
             for(const ToolParam & p : form.tool.params)
             {
                 if(p.group != "Simulation" && p.name != "rain_duration" && p.name != "initial_depth" && p.name != "barrier_height") continue;
-                if(p.name == "gpu" || p.name == "gpu_subgrid" || p.name == "gpu_adaptive") continue;   //(the solver choice at the top)
+                if(p.name == "gpu" || p.name == "gpu_subgrid" || p.name == "gpu_adaptive") continue;   // the solver choice at the top
                 if(std::find(auto_main.begin(),auto_main.end(),p.name) != auto_main.end()) continue;
                 more.push_back(&p);
             }
             if(!more.empty())
             {
-                ImGui::Spacing();
                 std::string label = "Simulation options (" + std::to_string(more.size()) + ")";
-                ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-                bool open = ImGui::TreeNodeEx(label.c_str(),ImGuiTreeNodeFlags_SpanAvailWidth);
-                ImGui::PopFont();
-                if(open)
+                if(FHUI::BeginSection("##simopts",ICON_LC_SLIDERS_HORIZONTAL,label.c_str(),nullptr,false))
                 {
-                    ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
                     for(const ToolParam * p : more)
                     {
                         DrawField(*p,form.fields[p->name]);
                     }
-                    ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-                    ImGui::TreePop();
+                    FHUI::EndSection();
                 }
             }
         }
@@ -1767,29 +2223,25 @@ void FHShell::DrawToolForm()
         for(const ToolParam & p : form.tool.params)
         {
             if(p.name == "data" || p.name == "processes" || p.name == "detail" || p.name == "return_period" || p.name == "climate_scenario" || p.name == "climate_year") continue;
-            if(p.name == "gpu" || p.name == "gpu_subgrid" || p.name == "gpu_adaptive") continue;   //(the solver choice at the top)
-            if(p.group.rfind("Setup/",0) == 0) continue;   //(the automatic setup only)
+            if(p.name == "gpu" || p.name == "gpu_subgrid" || p.name == "gpu_adaptive") continue;   // the solver choice at the top
+            if(p.group.rfind("Setup/",0) == 0) continue;   // the automatic setup only
             if(std::find(custom_main.begin(),custom_main.end(),p.name) != custom_main.end()) continue;
             more.push_back(&p);
         }
         if(!more.empty())
         {
-            ImGui::Spacing();
             std::string label = "More options (" + std::to_string(more.size()) + ")";
-            ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-            bool open = ImGui::TreeNodeEx(label.c_str(),ImGuiTreeNodeFlags_SpanAvailWidth | (form.show_advanced? ImGuiTreeNodeFlags_DefaultOpen : 0));
-            ImGui::PopFont();
+            bool open = FHUI::BeginSection("##simmore",ICON_LC_SLIDERS_HORIZONTAL,label.c_str(),nullptr,form.show_advanced);
             form.show_advanced = open;
             if(open)
             {
-                ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
                 for(const ToolParam * p : more)
                 {
                     DrawField(*p,form.fields[p->name]);
                 }
-                ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-                ImGui::TreePop();
+                FHUI::EndSection();
             }
+            FHUI::SectionListEnd();
         }
     }else if(form.form_tab == 1 && form.custom_form != nullptr)
     {
@@ -1826,7 +2278,7 @@ void FHShell::DrawToolForm()
     std::vector<std::string> used = FHSettingList("FormUsed:" + form.tool.id);
     auto was_used = [&used](const ToolParam & p){ return std::find(used.begin(),used.end(),p.name) != used.end(); };
     std::vector<const ToolParam *> basic, more, expert;
-    //(a tool whose input is a file or a list of values, with either one optional: those are its inputs, not options)
+    // a tool whose input is a file or a list of values, with either one optional: those are its inputs, not options
     bool file_input = false;
     for(const ToolParam & p : form.tool.params) if(p.type == ParamType::File && !p.advanced) file_input = true;
     int optional_data_shown = 0;
@@ -1842,21 +2294,22 @@ void FHShell::DrawToolForm()
     };
     for(const ToolParam & p : form.tool.params)
     {
-        if(p.group.rfind("Setup/",0) == 0) continue;   //(their own section)
-        if(p.group == "Outputs" && FHIsAutoHazardForm(form.tool.id)) continue;   //(their own section)
-        if(drawn.count(p.name)) continue;              //(the essentials and the detail of the hazard forms)
+        if(p.group.rfind("Setup/",0) == 0) continue;   // their own section
+        if(p.group == "Outputs" && FHIsAutoHazardForm(form.tool.id)) continue;   // their own section
+        if(drawn.count(p.name)) continue;              // the essentials and the detail of the hazard forms
         if(!visible(p)) continue;
-        //(the essentials: the area, the required inputs (data without which the tool can not run), the input files and
+        // the essentials: the area, the required inputs (data without which the tool can not run), the input files and
         // lists, the parameters marked Main, and a value that has no default; an optional dataset only when the tool
         // has no required one (then it is the input). Everything with a default is an option: the defaults suit most
-        // uses, so the form shows the few things that must be chosen)
+        // uses, so the form shows the few things that must be chosen
         bool required_value = !p.optional && p.default_value.empty() && p.type != ParamType::Bool && p.type != ParamType::Data;
-        //(a text without a default that does not say it may be empty, such as the bands, an expression or a list of
-        // maps, is what the tool works on)
+        // a text without a default that does not say it may be empty, such as the bands, an expression or a list of
+        // maps, is what the tool works on
         bool needed_text = p.type == ParamType::Text && p.default_value.empty() && p.description.find("empty") == std::string::npos && p.description.find("optional") == std::string::npos;
-        //(without a required dataset, the first two optional datasets are the inputs: dem or ldd, red and nir, ...)
+        // without a required dataset, the first two optional datasets are the inputs: dem or ldd, red and nir, ...
         bool first_inputs = p.type == ParamType::Data && p.optional && !has_required_data && optional_data_shown < 2;
-        bool is_basic = p.type == ParamType::Region || p.group == "Main" || is_input(p) || (!p.advanced && p.type == ParamType::Data && !p.optional) || (!p.advanced && first_inputs) ||
+        // a group "Main/Source": shown with the essentials, under the title Source
+        bool is_basic = p.type == ParamType::Region || p.group == "Main" || p.group.rfind("Main/",0) == 0 || is_input(p) || (!p.advanced && p.type == ParamType::Data && !p.optional) || (!p.advanced && first_inputs) ||
                         (!p.advanced && required_value) || (!p.advanced && needed_text);
         if(is_basic && p.type == ParamType::Data && p.optional) optional_data_shown++;
         if(is_basic) basic.push_back(&p);
@@ -1868,17 +2321,19 @@ void FHShell::DrawToolForm()
     std::stable_sort(basic.begin(),basic.end(),[&rank](const ToolParam * a, const ToolParam * b){ return rank(a) < rank(b); });
     if(hazard_form && !advanced_open)
     {
-        //(the hazard forms: the other options only with the advanced options)
+        // the hazard forms: the other options only with the advanced options
         basic.clear();
         more.clear();
         expert.clear();
     }
+    std::string basic_group;
     for(const ToolParam * p : basic)
     {
+        if(p->group.rfind("Main/",0) == 0 && p->group != basic_group) FHUI::SectionHeader(p->group.substr(5).c_str());
+        basic_group = p->group;
         DrawField(*p,form.fields[p->name]);
-        ImGui::Spacing();
     }
-    //(an option changed from its default)
+    // an option changed from its default
     auto changed = [&form](const ToolParam * p) -> bool
     {
         auto it = form.fields.find(p->name);
@@ -1894,23 +2349,19 @@ void FHShell::DrawToolForm()
         if(list.empty()) return;
         int nchanged = 0;
         for(const ToolParam * p : list) if(changed(p)) nchanged++;
-        ImGui::Spacing();
-        std::string label = std::string(icon) + "  " + title + " (" + std::to_string(list.size()) + ")" + (nchanged > 0? "  \xc2\xb7  " + std::to_string(nchanged) + " changed" : std::string()) + "##" + title;
+        std::string label = fhi18n::Text(title) + " (" + std::to_string(list.size()) + ")";
+        std::string note = nchanged > 0? std::to_string(nchanged) + " " + fhi18n::Tr("changed") : std::string();
         bool remembered = GeneralSettingsManager::getInstance().getSetting<std::string>(setting,"0") == "1";
-        ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-        bool open = ImGui::TreeNodeEx(label.c_str(),ImGuiTreeNodeFlags_SpanAvailWidth | (remembered || form.show_advanced? ImGuiTreeNodeFlags_DefaultOpen : 0));
-        ImGui::PopFont();
-        FHUI::Tooltip(tip);
-        //(whether the user keeps this depth open: remembered for every tool)
+        bool open = FHUI::BeginSection((std::string("##depth") + title).c_str(),icon,label.c_str(),note.c_str(),remembered || form.show_advanced,tip);
+        // whether the user keeps this depth open: remembered for every tool
         if(open != remembered) GeneralSettingsManager::getInstance().setSetting<std::string>(setting,open? "1" : "0");
         if(!open) return;
-        ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
         if(list.size() > 8)
         {
             FHUI::SearchField((std::string("##optfilter") + title).c_str(),form.filter,"Find an option");
             ImGui::Spacing();
         }
-        //(the options without a group first, then every group in the order of the tool)
+        // the options without a group first, then every group in the order of the tool
         std::vector<std::string> groups;
         for(const ToolParam * p : list) if(std::find(groups.begin(),groups.end(),p->group) == groups.end()) groups.push_back(p->group);
         std::stable_sort(groups.begin(),groups.end(),[](const std::string & a, const std::string & b){ return a.empty() && !b.empty(); });
@@ -1928,38 +2379,184 @@ void FHShell::DrawToolForm()
             }
             if(in.empty()) continue;
             bool gopen = true;
-            if(!g.empty() && groups.size() > 1)
+            bool sub = !g.empty() && groups.size() > 1;
+            if(sub)
             {
-                std::string gl = g + " (" + std::to_string(in.size()) + ")" + (gchanged > 0? "  \xc2\xb7  " + std::to_string(gchanged) + " changed" : std::string()) + "##grp" + title + g;
-                gopen = ImGui::TreeNodeEx(gl.c_str(),ImGuiTreeNodeFlags_SpanAvailWidth | (filtering || gchanged > 0? ImGuiTreeNodeFlags_DefaultOpen : 0));
-                if(gopen) ImGui::Unindent(ImGui::GetStyle().IndentSpacing * 0.5f);
+                std::string gl = fhi18n::Text(g.c_str()) + " (" + std::to_string(in.size()) + ")";
+                std::string gn = gchanged > 0? std::to_string(gchanged) + " " + fhi18n::Tr("changed") : std::string();
+                gopen = FHUI::BeginSection((std::string("##grp") + title + g).c_str(),nullptr,gl.c_str(),gn.c_str(),gchanged > 0,nullptr,1,filtering);
             }else if(!g.empty())
             {
                 FHUI::SectionHeader(g.c_str());
             }
             if(!gopen) continue;
-            for(const ToolParam * p : in) DrawField(*p,form.fields[p->name]);
-            if(!g.empty() && groups.size() > 1)
+            for(const ToolParam * p : in) { DrawField(*p,form.fields[p->name]); }
+            if(sub) FHUI::EndSection();
+        }
+        FHUI::EndSection();
+    };
+    //the hazard forms: the extra options in the categories users look for (climate, calibration, own data, the
+    //forecast, river discharge, the ocean, and the rest), each a closed section with the number changed in its title;
+    //the options of the model itself (its command line) are in the categories too, and any other one can be added
+    auto changed_in = [](const ToolForm & tf, const ToolParam * p) -> bool
+    {
+        auto it = tf.fields.find(p->name);
+        if(it == tf.fields.end() || !it->second.set) return false;
+        const FormField & f = it->second;
+        if(p->type == ParamType::Bool) return (f.flag? "true" : "false") != p->default_value;
+        return !f.text.empty() && f.text != p->default_value;
+    };
+    auto draw_categories = [&](bool all)
+    {
+        int kind = FHAutoHazardKind(form.tool.id);
+        std::set<std::string> shown = drawn;
+        for(const ToolParam * p : basic) shown.insert(p->name);
+        std::vector<const ToolParam *> own[FHCatCount], opt[FHCatCount];
+        for(const ToolParam & p : form.tool.params)
+        {
+            if(shown.count(p.name) > 0 || !visible(p)) continue;
+            int k = FHHazardParamCategory(p);
+            if(k >= 0) own[k].push_back(&p);
+        }
+        std::set<std::string> in_cats = {"autohazard","autoscenario","autoforecast","extra_arguments","load_outputs"};
+        ToolForm * cf = form.custom_form.get();
+        if(cf != nullptr)
+        {
+            for(const ToolParam & p : cf->tool.params)
             {
-                ImGui::Indent(ImGui::GetStyle().IndentSpacing * 0.5f);
-                ImGui::TreePop();
+                if(form.tool.Param(p.name) != nullptr) { in_cats.insert(p.name); continue; }   // the form has it
+                int k = FHHazardOptionCategory(p);
+                if(k < 0) { in_cats.insert(p.name); continue; }
+                if(k == FHCatMore) continue;                                                     // found by searching
+                if(k == FHCatClimate && p.name == "climate" && !own[FHCatClimate].empty()) { in_cats.insert(p.name); continue; }
+                opt[k].push_back(&p);
+                in_cats.insert(p.name);
             }
         }
-        ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-        ImGui::TreePop();
+        std::string rp = form.fields.count("return_period") > 0? form.fields["return_period"].text : std::string();
+        //an option of the model: drawn from the full form, and passed to the run while it differs from its default
+        auto draw_option = [&](const ToolParam * q)
+        {
+            FormField & f = cf->fields[q->name];
+            if(q->name == "climate") FHClimateOption(*q,f.text,f.set,rp);
+            else DrawField(*q,f);
+            bool ch = changed_in(*cf,q);
+            auto it = std::find(form.added.begin(),form.added.end(),q->name);
+            if(ch && it == form.added.end()) form.added.push_back(q->name);
+            if(!ch && it != form.added.end()) form.added.erase(it);
+        };
+        auto draw_cat = [&](int k, const char * icon, const char * title, const char * tip, bool open_default, bool extra_more)
+        {
+            std::vector<const ToolParam *> & a = own[k];
+            std::vector<const ToolParam *> & b = opt[k];
+            if(a.empty() && b.empty() && !extra_more) return;
+            int nch = 0, bch = 0;
+            for(const ToolParam * p : a) if(changed_in(form,p)) nch++;
+            for(const ToolParam * p : b) if(changed_in(*cf,p)) bch++;
+            int extra_added = 0;
+            if(extra_more) for(const std::string & n : form.added) if(in_cats.count(n) == 0) extra_added++;
+            nch += bch + extra_added;
+            std::string note = nch > 0? std::to_string(nch) + " " + fhi18n::Tr("changed") : std::string();
+            if(!FHUI::BeginSection((std::string("##hzcat") + title).c_str(),icon,title,note.c_str(),open_default || nch > 0,tip)) return;
+            ImGui::PushID(title);
+            // the form's own options, under the name of their setup group when there are several groups
+            std::set<std::string> groups;
+            for(const ToolParam * p : a) groups.insert(p->group);
+            std::string group;
+            for(const ToolParam * p : a)
+            {
+                if(groups.size() > 1 && p->group != group)
+                {
+                    group = p->group;
+                    std::string g = group.rfind("Setup/",0) == 0? group.substr(6) : group;
+                    if(!g.empty()) FHUI::SectionHeader(g.c_str());
+                }
+                DrawField(*p,form.fields[p->name]);
+            }
+            // the options of the model: in a closed section of their own below the form's own options
+            if(!b.empty())
+            {
+                bool nested = !a.empty();
+                bool bopen = true;
+                if(nested)
+                {
+                    // the options of the model itself in this category, below the ones of the form
+                    std::string bl = "Options of the model (" + std::to_string(b.size()) + ")";
+                    std::string bn = bch > 0? std::to_string(bch) + " changed" : std::string();
+                    bopen = FHUI::BeginSection("##catopt",ICON_LC_SETTINGS_2,bl.c_str(),bn.c_str(),bch > 0,"More options of the model for this part: they override the automatic setup",1);
+                }
+                if(bopen)
+                {
+                    if(b.size() > 8)
+                    {
+                        FHUI::SearchField("##catfilter",form.filter,"Find an option");
+                        ImGui::Spacing();
+                    }
+                    for(const ToolParam * q : b)
+                    {
+                        if(!form.filter.empty() && b.size() > 8 && !FHMatches(q->name + " " + q->label + " " + q->description,form.filter)) continue;
+                        draw_option(q);
+                    }
+                    if(nested) FHUI::EndSection();
+                }
+            }
+            // the rest: any other option of the model, by searching
+            if(extra_more && cf != nullptr)
+            {
+                ImGui::Spacing();
+                ImGui::PushTextWrapPos(0);
+                ImGui::TextColored(c.text_secondary,"Any other option of the model: search by name or what it does. It overrides the automatic setup.");
+                ImGui::PopTextWrapPos();
+                DrawOptionSearch(form,*cf,in_cats,"Add an option of the model");
+            }
+            ImGui::PopID();
+            FHUI::EndSection();
+        };
+        if(kind == 2)
+        {
+            draw_cat(FHCatForecast,ICON_LC_CALENDAR_CLOCK,"Forecast date and details","The forecast run, the start and the hours of the forecast, exactly",false,false);
+        }
+        if(!all) return;
+        // the groups users look for, all closed and optional: the automatic setup is used for what is not changed
+        draw_cat(FHCatLandUse,ICON_LC_TREES,"Land use and soils","The land use, the roughness of the surface, the infiltration and the soils: downloaded, or your own maps and values",false,false);
+        draw_cat(FHCatHydrology,ICON_LC_CLOUD_RAIN,"Hydrology","The rainfall (design storm, duration, shape, your own rain), snowmelt, soil moisture and runoff",false,false);
+        draw_cat(FHCatRivers,ICON_LC_WAVES,"Rivers and drainage","The rivers flowing into the area, the channels and their bathymetry, dams, culverts, storm drains and flood protection",false,false);
+        draw_cat(FHCatOcean,ICON_LC_ANCHOR,"Ocean","The sea: storm surge, tides, waves and sea level rise",false,false);
+        draw_cat(FHCatCalibration,ICON_LC_GAUGE,"Calibration","Multipliers of the roughness, the infiltration, the rain and the channels, and calibration with observations",false,false);
+        draw_cat(FHCatClimate,ICON_LC_THERMOMETER_SUN,"Climate","Today's climate or a future one (CMIP6 scenarios): how the events change",false,false);
+        draw_cat(FHCatElevation,ICON_LC_MOUNTAIN,"Elevation and terrain","The elevation model (downloaded or your own), its filters and corrections, barriers and the edges of the area",false,false);
+        // the forecast details: on the Forecast tab only, which sets them up
+        draw_cat(FHCatDynamic,ICON_LC_ACTIVITY,"Dynamic mode","The dynamic solver instead of the fast one, its time step, its grid and the GPU",false,false);
+        draw_cat(FHCatMore,ICON_LC_SLIDERS_HORIZONTAL,"Other advanced","Other settings of the setup",false,false);
+        FHUI::SectionListEnd();
+        // then every other option of the model, by searching: it overrides the automatic setup
+        if(cf != nullptr)
+        {
+            ImGui::Spacing();
+            ImGui::Spacing();
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(c.text_secondary,"Any other option of the model: search by name or what it does. It overrides the automatic setup.");
+            ImGui::PopTextWrapPos();
+            DrawOptionSearch(form,*cf,in_cats,"Search all options of the model");
+        }
     };
-    draw_depth(more,"More options",ICON_LC_SLIDERS_HORIZONTAL,"FormMoreOpen","The other options of the tool, in their groups");
-    draw_depth(expert,"Expert options",ICON_LC_SETTINGS_2,"FormExpertOpen","The advanced options: the defaults suit most uses. An option you change here moves to More options for this tool.");
-    if(advanced_open)
+    if(hazard_form)
     {
-        draw_setup();
-        if(FHIsAutoHazardForm(form.tool.id)) draw_outputs();
+        bool forecast_form = FHAutoHazardKind(form.tool.id) == 2;
+        if(advanced_open) draw_hazard_outputs();
+        if(advanced_open || forecast_form) draw_categories(advanced_open);
+    }else
+    {
+        draw_depth(more,"More options",ICON_LC_SLIDERS_HORIZONTAL,"FormMoreOpen","The other options of the tool, in their groups");
+        draw_depth(expert,"Expert options",ICON_LC_SETTINGS_2,"FormExpertOpen","The advanced options: the defaults suit most uses. An option you change here moves to More options for this tool.");
+        if(!more.empty() || !expert.empty()) FHUI::SectionListEnd();
+        if(advanced_open) draw_setup();
     }
     }
 
     //the automatic hazard: any option of the model can be added to override its setup
     bool hide_more = FHIsAutoHazardForm(form.tool.id) && form.form_tab == 0 && GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") != "1" && !form.show_advanced;
-    if(form.form_tab == 0 && form.custom_form != nullptr && !form.simulation && !hide_more)
+    if(form.form_tab == 0 && form.custom_form != nullptr && !form.simulation && !hide_more && !FHIsAutoHazardForm(form.tool.id))
     {
         ImGui::Spacing();
         FHUI::SectionHeader("Custom options");
@@ -1975,13 +2572,9 @@ void FHShell::DrawToolForm()
     FHTileKind tile_kind = FHToolTileKind(tile_form.tool);
     if(tile_kind != FHTileKind::None && !hide_more)
     {
-        ImGui::Spacing();
-        ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-        bool topen = ImGui::TreeNodeEx(ICON_LC_GRID_3X3 "  Large areas (tiles)",ImGuiTreeNodeFlags_SpanAvailWidth | (form.tile_mode > 0? ImGuiTreeNodeFlags_DefaultOpen : 0));
-        ImGui::PopFont();
+        bool topen = FHUI::BeginSection("##tiles",ICON_LC_GRID_3X3,"Large areas (tiles)",form.tile_mode > 0? "on" : nullptr,form.tile_mode > 0);
         if(topen)
         {
-            ImGui::Unindent(ImGui::GetStyle().IndentSpacing);
             ImGui::PushTextWrapPos(0);
             ImGui::TextColored(c.text_secondary,"%s",tile_kind == FHTileKind::Area? (tile_form.simulation? "Runs the simulation on overlapping tiles of the area, each to the end (without the live view), and blends the tiles into one map per output (cloud optimized geotiffs)." : "Runs the model on overlapping tiles of the area and blends the tiles into one map per output (cloud optimized geotiffs).") : "Runs the tool on overlapping tiles of the input maps and blends the tiles into one map per output (cloud optimized geotiffs).");
             ImGui::PopTextWrapPos();
@@ -2039,9 +2632,9 @@ void FHShell::DrawToolForm()
                     }
                 }
             }
-            ImGui::Indent(ImGui::GetStyle().IndentSpacing);
-            ImGui::TreePop();
+            FHUI::EndSection();
         }
+        FHUI::SectionListEnd();
     }
     ImGui::EndChild();
 
@@ -2067,19 +2660,23 @@ void FHShell::DrawToolForm()
         }
     }
     bool running = last && last->State() == ToolRunState::Running;
-    //(the line of script of the form: on the right of the status, whatever the status)
+    // the line of script of the form: on the right of the status, whatever the status
     auto script_link = [&]()
     {
         const char * lt = "Show as script";
         float lw = ImGui::CalcTextSize(lt).x;
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 8.0f * s,ImGui::GetWindowContentRegionMax().x - lw));
+        // right aligned after the text before it; on a line of its own when that text is too long
+        float prev_end = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
+        float right = ImGui::GetWindowContentRegionMax().x - lw;
+        if(prev_end + 8.0f * s <= right) ImGui::SameLine(right);
+        else ImGui::SetCursorPosX(right);
         ImGui::PushStyleColor(ImGuiCol_Text,c.accent);
         ImGui::TextUnformatted(lt);
         ImGui::PopStyleColor();
         if(ImGui::IsItemHovered())
         {
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            ImGui::SetTooltip("Opens the line of script that runs this tool with these options in the editor");
+            FHUI::ShowTooltip("Opens the line of script that runs this tool with these options in the editor");
         }
         if(ImGui::IsItemClicked())
         {
@@ -2112,7 +2709,7 @@ void FHShell::DrawToolForm()
         ImGui::TextColored(c.error,"%s  %s",ICON_LC_CIRCLE_ALERT,FHFirstSentence(last->ctx->error,50).c_str());
         if(ImGui::IsItemHovered())
         {
-            ImGui::SetTooltip("%s\n(click: the details of the run)",last->ctx->error.c_str());
+            FHUI::ShowTooltip(last->ctx->error + "\n(click: the details of the run)");
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         }
         if(ImGui::IsItemClicked())
@@ -2131,9 +2728,25 @@ void FHShell::DrawToolForm()
             if(it == form.fields.end() || !it->second.set || p.type == ParamType::Region || p.type == ParamType::Data) continue;
             if(p.type == ParamType::Bool? (it->second.flag? "true" : "false") != p.default_value : (!it->second.text.empty() && it->second.text != p.default_value)) nchanged++;
         }
-        std::string what = std::string(form.simulation? "Results show on the map while it runs" : "Results are added to the map") +
-                           (nchanged > 0? ", " + std::to_string(nchanged) + (nchanged == 1? " option" : " options") + " changed" : std::string());
+        // a hazard form: how many maps it writes, named in the tooltip, so it is clear the run gives more than one map
+        std::string maps;
+        int nmaps = 0;
+        if(FHIsAutoHazardForm(form.tool.id))
+        {
+            for(const ToolParam & p : form.tool.params)
+            {
+                if(p.group != "Outputs" || !p.toggle) continue;
+                auto it = form.fields.find(p.name);
+                if(it == form.fields.end() || !it->second.flag) continue;
+                nmaps++;
+                maps += "\n  " + (p.label.empty()? p.name : p.label);
+            }
+        }
+        std::string what = nmaps > 0? std::to_string(nmaps) + (nmaps == 1? " map, added to the map" : " maps, added to the map") :
+                           std::string(form.simulation? "Shown on the map while it runs" : "Added to the map");
+        if(nchanged > 0) what += "  \xc2\xb7  " + std::to_string(nchanged) + " changed";
         ImGui::TextColored(c.text_disabled,"%s",what.c_str());
+        if(nmaps > 0) FHUI::Tooltip(("The maps of the run (switch them on or off under Show advanced options, Outputs):" + maps).c_str());
         script_link();
     }
     float bw = ImGui::GetContentRegionAvail().x;
@@ -2265,8 +2878,10 @@ void FHShell::DrawHazardEssentials(ToolForm & form, std::set<std::string> & draw
         drawn.insert(p.name);
         ImGui::Spacing();
     }
-    //the return period, with the usual ones to click
-    if(const ToolParam * p = param("return_period"))
+    //the return period, with the usual ones to click (not with a forecast: its weather is the event)
+    const ToolParam * rpp = param("return_period");
+    if(rpp != nullptr && rpp->advanced) rpp = nullptr;
+    if(const ToolParam * p = rpp)
     {
         FormField & f = form.fields[p->name];
         DrawField(*p,f);
@@ -2295,6 +2910,60 @@ void FHShell::DrawHazardEssentials(ToolForm & form, std::set<std::string> & draw
         drawn.insert(p->name);
         ImGui::Spacing();
     }
+    //the forecast: the newest one or one of a day, and the hour (wind, heat, wildfire) or how long it rains (floods);
+    //the start and the exact values with "Forecast date and details"
+    const ToolParam * fdate = param("forecast_date");
+    if(fdate == nullptr) fdate = param("forecast_run");
+    if(fdate != nullptr)
+    {
+        FormField & f = form.fields[fdate->name];
+        bool run = fdate->name == "forecast_run";
+        bool latest = f.text.empty() || FHLower(f.text) == "latest";
+        FHFieldLabel("Forecast","The ECMWF forecast to use: the newest one, or the one of a day (YYYY_MM_DD" + std::string(run? ", with /1 or /2 for the run of that day)" : ")"),false);
+        int sel = FHSegmented("##fcwhen",{ICON_LC_CALENDAR_CLOCK "  Latest",ICON_LC_CALENDAR "  A day"},latest? 0 : 1);
+        if(sel == 0 && !latest)
+        {
+            f.text = "latest";
+            f.set = true;
+            latest = true;
+        }
+        if(sel == 1 && latest)
+        {
+            std::time_t now = std::time(nullptr);
+            char day[32];
+            std::strftime(day,sizeof(day),"%Y_%m_%d",std::gmtime(&now));
+            f.text = std::string(day) + (run? "/1" : "");
+            f.set = true;
+            latest = false;
+        }
+        if(!latest)
+        {
+            char buf[64];
+            std::snprintf(buf,sizeof(buf),"%s",f.text.c_str());
+            ImGui::SetNextItemWidth(-1);
+            if(ImGui::InputTextWithHint("##fcday",run? "2026_11_23/1" : "2026_11_23",buf,sizeof(buf)))
+            {
+                f.text = buf;
+                f.set = true;
+            }
+        }
+        drawn.insert(fdate->name);
+        ImGui::Spacing();
+        if(const ToolParam * h = param("forecast_hour"))
+        {
+            FormField & fh = form.fields[h->name];
+            FHFieldLabel("When","The hour after the start of the forecast whose weather is simulated: the coming hours or days",false);
+            if(FHValueChips("##fchour",fh.text,{{"0","Now"},{"6","+6 h"},{"12","+12 h"},{"24","Tomorrow"},{"48","In 2 days"},{"72","In 3 days"}})) fh.set = true;
+            ImGui::Spacing();
+        }
+        if(const ToolParam * h = param("forecast_duration"))
+        {
+            FormField & fh = form.fields[h->name];
+            FHFieldLabel("Rain of","How many hours of the forecast rain are simulated",false);
+            if(FHValueChips("##fcdur",fh.text,{{"6","6 hours"},{"12","12 hours"},{"24","1 day"},{"48","2 days"},{"72","3 days"}})) fh.set = true;
+            ImGui::Spacing();
+        }
+    }
     //what makes the scenario: the noise metric or source, the direction of the wind, today's climate or a future one
     if(const ToolParam * p = param("noise_metric"))
     {
@@ -2310,7 +2979,9 @@ void FHShell::DrawHazardEssentials(ToolForm & form, std::set<std::string> & draw
         drawn.insert(p->name);
         ImGui::Spacing();
     }
-    if(const ToolParam * p = param("angle_wind"))
+    const ToolParam * angp = param("angle_wind");
+    if(angp != nullptr && angp->advanced) angp = nullptr;
+    if(const ToolParam * p = angp)
     {
         FormField & f = form.fields[p->name];
         FHFieldLabel("Wind direction","The direction of the storm, in degrees clockwise from the north; Strongest: the direction of the highest winds of the return period. Any angle with the advanced options.",false);
@@ -2320,7 +2991,7 @@ void FHShell::DrawHazardEssentials(ToolForm & form, std::set<std::string> & draw
     }
     if(const ToolParam * p = param("scenario"))
     {
-        //(the climate: the scenarios the model names, as in "scenario (e.g. baseline, ssp245, ssp585)")
+        // the climate: the scenarios the model names, as in "scenario (e.g. baseline, ssp245, ssp585)"
         std::vector<std::pair<std::string,std::string>> v;
         std::string d = FHLower(p->description);
         if(d.find("baseline") != std::string::npos) v.push_back({"baseline","Today"});
@@ -2387,7 +3058,7 @@ void FHShell::DrawHazardDetail(ToolForm & form, std::set<std::string> & drawn)
     //the flood processes (on the website with the advanced options too)
     if(const ToolParam * p = param("scenario"))
     {
-        if(form.tool.id == "AutoHazardFlood")
+        if(form.tool.id == "AutoHazardFlood" || form.tool.id == "AutoForecastFlood")
         {
             DrawField(*p,form.fields[p->name]);
             drawn.insert(p->name);

@@ -85,7 +85,7 @@ CScriptArray * ArgSort(const CScriptArray * a, bool asc)
     std::vector<double> v = D(a);
     std::vector<int> idx(v.size());
     std::iota(idx.begin(),idx.end(),0);
-    //(NaN last in both orders)
+    // NaN last in both orders
     std::stable_sort(idx.begin(),idx.end(),[&](int i, int j)
     {
         double x = v[(size_t)i], y = v[(size_t)j];
@@ -147,7 +147,7 @@ FHTable * SortRows(const FHTable * t, const std::vector<int> & cols, const std::
     FHTable * o = new FHTable(*t);
     std::vector<bool> num;
     for(int c : cols) num.push_back(fhtable::Numeric(*t,c));
-    //(the numbers once, not in every comparison)
+    // the numbers once, not in every comparison
     std::vector<std::vector<double>> key(cols.size());
     for(size_t k = 0; k < cols.size(); k++) if(num[k]) for(const auto & r : t->rows) key[k].push_back(fhtable::Num(r[(size_t)(cols[k])]));
     std::vector<size_t> idx(t->rows.size());

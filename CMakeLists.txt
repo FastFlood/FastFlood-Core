@@ -67,7 +67,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # User-facing options
 # ------------------------------------------------------------------------------
-# The private part of the official builds: the repository FastFlood-Core-Private (licence check, server programs,
+# The private part of the official builds: the repository FastFlood-Core-Private (the salt of the data tokens,
 # installers, branding) with the bundled prebuilt libraries in its folder external/. FastFlood-Core builds without it
 # (a community build, with the libraries of the system). Its folder private/ is found, in this order:
 #   -DFH_PRIVATE_DIR=<folder>                    given on the command line (empty with FH_FORCE_COMMUNITY_BUILD)
@@ -142,16 +142,17 @@ foreach(flag VISUAL OPENCV SCRIPT GDAL CURL MODEL OMP)
     add_compile_definitions(FF_HAS_${flag}=$<BOOL:${FF_HAS_${flag}}>)
 endforeach()
 
-# The parts of the official builds (licence check and its settings, server programs, installers and branding) are in
-# FastFlood-Core-Private (FH_PRIVATE_DIR, found above). Without it this is a community build: no licence check, and
-# the data services of FastHazard refuse the requests.
-option(FF_HAS_AUTH "Licence check and data services (official builds only)" ON)
+# The parts of the official builds (the salt of the data tokens, installers and branding) are in FastFlood-Core-Private
+# (FH_PRIVATE_DIR, found above). Every build runs without a key; with a key, or signed in to an account in the app,
+# every build gets data: an official build makes the data token of a key itself, a community build asks the
+# authentication service for it (util/keytoken.h).
+option(FF_HAS_AUTH "Data tokens made with the salt of the official builds (FastFlood-Core-Private)" ON)
 if(FH_PRIVATE_DIR)
   include("${FH_PRIVATE_DIR}/private.cmake")
 else()
   set(FH_OFFICIAL_BUILD OFF)
   add_compile_definitions(FF_HAS_AUTH=0)
-  message(STATUS "Licence check and data services: off (community build)")
+  message(STATUS "Data tokens of keys: from the authentication service (community build)")
 endif()
 if(USE_BUILTIN_EXTERNAL_BINS)
   set(_fh_libs_text "bundled (${FH_BUNDLED_DIR})")
@@ -209,6 +210,14 @@ endif()
 # trouble with them, or to check that every file includes what it uses
 option(FH_PCH "Precompiled headers for the interface and the tests (common/fhpch.h)" ON)
 option(FH_CRASH_LINES "Line tables in release builds, for the stack of crash reports" OFF)
+# the experimental multi-hazard system (experimental/, namespace fhexp, tools Experimental*, Jolt Physics in
+# external/jolt): on where it builds (not in the browser yet), so it keeps compiling and its tests run; off for a
+# build without it
+if(EMSCRIPTEN)
+  option(FH_EXPERIMENTAL "The experimental multi-hazard system (experimental/, Jolt Physics)" OFF)
+else()
+  option(FH_EXPERIMENTAL "The experimental multi-hazard system (experimental/, Jolt Physics)" ON)
+endif()
 # the Python package fasthazard (python/, off by default): the libraries are then compiled as position independent
 # code, which a Python module needs; nothing else changes
 option(FH_PYTHON "The Python package fasthazard (python/; pybind11 in external/pybind11)" OFF)
@@ -431,6 +440,11 @@ endif()
 # ------------------------------------------------------------------------------
 set(FH_SUBDIRS
     external common util math geospatial io algorithms web  model scripting visualization)
+
+# (experimental/: before the libraries that link it; nothing in model/ includes it)
+if(FH_EXPERIMENTAL)
+  add_subdirectory(experimental)
+endif()
 
 foreach(dir IN LISTS FH_SUBDIRS)
   add_subdirectory(${dir})

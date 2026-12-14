@@ -32,7 +32,7 @@ TEST(ModelDataSuite, ScenarioQuantileAndYear)
     EXPECT_DOUBLE_EQ(ParseClimateTargetYear("ssp245_2063"),2063.0);
     EXPECT_DOUBLE_EQ(ParseClimateTargetYear("1900"),2080.0);
     EXPECT_DOUBLE_EQ(ParseClimateTargetYear("none"),2080.0);
-    //(the hazards: the same as the shared functions)
+    // the hazards: the same as the shared functions
     EXPECT_EQ(ParseHeatScenarioIndex("ssp370"),ParseClimateScenarioIndex("ssp370"));
     EXPECT_EQ(ParseHailQuantileIndex("q15"),0);
     EXPECT_EQ(ParseDroughtScenarioIndex("ssp585"),3);
@@ -51,7 +51,7 @@ TEST(ModelDataSuite, CogUrls)
 
 TEST(ModelDataSuite, LngLatBoxOfAMap)
 {
-    //(a map in longitude and latitude: its corners; one in Dutch RD: around the Netherlands)
+    // a map in longitude and latitude: its corners; one in Dutch RD: around the Netherlands
     GeoMapf ll(MaskedRaster<float>(2,2,52.5,5.0,0.25,-0.25),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
     FFLngLatBox b = MapLngLatBox(ll,0.1);
     EXPECT_NEAR(b.min_lng,5.125,0.2);

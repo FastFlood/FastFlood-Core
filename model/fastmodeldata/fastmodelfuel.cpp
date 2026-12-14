@@ -21,7 +21,7 @@ bool FetchFuelClimate(const std::shared_ptr<GeoMapf> & ref, const std::string & 
                       std::shared_ptr<GeoMapf> & precip, std::shared_ptr<GeoMapf> & tmean, std::shared_ptr<GeoMapf> & dry_summer, std::string & err)
 {
     if(!ref) { err = "No grid"; return false; }
-    //(after a failure the data is not asked again for some minutes: no waiting on every run without a connection)
+    // after a failure the data is not asked again for some minutes: no waiting on every run without a connection
     static std::mutex mtx;
     static std::map<std::string,std::time_t> failed;
     std::string key = token + "|" + customurl;
@@ -33,11 +33,11 @@ bool FetchFuelClimate(const std::shared_ptr<GeoMapf> & ref, const std::string & 
     auto fail = [&](const std::string & e) { std::lock_guard<std::mutex> l(mtx); failed[key] = std::time(nullptr); err = e; return false; };
     FFLngLatBox b = MapLngLatBox(*ref,0.5);
     double m = 0.05, x0 = b.min_lng - m, x1 = b.max_lng + m, y0 = b.min_lat - m, y1 = b.max_lat + m;
-    //(the 12 months of a file, warped to the grid)
+    // the 12 months of a file, warped to the grid
     auto months = [&](const std::string & rel, std::vector<std::shared_ptr<GeoMapf>> & out) -> bool
     {
         std::string url = FFCogUrl(g_cog_base_url,customurl,rel,token);
-        //(one header, then the 12 bands: no connection fails at once)
+        // one header, then the 12 bands: no connection fails at once
         std::vector<std::shared_ptr<GeoMapf>> got;
         try
         {
@@ -108,7 +108,7 @@ double FlammabilityOfFuel(int code, double curing)
 {
     static const double ref = []()
     {
-        //(the most intense model under the reference weather, cured)
+        // the most intense model under the reference weather, cured
         double mx = 1.0;
         fhalg::FireMoisture m;
         m.m1 = 0.06; m.m10 = 0.07; m.m100 = 0.08; m.herb = fhalg::HerbMoistureOfCuring(1.0); m.wood = 0.9;

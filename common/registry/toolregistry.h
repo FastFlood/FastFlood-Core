@@ -21,6 +21,7 @@
  */
 
 #include <string>
+#include <cstdio>
 #include <vector>
 #include <deque>
 #include <map>
@@ -112,9 +113,16 @@ inline ToolParam Param(const std::string & name, const std::string & description
     ToolParam p; p.name = name; p.description = description; p.default_value = def;
     return p;
 }
+// a number as a person writes it: 2050, 0.45, 1e-06 (not 2050.000000)
+inline std::string ParamNumberText(double v)
+{
+    char b[64];
+    std::snprintf(b,sizeof(b),"%.10g",v);
+    return b;
+}
 inline ToolParam ParamNumber(const std::string & name, const std::string & description, double def, double min = -std::numeric_limits<double>::infinity(), double max = std::numeric_limits<double>::infinity(), const std::string & unit = "")
 {
-    ToolParam p; p.name = name; p.description = description; p.type = ParamType::Number; p.default_value = std::to_string(def); p.min = min; p.max = max; p.unit = unit;
+    ToolParam p; p.name = name; p.description = description; p.type = ParamType::Number; p.default_value = ParamNumberText(def); p.min = min; p.max = max; p.unit = unit;
     return p;
 }
 inline ToolParam ParamInteger(const std::string & name, const std::string & description, int def, double min = -std::numeric_limits<double>::infinity(), double max = std::numeric_limits<double>::infinity())
@@ -411,7 +419,7 @@ public:
         {
             return nullptr;
         }
-        //(an output on the grid of an input, that the algorithm left without a coordinate system, gets that of the input)
+        // an output on the grid of an input, that the algorithm left without a coordinate system, gets that of the input
         const DataTypeInfo * type = DataTypeRegistry::Get().Find(std::type_index(typeid(T)));
         if(type != nullptr && type->inherit_reference)
         {

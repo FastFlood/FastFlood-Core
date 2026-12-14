@@ -40,8 +40,8 @@ class FHVectorDraw
     Mesh m_Lines, m_Outlines, m_Fills, m_Points;
     double m_OX = 0.0, m_OY = 0.0;
     bool m_Built = false;
-    //(the texture of the icon of the points, shared by all drawings with the same icon (the tiles of a large layer), and
-    //what it was made from)
+    // the texture of the icon of the points, shared by all drawings with the same icon (the tiles of a large layer), and
+    //what it was made from
     GLuint m_IconTex = 0;
     std::string m_IconKey;
     static GLuint s_LineProg, s_FillProg, s_IconProg;
@@ -73,7 +73,7 @@ void main()
     float l = length(d);
     vec2 dir = l > 1e-6? d/l : vec2(1.0,0.0);
     vec2 n = vec2(-dir.y,dir.x);
-    //(a point is a segment of no length: the full width along it too, made round in the fragment shader)
+    // a point is a segment of no length: the full width along it too, made round in the fragment shader
     float cap = l > 1e-6? 0.5 : 1.0;
     vec2 s = mix(sa,sb,corner.x) + n * corner.y * halfwidth + dir * (corner.x * 2.0 - 1.0) * halfwidth * cap;
     side = corner.y * halfwidth;
@@ -103,7 +103,7 @@ void main()
     float total = dash.x + dash.y + dash.z + dash.w;
     if(dots == 0 && total > 0.0)
     {
-        //(on in the first or third part of the pattern; smooth over a pixel at the ends of a dash)
+        // on in the first or third part of the pattern; smooth over a pixel at the ends of a dash
         float m = mod(lpos,total);
         float e1 = dash.x, s2 = dash.x + dash.y, e2 = s2 + dash.z;
         float on = 0.0;
@@ -115,7 +115,7 @@ void main()
     vec4 c = fcolor.a < 0.0? color : vec4(fcolor.rgb,fcolor.a * alpha);
     if(dots != 0)
     {
-        //(a white ring of about 1.5 pixels at the edge)
+        // a white ring of about 1.5 pixels at the edge
         float ring = clamp(dist - (halfwidth - 2.5),0.0,1.0);
         c.rgb = mix(c.rgb,vec3(1.0),ring);
     }
@@ -476,7 +476,7 @@ public:
             std::string color;
             ColorF ic;
             if(!st.m_IconColor.empty() && fhvstyle::ColorOf(st.m_IconColor,ic)) color = fhvstyle::Hex(ic);
-            //(the texture at twice the size, for sharp edges on screens with more pixels)
+            // the texture at twice the size, for sharp edges on screens with more pixels
             if(IconTexture(st.m_PointIcon,2 * size,color) && m_IconTex != 0)
             {
                 icon = true;

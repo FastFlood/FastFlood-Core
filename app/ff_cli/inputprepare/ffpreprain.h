@@ -1251,7 +1251,7 @@ inline int FFPrepDesignStormScale(FFPrepContext &ctx)
             double w = std::log(dur_d / class_d[k]) / std::log(class_d[k + 1] / class_d[k]);
             ratio_data = scale_ratio[k] * (1.0 - w) + scale_ratio[k + 1] * w;
         }
-        //(the area of the empirical curve: the catchment, about 60% of the domain; the length scale is the domain / 2.5)
+        // the area of the empirical curve: the catchment, about 60% of the domain; the length scale is the domain / 2.5
         double A_km2 = 0.6 * std::pow(2.5 * g_parser.GetValueD("designstormscale",0),2.0);
         double emp = FFArealReductionEmpirical(A_km2,dur_h);
         double avg_ratio = ratio_data;
@@ -1509,9 +1509,9 @@ inline int FFPrepWorkerOcean(FFPrepContext &ctx)
             spline s2(x2,y2);
 
             //get the right factor for our particular model, spline interpolation of stored climate change points
-            //(the surge data go up to 100 years: above that the surge grows linearly with the log of the return
+            // the surge data go up to 100 years: above that the surge grows linearly with the log of the return
             //period, with the slope between 50 and 100 years, instead of extrapolating the spline; the tide part
-            //stays at its 100 year value)
+            //stays at its 100 year value
             double rp_ocean = std::max(1.0,(double)g_parser.GetValueD("d_ocean",0));
             double surge_rp = s(std::min(100.0,rp_ocean));
             if(rp_ocean > 100.0)

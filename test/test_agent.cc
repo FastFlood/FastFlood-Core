@@ -73,7 +73,7 @@ TEST(Agent, Requests)
             EXPECT_TRUE(j["contents"][2]["parts"][0].contains("functionResponse"));
         }else
         {
-            //(system, user, assistant with the call, tool, user with the image)
+            // system, user, assistant with the call, tool, user with the image
             ASSERT_EQ(j["messages"].size(),5u) << p;
             EXPECT_EQ(j["messages"][3]["role"],"tool");
             EXPECT_EQ(j["messages"][2]["tool_calls"][0]["function"]["arguments"],"{\"code\":\"Print(1);\"}");

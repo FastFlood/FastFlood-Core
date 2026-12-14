@@ -168,7 +168,7 @@ void FHRegisterRemoteSensingTools()
                 Grid g = fhfilt::FromMap(m);
                 if(sar)
                 {
-                    //(linear backscatter to dB: when most values are between 0 and 1)
+                    // linear backscatter to dB: when most values are between 0 and 1
                     std::vector<float> v;
                     for(size_t i = 0; i < g.N(); i += 31) if(!std::isnan(g.v[i])) v.push_back(g.v[i]);
                     if(!v.empty()) { std::nth_element(v.begin(),v.begin() + (long)(v.size() / 2),v.end()); if(v[v.size() / 2] > 0 && v[v.size() / 2] < 1.0f) for(float & x : g.v) x = (!std::isnan(x) && x > 0)? 10.0f * std::log10(x) : NaNf; }
@@ -191,7 +191,7 @@ void FHRegisterRemoteSensingTools()
                 cls.v[i] = p && q? 1.0f : (q? 2.0f : (p? 3.0f : 0.0f));
                 fl.v[i] = (!p && q)? 1.0f : 0.0f;
             }
-            //(specks: flooded patches smaller than min_cells become dry)
+            // specks: flooded patches smaller than min_cells become dry
             int mc = (int)(ctx.args.GetNumber("min_cells",4));
             if(mc > 1)
             {

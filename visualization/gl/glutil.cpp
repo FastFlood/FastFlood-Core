@@ -378,7 +378,7 @@ void APIENTRY PortableLinkProgram(GLuint program)
     {
         GLint loc = glGetUniformLocation(program,u.name.c_str());
         if(loc < 0) continue;
-        //(the numbers of the value: 1.0, vec3(1.0, 0.5, 0.0), true)
+        // the numbers of the value: 1.0, vec3(1.0, 0.5, 0.0), true
         std::vector<float> v;
         std::string t = u.value;
         size_t open = t.find('(');
@@ -413,7 +413,7 @@ void APIENTRY PortableLinkProgram(GLuint program)
 
 void InstallPortableShaders()
 {
-    //(again after every load of glad, which puts the functions of the driver back)
+    // again after every load of glad, which puts the functions of the driver back
     if(glad_glShaderSource == nullptr || glad_glShaderSource == PortableShaderSource) return;
     g_DriverShaderSource = glad_glShaderSource;
     g_DriverLinkProgram = glad_glLinkProgram;

@@ -69,12 +69,12 @@ inline std::vector<std::pair<double,double>> Curve(const std::string & name)
         std::sort(c.begin(),c.end());
         return c;
     }
-    //(after the JRC global flood depth-damage functions, Huizinga et al. 2017, Europe; check them for your use)
+    // after the JRC global flood depth-damage functions, Huizinga et al. 2017, Europe; check them for your use
     if(name == "commercial") return {{0,0},{0.5,0.15},{1,0.3},{1.5,0.45},{2,0.55},{3,0.75},{4,0.9},{5,1.0},{6,1.0}};
     if(name == "industrial") return {{0,0},{0.5,0.15},{1,0.27},{1.5,0.4},{2,0.52},{3,0.7},{4,0.85},{5,1.0},{6,1.0}};
     if(name == "agriculture") return {{0,0},{0.5,0.3},{1,0.55},{1.5,0.65},{2,0.75},{3,0.85},{4,0.95},{5,1.0},{6,1.0}};
     if(name == "none") return {};
-    return {{0,0},{0.5,0.25},{1,0.4},{1.5,0.5},{2,0.6},{3,0.75},{4,0.85},{5,0.95},{6,1.0}};    //(residential)
+    return {{0,0},{0.5,0.25},{1,0.4},{1.5,0.5},{2,0.6},{3,0.75},{4,0.85},{5,0.95},{6,1.0}};    // residential
 }
 
 inline double CurveAt(const std::vector<std::pair<double,double>> & c, double d)
@@ -95,7 +95,7 @@ inline bool Geocode(const std::string & address, const std::string & service, do
     {
         std::string l = fhod::Lower(address);
         bool nl = l.find("netherlands") != std::string::npos || l.find("nederland") != std::string::npos;
-        //(a Dutch postal code: 4 digits and 2 letters)
+        // a Dutch postal code: 4 digits and 2 letters
         for(size_t i = 0; i + 6 < l.size() + 1 && !nl; i++)
         {
             if(i + 4 <= l.size() && std::isdigit((unsigned char)(l[i])) && std::isdigit((unsigned char)(l[i + 1])) && std::isdigit((unsigned char)(l[i + 2])) && std::isdigit((unsigned char)(l[i + 3])))
@@ -293,7 +293,7 @@ inline bool Assess(std::vector<Asset> assets, const std::vector<HazardMap> & haz
             a.hazard[k] = ValueAt(items[k]->As<GeoMapf>(),a.lon,a.lat);
             if(std::isfinite(a.value) && !curve.empty()) a.damage[k] = a.value * CurveAt(curve,std::isfinite(a.hazard[k])? a.hazard[k] : 0.0);
         }
-        //(the expected annual damage: trapezoids over the exceedance probabilities)
+        // the expected annual damage: trapezoids over the exceedance probabilities
         std::vector<std::pair<double,double>> pd;
         for(size_t k = 0; k < hazards.size(); k++) if(hazards[k].rp > 0 && std::isfinite(a.damage[k])) pd.push_back({1.0 / hazards[k].rp,a.damage[k]});
         if(pd.size() >= 1)
@@ -301,8 +301,8 @@ inline bool Assess(std::vector<Asset> assets, const std::vector<HazardMap> & haz
             std::sort(pd.begin(),pd.end());
             double ead = 0;
             for(size_t k = 0; k + 1 < pd.size(); k++) ead += 0.5 * (pd[k].second + pd[k + 1].second) * (pd[k + 1].first - pd[k].first);
-            //(option zero_rp: the return period without damage, the damage falls to 0 between it and the most
-            //frequent return period; without it that part is not counted)
+            // option zero_rp: the return period without damage, the damage falls to 0 between it and the most
+            //frequent return period; without it that part is not counted
             double zp = o.count("zero_rp") && std::atof(o.at("zero_rp").c_str()) > 0? 1.0 / std::atof(o.at("zero_rp").c_str()) : 0.0;
             if(zp > pd.back().first) ead += 0.5 * pd.back().second * (zp - pd.back().first);
             a.ead = ead;

@@ -63,7 +63,7 @@ inline Geom GeomOf(Feature * f)
     }
     if(parts.empty()) return nullptr;
     if(parts.size() == 1) return Geom(parts[0]);
-    //(polygons together as a multipolygon, lines as a multiline, else a collection)
+    // polygons together as a multipolygon, lines as a multiline, else a collection
     OGRwkbGeometryType t = wkbFlatten(parts[0]->getGeometryType());
     bool same = true;
     for(auto * p : parts) same = same && wkbFlatten(p->getGeometryType()) == t;
@@ -157,7 +157,7 @@ inline Geom UnionOf(ShapeFile * s)
     OGRGeometry * u = c->UnionCascaded();
     if(u == nullptr)
     {
-        //(not only polygons: union one by one)
+        // not only polygons: union one by one
         OGRGeometry * acc = c->getGeometryRef(0)->clone();
         for(int i = 1; i < c->getNumGeometries(); i++) { OGRGeometry * n = acc->Union(c->getGeometryRef(i)); delete acc; acc = n; if(acc == nullptr) break; }
         u = acc;
@@ -251,7 +251,7 @@ inline GeoMapf * Sieve(const GeoMapf * m, int min_cells, bool eight)
                 }
             }
         }
-        //(for every small area the neighbouring area with the most cells)
+        // for every small area the neighbouring area with the most cells
         std::vector<int> best(size.size(),-1);
         for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
         {
@@ -267,7 +267,7 @@ inline GeoMapf * Sieve(const GeoMapf * m, int min_cells, bool eight)
             }
         }
         bool changed = false;
-        //(the smallest first: an area takes the value its neighbour has now)
+        // the smallest first: an area takes the value its neighbour has now
         for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
         {
             int a = lab[(size_t)(r) * C + c];
@@ -304,7 +304,7 @@ inline GeoMapf * Mosaic(const std::vector<const GeoMapf *> & maps)
         const GeoMapf * m = maps[k];
         to[k] = Transform(m->projectionstring(),f->projectionstring());
         back[k] = Transform(f->projectionstring(),m->projectionstring());
-        //(the corners and the middles of the edges of the map in the coordinates of the first)
+        // the corners and the middles of the edges of the map in the coordinates of the first
         for(int a = 0; a <= 2; a++) for(int b = 0; b <= 2; b++)
         {
             double x = m->west() + 0.5 * a * m->nrCols() * m->cellSizeX(), y = m->north() + 0.5 * b * m->nrRows() * m->cellSizeY();
@@ -312,7 +312,7 @@ inline GeoMapf * Mosaic(const std::vector<const GeoMapf *> & maps)
             x0 = std::min(x0,x); x1 = std::max(x1,x); y0 = std::min(y0,y); y1 = std::max(y1,y);
         }
     }
-    //(aligned to the cells of the first)
+    // aligned to the cells of the first
     int c0 = (int)(std::floor((x0 - f->west()) / cx + 1e-9)), c1 = (int)(std::ceil((x1 - f->west()) / cx - 1e-9));
     int r0 = (int)(std::floor((y1 - f->north()) / cy + 1e-9)), r1 = (int)(std::ceil((y0 - f->north()) / cy - 1e-9));
     int R = std::max(1,r1 - r0), C = std::max(1,c1 - c0);

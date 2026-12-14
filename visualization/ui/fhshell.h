@@ -70,7 +70,8 @@ public:
         Climate,
         Files,
         Module,            // a panel of a module (m_ModulePanel)
-        Adaptation         // measures of the database of adaptation options
+        Adaptation,        // measures of the database of adaptation options
+        Structures         // levees, walls, buildings, bridges and 3D objects, and their loads
     };
 
 public:
@@ -166,7 +167,19 @@ private:
     float m_EditorWidth = 520.0f;
     float m_LayersWidth = 300.0f;
     float m_RibbonHeight = 0.0f;
+    float m_TopRightLeft = 0.0f;           // the left edge of the buttons at the right of the tab row, of the last frame
     float m_StatusHeight = 0.0f;
+    // small windows and phones: a ribbon of icons; on narrow ones the panels open as a sheet at the bottom of the map
+    // instead of at its side (m_SheetFrac: its part of the height, dragged by its handle)
+    bool m_Small = false;
+    bool m_Sheet = false;
+    float m_SheetFrac = 0.5f;
+    float m_SheetHeight = 0.0f;
+    float TabHeight() const;
+    // the panel at the side of the map (not as a sheet below it)
+    bool DrawerOnSide() const { return m_Drawer != Drawer::None && !m_Sheet; }
+    void LayoutForScreen();
+    void TouchScroll();
     ImVec2 m_MapMin = ImVec2(0,0);
     ImVec2 m_MapMax = ImVec2(0,0);
     bool m_WantMouse = false;
@@ -233,7 +246,7 @@ private:
     size_t m_ConsoleSeen = 0;
 
     // map interaction
-    enum class MapTool { Navigate, DrawArea, Probe, PickPoint, Profile, EditRaster, EditVector, DrawMeasure, Measure, Select };
+    enum class MapTool { Navigate, DrawArea, Probe, PickPoint, Profile, EditRaster, EditVector, DrawMeasure, Measure, Select, DrawStructure };
     MapTool m_MapTool = MapTool::Navigate;
     bool m_Dragging = false;
     ImVec2 m_DragStart = ImVec2(0,0);
@@ -441,6 +454,7 @@ private:
     void DrawRibbonScript();
     void DrawRibbonRight();
     float RibbonRightWidth();
+    bool TopRowNarrow() const;
     void SelectTab(const std::string & t);
     void DrawStatusBar();
     void FrameContents();
@@ -796,6 +810,13 @@ private:
     std::shared_ptr<struct FHAdaptState> m_AS;
     FHAdaptState & AS();
     void DrawAdaptation();
+    // structures: drawn or placed on the map, given to the runs as barriers, their loads from the results
+    std::shared_ptr<struct FHStructState> m_ST;
+    FHStructState & ST();
+    void DrawStructures();
+    void DrawStructureTool();
+    void AddStructure(const std::vector<std::pair<double,double>> & pts);
+    std::string StructureBarrierFile();
     // export of the map: as on the screen, or a figure for print (projections of the world, axes, color bar), image or PDF
     std::shared_ptr<struct FHExportState> m_EX;
     FHExportState & EX();

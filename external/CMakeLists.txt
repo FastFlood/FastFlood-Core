@@ -12,6 +12,9 @@ file(GLOB_RECURSE GLFW_EXT_SRC
 
 list(REMOVE_ITEM FH_external_SRC ${GLAD_SRC})
 list(REMOVE_ITEM FH_external_SRC ${GLFW_EXT_SRC})
+# Jolt Physics is a library of its own (external/jolt/CMakeLists.txt, only with FH_EXPERIMENTAL)
+list(FILTER FH_external_SRC EXCLUDE REGEX "/external/jolt/")
+list(FILTER FH_external_HDR EXCLUDE REGEX "/external/jolt/")
 # the platform files that the glob above does not take, as the own builds of AngelScript and nanogui add them:
 #  - AngelScript calls native functions on ARM64 through assembly (as_callfunc_arm64.cpp needs it)
 #  - nanogui's file dialog and window state on macOS are Objective-C++ (darwin.mm)

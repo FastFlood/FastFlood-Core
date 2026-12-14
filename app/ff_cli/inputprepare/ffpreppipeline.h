@@ -88,7 +88,7 @@ inline int LoadInputPrepareOutput(ArgParser &g_parser,FFInputs &g_input)
     FF_PREP_STEP(FFPrepDomainCheck);
 
     //OpenStreetMap data, for water areas, culverts, storm drains or export
-    //(roads and buildings need zoom 15; only the water areas: the zoom of the grid, see FFPrepOSMWaterLevels)
+    // roads and buildings need zoom 15; only the water areas: the zoom of the grid, see FFPrepOSMWaterLevels
     if(FFPrepNeedsFullOSM(g_parser))
     {
         FFPrefetchPMTiles(g_input.DEM,FF_URL_OSM,{15},g_input.ff_input_token,1.0,1.0);

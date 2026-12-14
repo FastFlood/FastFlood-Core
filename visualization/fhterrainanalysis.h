@@ -70,7 +70,7 @@ inline GeoMapf * Smooth(GeoMapf * m, double sigma)
     for(int i = -R; i <= R; i++) w[(size_t)(i + R)] = std::exp(-0.5 * i * i/(sigma * sigma));
     int rows = m->nrRows(), cols = m->nrCols();
     std::vector<double> tmp((size_t)(rows) * cols,0.0), tw((size_t)(rows) * cols,0.0);
-    //(along the rows, then along the columns)
+    // along the rows, then along the columns
     for(int r = 0; r < rows; r++)
     {
         for(int c = 0; c < cols; c++)

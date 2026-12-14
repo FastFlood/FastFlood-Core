@@ -8,6 +8,7 @@
 #include "../layers/geo/mappmtileslayer.h"
 #include "../layers/geo/fhimagelayer.h"
 #include "../fhframepacing.h"
+#include "misc/cpp/imgui_stdlib.h"
 
 // --- layers -------------------------------------------------------------------------------------------------------------
 
@@ -80,6 +81,20 @@ static const FHGradientPreset * FHGradientPicker(const char * id, const ColorGra
             ImGui::GetWindowDrawList()->AddText(ImVec2(q.x + 130.0f * s,q.y + (ImGui::GetFrameHeight() - ImGui::GetFontSize()) * 0.5f),ImGui::ColorConvertFloat4ToU32(c.text),(g.name + (g.unit.empty()? std::string() : "  (" + g.unit + ")")).c_str());
             ImGui::PopID();
         }
+        //the colors of the layer as a scale of its own (added to this list, kept in the file of the scales)
+        ImGui::Separator();
+        static std::string new_name;
+        ImGui::SetNextItemWidth(170.0f * s);
+        ImGui::InputTextWithHint("##newscale","a name for these colors",&new_name);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(new_name.empty());
+        if(ImGui::Button("Save as a scale"))
+        {
+            FHSetGradient(FHGradientFrom(new_name,current));
+            new_name.clear();
+        }
+        ImGui::EndDisabled();
+        FHUI::TextSecondary("Edit the scales in Settings > General > Color scales");
         ImGui::EndPopup();
     }
     ImGui::PopID();
@@ -190,7 +205,7 @@ void FHShell::DrawImageAdjust(const std::shared_ptr<UILayer> & l, FHImageLayer *
     ImGui::TextColored(c.text_disabled,"(the file is not changed)");
     if(a != im->m_Adjust)
     {
-        //(a large image is made again when the slider is let go)
+        // a large image is made again when the slider is let go
         std::vector<GeoMapf *> bands = FHImageSources(im);
         size_t px = bands.empty()? 0 : (size_t)(bands[0]->nrRows()) * bands[0]->nrCols();
         if(bands.empty())
@@ -221,7 +236,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
     std::string name = l->GetName();
     float full_w = ImGui::GetContentRegionAvail().x - 8.0f * s;
     MapLayerStyle * st = l->GetStyleRP();
-    //(the history of commands gets the change when it is finished, see TrackStyles)
+    // the history of commands gets the change when it is finished, see TrackStyles
     float op = (float)(1.0 - st->m_transparency);
     ImGui::SetNextItemWidth(full_w);
     if(ImGui::SliderFloat("##op",&op,0.0f,1.0f,"Opacity  %.2f"))
@@ -328,7 +343,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
             if(ImGui::Combo("##hsmode",&hm,modes,4))
             {
                 st->m_HSMode = hm;
-                //(the adaptive view takes the range over again)
+                // the adaptive view takes the range over again
                 if(hm == 3)
                 {
                     st->m_RangeManual = false;
@@ -386,7 +401,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
                 st->m_Intervalb1.m_max = 0.0;
             }else if(follows_view && st->m_Intervalb1.m_max > st->m_Intervalb1.m_min)
             {
-                //(the range of the view as it is now, to change from)
+                // the range of the view as it is now, to change from
             }else
             {
                 //start from the range of the data (in memory, or the statistics of the file; a cloud geotiff: what the
@@ -413,7 +428,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
         {
             double mn = st->m_Intervalb1.m_min, mx = st->m_Intervalb1.m_max;
             float hw = (full_w - 6.0f * s) * 0.5f;
-            //(applied while typing: the colors change with every key, not only when the field is left)
+            // applied while typing: the colors change with every key, not only when the field is left
             ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputScalar,true);
             ImGui::SetNextItemWidth(hw);
             bool ch = ImGui::InputDouble("##vmin",&mn,0.0,0.0,"%.4g");
@@ -463,7 +478,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
                 struct HistEntry { const void * data = nullptr; FHHistogram h; bool view = false; double t = 0.0; };
                 static std::map<size_t,HistEntry> hcache;
                 HistEntry & he = hcache[l->GetUID()];
-                //(made again for other data, and every few seconds for data that changes, such as a running model)
+                // made again for other data, and every few seconds for data that changes, such as a running model
                 double now = ImGui::GetTime();
                 if(he.data != (const void *)(hm) || (!he.view && now - he.t > 5.0))
                 {
@@ -757,7 +772,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
                     }
                 }else
                 {
-                    //(a large file: the range of the attribute, known after a moment, or set)
+                    // a large file: the range of the attribute, known after a moment, or set
                     double amn = 0.0, amx = 1.0;
                     bool known = lv->AttributeRange(st->m_FillStyle.m_AttributeName,amn,amx);
                     bool manual = st->m_FillStyle.m_Range.m_max > st->m_FillStyle.m_Range.m_min;
@@ -803,7 +818,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
                         if(ImGui::Selectable("One height",st->m_ExtrudeAttribute.empty())) st->m_ExtrudeAttribute.clear();
                         for(size_t k = 0; k < attrs.size(); k++)
                         {
-                            //(attributes with numbers)
+                            // attributes with numbers
                             if(!attr_numeric[k]) continue;
                             if(ImGui::Selectable(attrs[k].c_str(),attrs[k] == st->m_ExtrudeAttribute)) st->m_ExtrudeAttribute = attrs[k];
                         }
@@ -866,7 +881,7 @@ void FHShell::DrawPMTilesStyle(const std::shared_ptr<UILayer> & l, MapPMTilesLay
         if(ImGui::ColorEdit4(label,col,ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar))
         {
             cf = ColorF(col[0],col[1],col[2],col[3]);
-            //(a color chosen: the colors of the style)
+            // a color chosen: the colors of the style
             pml->m_SourceLayerColors = false;
         }
     };
@@ -1042,7 +1057,7 @@ bool FHShell::RestoreRemovedLayer()
         RemovedLayer r = m_RemovedLayers.back();
         m_RemovedLayers.pop_back();
         if(!r.layer) continue;
-        //(back at its place in the drawing order)
+        // back at its place in the drawing order
         m_Window->AddLayer(r.layer);
         std::vector<std::shared_ptr<UILayer>> all = m_Window->Layers();
         int now = (int)(all.size()) - 1;
@@ -1066,7 +1081,7 @@ std::string FHShell::RenameLayerUI(const std::shared_ptr<UILayer> & l, const std
     if(got.empty() || got == old) return got;
     size_t id = GetCommandLog().Add("ui","MapLayerRename(" + ScriptQuote(old) + ", " + ScriptQuote(new_name) + ")");
     GetCommandLog().Finish(id,true);
-    //(what the interface knows by the name of the layer)
+    // what the interface knows by the name of the layer
     if(m_TableData == old) m_TableData = got;
     auto ck = m_ClickLayers.find(old);
     if(ck != m_ClickLayers.end()) { std::string k = ck->second; m_ClickLayers.erase(ck); m_ClickLayers[got] = k; }
@@ -1085,6 +1100,8 @@ void FHShell::DrawLayers()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     float h = m_MapMax.y - m_MapMin.y;
+    // (on a small screen it leaves some of the map)
+    if(m_Small) m_LayersWidth = std::min(m_LayersWidth,std::max(220.0f * s,(m_MapMax.x - m_MapMin.x) * 0.85f));
     ImGui::SetNextWindowPos(m_MapMin);
     ImGui::SetNextWindowSize(ImVec2(m_LayersWidth,h));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,12.0f * s));
@@ -1107,7 +1124,7 @@ void FHShell::DrawLayers()
     ImGui::PopFont();
     float bs = ImGui::GetFrameHeight();
     ImGui::SameLine(m_LayersWidth - 4.0f * bs - 26.0f * s);
-    //(the legend is of the map, not of a layer: here, not in the style of every layer)
+    // the legend is of the map, not of a layer: here, not in the style of every layer
     if(FHUI::IconButton(ICON_LC_LIST,m_ShowLegend? "Hide the legend (the colors and the value at the cursor, on the map)" : "Show the legend (the colors and the value at the cursor, on the map)",m_ShowLegend,bs))
     {
         m_ShowLegend = !m_ShowLegend;
@@ -1131,7 +1148,7 @@ void FHShell::DrawLayers()
     FHUI::CapNextWindow();
     if(ImGui::BeginPopup("##adddata"))
     {
-        //(files on the map, data of the session, data of the web)
+        // files on the map, data of the session, data of the web
         if(ImGui::MenuItem(ICON_LC_FOLDER_OPEN "  Open files..."))
         {
             ImGui::CloseCurrentPopup();
@@ -1230,7 +1247,7 @@ void FHShell::DrawLayers()
     //a layer dropped on another: its place in the drawing order (after the list)
     std::shared_ptr<UILayer> move_layer;
     int move_delta = 0;
-    //(the band of an image that is edited is not a layer of its own for the user)
+    // the band of an image that is edited is not a layer of its own for the user
     std::shared_ptr<UILayer> helper = EditHelperLayer();
     auto done = [](const std::string & line){ size_t id = GetCommandLog().Add("ui",line); GetCommandLog().Finish(id,true); };
     auto index_of = [&](const std::shared_ptr<UILayer> & x){ for(size_t k = 0; k < layers.size(); k++) if(layers[k] == x) return (int)(k); return -1; };
@@ -1282,7 +1299,7 @@ void FHShell::DrawLayers()
             l->SetActive(!vis);
             done("MapLayerVisible(" + ScriptQuote(name) + ", " + (vis? "false" : "true") + ")");
         }
-        //(comparing: in which pane the layer is shown)
+        // comparing: in which pane the layer is shown
         DrawCompareLayerChip(l,fh);
         //the heights of the 3D view: a toggle of its own, apart from the visibility (a hidden raster still gives the
         //heights); on the right with the other buttons, shown when this raster is the terrain, and on hovering over the
@@ -1292,8 +1309,8 @@ void FHShell::DrawLayers()
         bool is_raster = dynamic_cast<MapRasterLayer *>(l.get()) != nullptr && !l->GetStyleRP()->m_IsRasterDualVector && l != m_Window->m_LiveLayer;
         bool terrain_btn = terrain || ((hov || sel) && is_raster);
         bool row_btns = hov || sel;
-        //(the buttons on the right: always the menu; zoom and remove on hover or for the selected layer; the space is
-        //the same with or without them, so nothing moves under the mouse)
+        // the buttons on the right: always the menu; zoom and remove on hover or for the selected layer; the space is
+        //the same with or without them, so nothing moves under the mouse
         int right_n = 1 + 2 + (is_raster || terrain? 1 : 0);
         ImGui::SameLine(0,6.0f * s);
         float name_w = w - (ImGui::GetCursorScreenPos().x - p.x) - fh * right_n - 4.0f * s * right_n - 8.0f * s;
@@ -1303,7 +1320,7 @@ void FHShell::DrawLayers()
         {
             //renamed in place: Enter keeps the name, Escape or a click elsewhere does not
             ImGui::SetNextItemWidth(std::max(40.0f * s,name_w));
-            //(the field gets the keys in the first frames; after that, a click elsewhere ends the renaming)
+            // the field gets the keys in the first frames; after that, a click elsewhere ends the renaming
             bool starting = m_RenameFrames > 0;
             if(m_RenameFrames == 3) ImGui::SetKeyboardFocusHere();
             if(m_RenameFrames > 0) m_RenameFrames--;
@@ -1341,7 +1358,7 @@ void FHShell::DrawLayers()
                 {
                     size_t uid = *(const size_t *)(pl->Data);
                     bool above = ImGui::GetIO().MousePos.y < p.y + rh * 0.5f;
-                    //(where it goes: a line above or below this row)
+                    // where it goes: a line above or below this row
                     float ly = above? p.y : p.y + rh;
                     dl->AddLine(ImVec2(p.x,ly),ImVec2(p.x + w,ly),ImGui::ColorConvertFloat4ToU32(c.accent),2.5f * s);
                     if(pl->IsDelivery() && uid != l->GetUID())
@@ -1350,7 +1367,7 @@ void FHShell::DrawLayers()
                         int si = index_of(src), ti = i;
                         if(si >= 0)
                         {
-                            //(index 0 is drawn first, at the bottom; the list shows the top first)
+                            // index 0 is drawn first, at the bottom; the list shows the top first
                             int final_i = above? (si < ti? ti : ti + 1) : (si < ti? ti - 1 : ti);
                             move_layer = src;
                             move_delta = final_i - si;
@@ -1415,7 +1432,7 @@ void FHShell::DrawLayers()
             ImGui::SetCursorScreenPos(ImVec2(bx,p.y + 3.0f * s));
             if(FHUI::IconButton(ICON_LC_TRASH_2,"Remove from the map (it can come back: Undo, or Ctrl+Z)",false,fh))
             {
-                //(after the list: the layer is still drawn in this frame)
+                // after the list: the layer is still drawn in this frame
                 remove_after = l;
             }
             bx -= fh + 4.0f * s;
@@ -1504,7 +1521,7 @@ void FHShell::DrawLayers()
         RemoveLayerUndoable(remove_after);
         remove_after.reset();
     }
-    //(layers that are gone are not open)
+    // layers that are gone are not open
     for(auto it = m_ExpandedLayers.begin(); it != m_ExpandedLayers.end();)
     {
         if(!m_Window->GetLayerByUID(*it)) it = m_ExpandedLayers.erase(it); else ++it;
@@ -1568,7 +1585,7 @@ void FHShell::DrawAttributeTable()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    //(a large layer: its table is read from its file)
+    // a large layer: its table is read from its file
     if(fhvec::LargeVector * lv = FHLargeOf(m_Window->GetLayerByName(m_TableData).get()))
     {
         DrawLargeAttributeTable(lv);
@@ -1587,7 +1604,7 @@ void FHShell::DrawAttributeTable()
     ImVec2 center((m_MapMin.x + m_MapMax.x) * 0.5f,(m_MapMin.y + m_MapMax.y) * 0.5f);
     ImGui::SetNextWindowPos(center,ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
     FHUI::CapNextWindow();
-    ImGui::SetNextWindowSize(ImVec2(820.0f * s,480.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(820.0f * s,480.0f * s)),ImGuiCond_Appearing);
     bool open = true;
     std::string title = std::string(ICON_LC_TABLE) + "  " + m_TableData + "###attrtable";
     if(ImGui::Begin(title.c_str(),&open,ImGuiWindowFlags_NoCollapse))
@@ -1678,7 +1695,7 @@ void FHShell::DrawLargeAttributeTable(fhvec::LargeVector * lv)
     ImVec2 center((m_MapMin.x + m_MapMax.x) * 0.5f,(m_MapMin.y + m_MapMax.y) * 0.5f);
     ImGui::SetNextWindowPos(center,ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
     FHUI::CapNextWindow();
-    ImGui::SetNextWindowSize(ImVec2(820.0f * s,480.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(820.0f * s,480.0f * s)),ImGuiCond_Appearing);
     bool open = true;
     std::string title = std::string(ICON_LC_TABLE) + "  " + m_TableData + "###attrtable";
     if(ImGui::Begin(title.c_str(),&open,ImGuiWindowFlags_NoCollapse))
@@ -1705,7 +1722,7 @@ void FHShell::DrawLargeAttributeTable(fhvec::LargeVector * lv)
                 ImGui::TableSetupColumn(in.fields[(size_t)(a)].name.c_str());
             }
             ImGui::TableHeadersRow();
-            //(the order: a field, or the feature id for the first column)
+            // the order: a field, or the feature id for the first column
             if(ImGuiTableSortSpecs * ss = ImGui::TableGetSortSpecs())
             {
                 if(ss->SpecsCount > 0)
@@ -1745,7 +1762,7 @@ void FHShell::DrawLargeAttributeTable(fhvec::LargeVector * lv)
             }
             ImGui::EndTable();
         }
-        //(rows on their way: the window is drawn again soon)
+        // rows on their way: the window is drawn again soon
         if(pg.Busy() || pg.Count() < 0) FHRequestFrames(0.25);
     }
     ImGui::End();

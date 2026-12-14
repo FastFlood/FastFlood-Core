@@ -77,12 +77,12 @@ inline GeoMapf * Geomorphons(const GeoMapf * dem, double radius, double flat_deg
                     float z = dem->data[rr][cc];
                     if(fhgis::IsMV(z)) continue;
                     double t = (z - z0) / (s * step);
-                    up = std::max(up,t);       //(the zenith side: the highest line of sight)
-                    down = std::max(down,-t);  //(the nadir side: the lowest)
+                    up = std::max(up,t);       // the zenith side: the highest line of sight
+                    down = std::max(down,-t);  // the nadir side: the lowest
                     any = true;
                 }
                 if(!any) continue;
-                //(the zenith and nadir angles: 90 - the angle up, 90 - the angle down)
+                // the zenith and nadir angles: 90 - the angle up, 90 - the angle down
                 double phi = 90.0 - std::atan(up) * 180.0 / 3.14159265358979;
                 double psi = 90.0 - std::atan(down) * 180.0 / 3.14159265358979;
                 double t = std::atan(tflat) * 180.0 / 3.14159265358979;
@@ -179,10 +179,10 @@ inline Quadric FitQuadric(const GeoMapf * dem, int size, double exponent, const 
                 lon = -(zxx * p * p + 2 * zxy * p * qq + zyy * qq * qq) / g2;
                 cros = -(zxx * qq * qq - 2 * zxy * p * qq + zyy * p * p) / g2;
             }
-            //(the curvatures in the main directions: the eigenvalues of the second derivatives, convex positive)
+            // the curvatures in the main directions: the eigenvalues of the second derivatives, convex positive
             double tr = zxx + zyy, det = zxx * zyy - zxy * zxy;
             double disc = std::sqrt(std::max(0.0,0.25 * tr * tr - det));
-            double e1 = 0.5 * tr + disc, e2 = 0.5 * tr - disc;   //(e1 >= e2; concave up positive)
+            double e1 = 0.5 * tr + disc, e2 = 0.5 * tr - disc;   // e1 >= e2; concave up positive
             double kmax = -e2, kmin = -e1;
             int feature = PLANAR;
             if(std::sqrt(g2) > ts)
@@ -264,7 +264,7 @@ inline GeoMapf * WindowStatistics(const GeoMapf * m, const std::string & method,
                     double next = acc + v[k].second;
                     if(next >= target)
                     {
-                        //(between the middles of the weights of neighbouring values)
+                        // between the middles of the weights of neighbouring values
                         if(k + 1 < v.size() && weights != "gaussian" && v.size() > 1)
                         {
                             double pos = q * (v.size() - 1);
@@ -369,7 +369,7 @@ inline GeoMapf * Texture(const GeoMapf * m, const std::string & measure, int siz
                     if(std::abs(r2 - r) > h || std::abs(c2 - c) > h) continue;
                     int a = q[(size_t)(r1) * C + c1], b = q[(size_t)(r2) * C + c2];
                     if(a < 0 || b < 0) continue;
-                    //(symmetric)
+                    // symmetric
                     P[(size_t)(a) * levels + b] += 1; P[(size_t)(b) * levels + a] += 1; n += 2;
                 }
                 if(n <= 0) continue;

@@ -237,7 +237,7 @@ public:
         res.error = "Running programs is not supported on this platform";
         return res;
 #elif defined(_WIN32)
-        //(no shell: the program and the arguments as the program splits them again)
+        // no shell: the program and the arguments as the program splits them again
         if(ProcessIsBatchFile(program))
         {
             res.error = "Not started: " + program + " is a batch file (run through cmd.exe, which can not be given arguments safely)";
@@ -292,8 +292,8 @@ public:
         std::vector<wchar_t> cmd_buf(wcmd.begin(),wcmd.end());
         cmd_buf.push_back(0);
         std::wstring wdir = wide(working_dir);
-        //(a program given as a file that exists is started as that file, not looked up from the command line, where a
-        //path with spaces could name another program; else as before, by name, with .exe added)
+        // a program given as a file that exists is started as that file, not looked up from the command line, where a
+        //path with spaces could name another program; else as before, by name, with .exe added
         std::wstring wprog;
         {
             std::error_code ec;

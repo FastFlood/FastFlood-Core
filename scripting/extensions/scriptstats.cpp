@@ -395,7 +395,7 @@ template<class T> CScriptArray * SPolyFit(const T * a, const T * b, int degree)
         Fail("A fit of degree " + std::to_string(degree) + " needs more than " + std::to_string(degree) + " values");
         return NewArray({});
     }
-    //(x scaled to -1..1 for the accuracy, the coefficients back afterwards)
+    // x scaled to -1..1 for the accuracy, the coefficients back afterwards
     double lo = *std::min_element(x.begin(),x.end()), hi = *std::max_element(x.begin(),x.end());
     double c = 0.5 * (lo + hi), s = hi > lo? 0.5 * (hi - lo) : 1.0;
     Eigen::MatrixXd A((Eigen::Index)(x.size()),degree + 1);
@@ -411,7 +411,7 @@ template<class T> CScriptArray * SPolyFit(const T * a, const T * b, int degree)
     std::vector<double> out((size_t)(degree) + 1,0.0);
     for(int d = 0; d <= degree; d++)
     {
-        //(x - c)^d = sum_j binom(d,j) x^j (-c)^(d-j)
+        // x - c)^d = sum_j binom(d,j) x^j (-c)^(d-j
         double binom = 1.0;
         for(int j = 0; j <= d; j++)
         {

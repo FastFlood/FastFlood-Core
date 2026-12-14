@@ -216,7 +216,7 @@ inline std::unique_ptr<OGRGeometry> GeometryOf(Feature * f, OGRwkbGeometryType l
     OGRwkbGeometryType flat = wkbFlatten(layer_type);
     if(flat != wkbUnknown && flat != wkbNone && wkbFlatten(g->getGeometryType()) != flat)
     {
-        //(a polygon into a layer of multipolygons and the like; forceTo takes the geometry and gives another)
+        // a polygon into a layer of multipolygons and the like; forceTo takes the geometry and gives another
         g = ForceGeometryTo(std::move(g),layer_type);
     }
     return g;
@@ -425,8 +425,8 @@ public:
             if(sr->exportToWkt(&wkt) == OGRERR_NONE && wkt != nullptr) in.wkt = wkt;
             CPLFree(wkt);
         }
-        //(changes go back into the file: a format that updates features in place, and the file is not a copy; whether the
-        //file can be written is known when it is opened for writing)
+        // changes go back into the file: a format that updates features in place, and the file is not a copy; whether the
+        //file can be written is known when it is opened for writing
         static const char * updatable[] = {"GPKG","ESRI Shapefile","SQLite","PostgreSQL","OpenFileGDB","MapInfo File"};
         s->m_CanUpdate = false;
         for(const char * d : updatable) s->m_CanUpdate = s->m_CanUpdate || (!in.converted && in.driver == d);
@@ -528,7 +528,7 @@ public:
         l->Layer()->ResetReading();
         if(start > 0 && l->Layer()->SetNextByIndex(start) != OGRERR_NONE)
         {
-            //(formats without random access: skip the features one by one)
+            // formats without random access: skip the features one by one
             l->Layer()->ResetReading();
             for(int64_t i = 0; i < start; i++)
             {
@@ -638,7 +638,7 @@ public:
         if(fi < 0) return false;
         auto l = Acquire();
         if(!l->Ok()) return false;
-        //(only the field is read: the geometry and the other fields are skipped)
+        // only the field is read: the geometry and the other fields are skipped
         std::vector<std::string> ign{"OGR_GEOMETRY"};
         for(const Field & f : m_Info.fields)
         {
@@ -722,7 +722,7 @@ public:
         auto l = Acquire();
         if(!l->Ok()) { err = "The data can not be read"; return false; }
         std::string fidcol = m_Info.fid_column.empty()? std::string("FID") : QuoteId(m_Info.fid_column);
-        //(the id first under its own name, so it is there whatever the dialect does with the id column)
+        // the id first under its own name, so it is there whatever the dialect does with the id column
         std::string sql = "SELECT " + fidcol + " AS fh_row_id";
         for(const Field & f : m_Info.fields) sql += ", " + QuoteId(f.name);
         sql += " FROM " + QuoteId(m_Info.layer);
@@ -735,7 +735,7 @@ public:
             err = std::string("The table could not be read: ") + CPLGetLastErrorMsg();
             return false;
         }
-        //(the columns by name: a dialect may take the id column as the id of the result instead of a field)
+        // the columns by name: a dialect may take the id column as the id of the result instead of a field
         OGRFeatureDefn * rd = r->GetLayerDefn();
         int idcol = rd->GetFieldIndex("fh_row_id");
         std::vector<int> cols;
@@ -763,7 +763,7 @@ public:
             return false;
         }
         if(batch.Empty()) return true;
-        //(the handles that read keep a view of the file from before: they are closed when they come back)
+        // the handles that read keep a view of the file from before: they are closed when they come back
         {
             std::lock_guard<std::mutex> lock(m_Mutex);
             for(Handle & h : m_Free) GDALClose(h.ds);
@@ -818,7 +818,7 @@ public:
         layer->SyncToDisk();
         GDALClose(h.ds);
         m_Generation++;
-        //(the extent and the count after the change)
+        // the extent and the count after the change
         Handle r = OpenHandle(false);
         if(r.ds != nullptr)
         {

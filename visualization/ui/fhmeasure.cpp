@@ -242,7 +242,7 @@ void FHShell::DrawMeasureTool()
         dl->AddCircleFilled(q,5.0f * s,white);
         dl->AddCircleFilled(q,3.0f * s,col);
     }
-    //(the labels of the parts, when the points are all on the screen)
+    // the labels of the parts, when the points are all on the screen
     if(all_on && !m_MeasureArea)
     {
         for(size_t i = 1; i < sp.size() && i - 1 < parts.size(); i++)
@@ -267,7 +267,7 @@ void FHShell::DrawMeasureTool()
         result = pts.size() >= 2? "Distance " + FHMeasureLength(total) : std::string("Click two or more points");
     }
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f);
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth : 0.0f);
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f);
     ImGui::SetNextWindowPos(ImVec2((left + right) * 0.5f,m_MapMin.y + 12.0f * s),ImGuiCond_Always,ImVec2(0.5f,0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,8.0f * s);
     ImGui::Begin("##measure",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
@@ -304,7 +304,7 @@ void FHShell::DrawMeasureTool()
     ImGui::SameLine(0,4.0f * s);
     if(FHUI::IconButton(ICON_LC_LAYERS,"Add as a vector layer (GeoJSON)",false,bs) && has)
     {
-        //(a GeoJSON file in the temporary folder, opened as a layer)
+        // a GeoJSON file in the temporary folder, opened as a layer
         std::error_code ec;
         std::filesystem::path dir = std::filesystem::temp_directory_path(ec) / "fasthazard";
         std::filesystem::create_directories(dir,ec);
@@ -387,7 +387,7 @@ void FHShell::DrawShortcuts()
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y * 0.5f),ImGuiCond_Appearing,ImVec2(0.5f,0.5f));
-    ImGui::SetNextWindowSize(ImVec2(620.0f * s,560.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(620.0f * s,560.0f * s)),ImGuiCond_Appearing);
     if(ImGui::Begin(ICON_LC_KEYBOARD "  Keyboard shortcuts###shortcuts",&m_ShowShortcuts,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
         std::string group;
@@ -438,7 +438,7 @@ void FHShell::CopyMap(bool coordinates_only)
     if(!coordinates_only)
     {
         //the map as an image where the clipboard takes images (fhplatform.h): the pixels of the map area of the window
-        //(taken after this frame is drawn)
+        // taken after this frame is drawn
         if(fhplatform::Caps().screenshots_to_clipboard)
         {
             ImVec2 sc = ImGui::GetIO().DisplayFramebufferScale;

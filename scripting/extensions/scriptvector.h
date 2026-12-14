@@ -141,7 +141,7 @@ inline ShapeFile * AS_SaveThisVector(const std::string & name)
         }
         std::error_code ec;
         std::filesystem::path parent = std::filesystem::path(p).parent_path();
-        //(a missing folder is made, as for maps)
+        // a missing folder is made, as for maps
         if(!parent.empty() && !std::filesystem::exists(parent,ec) && !std::filesystem::create_directories(parent,ec))
         {
             throw std::runtime_error("The folder to save the vector data in could not be made: " + parent.string() + (ec? " (" + ec.message() + ")" : std::string()));
@@ -162,7 +162,7 @@ inline void AS_SaveVectorFile(ShapeFile * s, const std::string & name)
     }
     std::error_code ec;
     std::filesystem::path parent = std::filesystem::path(path).parent_path();
-    //(a missing folder is made, as for maps)
+    // a missing folder is made, as for maps
     if(!parent.empty() && !std::filesystem::exists(parent,ec) && !std::filesystem::create_directories(parent,ec))
     {
         throw std::runtime_error("The folder to save the vector data in could not be made: " + parent.string() + (ec? " (" + ec.message() + ")" : std::string()));
@@ -358,15 +358,15 @@ inline void RegisterScriptShapes(asIScriptEngine *engine)
     r = engine->RegisterObjectType("Shapes",0,asOBJ_REF);//Shapes
 
     //register reference counting for garbage collecting
-    //(through free functions, see ObjectAddRef: ShapeFile has two base classes)
+    // through free functions, see ObjectAddRef: ShapeFile has two base classes
     r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_OBJLAST(ObjectAddRef<ShapeFile>)); assert( r >= 0 );
     r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_OBJLAST(ObjectRelease<ShapeFile>)); assert( r >= 0 );
     r = engine->RegisterObjectMethod("Shapes", "Shapes& opAssign(Shapes &in m)", FH_SCRIPT_METHOD(ShapeFile,Assign)); assert( r >= 0 );
 
     //register constructors by using factory functions
-    //(Shapes@+: the engine takes the first reference of the new object, whose count starts at 0 (Object), as for Map;
+    // Shapes@+: the engine takes the first reference of the new object, whose count starts at 0 (Object), as for Map;
     //with Shapes@ the script held the object without a reference, and the first tool that took and released one
-    //deleted it: a script variable used after it was freed, wrong results and heap corruption)
+    //deleted it: a script variable used after it was freed, wrong results and heap corruption
     r = engine->RegisterObjectBehaviour("Shapes",asBEHAVE_FACTORY,"Shapes@+ CSF0()",FH_SCRIPT_FUNCTIONPR(ShapesFactory,(),ShapeFile *)); assert( r >= 0 );
     //file names as values in scripts (roads.shp, out.gpkg = ...)
     r = engine->RegisterGlobalFunction("Shapes@+ LoadVector(const string &in file)",FH_SCRIPT_FUNCTION(AS_LoadVectorFile)); assert(r >= 0);
@@ -412,7 +412,7 @@ inline void RegisterScriptShapes(asIScriptEngine *engine)
     r = engine->RegisterObjectMethod("Shapes", "void SetAttribute(string name, int index, string value)", FH_SCRIPT_METHODPR(ShapeFile,SetAttributeValue,(std::string,int,std::string),void)); assert( r >= 0 );
     r = engine->RegisterObjectMethod("Shapes", "ShapeLayer @+GetLayer(int i)", FH_SCRIPT_METHODPR(ShapeFile,GetLayer,(int) const,ShapeLayer *)); assert( r >= 0 );
     r = engine->RegisterObjectMethod("Shapes", "int GetLayerCount()", FH_SCRIPT_METHODPR(ShapeFile,GetLayerCount,() const,int)); assert( r >= 0 );
-    //(the number of features and of shapes over all layers)
+    // the number of features and of shapes over all layers
     r = engine->RegisterObjectMethod("Shapes", "int GetFeatureCount()", FH_SCRIPT_METHODPR(ShapeFile,GetFeatureCount,(),int)); assert( r >= 0 );
     r = engine->RegisterObjectMethod("Shapes", "int GetShapeCount()", FH_SCRIPT_METHODPR(ShapeFile,GetShapeCount,(),int)); assert( r >= 0 );
 

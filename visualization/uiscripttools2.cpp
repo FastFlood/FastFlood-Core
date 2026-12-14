@@ -11,6 +11,7 @@
 #include "fhparallel.h"
 #include "fhreclass.h"
 #include "fhdemcondition.h"
+#include "fhstructuretools.h"
 #include "fhwindtools.h"
 #include "fhmodelpieces.h"
 
@@ -24,4 +25,6 @@ void FHRegisterUITools2()
     FHRegisterWindTools();
     FHRegisterModelPieceTools();
     FHRegisterModelPieceTools2();
+    FHRegisterTsunamiTools();
+    FHRegisterStructureTools();
 }

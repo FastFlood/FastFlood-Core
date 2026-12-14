@@ -530,7 +530,23 @@ inline int ScriptRegisterTool(ScriptEngine * engine, const ToolInfo & t)
     }
     decl += ")";
     //the registry keeps the tool at the same address (also when it is registered again)
-    return engine->RegisterGlobalFunction(decl.c_str(),asFUNCTION(ScriptToolGenericCall),asCALL_GENERIC,(void*)(&t));
+    int r = engine->RegisterGlobalFunction(decl.c_str(),asFUNCTION(ScriptToolGenericCall),asCALL_GENERIC,(void*)(&t));
+    // the experimental tools, ExperimentalX, also as Experimental::X: scripts show at a glance what may change
+    const std::string pre = "Experimental";
+    if(r >= 0 && t.id.size() > pre.size() && t.id.compare(0,pre.size(),pre) == 0)
+    {
+        std::string short_decl = decl;
+        size_t at = short_decl.find(" " + t.id + "(");
+        if(at != std::string::npos)
+        {
+            short_decl.replace(at + 1,t.id.size(),t.id.substr(pre.size()));
+            // tools are registered in the global namespace: back to it after
+            engine->SetDefaultNamespace(pre.c_str());
+            engine->RegisterGlobalFunction(short_decl.c_str(),asFUNCTION(ScriptToolGenericCall),asCALL_GENERIC,(void*)(&t));
+            engine->SetDefaultNamespace("");
+        }
+    }
+    return r;
 }
 
 // --- script functions as tools -----------------------------------------------------------------------------------------

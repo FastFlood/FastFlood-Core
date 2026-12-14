@@ -92,7 +92,7 @@ inline bool FHField3DFromMaps(const std::vector<const GeoMapf *> & maps, const s
     f.terrain_following = terrain_following;
     double dx = ref->cellSizeX() * step, dy = ref->cellSizeY() * step;
     double x0 = ref->west(), y0 = ref->north();
-    //(meters: geographic coordinates are converted at the latitude of the middle)
+    // meters: geographic coordinates are converted at the latitude of the middle
     double mx = 1.0, my = 1.0;
     if(std::fabs(ref->cellSizeX()) < 0.05 && std::fabs(x0) <= 360.0 && std::fabs(y0) <= 90.0)
     {
@@ -203,7 +203,7 @@ inline bool FHField3DFromVectorMaps(const std::vector<const GeoMapf *> & um, con
     if(!FHField3DAddVectors(f,um,vm,wm,err)) return false;
     if(scalars.empty())
     {
-        //(the speed, missing where u was)
+        // the speed, missing where u was
         float lo = std::numeric_limits<float>::max(), hi = -lo;
         for(size_t i = 0; i < f.values.size(); i++)
         {

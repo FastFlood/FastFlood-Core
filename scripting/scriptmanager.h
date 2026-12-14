@@ -181,7 +181,7 @@ inline static std::shared_ptr<ScriptEngine> GetorInitGlobalScriptEngine()
         {
             asUnprepareMultithread();
         });
-        //(the errors of the registrations below are kept; a ScriptManager sets its own callback for compiling)
+        // the errors of the registrations below are kept; a ScriptManager sets its own callback for compiling
         g_ScriptEngine->SetMessageCallback(asFUNCTION(ScriptRegistrationMessage),nullptr,asCALL_CDECL);
 
         //register all of our stuff to the scripting engine
@@ -347,7 +347,7 @@ public:
 
     inline void OnCallBackException(asIScriptContext *ctx)
     {
-        //(an exception that the script catches with try/catch is handled by the script: not an error of the run)
+        // an exception that the script catches with try/catch is handled by the script: not an error of the run
         if(ctx != nullptr && ctx->WillExceptionBeCaught())
         {
             return;
@@ -470,7 +470,7 @@ public:
             }
         }else
         {
-            //(no script is compiled: a registration made later, of the interface or of a tool)
+            // no script is compiled: a registration made later, of the interface or of a tool
             ScriptRegistrationMessage(msg,nullptr);
         }
     }

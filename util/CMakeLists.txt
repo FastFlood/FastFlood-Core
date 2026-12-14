@@ -26,8 +26,14 @@ set_property(GLOBAL PROPERTY FH_ALL_TARGETS "${_tmp}")
 target_link_libraries(FH_util PUBLIC FH::externallib)
 
 # the clipboard and drag and drop of files (platform/fhclipboard.cpp): system libraries of Windows
+# (and the taskbar progress, notifications and keeping awake of platform/fhdesktop.h)
 if(WIN32)
   target_link_libraries(FH_util PUBLIC ole32 shell32 uuid user32 crypt32)
+endif()
+# macOS: the Dock badge and the attention of the window through the Objective-C runtime (platform/fhdesktop.h,
+# visualization/ui/fhdesktopattention.cpp)
+if(APPLE)
+  target_link_libraries(FH_util PUBLIC objc "-framework AppKit")
 endif()
 
 # the proj.db of the PROJ the programs are linked with (FH_PROJ_DATA_DIR): a place platform/fhprojpaths.cpp looks for it,

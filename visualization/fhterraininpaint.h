@@ -99,7 +99,7 @@ inline void FlowD8(const Grid & f, std::vector<int> & down, std::vector<float> &
             if(s > best) { best = s; down[i] = (int)(j); }
         }
     }
-    //(highest first: every cell passes its count on)
+    // highest first: every cell passes its count on
     std::vector<size_t> order;
     order.reserve(N);
     for(size_t i = 0; i < N; i++) if(!std::isnan(f.v[i])) order.push_back(i);
@@ -185,14 +185,14 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
     res.channel.assign(N,0);
     if(s.channels)
     {
-        //(on the smooth reference, without the texture: the paths follow the valleys and do not wander; a larger least
-        //fall here, so the flats of the drained gaps have clear directions)
+        // on the smooth reference, without the texture: the paths follow the valleys and do not wander; a larger least
+        //fall here, so the flats of the drained gaps have clear directions
         Grid flow = FilledForFlow(ref,std::max(s.eps,1e-3));
         std::vector<int> down;
         std::vector<float> acc;
         FlowD8(flow,down,acc);
         double thr = s.channel_cells > 0.0? s.channel_cells : std::max(50.0,0.01 * (double)(nknown));
-        //(the gaps numbered, and the known channel cells where water leaves each gap)
+        // the gaps numbered, and the known channel cells where water leaves each gap
         std::vector<int> label(N,-1);
         int nlab = 0;
         for(size_t i = 0; i < N; i++)
@@ -226,7 +226,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
                 int rr = r + pflood::NR[d], cc = c + pflood::NC[d];
                 if(rr < 0 || cc < 0 || rr >= H || cc >= W) continue;
                 size_t j = (size_t)(rr) * W + cc;
-                //(next to the gap and not flowing into it: the channel comes out of the gap here)
+                // next to the gap and not flowing into it: the channel comes out of the gap here
                 if(gap[j]) lab = label[j];
             }
             if(lab >= 0) outs[(size_t)(lab)].push_back(i);
@@ -235,7 +235,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
         std::vector<Chan> found;
         for(size_t k = 0; k < N; k++)
         {
-            //(a known channel cell that flows into a gap)
+            // a known channel cell that flows into a gap
             if(gap[k] || std::isnan(known.v[k]) || acc[k] < thr || down[k] < 0 || !gap[(size_t)(down[k])]) continue;
             std::vector<size_t> path;
             size_t cur = (size_t)(down[k]);
@@ -251,7 +251,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
             if(path.empty()) continue;
             //where the channel leaves: where the flow comes out, if a channel leaves there, else the nearest lower
             //channel that leaves the same gap; the path then straight from the entry to it, if it stays in the gap
-            //(the flow inside a gap can wander along its rim)
+            // the flow inside a gap can wander along its rim
             {
                 const std::vector<size_t> & ol = outs[(size_t)(label[path[0]])];
                 bool atchan = exit < N && std::find(ol.begin(),ol.end(),exit) != ol.end();
@@ -286,7 +286,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
                     if(inside && !line.empty()) path = line;
                     else if(!atchan && !path.empty())
                     {
-                        //(no straight way: the flow path, leaving where it leaves)
+                        // no straight way: the flow path, leaving where it leaves
                         exit = N;
                         int nx = down[path.back()];
                         if(nx >= 0 && !gap[(size_t)(nx)]) exit = (size_t)(nx);
@@ -323,7 +323,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
             double z0 = known.v[k];
             double z1 = exit < N && !std::isnan(known.v[exit])? (double)(known.v[exit]) : (double)(cand.v[path.back()]);
             z1 = std::min(z1,z0 - s.eps * (double)(path.size()));
-            //(the depth of the channel where it enters: below its neighbours, for the banks)
+            // the depth of the channel where it enters: below its neighbours, for the banks
             double nb = 0;
             int nn = 0;
             int kr = (int)(k / (size_t)(W)), kc = (int)(k % (size_t)(W));
@@ -342,7 +342,7 @@ inline bool Fill(Grid & z, const std::vector<char> & gap, const Settings & s, Re
                 size_t i = path[p];
                 if(cand.v[i] > bed) { cand.v[i] = (float)(bed); res.carved++; }
                 res.channel[i] = 1;
-                //(the banks: a few cells on each side, rising from the bed)
+                // the banks: a few cells on each side, rising from the bed
                 int pr = (int)(i / (size_t)(W)), pc = (int)(i % (size_t)(W));
                 for(int dr = -s.channel_width; dr <= s.channel_width; dr++) for(int dc = -s.channel_width; dc <= s.channel_width; dc++)
                 {

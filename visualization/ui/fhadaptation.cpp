@@ -76,7 +76,7 @@ std::string FHHazardOfTool(const std::string & tool_id)
     std::string t = tool_id;
     std::transform(t.begin(),t.end(),t.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
     static const std::pair<const char *,const char *> map[] = {
-        {"slide","landslide"},{"landslide","landslide"},{"coast","coastal"},{"wave","coastal"},{"fire","wildfire"},{"erosion","erosion"},
+        {"tsunami","tsunami"},{"slide","landslide"},{"landslide","landslide"},{"coast","coastal"},{"wave","coastal"},{"fire","wildfire"},{"erosion","erosion"},
         {"noise","noise"},{"hail","hail"},{"heat","heat"},{"drought","drought"},{"wind","wind"},{"flood","flood"}
     };
     for(const auto & m : map)
@@ -444,6 +444,37 @@ std::vector<std::pair<std::string,std::string>> FHShell::MeasureFiles(const std:
             r.push_back({kv.second.option,path});
         }
     }
+    //the structures: their barriers, with those of the measures in one file (the programs take one)
+    if(hazard.empty() || hazard == "flood" || hazard == "landslide" || hazard == "wind" || hazard == "tsunami")
+    {
+        std::string sb = StructureBarrierFile();
+        if(!sb.empty())
+        {
+            auto it = std::find_if(r.begin(),r.end(),[](const std::pair<std::string,std::string> & p) { return p.first == "barriers"; });
+            if(it == r.end()) r.push_back({"barriers",sb});
+            else
+            {
+                ShapeFile * a = LoadVector(it->second), * b = LoadVector(sb);
+                if(a != nullptr && b != nullptr && a->GetLayerCount() > 0 && b->GetLayerCount() > 0)
+                {
+                    ShapeLayer * la = a->GetLayer(0), * lb = b->GetLayer(0);
+                    if(la->GetAttributeIndex("height") < 0) la->AddAttribute("height",ATTRIBUTE_TYPE_FLOAT64);
+                    for(int fi = 0; fi < lb->GetFeatureCount(); fi++)
+                    {
+                        int fo = la->AddFeature(lb->GetFeature(fi)->Copy());
+                        if(fo < 0) fo = la->GetFeatureCount() - 1;
+                        la->SetFeatureAttribute(fo,std::string("height"),std::atof(lb->GetAttributeValue(lb->GetAttributeIndex("height"),fi).c_str()));
+                    }
+                    std::string merged = (dir / "barriers_all.geojson").string();
+                    std::filesystem::remove(merged,ec);
+                    SaveVector(a,merged,"GeoJSON",false);
+                    it->second = merged;
+                }
+                if(a) { a->Destroy(); delete a; }
+                if(b) { b->Destroy(); delete b; }
+            }
+        }
+    }
     return r;
 }
 
@@ -607,7 +638,7 @@ void FHShell::DrawAdaptation()
             if(ImGui::IsItemHovered())
             {
                 ImGui::BeginTooltip();
-                ImGui::PushTextWrapPos(360.0f * s);
+                ImGui::PushTextWrapPos(std::min(360.0f * s,FHUI::TooltipWidth()));
                 ImGui::TextUnformatted(o.description.c_str());
                 if(!o.cost_text.empty()) ImGui::TextColored(c.text_secondary,"Cost: %s", o.cost_text.c_str());
                 if(!o.maintenance.empty()) ImGui::TextColored(c.text_secondary,"Maintenance: %s",o.maintenance.c_str());

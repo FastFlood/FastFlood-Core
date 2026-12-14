@@ -162,7 +162,7 @@ TEST(FullFloodSimulationSuite, ChannelEndingInsideKeepsItsWater)
         after += hn->data[1][c] * width->data[1][c] * dx;
         if(FHChannelLeavesModel(ldd.get(),1,c) && width->data[1][c] > 0.0f) out += qn->data[1][c] * dt;
     }
-    //(the end of the first part, above the gap, still has water; only the pit at the edge lets water out)
+    // the end of the first part, above the gap, still has water; only the pit at the edge lets water out
     EXPECT_GT(hn->data[1][4],0.4f);
     EXPECT_FALSE(FHChannelLeavesModel(ldd.get(),1,4));
     EXPECT_TRUE(FHChannelLeavesModel(ldd.get(),1,cols - 1));
@@ -190,7 +190,7 @@ TEST(FullFloodSimulationSuite, CoarseChannelNetworkHasNoGaps)
     std::unique_ptr<GeoMapf> r3dem(FilledMap(1,3,1.0f)), r3ldd(FilledMap(1,3,0.0f)), r3w(FilledMap(1,3,0.0f)), r3d(FilledMap(1,3,0.0f));
     ResampleLDD3Scale(r3dem.get(),ldd.get(),w.get(),d.get(),q.get(),r3ldd.get(),r3w.get(),r3d.get());
     EXPECT_FLOAT_EQ(r3w->data[0][0],3.0f);
-    EXPECT_FLOAT_EQ(r3w->data[0][1],3.0f);                  //(was 0: the thin stretch)
+    EXPECT_FLOAT_EQ(r3w->data[0][1],3.0f);                  // was 0: the thin stretch
     EXPECT_FLOAT_EQ(r3d->data[0][1],1.0f);
     EXPECT_GT(r3w->data[0][2],0.0f);
     EXPECT_EQ((int)(r3ldd->data[0][0]),6);

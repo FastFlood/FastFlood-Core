@@ -2,10 +2,9 @@
 #define AUTHSECRETS_H
 
 /*
- * The settings of the official builds (licence check and data services). They are in the private part of the
- * repository (fhprivate/secrets.h), which is not in the open-source release. Without it this is a community build:
- * the functions below return empty values, FHAuthConfigured() is false, and the data services of FastHazard refuse
- * the requests.
+ * The salt of the data tokens of official builds (fhprivate/secrets.h, in the private part of the repository). It is
+ * optional: without it the token of a key comes from the authentication service (util/keytoken.h), and every build
+ * runs without a key, with local data only.
  */
 
 #include <string>
@@ -23,11 +22,6 @@
 inline bool FHAuthConfigured()
 {
     return false;
-}
-
-inline std::string FHAuthMagicKey()
-{
-    return std::string();
 }
 
 inline std::string FHAuthTokenSalt()

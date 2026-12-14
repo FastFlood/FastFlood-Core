@@ -111,7 +111,7 @@ inline void Centrality(const Graph & g, int sample, unsigned seed, std::map<std:
         });
     }
     for(auto & t : th) t.join();
-    //(undirected: every route is counted from both ends)
+    // undirected: every route is counted from both ends
     for(auto & kv : edge_bc) kv.second *= 0.5;
     for(double & v : node_bc) v *= 0.5;
 }

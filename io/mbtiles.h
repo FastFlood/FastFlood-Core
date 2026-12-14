@@ -187,7 +187,7 @@ public:
                 }
                 if(k == "json")
                 {
-                    //(the vector layers of the tiles, as in the metadata of PMTiles)
+                    // the vector layers of the tiles, as in the metadata of PMTiles
                     std::string j = v;
                     size_t a = j.find_first_not_of(" \t\r\n");
                     if(a != std::string::npos && j[a] == '{' && j.find_last_of('}') != std::string::npos)
@@ -261,7 +261,7 @@ public:
         if(x >= n || y >= n) return false;
         std::vector<uint8_t> raw;
         if(!Stored(z, x, n - 1 - y, raw)) return false;
-        //(vector tiles are mostly compressed with gzip)
+        // vector tiles are mostly compressed with gzip
         if(raw.size() >= 2 && raw[0] == 0x1F && raw[1] == 0x8B)
         {
             return Gunzip(raw.data(), raw.size(), out_bytes);
@@ -282,7 +282,7 @@ inline std::shared_ptr<TileArchive> OpenTileArchive(const std::string & source)
     bool web = low.rfind("http://", 0) == 0 || low.rfind("https://", 0) == 0;
     if(!mb && !web)
     {
-        //(a file without the extension: an SQLite database is MBTiles)
+        // a file without the extension: an SQLite database is MBTiles
         if(VSILFILE * f = VSIFOpenL(source.c_str(), "rb"))
         {
             char head[16] = {0};

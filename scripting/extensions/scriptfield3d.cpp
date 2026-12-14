@@ -133,7 +133,7 @@ FHScriptField3D * F3FromMaps(const CScriptArray * maps, const CScriptArray * lev
         for(int r = 0; r < f->ny; r++)
             for(int c = 0; c < f->nx; c++)
             {
-                //(maps of another grid: the value at the center of the cell)
+                // maps of another grid: the value at the center of the cell
                 double x = f->west + (c + 0.5) * f->dx, y = f->north + (r + 0.5) * f->dy;
                 int mc = (int)(std::floor((x - m->west()) / m->cellSizeX())), mr = (int)(std::floor((y - m->north()) / m->cellSizeY()));
                 if(mr >= 0 && mc >= 0 && mr < m->nrRows() && mc < m->nrCols()) f->values[f->Index(c,r,k)] = FromMap(m,mr,mc);
@@ -238,7 +238,7 @@ bool LoadMultidim(const std::string & file, const std::string & variable, const 
             if(n == variable || fn == variable || fn == "/" + variable) { arr = a; break; }
             continue;
         }
-        //(the first variable with x, y and a level)
+        // the first variable with x, y and a level
         std::set<std::string> roles;
         for(const auto & d : a->GetDimensions()) roles.insert(DimRole(d));
         if(roles.count("x") && roles.count("y") && roles.count("z")) { arr = a; break; }
@@ -257,7 +257,7 @@ bool LoadMultidim(const std::string & file, const std::string & variable, const 
         else if(r == "y" && iy < 0) iy = (int)(i);
         else if(r == "z" && iz < 0) iz = (int)(i);
     }
-    //(without a known vertical dimension, a remaining dimension that is not time)
+    // without a known vertical dimension, a remaining dimension that is not time
     if(iz < 0)
     {
         for(size_t i = 0; i < dims.size(); i++) if((int)(i) != ix && (int)(i) != iy && DimRole(dims[i]) != "t") { iz = (int)(i); break; }
@@ -284,7 +284,7 @@ bool LoadMultidim(const std::string & file, const std::string & variable, const 
         err = "Could not read " + arr->GetName();
         return true;
     }
-    //(the strides of the dimensions in the buffer: the last dimension changes fastest)
+    // the strides of the dimensions in the buffer: the last dimension changes fastest
     std::vector<size_t> stride(dims.size(),1);
     for(int i = (int)(dims.size()) - 2; i >= 0; i--) stride[(size_t)(i)] = stride[(size_t)(i) + 1] * count[(size_t)(i) + 1];
     std::vector<double> xs = ReadCoordinates(dims[(size_t)(ix)]), ys = ReadCoordinates(dims[(size_t)(iy)]);
@@ -627,7 +627,7 @@ GeoMapf * F3Vertical(const FHScriptField3D * f, int what)
             {
                 double v = f->At(c,r,k);
                 if(!std::isfinite(v)) continue;
-                //(the thickness of a level: half way to the levels above and below)
+                // the thickness of a level: half way to the levels above and below
                 double lo = k > 0? 0.5 * (f->levels[(size_t)(k)] + f->levels[(size_t)(k) - 1]) : f->levels[0];
                 double hi = k + 1 < f->nz? 0.5 * (f->levels[(size_t)(k)] + f->levels[(size_t)(k) + 1]) : f->levels[(size_t)(k)];
                 double th = std::max(0.0,hi - lo);
@@ -641,13 +641,13 @@ GeoMapf * F3Vertical(const FHScriptField3D * f, int what)
             if(n > 0)
             {
                 if(what == 0 || what == 1) out = best;
-                else if(what == 2) out = acc;                         //(integral, value times meters)
-                else if(what == 3) out = wsum > 0.0? 0.0 : acc / n;   //(replaced below)
+                else if(what == 2) out = acc;                         // integral, value times meters
+                else if(what == 3) out = wsum > 0.0? 0.0 : acc / n;   // replaced below
                 else if(what == 4) out = at;
             }
             if(what == 3 && n > 0)
             {
-                //(the mean weighted by the thickness of the levels, the plain mean for a single level)
+                // the mean weighted by the thickness of the levels, the plain mean for a single level
                 double s = 0.0, ws = 0.0;
                 for(int k = 0; k < f->nz; k++)
                 {
@@ -888,7 +888,7 @@ FHScriptField3D * F3Idw(const GeoMapf * grid, const CScriptArray * levels, const
     {
         int c = (int)(i % f->nx), r = (int)((i / f->nx) % f->ny), k = (int)(i / ((long long)(f->nx) * f->ny));
         double cx = f->west + (c + 0.5) * f->dx, cy = f->north + (r + 0.5) * f->dy, cz = l[(size_t)(k)];
-        //(the nearest points: a small sorted list)
+        // the nearest points: a small sorted list
         std::vector<std::pair<double,double>> best;
         best.reserve((size_t)(nearest) + 1);
         for(size_t p = 0; p < x.size(); p++)
@@ -1035,7 +1035,7 @@ double FHScriptField3D::Sample(double x, double y, double z) const
     int c0 = (int)(std::floor(fc)), r0 = (int)(std::floor(fr)), k0 = (int)(std::floor(fk));
     int c1 = std::min(nx - 1,c0 + 1), r1 = std::min(ny - 1,r0 + 1), k1 = std::min(nz - 1,k0 + 1);
     double wc = fc - c0, wr = fr - r0, wk = fk - k0;
-    //(the cells around the place; those without a value are left out and the weights of the others scaled up)
+    // the cells around the place; those without a value are left out and the weights of the others scaled up
     double s = 0.0, ws = 0.0;
     for(int a = 0; a < 2; a++) for(int b = 0; b < 2; b++) for(int e = 0; e < 2; e++)
     {

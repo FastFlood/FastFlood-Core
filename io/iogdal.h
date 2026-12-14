@@ -222,7 +222,7 @@ inline GeoMapf *readRaster(
     if(hasNoDataValue) {
         raster_data.replace_with_mv(noDataValue);
     }
-    //(NaN and Inf are missing values too, whatever the nodata value of the file)
+    // NaN and Inf are missing values too, whatever the nodata value of the file
     raster_data.replace_nonfinite_with_mv();
     if(set_scale || set_offset)
     {
@@ -506,7 +506,7 @@ std::cout << "Error during writing of georaster: " << ex <<std::endl;
     {
 std::cout << "Error during writing of georaster: " << "unkown" <<std::endl;
     }
-    //(an exception: not written)
+    // an exception: not written
     ff_error = "The raster could not be written: " + pathName;
     return -1;
 }
@@ -1038,7 +1038,7 @@ inline std::vector<GeoMapf*> readRasterList(
         if(hasNoDataValue) {
             raster_data.replace_with_mv(noDataValue);
         }
-        //(NaN and Inf are missing values too, whatever the nodata value of the file)
+        // NaN and Inf are missing values too, whatever the nodata value of the file
         raster_data.replace_nonfinite_with_mv();
 
         GeoMapf * add = new GeoMapf(std::move(raster_data), projection, pathName);
@@ -1660,7 +1660,7 @@ inline void readRasterPixels(std::string const& pathName, std::shared_ptr<GeoMap
     if(hasNoDataValue) {
         map->data.replace_with_mv(noDataValue);
     }
-    //(NaN and Inf are missing values too, whatever the nodata value of the file)
+    // NaN and Inf are missing values too, whatever the nodata value of the file
     map->data.replace_nonfinite_with_mv();
     if(set_scale || set_offset)
     {

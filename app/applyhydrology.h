@@ -107,7 +107,7 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
             for(int c = 0; c < g_input.RAIN->nrCols();c++)
             {
 
-                //(the pre-calibration multiplies the infiltrated amount below, no longer the conductivity and soil moisture)
+                // the pre-calibration multiplies the infiltrated amount below, no longer the conductivity and soil moisture
                 float mult =  1.0;
 
                 float sm_mult = g_input.mult_sm *1.0/mult;
@@ -183,7 +183,7 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
                                         ////increase to simulate subsurface stormwater drainage
                                         float fac = g_input.swd_eff *std::max(1.0f,std::log10(0.25f*std::max(10.0f,g_input.FPL->data[r][c]-15.0f)));
 
-                                        //(the override used swd_set, the flag, instead of its value swd_setval)
+                                        // the override used swd_set, the flag, instead of its value swd_setval
                                         float swd_rate = g_input.swd_set? (float)(g_input.swd_eff * g_input.swd_setval) : ds_5 * fac;
                                         if(g_input.swd_explicit && g_input.SWDRATE)
                                         {
@@ -356,7 +356,7 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
                 //levels). Above 1 more infiltrates (at most all the rain), below 1 less. Applied to the infiltrated amount, so
                 //it scales with the storm: at 1000 mm/h with 30 mm/h infiltrating, m = 3.8 gives ~114 mm/h, not all of it.
                 //The recharge, totals and outputs below stay consistent. Not on the cells of the river inflows (rain_old >= 10000)
-                //(not on storm water drainage: its capacity is set by design, not by the soil)
+                // not on storm water drainage: its capacity is set by design, not by the soil
                 if(g_input.ff_precalib_INF && !is_drain && rain_old < 10000.0 && r < g_input.ff_precalib_INF->nrRows() && c < g_input.ff_precalib_INF->nrCols())
                 {
                     float pm = g_input.ff_precalib_INF->data[r][c];
@@ -407,8 +407,8 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
 
                     recharge_mm = std::max(0.0,recharge_mm);
                     recharge_mm = std::min((1.0 - 0.6 * time_factor)*infilh,recharge_mm);
-                    //(interflow returns locally; previously it returned at cells with more than 1 km2 upstream,
-                    //multiplied by 200 / cell size, which made the result depend on the resolution)
+                    // interflow returns locally; previously it returned at cells with more than 1 km2 upstream,
+                    //multiplied by 200 / cell size, which made the result depend on the resolution
 
 
                 }

@@ -77,7 +77,7 @@ inline std::string getExecutableDirectory() {
     char path[1024] = {0};
 
 #if defined(_WIN32)
-    //(UTF-8, so folders with names in any language work; long paths)
+    // UTF-8, so folders with names in any language work; long paths
     static wchar_t wpath[32768];
     DWORD wn = GetModuleFileNameW(nullptr, wpath, 32768);
     if (wn > 0 && wn < 32768) {

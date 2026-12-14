@@ -64,7 +64,7 @@ TEST(WebServices, WMTS)
     std::vector<FHServiceLayer> l;
     std::string err;
     ASSERT_TRUE(FHParseWMTS(kWMTS,"https://example.org/wmts/WMTSCapabilities.xml",l,err)) << err;
-    ASSERT_EQ(l.size(),1u);          //(the polar layer has no web mercator set)
+    ASSERT_EQ(l.size(),1u);          // the polar layer has no web mercator set
     EXPECT_EQ(l[0].url,"https://tiles.example.org/2024-01-01/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg");
 }
 
@@ -82,19 +82,19 @@ TEST(WebServices, ArcGIS)
 {
     std::vector<FHServiceLayer> l;
     std::string err;
-    //(the services directory)
+    // the services directory
     ASSERT_TRUE(FHParseArcGIS(R"({"folders":["Elevation"],"services":[{"name":"World_Imagery","type":"MapServer"},{"name":"Geocode","type":"GeocodeServer"}]})",
                               "https://server/arcgis/rest/services",l,err)) << err;
     ASSERT_EQ(l.size(),2u);
     EXPECT_EQ(l[1].url,"https://server/arcgis/rest/services/World_Imagery/MapServer");
-    //(a tiled map service)
+    // a tiled map service
     l.clear();
     ASSERT_TRUE(FHParseArcGIS(R"({"mapName":"Imagery","tileInfo":{"spatialReference":{"wkid":102100,"latestWkid":3857}},"layers":[{"id":0,"name":"World"}]})",
                               "https://server/arcgis/rest/services/World_Imagery/MapServer?f=pjson",l,err)) << err;
     ASSERT_GE(l.size(),2u);
     EXPECT_EQ(l[0].url,"https://server/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}");
     EXPECT_EQ(l[1].kind,"features");
-    //(a feature service)
+    // a feature service
     l.clear();
     ASSERT_TRUE(FHParseArcGIS(R"({"layers":[{"id":0,"name":"Points","geometryType":"esriGeometryPoint"},{"id":1,"name":"Group","subLayerIds":[2]}]})",
                               "https://server/arcgis/rest/services/X/FeatureServer",l,err)) << err;

@@ -34,7 +34,7 @@ static void FHRegisterStreamlineTool()
             std::vector<FHStreamline> lines = FHStreamlines2D(vx,vy,o);
             ShapeLayer * l = nullptr;
             ShapeFile * s = fhgis::NewLayer(vx->projectionstring(),{"speed_mean","speed_max","length"},l);
-            //(meters of the coordinates: geographic at the latitude of the middle)
+            // meters of the coordinates: geographic at the latitude of the middle
             double mx = 1.0, my = 1.0;
             if(std::fabs(vx->cellSizeX()) < 0.05 && std::fabs(vx->west()) <= 360.0 && std::fabs(vx->north()) <= 90.0)
             {
@@ -147,7 +147,7 @@ void FHRegisterWindTools()
         if(!n) n = Constant(dem,(float)(ctx.args.GetNumber("roughness_value",0.03)));
         if(!vx || !vy)
         {
-            //(as the command line: the speed along +y, turned by the angle)
+            // as the command line: the speed along +y, turned by the angle
             double s = ctx.args.GetNumber("speed",20.0), a = ctx.args.GetNumber("angle",0.0) * 3.14159265358979323846 / 180.0;
             vx = Constant(dem,(float)(-s * std::sin(a)));
             vy = Constant(dem,(float)(s * std::cos(a)));

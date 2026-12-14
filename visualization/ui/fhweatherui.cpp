@@ -191,7 +191,7 @@ bool Covers(const fhweather::Field & f, const fhweather::Grid & want, const Boun
 void Track(WeatherTrack & t, const BoundingBox & view, bool view_rests)
 {
     WeatherState & st = W();
-    //(a read that has its first frame replaces what is shown)
+    // a read that has its first frame replaces what is shown
     if(t.pending && t.pending->Ready() > 0)
     {
         t.shown = t.pending;
@@ -210,7 +210,7 @@ void Track(WeatherTrack & t, const BoundingBox & view, bool view_rests)
     {
         return;
     }
-    //(a margin around the view, so a small move needs nothing new)
+    // a margin around the view, so a small move needs nothing new
     double mx = 0.25 * view.GetSizeX(), my = 0.25 * view.GetSizeY();
     fhweather::Grid want = fhweather::GridFor(view.GetMinX() - mx,view.GetMinY() - my,view.GetMaxX() + mx,view.GetMaxY() + my);
     if(!want.Valid())
@@ -226,7 +226,7 @@ void Track(WeatherTrack & t, const BoundingBox & view, bool view_rests)
     {
         return;
     }
-    //(an error of this run and region: not again and again; a new view tries again)
+    // an error of this run and region: not again and again; a new view tries again
     if(!t.error.empty() && same_run(t.shown) && t.shown->grid.Same(want))
     {
         return;
@@ -299,7 +299,7 @@ void Legend(Kind k, float width)
     int n = 120;
     for(int i = 0; i < n; i++)
     {
-        //(rain: the steps more even, as its scale is about logarithmic)
+        // rain: the steps more even, as its scale is about logarithmic
         auto val = [&](float t) { return k == Kind::Rain? (float)(std::pow(t,2.2) * hi) : lo + (hi - lo) * t; };
         unsigned char px[4];
         fhweather::Color(k,val((i + 0.5f) / n),px);
@@ -336,7 +336,7 @@ void PlaceCharts(const fhweather::PlaceSeries & p, double hour, double now_hour,
     auto X = [&](double h) { return (float)(x0 + (x1 - x0) * (h - h0) / (h1 - h0)); };
     float fs = ImGui::GetFontSize() * 0.82f;
     auto text = [&](float x, float y, ImU32 col, const std::string & t) { dl->AddText(ImGui::GetFont(),fs,ImVec2(x,y),col,t.c_str()); };
-    //(the days: their names at the top, lines at midnight)
+    // the days: their names at the top, lines at midnight
     float y = o.y;
     for(double h = std::floor(h0); h <= h1; h += 1.0)
     {
@@ -434,7 +434,7 @@ void PlaceCharts(const fhweather::PlaceSeries & p, double hour, double now_hour,
         y += chart_h;
     }
     ImGui::Dummy(ImVec2(width,y - o.y + 4.0f * s));
-    //(the values at the time of the timeline, below the charts)
+    // the values at the time of the timeline, below the charts
     auto at = [](const std::vector<double> & hs, const std::vector<float> & v, double h) -> float
     {
         if(hs.empty() || v.size() < hs.size()) return fhweather::NaN();
@@ -526,7 +526,7 @@ void FHShell::DrawWeather()
     WeatherState & st = W();
     if(!m_WeatherOpen)
     {
-        //(closed: the layer and the particles go, the reads stop)
+        // closed: the layer and the particles go, the reads stop
         if(st.layer_added && st.layer)
         {
             m_Window->RemoveLayer(st.layer);
@@ -614,7 +614,7 @@ void FHShell::DrawWeather()
         st.layer_added = true;
     }else
     {
-        //(removed in the layer list: the view closes)
+        // removed in the layer list: the view closes
         bool there = false;
         for(const std::shared_ptr<UILayer> & l : m_Window->Layers()) if(l == st.layer) { there = true; break; }
         if(!there)
@@ -626,7 +626,7 @@ void FHShell::DrawWeather()
     }
     if(!field && st.baked != nullptr)
     {
-        //(another variable, not read yet: no colors of the one before)
+        // another variable, not read yet: no colors of the one before
         unsigned char * clear = (unsigned char *)(std::calloc(4,1));
         if(clear) st.layer->Set(clear,1,1,-180.0,180.0,-85.0,85.0);
         st.baked = nullptr;
@@ -712,7 +712,7 @@ void FHShell::DrawWeather()
         ImGui::SameLine();
         if(ImGui::SmallButton("Now")) { st.hour = std::clamp(NowHour(run),first,last); st.playing = false; }
         FHUI::Tooltip("The forecast of this moment");
-        //(a button per day: noon of that day)
+        // a button per day: noon of that day
         for(int d = 0; d < 11; d++)
         {
             std::tm t0 = fhplatform::LocalTime(TimeOf(run,0.0));
@@ -745,7 +745,7 @@ void FHShell::DrawWeather()
         }
         if(field && field->Ready() < field->Count())
         {
-            //(what is read so far, under the slider)
+            // what is read so far, under the slider
             ImDrawList * dl = ImGui::GetWindowDrawList();
             ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
             float t = (float)((field->LastReadyHour() - first) / std::max(1e-6,last - first));
@@ -801,7 +801,7 @@ void FHShell::DrawWeather()
     if(place_open && have_run)
     {
         ImGui::SetNextWindowPos(ImVec2(m_MapMax.x - 12.0f * s,m_MapMin.y + 60.0f * s),ImGuiCond_Appearing,ImVec2(1.0f,0.0f));
-        ImGui::SetNextWindowSize(ImVec2(520.0f * s,0.0f),ImGuiCond_Appearing);
+        ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(520.0f * s,0.0f)),ImGuiCond_Appearing);
         bool open = true;
         char title[96];
         std::snprintf(title,sizeof(title),ICON_LC_MAP_PIN "  Forecast at %.2f, %.2f###weatherplace",st.place_lat,st.place_lon);
@@ -838,7 +838,7 @@ void FHShell::DrawWeather()
             st.place_gen++;
         }
     }
-    //(the place on the map)
+    // the place on the map
     {
         bool show;
         {
@@ -882,7 +882,7 @@ void FHShell::DrawWeatherOverlay()
     {
         return;
     }
-    //(the view moved: the trails start again, they would cross the map)
+    // the view moved: the trails start again, they would cross the map
     bool moved = std::fabs(view.GetMinX() - st.parts_view.GetMinX()) > 1e-9 || std::fabs(view.GetMaxX() - st.parts_view.GetMaxX()) > 1e-9 ||
                  std::fabs(view.GetMinY() - st.parts_view.GetMinY()) > 1e-9 || std::fabs(view.GetMaxY() - st.parts_view.GetMaxY()) > 1e-9 ||
                  st.parts_min.x != m_MapMin.x || st.parts_min.y != m_MapMin.y || st.parts_max.x != m_MapMax.x || st.parts_max.y != m_MapMax.y;
@@ -919,7 +919,7 @@ void FHShell::DrawWeatherOverlay()
             st.parts[i].age = (int)(U(st.rng) * st.parts[i].life);
         }
     }
-    //(the speed on the screen does not depend on the zoom: 10 m/s moves about 70 pixels a second)
+    // the speed on the screen does not depend on the zoom: 10 m/s moves about 70 pixels a second
     double dt = std::min(0.05,(double)(io.DeltaTime));
     double deg_px = view.GetSizeX() / pw;
     double k = 7.0 * s * dt * deg_px;
@@ -958,7 +958,7 @@ void FHShell::DrawWeatherOverlay()
             for(int i = 1; i < WeatherParticle::TRAIL; i++) p.trail[i - 1] = p.trail[i];
             p.trail[WeatherParticle::TRAIL - 1] = q;
         }
-        //(the trail fades to its end; faster wind brighter; a particle fades in and out over its life)
+        // the trail fades to its end; faster wind brighter; a particle fades in and out over its life
         float life = std::min(1.0f,std::min((float)(p.age) / 8.0f,(float)(p.life - p.age) / 8.0f));
         float base = (0.35f + 0.65f * std::min(1.0f,p.speed / 15.0f)) * std::max(0.0f,life);
         for(int i = 1; i < p.n; i++)

@@ -76,7 +76,7 @@ inline std::string Target(const std::string & url, const std::string & file)
     if(file.empty()) return CachePath(url).string();
     std::string p = fhgisapi::ScriptPath(file);
     std::error_code ec;
-    //(a folder: the name of the file of the url in it)
+    // a folder: the name of the file of the url in it
     if(fs::is_directory(fhutf8::U8Path(p),ec) || (!p.empty() && (p.back() == '/' || p.back() == '\\')))
     {
         std::string name = CachePath(url).filename().string();

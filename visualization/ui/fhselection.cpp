@@ -119,7 +119,7 @@ static void FHShapeParts(LSMShape * s, std::vector<std::vector<LSMVector2>> & li
 
 void FHShell::SetSelection(const std::string & layer, const std::set<int> & features)
 {
-    //(a large layer keeps the features of its working set while they are selected: the indices stay valid)
+    // a large layer keeps the features of its working set while they are selected: the indices stay valid
     if(std::shared_ptr<fhvec::LargeVector> p = m_SelPinned.lock()) p->Unpin();
     m_SelPinned.reset();
     if(!features.empty())
@@ -146,7 +146,7 @@ void FHShell::SetSelection(const std::string & layer, const std::set<int> & feat
     }
     MapGeoLayer * g = dynamic_cast<MapGeoLayer *>(l.get());
     std::shared_ptr<GeoCoordTransformer> tr = g? GeoCoordTransformer::GetCoordTransformerSP(g->GetProjection(),GeoProjection::GetFromEPSG(4326)) : nullptr;
-    size_t budget = 400000;      //(points of the outlines that are drawn; very large selections are drawn in part)
+    size_t budget = 400000;      // points of the outlines that are drawn; very large selections are drawn in part
     for(int fi : features)
     {
         Feature * f = fi >= 0 && fi < sl->GetFeatureCount()? sl->GetFeature(fi) : nullptr;
@@ -297,7 +297,7 @@ void FHShell::DrawSelection()
                         xs.push_back(x);
                         ys.push_back(y);
                     }
-                    //(a large layer: the features of the box are read from its file first)
+                    // a large layer: the features of the box are read from its file first
                     if(fhvec::LargeVector * lv = FHLargeOf(l.get()))
                     {
                         fhvec::Box bb;
@@ -375,7 +375,7 @@ void FHShell::DrawSelection()
         return;
     }
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth : 0.0f) - 12.0f * s;
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f) - 12.0f * s;
     float w = std::max(360.0f * s,std::min(1000.0f * s,right - left));
     float h = m_SelTable? std::min(300.0f * s,(m_MapMax.y - m_MapMin.y) * 0.5f) : ImGui::GetFrameHeightWithSpacing() + 18.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));

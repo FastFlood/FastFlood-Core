@@ -38,6 +38,13 @@
 #include "../fhunicode.h"
 #include "../layers/geo/fhvectorstyle.h"
 #include "../layers/geo/fhvectorfigure.h"
+#include "fhanimexport.h"
+#include "../../io/iogdal.h"
+#include <nlohmann/json.hpp>
+#include <fstream>
+#include "../../util/media/fhgif.h"
+#include "../../util/media/fhffmpeg.h"
+#include "../../util/platform/generalsettingsmanager.h"
 #include "../../geospatial/geocoordtransform.h"
 #include "../../geospatial/shape/polygon.h"
 #include "../../geospatial/shape/multipolygon.h"
@@ -454,7 +461,7 @@ bool FHShell::BuildFigure(const FHFigureOptions & o, FHFigure & fig)
         else if(proj == FHFigProj::View) vt = GeoCoordTransformer::GetCoordTransformerSP(vp,GeoProjection::GetFromEPSG(3857));
         else vt = GeoCoordTransformer::GetCoordTransformerSP(vp,GeoProjection::GetFromEPSG(4326));
 
-        //(a large layer: the features in the frame of the figure, read from its file)
+        // a large layer: the features in the frame of the figure, read from its file
         std::unique_ptr<ShapeFile> region;
         if(fhvec::LargeVector * lv = FHLargeOf(v))
         {
@@ -1272,8 +1279,8 @@ static bool FHWriteFigurePDF(const std::string & path, const FHFigure & fig, con
                 break;
             case FHFigPart::Text:
             {
-                //(the standard fonts of PDF know the code page 1252: the letters of Western Europe, the degree sign, the
-                //euro; other characters become ?; SVG export keeps all text)
+                // the standard fonts of PDF know the code page 1252: the letters of Western Europe, the degree sign, the
+                //euro; other characters become ?; SVG export keeps all text
                 std::string t = fhutf8::ToWinAnsi(p.text);
                 float sz = p.size * k;
                 float tw = 0.0f;
@@ -1399,7 +1406,7 @@ static bool FHRenderFigureRGBA(const FHFigure & fig, std::vector<uint8_t> & out,
         dl.PushTexture(ImGui::GetIO().Fonts->TexRef);
         dl.PushClipRect(ImVec2(0,0),ImVec2((float)(W),(float)(H)),false);
         dl.AddImage(ImTextureRef((ImTextureID)(intptr_t)(tex)),fig.ia,fig.ib);
-        //(textures made for the figure: fills of polygons and icons; deleted at the end)
+        // textures made for the figure: fills of polygons and icons; deleted at the end
         std::vector<GLuint> made;
         auto texture = [&](const std::vector<uint8_t> & px, int w, int h)
         {
@@ -1597,9 +1604,245 @@ bool FHShell::ExportFigure(const FHFigureOptions & o, const std::string & path, 
     return FHWriteImage(path,fig.w,fig.h,rgba,EX().quality,err);
 }
 
-// after the frame was drawn: the export that waits (a figure, or the screen)
+// --- animations ---------------------------------------------------------------------------------------------------------
+
+FHAnimationState & FHAnimation()
+{
+    static FHAnimationState a;
+    return a;
+}
+
+// the area of a saved history where its frames have values (a sample of up to 12 frames), in longitude and latitude,
+// with a margin; false when there is nothing to fit to
+static bool FHFramesExtent(const std::string & dir, int map, BoundingBox & out)
+{
+    std::filesystem::path hp(dir);
+    std::error_code ec;
+    if(!std::filesystem::is_directory(hp,ec)) hp = hp.parent_path();
+    std::vector<std::vector<std::string>> frames;
+    try
+    {
+        std::ifstream in(hp / "history.json");
+        nlohmann::json j;
+        in >> j;
+        for(const auto & f : j.value("frames",nlohmann::json::array())) frames.push_back(f.get<std::vector<std::string>>());
+    }catch(...) { return false; }
+    if(frames.empty()) return false;
+    double x0 = 1e300, x1 = -1e300, y0 = 1e300, y1 = -1e300, cell = 0.0;
+    std::string wkt;
+    size_t step = std::max<size_t>(1,frames.size() / 12);
+    for(size_t k = 0; k < frames.size(); k += step)
+    {
+        size_t mi = (size_t)(std::clamp(map,0,(int)(frames[k].size()) - 1));
+        if(frames[k].empty()) continue;
+        std::unique_ptr<GeoMapf> m(readRaster((hp / frames[k][mi]).string()));
+        if(!m) continue;
+        if(wkt.empty()) wkt = m->projectionstring();
+        cell = std::max(std::fabs(m->cellSizeX()),std::fabs(m->cellSizeY()));
+        for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++)
+        {
+            float v = m->data[r][c];
+            if(pcr::isMV(v) || !std::isfinite(v) || std::fabs(v) < 0.01f) continue;
+            double x = m->west() + (c + 0.5) * m->cellSizeX(), y = m->north() + (r + 0.5) * m->cellSizeY();
+            x0 = std::min(x0,x); x1 = std::max(x1,x); y0 = std::min(y0,y); y1 = std::max(y1,y);
+        }
+    }
+    if(x1 < x0) return false;
+    // a margin of a quarter of the size, at least 20 cells, so the flow has room around it
+    double mx = std::max(0.25 * (x1 - x0),20.0 * cell), my = std::max(0.25 * (y1 - y0),20.0 * cell);
+    x0 -= mx; x1 += mx; y0 -= my; y1 += my;
+    GeoProjection p = GeoProjection::FromString(wkt);
+    if(p.IsValid() && p.IsProjected())
+    {
+        auto tr = GeoCoordTransformer::GetCoordTransformerSP(p,GeoProjection::GetFromEPSG(4326));
+        if(!tr) return false;
+        double xs[4] = {x0,x1,x0,x1}, ys[4] = {y0,y0,y1,y1};
+        tr->Transform(4,xs,ys);
+        out = BoundingBox(std::min(std::min(xs[0],xs[1]),std::min(xs[2],xs[3])),std::max(std::max(xs[0],xs[1]),std::max(xs[2],xs[3])),
+                          std::min(std::min(ys[0],ys[1]),std::min(ys[2],ys[3])),std::max(std::max(ys[0],ys[1]),std::max(ys[2],ys[3])));
+    }else
+    {
+        out = BoundingBox(x0,x1,y0,y1);
+    }
+    return true;
+}
+
+void FHAnimationBegin(const FHAnimationRequest & req)
+{
+    FHAnimationState & a = FHAnimation();
+    a.req = req;
+    a.frame = req.first;
+    a.written = 0;
+    a.wait = 0;
+    a.seek_first = true;
+    a.cancel = false;
+    a.error.clear();
+    a.done = 0;
+    a.gif.reset();
+    a.video.reset();
+    a.started = std::chrono::steady_clock::now();
+    a.active = true;
+}
+
+std::string FHAnimationFFmpeg()
+{
+    std::string set = GeneralSettingsManager::getInstance().getSetting<std::string>("FFmpegPath","");
+    std::string f = FHFindFFmpeg(set);
+    // a path in the settings that no longer exists: the one of the system
+    return f.empty() && !set.empty()? FHFindFFmpeg() : f;
+}
+
+std::string FHAnimationTimeText(double sec)
+{
+    char b[64];
+    long long t = (long long)(std::llround(std::max(0.0,sec)));
+    long long d = t / 86400, h = (t / 3600) % 24, m = (t / 60) % 60, s = t % 60;
+    if(d > 0) std::snprintf(b,sizeof(b),"%lld d %lld h",d,h);
+    else if(t >= 3600) std::snprintf(b,sizeof(b),"%lld:%02lld:%02lld",h,m,s);
+    else std::snprintf(b,sizeof(b),"%lld:%02lld",m,s);
+    return b;
+}
+
+// the map of the screen as RGBA (top row first)
+static std::vector<uint8_t> FHReadMapPixels(ImVec2 mn, ImVec2 mx, GLFWwindow * win, int & w, int & h)
+{
+    int fw = 0, fh = 0;
+    glfwGetFramebufferSize(win,&fw,&fh);
+    float ratio = (float)(fw) / std::max(1.0f,ImGui::GetIO().DisplaySize.x);
+    int x0 = std::max(0,(int)(mn.x * ratio));
+    w = std::min(fw - x0,(int)((mx.x - mn.x) * ratio));
+    h = std::min(fh,(int)((mx.y - mn.y) * ratio));
+    int y0 = std::max(0,fh - (int)(mx.y * ratio));
+    std::vector<uint8_t> px((size_t)(std::max(w,0)) * std::max(h,0) * 4);
+    if(w <= 0 || h <= 0) return px;
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glReadBuffer(GL_BACK);
+    glPixelStorei(GL_PACK_ALIGNMENT,1);
+    glReadPixels(x0,y0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,px.data());
+    for(int r = 0; r < h / 2; r++)
+    {
+        std::swap_ranges(px.begin() + (long)((size_t)(r) * w * 4),px.begin() + (long)((size_t)(r + 1) * w * 4),px.begin() + (long)((size_t)(h - 1 - r) * w * 4));
+    }
+    for(size_t i = 3; i < px.size(); i += 4) px[i] = 255;
+    return px;
+}
+
+// smaller by averaging the pixels each new pixel covers (with their fractions), so lines and text stay smooth
+static std::vector<uint8_t> FHScaleDown(const std::vector<uint8_t> & px, int w, int h, int ow, int oh)
+{
+    if(ow == w && oh == h) return px;
+    std::vector<uint8_t> out((size_t)(ow) * oh * 4);
+    double sx = (double)(w) / ow, sy = (double)(h) / oh;
+    for(int y = 0; y < oh; y++)
+    {
+        double ya = y * sy, yb = ya + sy;
+        for(int x = 0; x < ow; x++)
+        {
+            double xa = x * sx, xb = xa + sx;
+            double acc[3] = {0,0,0}, wsum = 0.0;
+            for(int yy = (int)(ya); yy < std::min(h,(int)(std::ceil(yb))); yy++)
+            {
+                double wy = std::min(yb,(double)(yy + 1)) - std::max(ya,(double)(yy));
+                for(int xx = (int)(xa); xx < std::min(w,(int)(std::ceil(xb))); xx++)
+                {
+                    double wgt = wy * (std::min(xb,(double)(xx + 1)) - std::max(xa,(double)(xx)));
+                    const uint8_t * p = &px[((size_t)(yy) * w + xx) * 4];
+                    acc[0] += wgt * p[0]; acc[1] += wgt * p[1]; acc[2] += wgt * p[2]; wsum += wgt;
+                }
+            }
+            uint8_t * q = &out[((size_t)(y) * ow + x) * 4];
+            for(int a = 0; a < 3; a++) q[a] = (uint8_t)(std::clamp(acc[a] / std::max(1e-9,wsum) + 0.5,0.0,255.0));
+            q[3] = 255;
+        }
+    }
+    return out;
+}
+
+// after the frame was drawn: the export that waits (a figure, the screen, or the next frame of an animation)
 void FHShell::FinishExport()
 {
+    //an animation: the frame on the map now is read, written, and the next one shown
+    FHAnimationState & an = FHAnimation();
+    if(an.active)
+    {
+        auto finish = [&](bool ok, const std::string & report)
+        {
+            std::string err;
+            bool closed = an.gif? an.gif->Close(err) : (an.video? an.video->Close(err) : true);
+            an.gif.reset();
+            an.video.reset();
+            ok = ok && closed;
+            an.active = false;
+            an.done = ok? 1 : -1;
+            an.last_path = an.req.path;
+            an.last_report = ok? report : (report.empty()? err : report + (err.empty()? "" : ": " + err));
+            if(!ok && !an.cancel)
+            {
+                std::error_code ec;
+                std::filesystem::remove(an.req.path,ec);
+            }
+            Message(ok? "Animation saved" : (an.cancel? "Animation stopped" : "Animation not saved"),ok? an.req.path + " (" + report + ")" : an.last_report,ok? 1 : 2);
+            if(ok) GetCommandLog().Add("ui","// animation written to " + an.req.path,1);
+        };
+        if(an.cancel) { finish(false,"stopped after " + std::to_string(an.written) + " frames"); return; }
+        if(an.seek_first)
+        {
+            an.seek_first = false;
+            // the view on the flow: where the frames have values, with room around it
+            BoundingBox bb;
+            if(an.req.fit && !an.req.history.empty() && FHFramesExtent(an.req.history,an.req.history_map,bb)) m_Window->ZoomToWGS84(bb);
+            if(an.req.source == 0) SimulationSeek(an.req.times[an.frame] / 3600.0);
+            else m_ArchiveFrame = (int)(an.frame);
+            // the map glides to the new view and loads what it shows: the first frame is read once it has settled
+            an.wait = 45;
+            return;
+        }
+        if(an.wait > 0) { an.wait--; return; }
+        int w = 0, h = 0;
+        std::vector<uint8_t> px = FHReadMapPixels(m_MapMin,m_MapMax,m_GLFW,w,h);
+        if(w <= 0 || h <= 0) { finish(false,"The map has no size"); return; }
+        if(an.written == 0)
+        {
+            an.out_w = an.req.max_width > 0 && w > an.req.max_width? an.req.max_width : w;
+            an.out_h = std::max(2,(int)(std::lround((double)(h) * an.out_w / w)));
+            std::string ext = std::filesystem::path(an.req.path).extension().string();
+            std::transform(ext.begin(),ext.end(),ext.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
+            std::string err;
+            if(ext == ".gif")
+            {
+                an.gif = std::make_unique<FHGifWriter>();
+                if(!an.gif->Open(an.req.path,an.out_w,an.out_h,(int)(std::lround(100.0 / std::max(0.5,an.req.fps))),an.req.loop,err)) { finish(false,err); return; }
+            }else
+            {
+                an.video = std::make_unique<FHVideoWriter>();
+                an.video->ffmpeg = an.req.ffmpeg.empty()? FHAnimationFFmpeg() : an.req.ffmpeg;
+                std::string fmt = ext == ".webm"? "webm" : (ext == ".mov"? "mov" : "mp4");
+                if(!an.video->Open(an.req.path,an.out_w,an.out_h,an.req.fps,fmt,an.req.quality,err)) { finish(false,err); return; }
+            }
+        }
+        std::vector<uint8_t> out = FHScaleDown(px,w,h,an.out_w,an.out_h);
+        bool ok = an.gif? an.gif->AddFrame(out.data()) : an.video->AddFrame(out.data());
+        if(!ok) { finish(false,"A frame could not be written"); return; }
+        an.written++;
+        size_t next = an.frame + (size_t)(std::max(1,an.req.every));
+        if(next > an.req.last || next >= an.req.times.size())
+        {
+            double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - an.started).count();
+            std::error_code ec;
+            double kb = (double)(std::filesystem::file_size(an.req.path,ec)) / 1024.0;
+            char rep[160];
+            std::snprintf(rep,sizeof(rep),"%d frames, %dx%d, %.1f s at %g fps, %.0f kB, made in %.0f s",an.written,an.out_w,an.out_h,
+                          an.written / std::max(0.1,an.req.fps),an.req.fps,kb,secs);
+            finish(true,rep);
+            return;
+        }
+        an.frame = next;
+        if(an.req.source == 0) SimulationSeek(an.req.times[next] / 3600.0);
+        else m_ArchiveFrame = (int)(next);
+        // the next frame is read from the file and drawn, then read
+        an.wait = 2;
+        return;
+    }
     if(!m_EX || m_EX->pending == 0)
     {
         return;
@@ -1691,7 +1934,7 @@ int FHShell::ExportDone() const
 
 bool FHShell::ExportHidesPanels() const
 {
-    return m_EX && (m_EX->pending == 2 || m_EX->pending == 3) && m_EX->screen_part == 0;
+    return FHAnimation().active || (m_EX && (m_EX->pending == 2 || m_EX->pending == 3) && m_EX->screen_part == 0);
 }
 
 void FHShell::RequestExport(int mode, const std::string & path)
@@ -1707,12 +1950,51 @@ void FHShell::DrawExport()
     FHExportState & e = EX();
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
+    //an animation that is being written: the title and time on the map (they are part of the frames), and over the status
+    //bar (not part of them) how far it is, Esc stops it
+    FHAnimationState & an = FHAnimation();
+    if(an.active)
+    {
+        ImDrawList * fg = ImGui::GetForegroundDrawList();
+        if(an.req.stamp && an.frame < an.req.times.size())
+        {
+            std::string t = FHAnimationTimeText(an.req.times[an.frame] - an.req.times.front());
+            ImFont * fb = FHUI::Font(FHUI::FontBold);
+            ImFont * ft = FHUI::Font(FHUI::FontTitle);
+            float tsz = ImGui::GetFontSize() * 1.75f, hsz = ImGui::GetFontSize() * 1.0f;
+            ImVec2 st = ft->CalcTextSizeA(tsz,FLT_MAX,0.0f,t.c_str());
+            ImVec2 sh = an.req.title.empty()? ImVec2(0,0) : fb->CalcTextSizeA(hsz,FLT_MAX,0.0f,an.req.title.c_str());
+            float pad = 10.0f * s;
+            ImVec2 p0(m_MapMin.x + 14.0f * s,m_MapMin.y + 14.0f * s);
+            ImVec2 p1(p0.x + std::max(st.x,sh.x) + 2.0f * pad,p0.y + st.y + (sh.y > 0? sh.y + 2.0f * s : 0.0f) + 2.0f * pad - 2.0f * s);
+            fg->AddRectFilled(p0,p1,IM_COL32(255,255,255,225),10.0f * s);
+            fg->AddRect(p0,p1,IM_COL32(0,0,0,30),10.0f * s);
+            float y = p0.y + pad - 1.0f * s;
+            if(sh.y > 0)
+            {
+                fg->AddText(fb,hsz,ImVec2(p0.x + pad,y),IM_COL32(70,74,82,255),an.req.title.c_str());
+                y += sh.y + 2.0f * s;
+            }
+            fg->AddText(ft,tsz,ImVec2(p0.x + pad,y),IM_COL32(20,22,26,255),t.c_str());
+        }
+        {
+            char b[160];
+            int total = an.req.last >= an.req.first? (int)((an.req.last - an.req.first) / (size_t)(std::max(1,an.req.every))) + 1 : 0;
+            std::snprintf(b,sizeof(b),ICON_LC_CIRCLE "  Recording the animation: frame %d of %d  \xc2\xb7  Esc stops",an.written + 1,total);
+            ImVec2 ts = ImGui::CalcTextSize(b);
+            ImVec2 vp = ImGui::GetIO().DisplaySize;
+            ImVec2 q0(vp.x * 0.5f - ts.x * 0.5f - 12.0f * s,vp.y - ts.y - 8.0f * s);
+            fg->AddRectFilled(q0,ImVec2(q0.x + ts.x + 24.0f * s,vp.y - 2.0f * s),ImGui::GetColorU32(c.error),8.0f * s);
+            fg->AddText(ImVec2(q0.x + 12.0f * s,q0.y + 3.0f * s),IM_COL32(255,255,255,255),b);
+        }
+        if(ImGui::IsKeyPressed(ImGuiKey_Escape,false)) an.cancel = true;
+    }
     if(e.open)
     {
         ImGui::OpenPopup("Export the map");
         e.open = false;
     }
-    ImGui::SetNextWindowSize(ImVec2(560.0f * s,0.0f),ImGuiCond_Always);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(560.0f * s,0.0f)),ImGuiCond_Always);
     FHUI::CenterNextWindow();
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(20.0f * s,16.0f * s));
     if(!ImGui::BeginPopupModal("Export the map",nullptr,ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings))
@@ -1882,7 +2164,7 @@ bool FHShell::ExportFromScript(const std::string & path, const std::string & opt
     o.subtitle = kv["subtitle"];
     o.caption = kv["caption"];
     o.legend_label = kv["label"];
-    //(numbers that are not numbers keep their defaults)
+    // numbers that are not numbers keep their defaults
     int wh = 0;
     if(kv.count("width") && TryParseNumber(kv["width"],wh)) o.width = std::max(400,std::min(12000,wh));
     if(kv.count("height") && TryParseNumber(kv["height"],wh)) o.height = std::max(0,std::min(12000,wh));

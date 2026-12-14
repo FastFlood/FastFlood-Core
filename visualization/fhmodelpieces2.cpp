@@ -113,7 +113,7 @@ void FHRegisterModelPieceTools2()
             {
                 if(IsMV(g->data[r][c])) continue;
                 double t = ta.At(r,c), m = tm.At(r,c);
-                //(the polynomial holds for Tmrt - Ta from -30 to 70 K)
+                // the polynomial holds for Tmrt - Ta from -30 to 70 K
                 double u = FastHeatModel::calculateUTCI(t,std::clamp(m,t - 30.0,t + 70.0),v.At(r,c),FastHeatModel::actualVaporPressureHPa(t,rh.At(r,c)));
                 o->data[r][c] = (float)(u);
                 k->data[r][c] = (float)(UTCIClass(u));

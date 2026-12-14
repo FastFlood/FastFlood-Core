@@ -1149,7 +1149,7 @@ inline OGRFeature * ToGDALFeature(OGRFeature * to,Feature * f)
         }
         if(!g->IsValid())
         {
-            //(the whole geometry repaired; the original is no longer needed)
+            // the whole geometry repaired; the original is no longer needed
             OGRGeometry * v = g->MakeValid();
             if(v != nullptr)
             {

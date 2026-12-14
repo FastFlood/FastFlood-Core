@@ -88,7 +88,7 @@ struct State
     std::atomic<bool> stopping{false};
     ~State()
     {
-        //(the program ends: the server stops)
+        // the program ends: the server stops
         stopping = true;
         changed.notify_all();
         if(server) server->stop();
@@ -192,7 +192,7 @@ const base = location.pathname.replace(/\/$/,'');
 const token = new URLSearchParams(location.search).get('token') || '';
 const q = token ? ('?token=' + encodeURIComponent(token)) : '';
 const auth = token ? {'Authorization': 'Bearer ' + token} : {};
-//(the data of the script is text, never markup: escaped wherever it goes into the page)
+// the data of the script is text, never markup: escaped wherever it goes into the page
 function esc(v){ return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]); }
 function color(v){ return /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{1,20}|rgba?\([0-9., %]{1,40}\))$/.test(String(v || '')) ? v : ''; }
 let version = -1, cards = {}, maps = {};
@@ -387,7 +387,7 @@ bool CountRequest(const std::string & addr)
     double t = Now();
     if(g_Clients.size() > 4096)
     {
-        //(the addresses not seen for a while are forgotten)
+        // the addresses not seen for a while are forgotten
         for(auto it = g_Clients.begin(); it != g_Clients.end();)
         {
             bool idle = (it->second.requests.empty() || t - it->second.requests.back() > 120.0) && it->second.blocked_until < t;
@@ -584,7 +584,7 @@ httplib::Server::HandlerResponse Guard(const httplib::Request & req, httplib::Re
     //web pages: the server itself, the listed origins; any page only for reading data with cors=true
     std::string origin = req.get_header_value("Origin");
     std::string site = req.get_header_value("Sec-Fetch-Site");
-    //(the page of the server itself: under its own name, also through a proxy with https)
+    // the page of the server itself: under its own name, also through a proxy with https
     std::string own = Lower(req.get_header_value("Host"));
     bool same = !origin.empty() && (Lower(origin) == "http://" + own || Lower(origin) == "https://" + own);
     bool listed = !origin.empty() && OriginListed(origin);
@@ -644,7 +644,7 @@ void ToScript(const std::shared_ptr<Pending> & p, httplib::Response & res)
     p->reply = [box](int s, const std::string & b, const std::string & t){ std::lock_guard<std::mutex> l(box->m); box->status = s; box->body = b; box->type = t; box->done = true; box->cv.notify_all(); };
     {
         std::lock_guard<std::mutex> l(S().mu);
-        //(a script that does not keep up: no more requests pile up)
+        // a script that does not keep up: no more requests pile up
         if(S().queue.size() >= 256)
         {
             res.status = 503;
@@ -766,7 +766,7 @@ void Routes(httplib::Server & s)
         std::string crs = P("CRS").empty()? P("SRS") : P("CRS");
         if(bb.size() != 4 || w <= 0 || h <= 0 || w > 4096 || h > 4096) { res.status = 400; res.set_content("BBOX, WIDTH and HEIGHT (at most 4096) are needed","text/plain"); return; }
         bool geo = crs == "EPSG:4326" || crs == "CRS:84";
-        //(WMS 1.3.0 in EPSG:4326: latitude first)
+        // WMS 1.3.0 in EPSG:4326: latitude first
         double x0 = bb[0], y0 = bb[1], x1 = bb[2], y1 = bb[3];
         if(crs == "EPSG:4326") { x0 = bb[1]; y0 = bb[0]; x1 = bb[3]; y1 = bb[2]; }
         if(!geo && crs != "EPSG:3857" && crs != "EPSG:900913") { res.status = 400; res.set_content("CRS is EPSG:3857 or EPSG:4326","text/plain"); return; }
@@ -848,7 +848,7 @@ void Routes(httplib::Server & s)
             std::lock_guard<std::mutex> l(S().mu);
             if(!S().dashes.count(req.matches[1].str())) { res.status = 404; res.set_content("No dashboard","text/plain"); return; }
         }
-        //(the page runs only its own script and Leaflet, and talks only to this server)
+        // the page runs only its own script and Leaflet, and talks only to this server
         res.set_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; "
                        "img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
         res.set_content(DashPage,"text/html; charset=utf-8");
@@ -859,7 +859,7 @@ void Routes(httplib::Server & s)
         long since = req.has_param("since")? std::atol(req.get_param_value("since").c_str()) : -1;
         std::unique_lock<std::mutex> l(S().mu);
         auto has = [&]{ auto it = S().dashes.find(id); return it == S().dashes.end() || it->second.version != since || S().stopping.load(); };
-        //(long polling: at most 25 s for a change)
+        // long polling: at most 25 s for a change
         S().changed.wait_for(l,std::chrono::seconds(25),has);
         auto it = S().dashes.find(id);
         if(it == S().dashes.end()) { res.status = 404; return; }
@@ -867,7 +867,7 @@ void Routes(httplib::Server & s)
         for(const Widget_ & x : it->second.widgets)
         {
             json data = x.data;
-            //(maps: the type, bounds and style of their layers, as served now)
+            // maps: the type, bounds and style of their layers, as served now
             if(x.kind == "map" && data.contains("layers")) for(json & l : data["layers"])
             {
                 auto li = S().layers.find(l.value("name",""));
@@ -913,7 +913,7 @@ bool Start(const Options & o, std::string & err)
         err = "A server that other computers can reach needs a token";
         return false;
     }
-    //(no token given: a random one, unless the server is open on this computer)
+    // no token given: a random one, unless the server is open on this computer
     if(o.token.empty() && !o.open)
     {
         st.opt.token = NewToken();
@@ -967,7 +967,7 @@ void Stop()
         if(st.thread.joinable()) st.thread.join();
         st.server.reset();
     }
-    //(requests that wait for the script get an answer)
+    // requests that wait for the script get an answer
     std::deque<std::shared_ptr<Pending>> q;
     {
         std::lock_guard<std::mutex> l(st.mu);

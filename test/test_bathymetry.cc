@@ -31,7 +31,7 @@ River MakeRiver(const std::string & dir, double w, double stream_w = 0.0)
     rv.dem.reset(FHTestValley(200,200,5.0));
     double yc = 450000.0 - 500.0;
     rv.row_center = 100;
-    //(the water surface flat across the river, as in lidar)
+    // the water surface flat across the river, as in lidar
     for(int r = 0; r < 200; r++)
         for(int c = 0; c < 200; c++)
         {
@@ -102,7 +102,7 @@ TEST(BathymetrySuite, DepthMultiplier)
     std::unique_ptr<GeoMapf> c1(FFEstimateBathymetry(a.dem.get(),o1,{},a.water.get()));
     std::unique_ptr<GeoMapf> c2(FFEstimateBathymetry(b.dem.get(),o2,{},b.water.get()));
     ASSERT_TRUE(c1 && c2);
-    //(the banks stay as they are: the multiplier works on the bankfull depth, so the cut grows by more than the factor)
+    // the banks stay as they are: the multiplier works on the bankfull depth, so the cut grows by more than the factor
     double m1 = FHTestStatsOf(c1.get()).mx, m2 = FHTestStatsOf(c2.get()).mx;
     EXPECT_NEAR(m1,ExpectedCut(60.0,1.0),0.25 * ExpectedCut(60.0,1.0));
     EXPECT_NEAR(m2,ExpectedCut(60.0,2.0),0.25 * ExpectedCut(60.0,2.0));
@@ -115,7 +115,7 @@ TEST(BathymetrySuite, NoWaterNoChange)
     std::string dir = FHTestDir("bathy_none");
     std::unique_ptr<GeoMapf> dem(FHTestValley(50,50,5.0));
     std::unique_ptr<GeoMapf> before(dem->GetCopy());
-    //(a polygon far outside the grid)
+    // a polygon far outside the grid
     std::unique_ptr<ShapeFile> w(LoadVector(FHTestPolygons(dir + "/w.geojson",{FHTestBand(160000.0,161000.0,460000.0,50.0)})));
     std::unique_ptr<GeoMapf> cut(FFEstimateBathymetry(dem.get(),OfflineOptions(),{},w.get()));
     EXPECT_TRUE(cut == nullptr);
@@ -160,7 +160,7 @@ TEST(BathymetrySuite, NoStepsNoHoleAtACliff)
         for(int c = 20; c < n - 21; c++)
             if(cut->data[r][c] > 0.01f && cut->data[r][c + 1] > 0.01f) jump = std::max(jump,(double)(std::fabs(dem->data[r][c + 1] - dem->data[r][c])));
     EXPECT_LT(jump,0.3);
-    //(next to the cliff the cut is no deeper than in the middle of the river)
+    // next to the cliff the cut is no deeper than in the middle of the river
     double mid = cut->data[(int)((450000.0 - yc)/cs)][200];
     EXPECT_LE(cut->data[rtop + 1][200],mid + 0.05);
 }

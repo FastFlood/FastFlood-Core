@@ -23,7 +23,7 @@ void MapVectorLayer::DrawLarge(std::shared_ptr<GLMSAARenderTarget> target, GeoWi
 {
     const std::shared_ptr<fhvec::LargeVector> & lv = m_VectorDataProvider->GetLarge();
     lv->Poll();
-    //(the coordinate system and the extent once the file is open)
+    // the coordinate system and the extent once the file is open
     if(!m_LargeExtentSet && lv->GetSource())
     {
         m_VectorDataProvider->RefreshLarge();
@@ -36,7 +36,7 @@ void MapVectorLayer::DrawLarge(std::shared_ptr<GLMSAARenderTarget> target, GeoWi
     fhvec::LargeVector * lvp = lv.get();
     VectorShapesDraw::RangeOf range = [lvp](const std::string & a, double & mn, double & mx){ return lvp->AttributeRange(a,mn,mx); };
 
-    //(the working set follows the view, in the coordinates of the data)
+    // the working set follows the view, in the coordinates of the data
     BoundingBox vd = view;
     if(!data.IsEqualTo(s.projection) && !data.IsGeneric() && !s.projection.IsGeneric())
     {
@@ -62,7 +62,7 @@ void MapVectorLayer::DrawLarge(std::shared_ptr<GLMSAARenderTarget> target, GeoWi
     if(lv->GetCache())
     {
         m_Tiles->Draw(target,view,st,s.projection);
-        //(tiles on their way: full speed for a moment, so they appear as they come)
+        // tiles on their way: full speed for a moment, so they appear as they come
         if(m_Tiles->Loading()) FHRequestFrames(0.1);
         uint64_t ov = 0;
         ShapeFile * changed = lv->JournalOverlay(ov);
@@ -76,7 +76,7 @@ void MapVectorLayer::DrawLarge(std::shared_ptr<GLMSAARenderTarget> target, GeoWi
         }
     }else
     {
-        //(while the display cache is made: the working set, when the view is small enough for it)
+        // while the display cache is made: the working set, when the view is small enough for it
         m_ShapesDraw.Draw(lv->GetWorkingSet(),data,lv->WorkingSetVersion() * 1000003ull + m_ShapesVersion,target,view,st,s.projection,range);
     }
 }
@@ -90,7 +90,7 @@ void MapVectorLayer::OnDrawGeo(std::shared_ptr<GLMSAARenderTarget> RenderTargetM
     BoundingBox view = BoundingBox(s.map_crs_tlx,s.map_crs_brx,s.map_crs_bry,s.map_crs_tly);
     if(IsLarge())
     {
-        //(the wide outer drawing of the 3D view: not for large layers, it would read the whole file)
+        // the wide outer drawing of the 3D view: not for large layers, it would read the whole file
         if(s.cascade)
         {
             return;
@@ -118,7 +118,7 @@ void MapVectorLayer::OnDraw3DTransparantLayer(GeoWindowState s,std::shared_ptr<W
 
 void MapVectorLayer::OnDestroy(GeoWindowState s,std::shared_ptr<WorldGLTransformManager> crsmanager,std::shared_ptr<GraphicsResourceManager> rm )
 {
-    //(the meshes go with the gl context of this thread)
+    // the meshes go with the gl context of this thread
     m_Tiles.reset();
     m_ShapesDraw.Invalidate();
     m_OverlayDraw.Invalidate();

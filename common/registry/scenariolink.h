@@ -189,7 +189,7 @@ inline Parsed Parse(const std::string & text)
     }
     if(web)
     {
-        //(the path of the page: the hazard)
+        // the path of the page: the hazard
         size_t p = s.find("://");
         size_t slash = s.find('/',p + 3);
         if(slash != std::string::npos)

@@ -359,7 +359,7 @@ bool FFUIWindow::SaveProject(const std::string & file_in, bool relative, bool sa
         {
             path = item->Source();
         }
-        //(the session keeps the files that were opened, not the outputs of runs or data without a file)
+        // the session keeps the files that were opened, not the outputs of runs or data without a file
         if(session && (path.empty() || path.find("://") != std::string::npos || FHIsTemporaryOutput(path)))
         {
             continue;
@@ -409,7 +409,7 @@ bool FFUIWindow::SaveProject(const std::string & file_in, bool relative, bool sa
     j["scripts"] = scripts;
     if(session && layers.empty())
     {
-        //(the last session with files stays)
+        // the last session with files stays
         report = "No files on the map";
         return false;
     }
@@ -588,7 +588,7 @@ void FFUIWindow::ApplyProjectPending()
         std::shared_ptr<UILayer> l = GetLayerByUID(pp.uid);
         if(!l || l->GetStyleRP() == nullptr)
         {
-            //(not on the map yet; given up after about half a minute)
+            // not on the map yet; given up after about half a minute
             if(++pp.frames > 2000)
             {
                 m_ProjectPending.erase(m_ProjectPending.begin() + (long)(i));
@@ -613,7 +613,7 @@ void FFUIWindow::ApplyProjectPending()
             l->SetActive(lj.value("visible",true));
         }catch(const std::exception & e)
         {
-            //(the layer stays with its default style)
+            // the layer stays with its default style
             std::cerr << "The style of a layer of the project could not be read: " << e.what() << std::endl;
         }
         if(MapRasterLayer * rl = dynamic_cast<MapRasterLayer *>(l.get())) rl->m_DoDirectReplaceBufferUpdate = true;

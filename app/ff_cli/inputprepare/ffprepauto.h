@@ -126,9 +126,9 @@ inline int FFPrepAutoHazard(FFPrepContext &ctx)
                 double est_dx = FFApproxCellSizeMeters(g_input.DEM.get());
                 g_input.dx = est_dx;
                 g_input.dxorg = est_dx;
-                //(a given elevation model gets the conditioning of the automatic one (-autodem): gap filling, the river
+                // a given elevation model gets the conditioning of the automatic one (-autodem): gap filling, the river
                 //filter and the OpenStreetMap stream routes; not the blending of national elevation data, which would
-                //replace the given elevations)
+                //replace the given elevations
                 if(!g_parser.IsArgSet("fillgaps")) g_parser.Parse("-fillgaps",{"200"});
                 if(!g_parser.IsArgSet("dfriver")) g_parser.Parse("-dfriver",{});
                 if(est_dx <= 80.0 && !g_parser.IsArgSet("osmchanshape")) g_parser.Parse("-osmchanshape",{});
@@ -141,14 +141,14 @@ inline int FFPrepAutoHazard(FFPrepContext &ctx)
         g_parser.Parse("-channel",{"2.25","0.35","1.25","0.21","0.1"});
 
         //set autoriver
-        //(not with own boundary conditions, or another return period of the rivers)
+        // not with own boundary conditions, or another return period of the rivers
         if(auto_fluvialflood && !g_parser.IsArgSet("autoriver") && !g_parser.IsArgSet("noautoriver"))
         {
             g_parser.Parse("-autoriver",{g_parser.GetValue("autohazard",5)});
         }
 
         //set designstorm
-        //(own rainfall: a value, map or time series, or a design storm of choice)
+        // own rainfall: a value, map or time series, or a design storm of choice
         if(auto_flashflood && g_parser.IsArgSet("designstorm") && !g_parser.IsArgSet("rain"))
         {
             //the area reduction of the design storm of choice
@@ -187,7 +187,7 @@ inline int FFPrepAutoHazard(FFPrepContext &ctx)
             g_parser.Parse("-designstorm",{g_parser.GetValue("autohazard",5),duration_arg});
             g_parser.Parse("-designstormscale",{std::to_string(kmeters_size),duration_arg2});
             //critical storm duration: the duration with the largest peak, chosen with the IDF data (FFPrepDesignStorm)
-            //(flow length: the domain size)
+            // flow length: the domain size
             if(!g_parser.IsArgSet("designdatadur") && !g_parser.IsArgSet("critdur"))
             {
                 g_parser.Parse("-critdur",{std::to_string(kmeters_size * 2.5)});
@@ -327,9 +327,9 @@ inline int FFPrepAutoForecast(FFPrepContext &ctx)
                 double est_dx = FFApproxCellSizeMeters(g_input.DEM.get());
                 g_input.dx = est_dx;
                 g_input.dxorg = est_dx;
-                //(a given elevation model gets the conditioning of the automatic one (-autodem): gap filling, the river
+                // a given elevation model gets the conditioning of the automatic one (-autodem): gap filling, the river
                 //filter and the OpenStreetMap stream routes; not the blending of national elevation data, which would
-                //replace the given elevations)
+                //replace the given elevations
                 if(!g_parser.IsArgSet("fillgaps")) g_parser.Parse("-fillgaps",{"200"});
                 if(!g_parser.IsArgSet("dfriver")) g_parser.Parse("-dfriver",{});
                 if(est_dx <= 80.0 && !g_parser.IsArgSet("osmchanshape")) g_parser.Parse("-osmchanshape",{});

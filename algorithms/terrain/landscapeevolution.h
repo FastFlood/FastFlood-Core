@@ -68,7 +68,7 @@ inline EvolutionStep EvolveStep(Grid & z, const EvolutionOptions & o, const Grid
     EvolutionStep st;
     st.change = z.like(0.0f); st.erosion = z.like(0.0f); st.deposition = z.like(0.0f); st.flux = z.like(0.0f);
     auto fixed = [&](int r, int c) { if(outlets && std::isfinite(outlets->at(r,c)) && outlets->at(r,c) > 0) return true; return o.fixed_edges && (r == 0 || c == 0 || r == R - 1 || c == C - 1); };
-    //(the cells from high to low)
+    // the cells from high to low
     std::vector<size_t> order;
     for(size_t i = 0; i < N; i++) if(std::isfinite(z.v[i])) order.push_back(i);
     std::sort(order.begin(),order.end(),[&](size_t a, size_t b) { return z.v[a] > z.v[b]; });
@@ -78,7 +78,7 @@ inline EvolutionStep EvolveStep(Grid & z, const EvolutionOptions & o, const Grid
     for(size_t i : order)
     {
         int r = (int)(i / C), c = (int)(i % C);
-        //(the slope: the steepest descent; the unit discharge: the flow over the width of a cell)
+        // the slope: the steepest descent; the unit discharge: the flow over the width of a cell
         double s = 0;
         for(int k = 0; k < 8; k++) { int rr = r + N8R[k], cc = c + N8C[k]; if(z.ok(rr,cc)) s = std::max(s,(double)(z.at(r,c) - z.at(rr,cc)) / (N8D[k] * cell)); }
         double qw = q[i] / cell;
@@ -86,7 +86,7 @@ inline EvolutionStep EvolveStep(Grid & z, const EvolutionOptions & o, const Grid
         double ke = o.ke * (erodibility && std::isfinite(erodibility->v[i])? erodibility->v[i] : 1.0);
         double det = ke * std::pow(qw,o.m) * std::pow(s,o.n) * cell;           // m3/yr the soil can give
         double in = qs[i], out = in;
-        if(fixed(r,c)) { st.flux.v[i] = (float)(in); continue; }             //(the base level takes all)
+        if(fixed(r,c)) { st.flux.v[i] = (float)(in); continue; }             // the base level takes all
         if(in < cap)
         {
             double e = std::min(cap - in,det);
@@ -106,7 +106,7 @@ inline EvolutionStep EvolveStep(Grid & z, const EvolutionOptions & o, const Grid
         if(FlowFractions(z,r,c,f))
             for(int k = 0; k < 8; k++) if(f[k] > 0) { size_t j = (size_t)(r + N8R[k]) * C + (c + N8C[k]); q[j] += f[k] * q[i]; qs[j] += f[k] * out; }
     }
-    //(soil creep: explicit diffusion in stable sub steps)
+    // soil creep: explicit diffusion in stable sub steps
     if(o.creep > 0)
     {
         double h2 = std::min(z.dx,z.dy) * std::min(z.dx,z.dy);

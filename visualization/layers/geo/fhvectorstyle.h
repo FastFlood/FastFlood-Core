@@ -144,7 +144,7 @@ inline bool Apply(MapLayerStyle & st, const std::string & text, std::string & er
         else if(k == "transparency") { num(x,0.0,1.0); st.m_transparency = x; }
         else if(k == "extrude")
         {
-            //(an attribute, a height in meters, or none)
+            // an attribute, a height in meters, or none
             char * e = nullptr;
             double h = std::strtod(v.c_str(),&e);
             if(Lower(v) == "none" || Lower(v) == "off" || v.empty()) st.m_Extrude3D = false;

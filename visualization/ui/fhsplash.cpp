@@ -130,14 +130,14 @@ void FHSplashShow()
 #if defined(__APPLE__)
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT,GLFW_TRUE);
 #endif
-    //(about a quarter of the width of the screen)
+    // about a quarter of the width of the screen
     float xs = 1.0f, ys = 1.0f;
 #if GLFW_VERSION_MAJOR * 100 + GLFW_VERSION_MINOR >= 303
     if(mon) glfwGetMonitorContentScale(mon,&xs,&ys);
 #endif
     int w = (int)(520 * xs), h = (int)(300 * ys);
     s.window = glfwCreateWindow(w,h,"FastHazard",nullptr,nullptr);
-    //(the hints back to the defaults: the main window sets its own)
+    // the hints back to the defaults: the main window sets its own
     glfwDefaultWindowHints();
     if(s.window == nullptr) return;
     if(mode) glfwSetWindowPos(s.window,(mode->width - w) / 2,(mode->height - h) / 2);
@@ -212,7 +212,7 @@ void FHSplashClose(double min_seconds)
     Splash & s = S();
     if(s.window == nullptr) return;
     GLFWwindow * prev = glfwGetCurrentContext();
-    //(at least min_seconds on the screen, so it does not just flash)
+    // at least min_seconds on the screen, so it does not just flash
     while(std::chrono::duration<double>(std::chrono::steady_clock::now() - s.shown).count() < min_seconds)
     {
         glfwMakeContextCurrent(s.window);
@@ -231,7 +231,7 @@ void FHSplashClose(double min_seconds)
     if(prev != nullptr && prev != s.window)
     {
         glfwMakeContextCurrent(prev);
-        //(the functions of OpenGL of the main window again)
+        // the functions of OpenGL of the main window again
         gladLoadGLLoader((GLADloadproc)(glfwGetProcAddress));
         InstallPortableShaders();
     }

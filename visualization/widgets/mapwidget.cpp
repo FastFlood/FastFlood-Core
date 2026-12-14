@@ -84,7 +84,7 @@ size_t MapWidget::AddLayer(std::shared_ptr<UILayer> l, bool has_mutex)
             {
                 SetProjection(geol->GetProjection());
             }
-            //(an empty layer, such as new measures or drawings, has no extent to show)
+            // an empty layer, such as new measures or drawings, has no extent to show
             BoundingBox ext = geol->GetExtent();
             bool valid_ext = std::isfinite(ext.GetMinX()) && std::isfinite(ext.GetMaxX()) && std::isfinite(ext.GetMinY()) && std::isfinite(ext.GetMaxY())
                 && ext.GetMaxX() >= ext.GetMinX() && ext.GetMaxY() >= ext.GetMinY() && std::fabs(ext.GetMinX()) < 1e15 && std::fabs(ext.GetMaxY()) < 1e15
@@ -249,7 +249,7 @@ void MapWidget::Set2DView(BoundingBox b, GeoProjection p, bool set_inside)
     if(!std::isfinite(b.GetMinX()) || !std::isfinite(b.GetMaxX()) || !std::isfinite(b.GetMinY()) || !std::isfinite(b.GetMaxY())
         || b.GetMaxX() < b.GetMinX() || b.GetMaxY() < b.GetMinY())
     {
-        //(not a place: keep the view)
+        // not a place: keep the view
         return;
     }
     if(b.GetSizeX() < 1e-12)
@@ -266,7 +266,7 @@ void MapWidget::Set2DView(BoundingBox b, GeoProjection p, bool set_inside)
 
     if(set_inside)
     {
-        //(the width over the height of the map, as a fraction: an integer division made it 1 for most windows)
+        // the width over the height of the map, as a fraction: an integer division made it 1 for most windows
         double aspect = (double)(std::max(1,size()[0]))/(double)(std::max(1,size()[1]));
         BoundingBox b2 = b.fitInside(aspect);
 
@@ -556,7 +556,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
     }
     if(wide)
     {
-        //(first, so the tiles of the detailed drawing are asked for first)
+        // first, so the tiles of the detailed drawing are asked for first
         RenderTarget3DOuter->SetPrimaryAsTarget();
         glad_glViewport(0,0,RenderTarget3DOuter->GetWidth(),RenderTarget3DOuter->GetHeight());
         if(m_Decorations)
@@ -577,7 +577,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
     }
     if(CompareDrawn())
     {
-        //(a comparison: A and B drawn apart, or the difference of two rasters over the map)
+        // a comparison: A and B drawn apart, or the difference of two rasters over the map
         DrawCompare2D(ctx,s);
     }else
     {
@@ -614,7 +614,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
 
     if(CompareDrawn() && m_Compare.mode != FHCMP_DIFF && RenderTargetCompareB)
     {
-        //(A and B together: swipe, lens or side by side)
+        // A and B together: swipe, lens or side by side
         CompositeCompare(imagePosition[0],imagePosition[1],size[0],size[1]);
     }else
     {
@@ -1216,7 +1216,7 @@ bool MapWidget::MapToScreen(double x, double y, double & px, double & py) const
     }
     px = (x - m_MapSpacePosition[0])/m_MapSpaceSize[0] * w;
     py = (1.0 - (y - m_MapSpacePosition[1])/sy) * h;
-    //(side by side: the place in the left pane)
+    // side by side: the place in the left pane
     if(ComparePane(px) >= 0)
     {
         px -= 0.25 * w;
@@ -1263,7 +1263,7 @@ bool MapWidget::MapToScreenView(double x, double y, double & px, double & py) co
     {
         return false;
     }
-    //(the far side of the globe is not on the screen)
+    // the far side of the globe is not on the screen
     if(m_CamCurved && p[2] + 1.0 < 0.0)
     {
         return false;

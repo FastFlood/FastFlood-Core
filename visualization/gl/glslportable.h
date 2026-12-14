@@ -63,7 +63,7 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
         }
         if(t.rfind("#extension",0) == 0)
         {
-            //(the extensions of desktop GLSL: those of 4.x are part of the 4.10 of macOS where it has them; none in ES)
+            // the extensions of desktop GLSL: those of 4.x are part of the 4.10 of macOS where it has them; none in ES
             if(d == Dialect::WebGL2 || t.find("GL_ARB_explicit_uniform_location") != std::string::npos || t.find("GL_ARB_separate_shader_objects") != std::string::npos) continue;
             head += line + "\n";
             continue;
@@ -80,13 +80,13 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
     //GLSL ES 3.00
     std::string s = body;
     auto re = [&s](const char * pattern, const char * with) { s = std::regex_replace(s,std::regex(pattern),with); };
-    //(the binding and location of uniforms and blocks are set by the code instead; locations of inputs and outputs stay)
+    // the binding and location of uniforms and blocks are set by the code instead; locations of inputs and outputs stay
     re(R"(layout\s*\(\s*(binding|location)\s*=\s*\d+\s*\)\s*uniform)","uniform");
     re(R"(,\s*binding\s*=\s*\d+)","");
     re(R"(binding\s*=\s*\d+\s*,)","");
     re(R"(\bnoperspective\b)","");
     re(R"(\bprecise\b)","");
-    //(blocks of inputs and outputs: single variables, named after the block, which is what the stages match on)
+    // blocks of inputs and outputs: single variables, named after the block, which is what the stages match on
     {
         std::regex block(R"((?:layout\s*\([^)]*\)\s*)?\b(in|out)\s+(\w+)\s*\{([^}]*)\}\s*(\w*)\s*;)");
         std::smatch m;
@@ -116,7 +116,7 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
         }
         s = done + rest;
     }
-    //(the values of uniforms: taken out, and given to the caller)
+    // the values of uniforms: taken out, and given to the caller
     {
         std::regex ui(R"(\buniform\s+((?:(?:highp|mediump|lowp)\s+)?)(\w+)\s+(\w+)\s*=\s*([^;]+);)");
         std::smatch m;
@@ -129,12 +129,12 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
         }
         s = done + rest;
     }
-    //(double precision: float, the most a browser has)
+    // double precision: float, the most a browser has
     re(R"(\bdmat([234])\b)","mat$1");
     re(R"(\bdvec([234])\b)","vec$1");
     re(R"(\bdouble\b)","float");
     re(R"((\d)(lf|LF)\b)","$1");
-    //(the GLSL of before 1.30)
+    // the GLSL of before 1.30
     re(R"(\btexture2D\s*\()","texture(");
     re(R"(\btexture3D\s*\()","texture(");
     re(R"(\btextureCube\s*\()","texture(");
@@ -158,7 +158,7 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
             if(outs.empty()) outs = "out vec4 fh_FragColor;\n";
         }
     }
-    //(a precision for everything that has one: what desktop GLSL does by default)
+    // a precision for everything that has one: what desktop GLSL does by default
     const char * precision =
         "precision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler3D;\n"
         "precision highp samplerCube;\nprecision highp sampler2DArray;\nprecision highp isampler2D;\nprecision highp usampler2D;\n"

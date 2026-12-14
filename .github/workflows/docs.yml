@@ -8,7 +8,8 @@
 # By hand (Actions > docs > Run workflow, on any branch) it builds and publishes that branch, without the parameter
 # tables of the tools and without the playground (they come from the build of ci.yml): use it for previews, not for main.
 #
-# FastHazard in the browser (wasm.yml, the artifact wasm-web) is published in playground/ of each version when it was built.
+# FastHazard in the browser (wasm.yml, the artifact wasm-web) is published in playground/ of each version when it was built:
+# playground/app/ the full program, playground/toolbox/ the toolbox, playground/ the choice between them.
 #
 # The parameters and categories of the tools come from tools.json, which the test suite writes (ToolDocsSuite); the
 # linux-gcc job of build.yml keeps it as the artifact tool-docs.

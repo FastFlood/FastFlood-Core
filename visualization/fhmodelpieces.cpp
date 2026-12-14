@@ -64,7 +64,7 @@ void FHRegisterModelPieceTools()
                !GetField(ctx,"density",dem0,dens,1800.0) || !GetField(ctx,"saturation",dem0,sat,0.5) || !GetField(ctx,"pga",dem0,pga,0.0,9.81)) return false;
             Maps k;
             GeoMapf * SD = k.Of(sd,dem), * COH = k.Of(coh,dem), * IFA = k.Of(ifa,dem), * DENS = k.Of(dens,dem), * PGA = k.Of(pga,dem);
-            //(the water table as a height of water in the soil, m)
+            // the water table as a height of water in the soil, m
             GeoMapf * WH = k.Of(sat,dem);
             for(int r = 0; r < WH->nrRows(); r++) for(int c = 0; c < WH->nrCols(); c++) WH->data[r][c] = std::clamp(WH->data[r][c],0.0f,1.0f) * std::max(0.01f,SD->data[r][c]);
             for(int r = 0; r < SD->nrRows(); r++) for(int c = 0; c < SD->nrCols(); c++) SD->data[r][c] = std::max(0.01f,SD->data[r][c]);
@@ -168,7 +168,7 @@ void FHRegisterModelPieceTools()
             in.spread_iters = (int)(ctx.args.GetNumber("spread",64));
             in.path_share = (float)(ctx.args.GetNumber("path_share",0.15));
             in.mult_bfa = (float)(ctx.args.GetNumber("friction_multiplier",1.0));
-            //(no missing values in the sources)
+            // no missing values in the sources
             for(GeoMapf * x : {in.source_solid,in.source_fluid}) for(int r = 0; r < x->nrRows(); r++) for(int c = 0; c < x->nrCols(); c++) if(IsMV(x->data[r][c]) || x->data[r][c] < 0.0f) x->data[r][c] = 0.0f;
             FSRunoutResult res = FSRunout(dem,in,[&ctx](double f) { ctx.Progress(f,"Runout"); return !ctx.Cancelled(); });
             delete res.erosion;
@@ -325,7 +325,7 @@ void FHRegisterModelPieceTools()
                 if(IsMV(H->data[r][c])) H->data[r][c] = 0.0f;
                 H->data[r][c] = std::max(0.0f,H->data[r][c]);
             }
-            //(Q gets the new water height, QN the discharge)
+            // Q gets the new water height, QN the discharge
             FlowKinematic(L.get(),S.get(),W,(float)(ctx.args.GetNumber("manning",0.035)),H.get(),Q.get(),(float)(ctx.args.GetNumber("dt",60.0)),(float)(std::sqrt(dx * dy)),A.get(),QN.get(),I.get());
             GeoMapf * ho = NewMV(dem), * qo = NewMV(dem);
             for(int r = 0; r < dem->nrRows(); r++) for(int c = 0; c < dem->nrCols(); c++)

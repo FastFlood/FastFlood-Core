@@ -38,7 +38,7 @@ inline double SolarNoon(double lon, double lat, int y, int m, int d)
 }
 inline double Crossing(double lon, double lat, int y, int m, int d, double a, double b)
 {
-    //(the elevation of -0.833 degrees: the upper edge of the sun with refraction)
+    // the elevation of -0.833 degrees: the upper edge of the sun with refraction
     auto f = [&](double h) { return Sun(lon,lat,y,m,d,h).elevationDeg + 0.833; };
     double fa = f(a), fb = f(b);
     if((fa > 0) == (fb > 0)) return std::nan("");
@@ -56,7 +56,7 @@ inline void RiseSet(double lon, double lat, int y, int m, int d, double & rise, 
     set = Crossing(lon,lat,y,m,d,noon,noon + 12.0);
     if(std::isnan(rise) || std::isnan(set))
     {
-        //(polar day: from noon - 12 to noon + 12; polar night: nothing)
+        // polar day: from noon - 12 to noon + 12; polar night: nothing
         if(Sun(lon,lat,y,m,d,noon).elevationDeg > -0.833) { rise = noon - 12.0; set = noon + 12.0; }
         else { rise = set = std::nan(""); }
     }
@@ -156,12 +156,12 @@ inline void SlopeAspect(const GeoMapf * m, std::vector<float> & slope, std::vect
         {
             float s = m->data[r][c];
             if(fhgis::IsMV(s)) continue;
-            //(x to the east, y to the north)
+            // x to the east, y to the north
             double gx = ((z(r - 1,c + 1,s) + 2 * z(r,c + 1,s) + z(r + 1,c + 1,s)) - (z(r - 1,c - 1,s) + 2 * z(r,c - 1,s) + z(r + 1,c - 1,s))) / (8 * dx);
             double gy = ((z(r - 1,c - 1,s) + 2 * z(r - 1,c,s) + z(r - 1,c + 1,s)) - (z(r + 1,c - 1,s) + 2 * z(r + 1,c,s) + z(r + 1,c + 1,s))) / (8 * dy);
             size_t i = (size_t)(r) * C + c;
             slope[i] = (float)(std::atan(std::hypot(gx,gy)));
-            //(the downslope direction: -gradient)
+            // the downslope direction: -gradient
             double a = std::atan2(-gx,-gy);
             if(a < 0) a += 2 * 3.14159265358979;
             aspect[i] = (float)(a);
@@ -197,7 +197,7 @@ inline void AddRadiation(const Surface & s, const std::vector<float> & slope, co
             double sky = svf.empty()? 0.5 * (1.0 + std::cos(slope[i])) : svf[i];
             double diff = cs.dhi * sky * (clear < 1.0? 1.0 + 0.5 * (1.0 - clear) : 1.0);
             double refl = albedo * clear * cs.ghi * 0.5 * (1.0 - std::cos(slope[i]));
-            //(Wh/m² to kWh/m²)
+            // Wh/m² to kWh/m²
             out.beam->data[r][c] += (float)(beam * w / 1000.0);
             out.diffuse->data[r][c] += (float)(diff * w / 1000.0);
             out.reflected->data[r][c] += (float)(refl * w / 1000.0);

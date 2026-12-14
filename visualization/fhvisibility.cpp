@@ -93,7 +93,7 @@ void FHRegisterVisibilityTools()
             if(dem == nullptr) { ctx.error = "No elevation model"; return false; }
             GeoMapf * bh = ctx.args.GetData<GeoMapf>("buildings"), * vh = ctx.args.GetData<GeoMapf>("vegetation");
             for(GeoMapf * m : {bh,vh}) if(m && (m->nrRows() != dem->nrRows() || m->nrCols() != dem->nrCols())) { ctx.error = "The heights need the rows and columns of the elevation"; return false; }
-            //(the surface: the terrain with the buildings, and with the vegetation on top)
+            // the surface: the terrain with the buildings, and with the vegetation on top
             auto surface = [&](bool veg)
             {
                 std::unique_ptr<GeoMapf> s(dem->GetCopy());

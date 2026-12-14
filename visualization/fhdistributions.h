@@ -232,7 +232,7 @@ inline double Quantile(const Dist & d, double q)
     if(d.name == "gev") { double y = -std::log(q); return std::fabs(p[2]) < 1e-9? p[0] - p[1] * std::log(y) : p[0] + p[1] * (std::pow(y,-p[2]) - 1) / p[2]; }
     if(d.name == "weibull") return p[1] * std::pow(-std::log(1 - q),1 / p[0]);
     if(d.name == "gpd") return std::fabs(p[2]) < 1e-9? p[0] - p[1] * std::log(1 - q) : p[0] + p[1] * (std::pow(1 - q,-p[2]) - 1) / p[2];
-    //(the others: bisection on the cdf, started from the normal approximation)
+    // the others: bisection on the cdf, started from the normal approximation
     double lo, hi;
     if(d.name == "pearson3" || d.name == "logpearson3") { double c = p[0] + p[1] * NormInv(q); lo = c - 10 * p[1]; hi = c + 10 * p[1]; if(d.name == "logpearson3") { lo = std::pow(10.0,lo); hi = std::pow(10.0,hi); } }
     else { double m = p[0] * p[1], s = std::sqrt(p[0]) * p[1]; lo = std::max(0.0,m - 10 * s); hi = m + 20 * s; }
@@ -295,7 +295,7 @@ inline Dist Fit(const std::string & name, const std::vector<double> & values, st
     }else if(name == "exponential")
     {
         double mn = *std::min_element(x.begin(),x.end()), m = std::accumulate(x.begin(),x.end(),0.0) / n;
-        //(the location just below the smallest value: unbiased, as n / (n - 1))
+        // the location just below the smallest value: unbiased, as n / (n - 1)
         double sc = (m - mn) * n / (n - 1.0), loc = mn - sc / n;
         d.p = {loc,sc}; d.ok = sc > 0;
     }else if(name == "gamma")
@@ -317,7 +317,7 @@ inline Dist Fit(const std::string & name, const std::vector<double> & values, st
     }else if(name == "gev")
     {
         if(!LMoments(x,l1,l2,t3,t4)) { err = "Too few or equal values"; return d; }
-        //(Hosking 1985; k of Hosking = -xi)
+        // Hosking 1985; k of Hosking = -xi
         double c = 2 / (3 + t3) - std::log(2.0) / std::log(3.0);
         double k = 7.8590 * c + 2.9554 * c * c;
         double a = l2 * k / ((1 - std::pow(2.0,-k)) * std::tgamma(1 + k));
@@ -399,7 +399,7 @@ inline Goodness GoodnessOf(const Dist & d, std::vector<double> x)
     g.ks = dmax;
     g.ks_p = KsP(dmax,n);
     g.ad = -(double)(n) - ad / n;
-    //(the correlation of the sorted values with the quantiles of the plotting positions of Gringorten)
+    // the correlation of the sorted values with the quantiles of the plotting positions of Gringorten
     double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
     for(size_t i = 0; i < n; i++)
     {

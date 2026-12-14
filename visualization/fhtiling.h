@@ -1109,7 +1109,7 @@ enum class FHTileKind
 inline FHTileKind FHToolTileKind(const ToolInfo & t, std::string * param = nullptr)
 {
     //runs of other tools, and interactive simulations (they run in time, not over an area)
-    //(the live flood simulation can run on tiles too: then without the live view, to the end of every tile)
+    // the live flood simulation can run on tiles too: then without the live view, to the end of every tile
     if(t.id == "TiledRun" || (t.id.rfind("Simulate",0) == 0 && t.id != "SimulateFullFlood"))
     {
         return FHTileKind::None;

@@ -184,7 +184,7 @@ private:
                 curl_share_setopt(s,CURLSHOPT_UNLOCKFUNC,ShareUnlock);
                 curl_share_setopt(s,CURLSHOPT_SHARE,CURL_LOCK_DATA_DNS);
                 curl_share_setopt(s,CURLSHOPT_SHARE,CURL_LOCK_DATA_SSL_SESSION);
-                //(connections themselves are not shared between threads: that is fragile in curl and lost requests)
+                // connections themselves are not shared between threads: that is fragile in curl and lost requests
             }
             return s;
         }();
@@ -774,7 +774,7 @@ public:
         }
 
         // 3. Fetch Tiles
-        //(blocks in the cache are not downloaded again)
+        // blocks in the cache are not downloaded again
         std::vector<RangeResult> results(ranges.size());
         std::vector<Range> missing;
         for(size_t i = 0; i < ranges.size(); ++i) {
@@ -835,7 +835,7 @@ public:
             VSILFILE* fp = VSIFileFromMemBuffer(vsiName.c_str(), miniTiff.data(), miniTiff.size(), FALSE);
             VSIFCloseL(fp);
 
-            //(only the GTiff driver: opening by probing every driver costs more than decoding the block)
+            // only the GTiff driver: opening by probing every driver costs more than decoding the block
             static const char * const gtiff_drv[] = {"GTiff", nullptr};
             GDALDataset* ds = (GDALDataset*)GDALOpenEx(vsiName.c_str(), GDAL_OF_RASTER | GDAL_OF_READONLY, gtiff_drv, nullptr, nullptr);
             if(ds) {
@@ -897,7 +897,7 @@ public:
 
                                     if (local_x >= 0 && local_x < bW && local_y >= 0 && local_y < bH) {
                                         float v = buf[local_y * bW + local_x];
-                                        //(no data stays a missing value)
+                                        // no data stays a missing value
                                         if (std::isfinite(v) && !(m_hasNodata && (double)v == (double)(float)m_nodata)) {
                                             raster_data[r][c] = v;
                                         }

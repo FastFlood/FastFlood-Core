@@ -41,7 +41,7 @@ struct Network
     std::vector<float> ifrac, ilen;
     // the cells by level (upstream first), and the level of every cell (-1: not in the network, loops)
     std::vector<int> order, levelstart, level;
-    std::vector<int> parent;     //(the dominant out edge: the largest fraction; -1 none)
+    std::vector<int> parent;     // the dominant out edge: the largest fraction; -1 none
     int loops = 0;
     double dx = 1, dy = 1;
     size_t N() const { return (size_t)(R) * C; }
@@ -194,7 +194,7 @@ inline void PriorityFlood(const GeoMapf * dem, std::vector<float> & filled, std:
         filled[(size_t)(r) * C + c] = fhgis::IsMV(z)? NAN : z;
     }
     pflood::FillFromEdges(filled,R,C,0.0,&from,&order);
-    //(missing cells 0, as before)
+    // missing cells 0, as before
     for(float & v : filled) if(std::isnan(v)) v = 0.0f;
 }
 
@@ -223,7 +223,7 @@ inline Network FromDem(const GeoMapf * dem, const std::string & method, double c
     {
         int r = i / n.C, c = i % n.C;
         float zi = filled[(size_t)(i)];
-        //(steepest descent on the filled surface; on flats the cell it was reached from, which leads to the outlet)
+        // steepest descent on the filled surface; on flats the cell it was reached from, which leads to the outlet
         double best = 0.0;
         int bj = -1;
         std::vector<std::pair<int,double>> lower;
@@ -238,7 +238,7 @@ inline Network FromDem(const GeoMapf * dem, const std::string & method, double c
             double L = std::hypot(DR[k] * n.dy,DC[k] * n.dx);
             double s = drop / L;
             if(s > best) { best = s; bj = j; }
-            //(the length of the contour: half a cell to the sides, 0.354 diagonal, Quinn et al. 1991)
+            // the length of the contour: half a cell to the sides, 0.354 diagonal, Quinn et al. 1991
             double w = (DR[k] == 0 || DC[k] == 0)? 0.5 : 0.354;
             lower.push_back({j,std::pow(s,convergence) * w});
         }
@@ -331,7 +331,7 @@ inline void Shares(const Network & n, const std::vector<int> & target, std::vect
         double s = 0;
         for(int k = n.ostart[(size_t)(i)]; k < n.ostart[(size_t)(i) + 1]; k++) s += n.ofrac[(size_t)(k)] * share[(size_t)(n.oto[(size_t)(k)])];
         share[(size_t)(i)] = s;
-        //(the label of the out edge that carries the most to targets)
+        // the label of the out edge that carries the most to targets
         double best = 0;
         for(int k = n.ostart[(size_t)(i)]; k < n.ostart[(size_t)(i) + 1]; k++)
         {
@@ -418,7 +418,7 @@ inline GeoMapf * LddOf(const Network & n, const GeoMapf * like)
         int p = n.parent[i];
         if(p < 0) { m->data[r][c] = 5.0f; continue; }
         int dr = p / n.C - r, dc = p % n.C - c;
-        //(keypad: 7 8 9 / 4 5 6 / 1 2 3)
+        // keypad: 7 8 9 / 4 5 6 / 1 2 3
         int d = dr == -1? (dc == -1? 7 : (dc == 0? 8 : 9)) : (dr == 0? (dc == -1? 4 : 6) : (dc == -1? 1 : (dc == 0? 2 : 3)));
         m->data[r][c] = (float)(d);
     }

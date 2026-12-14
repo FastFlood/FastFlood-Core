@@ -64,7 +64,7 @@ void FHRegisterPointTools()
             double sum = 0;
             for(size_t i = 0; i < p.x.size(); i++)
             {
-                //(the point itself is the first)
+                // the point itself is the first
                 size_t n = ix.Nearest(p.x[i],p.y[i],k + 1,idx,dist);
                 double nn = NAN, mean = 0;
                 int nf = -1, m = 0;
@@ -103,7 +103,7 @@ void FHRegisterPointTools()
             std::string a = ctx.args.GetText("attribute","");
             fhpoints::Points all = fhpoints::PointsOf(s);
             if(all.layer == nullptr || all.layer->GetAttributeIndex(a) < 0) { ctx.error = "Give a number attribute of the points (attribute=...)"; return false; }
-            //(only the points with a value)
+            // only the points with a value
             fhpoints::Points p;
             p.layer = all.layer;
             std::vector<double> v;
@@ -134,7 +134,7 @@ void FHRegisterPointTools()
                 for(size_t j = 0; j < n && c < (int)(k); j++) if(idx[j] != i) { m += v[idx[j]]; q += v[idx[j]] * v[idx[j]]; c++; }
                 m /= std::max(1,c);
                 double sd = std::sqrt(std::max(0.0,q / std::max(1,c) - m * m));
-                //(neighbours with nearly the same values: not every small difference is an outlier)
+                // neighbours with nearly the same values: not every small difference is an outlier
                 double sd2 = std::max(sd,0.1 * gs + 1e-12);
                 double z = (v[i] - m) / sd2;
                 bool isout = std::fabs(z) > th;

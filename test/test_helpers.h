@@ -60,7 +60,7 @@ inline std::string FHTestDir(const std::string & name)
     std::error_code ec;
     std::filesystem::remove_all(p,ec);
     std::filesystem::create_directories(p,ec);
-    //(forward slashes: the folder goes into scripts, where a backslash starts an escape, and Windows takes them too)
+    // forward slashes: the folder goes into scripts, where a backslash starts an escape, and Windows takes them too
     return p.generic_string();
 }
 
@@ -202,7 +202,7 @@ inline int FHTestRunCLI(F func, const std::vector<std::string> & args)
 {
     std::vector<const char *> argv;
     for(const std::string & a : args) argv.push_back(a.c_str());
-    //(the error of an earlier run would end this one)
+    // the error of an earlier run would end this one
     ff_error = "";
     return func((int)(argv.size()),argv.data());
 }

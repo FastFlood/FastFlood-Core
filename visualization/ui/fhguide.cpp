@@ -11,6 +11,7 @@
 #include "../layers/geo/fhimagelayer.h"
 #include "../layers/geo/mapvectorlayer.h"
 #include <ctime>
+#include <filesystem>
 #include "../fhgisutil.h"
 #include "../fhstreamlines.h"
 #include "../fhfield3d.h"
@@ -40,7 +41,7 @@ void FHShell::DrawNoticesButton()
 {
     const FHUI::Palette & c = FHUI::Colors();
     size_t running = FHBackgroundTaskList().size();
-    //(a file that opens counts once: as its task with progress)
+    // a file that opens counts once: as its task with progress
     for(const auto & t : FHBackgroundTaskList()) if(t.first == "opening a file") running--;
     running += FHProgressActive().size();
     for(const auto & r : GetToolRunManager().Runs()) if(r->State() == ToolRunState::Running) running++;
@@ -110,7 +111,7 @@ void FHShell::DrawNotices()
         ImGui::SameLine();
         if(ImGui::SmallButton("Open")) ShowDrawer(Drawer::Simulation);
     }
-    //(work with a progress: a bar, what it does and the time left)
+    // work with a progress: a bar, what it does and the time left
     for(const std::shared_ptr<FHProgressTask> & t : FHProgressActive())
     {
         if(!any) FHUI::SectionHeader("Running");
@@ -167,7 +168,7 @@ void FHShell::DrawNotices()
     bool outside = ImGui::IsMouseClicked(0) && !ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
     ImGui::End();
     if(!open || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) m_ShowNotices = false;
-    //(a click elsewhere closes it, but not the click on the bell that opened it)
+    // a click elsewhere closes it, but not the click on the bell that opened it
     if(outside && ImGui::GetIO().MousePos.y < io.DisplaySize.y - m_StatusHeight) m_ShowNotices = false;
 }
 
@@ -187,7 +188,7 @@ static void FHLogStyleChange(const std::string & name, const std::string & befor
         if(!b.contains(it.key()) || b[it.key()] != it.value()) diff[it.key()] = it.value();
     }
     if(diff.empty()) return;
-    //(a command of the last seconds on this layer: it made the change)
+    // a command of the last seconds on this layer: it made the change
     std::string q = ScriptQuote(name);
     std::vector<CommandEntry> recent = GetCommandLog().Entries();
     auto now = std::chrono::system_clock::now();
@@ -207,7 +208,7 @@ static void FHLogStyleChange(const std::string & name, const std::string & befor
         }
         return true;
     };
-    //(a range that follows the view, and the adaptive terrain view, change by themselves when the map moves)
+    // a range that follows the view, and the adaptive terrain view, change by themselves when the map moves
     bool follows = a.value("range_follow_view",false) || (a.contains("hillshade") && a["hillshade"].is_object() && a["hillshade"].value("mode",0) == 3);
     if(follows)
     {
@@ -237,7 +238,7 @@ static void FHLogStyleChange(const std::string & name, const std::string & befor
 // every frame: a style that changed (and is not being dragged or typed now) is a step that can be undone
 void FHShell::TrackStyles()
 {
-    //(while a slider or a field is used, the change is not finished)
+    // while a slider or a field is used, the change is not finished
     if(ImGui::IsAnyItemActive()) return;
     std::set<std::string> seen;
     for(const auto & l : m_Window->Layers())
@@ -260,7 +261,7 @@ void FHShell::TrackStyles()
             it->second = now;
         }
     }
-    //(layers that are gone)
+    // layers that are gone
     for(auto it = m_StyleLast.begin(); it != m_StyleLast.end();)
     {
         if(seen.count(it->first) == 0) it = m_StyleLast.erase(it); else ++it;
@@ -279,7 +280,7 @@ static bool FHApplyStyle(FFUIWindow * w, std::map<std::string,std::string> & las
 
 void FHShell::UndoStyle()
 {
-    //(the last thing done was removing a layer: it comes back)
+    // the last thing done was removing a layer: it comes back
     if(!m_RemovedLayers.empty() && m_RemovedLayers.back().time >= m_LastStyleChange && RestoreRemovedLayer())
     {
         return;
@@ -332,7 +333,7 @@ void FHShell::DrawLayerActions(const std::shared_ptr<UILayer> & l)
     if(kind == DataKind::Raster)
     {
         chips = {
-            //(the shading of this layer itself is the Hillshade switch of its style; the 3D heights: the mountain of its row)
+            // the shading of this layer itself is the Hillshade switch of its style; the 3D heights: the mountain of its row
             {ICON_LC_MOUNTAIN_SNOW "  Hillshade map","The terrain lit from the north-west, as a new raster (the switch Hillshade above shades this layer itself)",[this, name](){ OpenToolWith("TerrainHillshade",{{"dem",name}}); }},
             {ICON_LC_TRIANGLE_RIGHT "  Slope","The steepness of the terrain, as a new raster",[this, name](){ OpenToolWith("TerrainSlope",{{"dem",name}}); }},
             {ICON_LC_CHART_LINE "  Profile","The values along a line you draw",[this, name](){ StartProfile(name); }},
@@ -375,7 +376,7 @@ void FHShell::DrawLayerActions(const std::shared_ptr<UILayer> & l)
     (void)(is_terrain);
     for(size_t i = 0; i < chips.size(); i++)
     {
-        //(as many as fit on a line, the rest on the next)
+        // as many as fit on a line, the rest on the next
         ImVec2 sz = ImGui::CalcTextSize(chips[i].label);
         float need = sz.x + 20.0f * s;
         if(i > 0)
@@ -431,7 +432,7 @@ void FHShell::ClassifyResults(const std::string & tool_id, ToolContext * ctx, si
     if(m_ResultItemsFor == key && key != 0) return;
     m_ResultItemsFor = key;
     m_ResultItems.clear();
-    //(only the hazard models: the automatic tools, the models with all their options, the wind field)
+    // only the hazard models: the automatic tools, the models with all their options, the wind field
     const ToolInfo * ti = GetToolRegistry().Find(tool_id);
     std::string cat = ti? ti->category : std::string();
     bool model = cat.rfind("AutoHazard",0) == 0 || cat.rfind("Hazard models",0) == 0;
@@ -464,13 +465,24 @@ void FHShell::ClassifyResults(const std::string & tool_id, ToolContext * ctx, si
         }else if(m_ResultHazard == "wind")
         {
             it.height = FHResultHeight(o->Name());
-            //(FastWind: "Wind velocity vx 6m"; the wind field tool: u_6m, v_6m, w_6m)
+            // FastWind: "Wind velocity vx 6m"; the wind field tool: u_6m, v_6m, w_6m
             if(has(" vx ") || has("_vx_") || ln.rfind("u_",0) == 0) it.role = "u";
             else if(has(" vy ") || has("_vy_") || ln.rfind("v_",0) == 0) it.role = "v";
             else if(has(" vz ") || has("_vz_") || ln.rfind("w_",0) == 0) it.role = "w";
             else if(has("gust")) it.role = "gust";
             else if(has("pressure")) it.role = "pressure";
             else if(has("speed") || has("vtot") || has("velocity")) it.role = "speed";
+            else it.role = "other";
+        }else if(m_ResultHazard == "tsunami")
+        {
+            // the coastal grid first; the maps of the ocean grid are there to look at, not the main ones
+            if(has("ocean")) it.role = has("elevation")? "input" : "other";
+            else if(has("wave height")) it.role = "wave";
+            else if(has("inundation")) it.role = "depth";
+            else if(has("speed") || has("velocity")) it.role = "velocity";
+            else if(has("arrival")) it.role = "arrival";
+            else if(has("initial")) it.role = "initial";
+            else if(has("elevation")) it.role = "elevation";
             else it.role = "other";
         }else if(m_ResultHazard == "landslide")
         {
@@ -519,6 +531,7 @@ void FHShell::ApplyHazardStyle(const std::string & name)
     else if(hz == "erosion") g = "Erosion";
     else if(hz == "landslide") g = (has("safety") || has("fos"))? "Factor of safety" : "Debris";
     else if(hz == "wind") g = has("pressure")? "Pressure" : "Wind";
+    else if(hz == "tsunami") g = has("arrival")? "Arrival" : (has("speed") || has("velocity"))? "Velocity" : has("initial")? "Difference" : has("elevation")? "" : "Tsunami";
     else if(has("risk") || has("damage") || has("exposure")) g = "Risk";
     const FHGradientPreset * p = g.empty()? nullptr : FHFindGradient(g);
     if(p == nullptr) return;
@@ -552,10 +565,11 @@ bool FHShell::PresentHazardResults(const std::string & tool_id, ToolContext * ct
     //the main layer of the hazard: the flood depth, the wind speed at 6 m, the runout; other hazards their first map
     const ResultItem * main = nullptr;
     if(hz == "flood" || hz == "coastal") main = FHResultFind(m_ResultItems,"depth");
+    else if(hz == "tsunami") { main = FHResultFind(m_ResultItems,"wave"); if(main == nullptr) main = FHResultFind(m_ResultItems,"depth"); }
     else if(hz == "wind")
     {
         main = FHResultFind(m_ResultItems,"speed",m_ResultWindHeight);
-        //(the wind field tool has no speed: its gust)
+        // the wind field tool has no speed: its gust
         if(main == nullptr)
         {
             for(const ResultItem & it : m_ResultItems) if(it.role == "gust" && it.height > 0.0f && (main == nullptr || std::fabs(it.height - 6.0f) < std::fabs(main->height - 6.0f))) main = &it;
@@ -571,8 +585,8 @@ bool FHShell::PresentHazardResults(const std::string & tool_id, ToolContext * ct
     m_ResultArrowLayer.clear();
     m_ResultStreamLayer.clear();
     std::vector<std::shared_ptr<UILayer>> vectors;
-    //(the rasters first, then the shapes above them; the components of vectors stay in the data only (they show as
-    //arrows), the inputs the model prepared are in the layers, off)
+    // the rasters first, then the shapes above them; the components of vectors stay in the data only (they show as
+    //arrows), the inputs the model prepared are in the layers, off
     for(int pass = 0; pass < 2; pass++)
     {
         for(const ResultItem & it : m_ResultItems)
@@ -580,7 +594,7 @@ bool FHShell::PresentHazardResults(const std::string & tool_id, ToolContext * ct
             bool vec = it.kind == DataKind::Vector;
             if((pass == 0) == vec) continue;
             if(it.role == "vx" || it.role == "vy" || it.role == "u" || it.role == "v" || it.role == "w") continue;
-            //(the wind: the speed, gust and pressure of the heights of the layers, without the one of the base name)
+            // the wind: the speed, gust and pressure of the heights of the layers, without the one of the base name
             if(hz == "wind" && it.height < 0.0f && it.role != "other") continue;
             std::shared_ptr<DataItem> d = GetDataCatalog().Find(it.name);
             if(!d) continue;
@@ -593,7 +607,7 @@ bool FHShell::PresentHazardResults(const std::string & tool_id, ToolContext * ct
             shown++;
             if(vec)
             {
-                //(clear styles: the rivers blue, the boundary conditions and culverts as marked points)
+                // clear styles: the rivers blue, the boundary conditions and culverts as marked points
                 MapLayerStyle * st = l->GetStyleRP();
                 if(st != nullptr)
                 {
@@ -605,8 +619,46 @@ bool FHShell::PresentHazardResults(const std::string & tool_id, ToolContext * ct
             }
         }
     }
-    //(the shapes above the maps)
+    // the shapes above the maps
     for(auto & l : vectors) m_Window->MoveLayer(l,100000);
+    //the terrain under it all: a soft grey hillshade of the elevation of the run, semi-transparent over the background,
+    //in the adaptive view (its shading follows the relief in view, so a flat delta and a steep valley both read)
+    [&]()
+    {
+        // the elevation the model prepared, else the elevation map the run was given
+        std::string name;
+        for(const ResultItem & it : m_ResultItems) if(it.role == "elevation" && it.kind == DataKind::Raster) { name = it.name; break; }
+        if(name.empty() && ctx != nullptr)
+        {
+            for(const char * k : {"dem","elevation","d_dem"})
+            {
+                std::string v = ctx->args.GetText(k,"");
+                if(!v.empty() && GetDataCatalog().Find(v) && GetDataCatalog().Find(v)->As<GeoMapf>()) { name = v; break; }
+            }
+        }
+        if(name.empty()) return;
+        std::shared_ptr<DataItem> d = GetDataCatalog().Find(name);
+        if(!d) return;
+        std::shared_ptr<UILayer> l = m_Window->GetLayerByName(name);
+        if(!l) { m_Window->ShowData(d,false); l = m_Window->GetLayerByName(name); }
+        if(!l || l->GetStyleRP() == nullptr || !l->IsHillshadeAble()) return;
+        MapLayerStyle * st = l->GetStyleRP();
+        // grey: the colors are the hazard's; light enough that the results stay the first thing seen
+        // a light grey ramp: the shadows mid grey, the lit slopes white, so the terrain reads without darkening the map
+    {
+        ColorGradient gr;
+        gr.m_Gradient_Stops = {0.0f,1.0f};
+        gr.m_Gradient_Colors = {ColorF(0.42f,0.43f,0.45f,1.0f),ColorF(1.0f,1.0f,1.0f,1.0f)};
+        st->m_ColorGradientb1 = gr;
+    }
+        st->m_HSMode = 3;
+        st->m_HSAngleHor = 315.0;
+        st->m_HSAngleVer = 45.0;
+        st->m_transparency = 0.55f;
+        l->SetHillshade(true);
+        l->SetActive(true);
+        m_Window->MoveLayer(l,-100000);
+    }();
     //the flow velocity of a flood as arrows on top
     if((hz == "flood" || hz == "coastal") && FHResultFind(m_ResultItems,"vx") && FHResultFind(m_ResultItems,"vy"))
     {
@@ -628,6 +680,37 @@ void FHShell::ResultFloodArrows(bool on)
     std::shared_ptr<DataItem> dx = ix? GetDataCatalog().Find(ix->name) : nullptr, dy = iy? GetDataCatalog().Find(iy->name) : nullptr;
     GeoMapf * mx = dx? dx->As<GeoMapf>() : nullptr, * my = dy? dy->As<GeoMapf>() : nullptr;
     if(mx == nullptr || my == nullptr) return;
+    // arrows only where it is flooded: 10 cm or more of the depth of the run, as the flooded area of the card, so the
+    // flow of the flood is seen, not the thin sheet flow on the slopes
+    GeoMapf wx = *mx, wy = *my;
+    const ResultItem * idp = FHResultFind(m_ResultItems,"depth");
+    std::shared_ptr<DataItem> dd = idp? GetDataCatalog().Find(idp->name) : nullptr;
+    const GeoMapf * md = dd? dd->As<GeoMapf>() : nullptr;
+    // the depth of the cells under each velocity cell, by their coordinates: the model may write the velocity on a
+    // coarser grid than the depth; the deepest of them counts, so an arrow stays where part of its cell is flooded
+    if(md != nullptr)
+    {
+        double ddx = md->cellSizeX(), ddy = md->cellSizeY();
+        for(int r = 0; r < wx.nrRows(); r++) for(int k = 0; k < wx.nrCols(); k++)
+        {
+            double x0 = wx.west() + k * wx.cellSizeX(), x1 = x0 + wx.cellSizeX();
+            double y0 = wx.north() + r * wx.cellSizeY(), y1 = y0 + wx.cellSizeY();
+            int c0 = (int)(std::floor((std::min(x0,x1) - md->west()) / std::fabs(ddx) + 1e-6));
+            int c1 = (int)(std::ceil((std::max(x0,x1) - md->west()) / std::fabs(ddx) - 1e-6)) - 1;
+            double top = md->north();
+            int r0 = (int)(std::floor((ddy < 0? top - std::max(y0,y1) : std::min(y0,y1) - top) / std::fabs(ddy) + 1e-6));
+            int r1 = (int)(std::ceil((ddy < 0? top - std::min(y0,y1) : std::max(y0,y1) - top) / std::fabs(ddy) - 1e-6)) - 1;
+            float hmax = -1.0f;
+            for(int rr = std::max(0,r0); rr <= std::min(md->nrRows() - 1,r1); rr++)
+                for(int cc = std::max(0,c0); cc <= std::min(md->nrCols() - 1,c1); cc++)
+                {
+                    float h = md->data[rr][cc];
+                    if(!pcr::isMV(h) && std::isfinite(h)) hmax = std::max(hmax,h);
+                }
+            if(hmax < 0.1f) { pcr::setMV(wx.data[r][k]); pcr::setMV(wy.data[r][k]); }
+        }
+    }
+    mx = &wx; my = &wy;
     std::string name = "Flow velocity (arrows)";
     for(int k = 2; m_Window->GetLayerByName(name) && k < 100; k++) name = "Flow velocity (arrows) " + std::to_string(k);
     m_Window->AddVectorFieldLayer(mx,my,name);
@@ -650,7 +733,7 @@ void FHShell::ResultWindShow(const std::string & var, float height)
         }
         if(l) l->SetActive(want);
     }
-    //(the arrows and streamlines follow the height)
+    // the arrows and streamlines follow the height
     if(!m_ResultArrowLayer.empty()) ResultWindArrows(true);
     if(!m_ResultStreamLayer.empty()) ResultWindStreamlines(true);
 }
@@ -693,7 +776,7 @@ void FHShell::ResultWindStreamlines(bool on)
         Message("No wind directions","The run has no velocity components (vxyzout) of this height",2);
         return;
     }
-    //(the Streamlines tool, so the lines are data as any other: to style, save or export)
+    // the Streamlines tool, so the lines are data as any other: to style, save or export
     char args[1024];
     std::snprintf(args,sizeof(args),"vx=%s; vy=%s; spacing=%d",iu->name.c_str(),iv->name.c_str(),std::max(4,std::max(mu->nrRows(),mu->nrCols()) / 60));
     FHStreamOptions o;
@@ -800,7 +883,7 @@ void FHShell::DrawResultHazard(const std::string & tool_id, ToolContext * ctx, s
         std::shared_ptr<UILayer> l = m_Window->GetLayerByName(name);
         bool on = l && l->IsActive();
         ImGui::PushID(name.c_str());
-        if(FHChip((std::string(on? ICON_LC_EYE : ICON_LC_EYE_OFF) + "  " + icon + " " + label).c_str(),on,on? "Shown: click to hide" : "Click to show"))
+        if(FHChip((std::string(icon) + "  " + label).c_str(),on,on? "On the map: click to hide" : "Click to show on the map"))
         {
             if(!l)
             {
@@ -859,7 +942,7 @@ void FHShell::DrawResultHazard(const std::string & tool_id, ToolContext * ctx, s
         bool streams = !m_ResultStreamLayer.empty() && m_Window->GetLayerByName(m_ResultStreamLayer);
         if(FHChip(ICON_LC_WIND "  Streamlines",streams,"Lines that follow the wind at this height (the Streamlines tool)")) ResultWindStreamlines(!streams);
         ImGui::EndDisabled();
-        if(!has_vec && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("The run did not write the velocity components (vxyzout)");
+        if(!has_vec && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) FHUI::ShowTooltip("The run did not write the velocity components (vxyzout)");
         //in 3D
         ImGui::TextColored(c.text_secondary,"%s","In 3D");
         ImGui::SameLine();
@@ -875,7 +958,9 @@ void FHShell::DrawResultHazard(const std::string & tool_id, ToolContext * ctx, s
         return;
     }
     //the other hazards: the layers to switch on and off
-    ImGui::TextColored(c.text_secondary,"%s","Layers");
+    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+    ImGui::TextColored(c.text_secondary,"%s","On the map");
+    ImGui::PopFont();
     bool first = true;
     for(const ResultItem & it : m_ResultItems)
     {
@@ -893,16 +978,94 @@ void FHShell::DrawResultHazard(const std::string & tool_id, ToolContext * ctx, s
         std::shared_ptr<UILayer> al = arrows? m_Window->GetLayerByName(m_ResultArrowLayer) : nullptr;
         bool on = al && al->IsActive();
         chips_wrap(170.0f * s);
-        if(FHChip((std::string(on? ICON_LC_EYE : ICON_LC_EYE_OFF) + "  " ICON_LC_MOVE_UP_RIGHT " Velocity arrows").c_str(),on,"The peak flow velocity as arrows on top of the map"))
+        if(FHChip(ICON_LC_MOVE_UP_RIGHT "  Flow arrows",on,"The direction and speed of the peak flow, as arrows where there is water"))
         {
             if(!al) ResultFloodArrows(true);
             else al->SetActive(!on);
+        }
+    }
+    // the terrain under the results: the hillshade of the run
+    {
+        std::string ename;
+        for(const ResultItem & it : m_ResultItems) if(it.role == "elevation" && it.kind == DataKind::Raster) { ename = it.name; break; }
+        std::shared_ptr<UILayer> el = ename.empty()? nullptr : m_Window->GetLayerByName(ename);
+        if(el)
+        {
+            bool on = el->IsActive();
+            chips_wrap(110.0f * s);
+            ImGui::PushID("terrain");
+            if(FHChip(ICON_LC_MOUNTAIN "  Terrain",on,"The relief of the area, shaded under the results")) el->SetActive(!on);
+            ImGui::PopID();
         }
     }
     ImGui::Spacing();
 }
 
 // --- the card of the results of the last run ----------------------------------------------------------------------------
+
+// the key figures of the results of a hazard run, once per run: what a reader wants first (how much is flooded, how
+// deep, how fast), as tiles; for a flood also the flooded area by depth class
+namespace
+{
+struct FHFigure { std::string value, label, tip; };
+struct FHDepthClass { std::string label; double area = 0.0; ImVec4 color; };
+struct FHFigures
+{
+    size_t key = (size_t)(-1);
+    std::vector<FHFigure> tiles;
+    std::vector<FHDepthClass> classes;
+    double class_total = 0.0;
+    std::string folder;
+    std::vector<std::pair<std::string,std::string>> files;   // name, path
+};
+FHFigures & FHResultFigures() { static FHFigures f; return f; }
+
+std::string FHAreaText(double m2)
+{
+    char b[48];
+    if(m2 < 1.0e4) std::snprintf(b,sizeof(b),"%.0f m\xc2\xb2",m2);
+    else if(m2 < 1.0e6) std::snprintf(b,sizeof(b),"%.3g ha",m2 / 1.0e4);
+    else std::snprintf(b,sizeof(b),"%.3g km\xc2\xb2",m2 / 1.0e6);
+    return b;
+}
+std::string FHNumText(double v, const char * unit)
+{
+    char b[48];
+    std::snprintf(b,sizeof(b),std::fabs(v) >= 100.0? "%.0f %s" : "%.2g %s",v,unit);
+    return b;
+}
+// the cells of a map: the largest value, the area above a value (m2), the area of a cell
+struct FHMapStats { double max = 0.0, mean = 0.0; size_t n = 0; double cell = 0.0; };
+FHMapStats FHStatsOf(GeoMapf * m)
+{
+    FHMapStats st;
+    if(m == nullptr) return st;
+    st.cell = std::fabs(m->CellSizeXApproximateMeters() * m->CellSizeYApproximateMeters());
+    double sum = 0.0;
+    bool first = true;
+    for(int r = 0; r < m->nrRows(); r++) for(int k = 0; k < m->nrCols(); k++)
+    {
+        float v = m->data[r][k];
+        if(pcr::isMV(v) || !std::isfinite(v)) continue;
+        if(first || v > st.max) st.max = v;
+        first = false;
+        sum += v; st.n++;
+    }
+    st.mean = st.n > 0? sum / (double)(st.n) : 0.0;
+    return st;
+}
+double FHAreaAbove(GeoMapf * m, double t, double cell)
+{
+    if(m == nullptr) return 0.0;
+    size_t n = 0;
+    for(int r = 0; r < m->nrRows(); r++) for(int k = 0; k < m->nrCols(); k++)
+    {
+        float v = m->data[r][k];
+        if(!pcr::isMV(v) && std::isfinite(v) && v >= t) n++;
+    }
+    return (double)(n) * cell;
+}
+}
 
 void FHShell::DrawResultCard()
 {
@@ -975,6 +1138,132 @@ void FHShell::DrawResultCard()
             if(m_ResultLines.size() >= 5) break;
         }
     }
+    //the key figures and the files of a hazard run (once per run)
+    ClassifyResults(tool_id,ctx,key);
+    FHFigures & fig = FHResultFigures();
+    if(fig.key != key)
+    {
+        fig = FHFigures();
+        fig.key = key;
+        auto map_of = [&](const char * role) -> GeoMapf *
+        {
+            const ResultItem * it = nullptr;
+            for(const ResultItem & r : m_ResultItems) if(r.role == role && r.kind == DataKind::Raster) { it = &r; break; }
+            std::shared_ptr<DataItem> d = it? GetDataCatalog().Find(it->name) : nullptr;
+            return d? d->As<GeoMapf>() : nullptr;
+        };
+        const std::string & hz = m_ResultHazard;
+        if(hz == "flood" || hz == "coastal")
+        {
+            if(GeoMapf * dm = map_of("depth"))
+            {
+                FHMapStats st = FHStatsOf(dm);
+                fig.tiles.push_back({FHAreaText(FHAreaAbove(dm,0.1,st.cell)),"flooded","The area with 10 cm of water or more"});
+                fig.tiles.push_back({FHNumText(st.max,"m"),"deepest","The largest water height of the run"});
+                // the flooded area by depth: the classes of the flood maps
+                const double edges[] = {0.1,0.3,1.0,2.0,1e30};
+                const char * labels[] = {"0.1\xe2\x80\x93" "0.3 m","0.3\xe2\x80\x93" "1 m","1\xe2\x80\x93" "2 m","> 2 m"};
+                const ImVec4 cols[] = {ImVec4(0.67f,0.85f,0.98f,1.0f),ImVec4(0.30f,0.62f,0.93f,1.0f),ImVec4(0.10f,0.36f,0.80f,1.0f),ImVec4(0.05f,0.16f,0.52f,1.0f)};
+                for(int i = 0; i < 4; i++)
+                {
+                    double a = FHAreaAbove(dm,edges[i],st.cell) - (i < 3? FHAreaAbove(dm,edges[i + 1],st.cell) : 0.0);
+                    fig.classes.push_back({labels[i],a,cols[i]});
+                    fig.class_total += a;
+                }
+            }
+            if(GeoMapf * vm = map_of("velocity")) fig.tiles.push_back({FHNumText(FHStatsOf(vm).max,"m/s"),"fastest","The largest flow velocity of the run"});
+            if(GeoMapf * qm = map_of("discharge")) fig.tiles.push_back({FHNumText(FHStatsOf(qm).max,"m\xc2\xb3/s"),"peak flow","The largest discharge of the run (the main river)"});
+        }else if(hz == "tsunami")
+        {
+            if(GeoMapf * wm = map_of("wave"))
+            {
+                FHMapStats st = FHStatsOf(wm);
+                fig.tiles.push_back({FHNumText(st.max,"m"),"highest wave","The largest height of the sea surface above the still level"});
+            }
+            if(GeoMapf * dm = map_of("depth"))
+            {
+                FHMapStats st = FHStatsOf(dm);
+                fig.tiles.push_back({FHAreaText(FHAreaAbove(dm,0.1,st.cell)),"inundated","The land under 10 cm of water or more"});
+                fig.tiles.push_back({FHNumText(st.max,"m"),"deepest on land","The largest depth of water on the land"});
+                const double edges[] = {0.1,0.5,2.0,5.0,1e30};
+                const char * labels[] = {"0.1\xe2\x80\x93" "0.5 m","0.5\xe2\x80\x93" "2 m","2\xe2\x80\x93" "5 m","> 5 m"};
+                const ImVec4 cols[] = {ImVec4(0.73f,0.90f,0.99f,1.0f),ImVec4(0.22f,0.74f,0.97f,1.0f),ImVec4(0.96f,0.62f,0.04f,1.0f),ImVec4(0.86f,0.15f,0.15f,1.0f)};
+                for(int i = 0; i < 4; i++)
+                {
+                    double a = FHAreaAbove(dm,edges[i],st.cell) - (i < 3? FHAreaAbove(dm,edges[i + 1],st.cell) : 0.0);
+                    fig.classes.push_back({labels[i],a,cols[i]});
+                    fig.class_total += a;
+                }
+            }
+            if(GeoMapf * am = map_of("arrival"))
+            {
+                // the first arrival on the land: the arrival where the inundation is, else anywhere
+                GeoMapf * dm = map_of("depth");
+                double first = 1e30;
+                for(int r = 0; r < am->nrRows(); r++) for(int k = 0; k < am->nrCols(); k++)
+                {
+                    float v = am->data[r][k];
+                    if(pcr::isMV(v) || !std::isfinite(v)) continue;
+                    bool land = dm != nullptr && r < dm->nrRows() && k < dm->nrCols() && !pcr::isMV(dm->data[r][k]) && std::isfinite(dm->data[r][k]);
+                    if(dm == nullptr || land) first = std::min(first,(double)(v));
+                }
+                if(first < 1e29) fig.tiles.push_back({FHNumText(first,"min"),"first arrival","The time from the event to the first water on the land"});
+            }
+        }else if(hz == "landslide")
+        {
+            if(GeoMapf * fm = map_of("safety"))
+            {
+                FHMapStats st = FHStatsOf(fm);
+                // unstable: a factor of safety below 1
+                size_t n = 0;
+                for(int r = 0; r < fm->nrRows(); r++) for(int k = 0; k < fm->nrCols(); k++) { float v = fm->data[r][k]; if(!pcr::isMV(v) && std::isfinite(v) && v < 1.0f) n++; }
+                fig.tiles.push_back({FHAreaText((double)(n) * st.cell),"unstable","The area with a factor of safety below 1"});
+            }
+            if(GeoMapf * rm = map_of("runout"))
+            {
+                FHMapStats st = FHStatsOf(rm);
+                fig.tiles.push_back({FHAreaText(FHAreaAbove(rm,0.1,st.cell)),"runout","The area the slides reach, 10 cm deep or more"});
+                fig.tiles.push_back({FHNumText(st.max,"m"),"deepest","The deepest deposit of the runout"});
+            }
+        }else if(hz == "wind")
+        {
+            const ResultItem * sp = nullptr;
+            for(const ResultItem & r : m_ResultItems) if((r.role == "speed" || r.role == "gust") && std::fabs(r.height - m_ResultWindHeight) < 0.01f) { sp = &r; break; }
+            std::shared_ptr<DataItem> d = sp? GetDataCatalog().Find(sp->name) : nullptr;
+            if(GeoMapf * wm = d? d->As<GeoMapf>() : nullptr)
+            {
+                FHMapStats st = FHStatsOf(wm);
+                char h[32];
+                std::snprintf(h,sizeof(h),"at %gm",m_ResultWindHeight);
+                fig.tiles.push_back({FHNumText(st.max,"m/s"),std::string("strongest ") + h,"The strongest wind at this height above the ground"});
+                fig.tiles.push_back({FHNumText(st.mean,"m/s"),"mean","The mean wind at this height"});
+                fig.tiles.push_back({FHAreaText(FHAreaAbove(wm,25.0,st.cell)),"above 25 m/s","The area with a wind of 25 m/s (storm, damage to trees and roofs) or more"});
+            }
+        }else if(!hz.empty())
+        {
+            for(const ResultItem & r : m_ResultItems)
+            {
+                if(r.kind != DataKind::Raster || r.role == "input" || r.role == "elevation") continue;
+                std::shared_ptr<DataItem> d = GetDataCatalog().Find(r.name);
+                GeoMapf * m = d? d->As<GeoMapf>() : nullptr;
+                if(m == nullptr) continue;
+                FHMapStats st = FHStatsOf(m);
+                std::string unit, nm = r.name;
+                size_t up = nm.find(" (");
+                if(up != std::string::npos && nm.back() == ')') { unit = nm.substr(up + 2,nm.size() - up - 3); nm = nm.substr(0,up); }
+                fig.tiles.push_back({FHNumText(st.max,unit.c_str()),"highest","The largest value of " + r.name});
+                fig.tiles.push_back({FHNumText(st.mean,unit.c_str()),"mean","The mean of " + r.name});
+                break;
+            }
+        }
+        // the files of the run and their folder
+        for(const auto & o : ctx->Outputs())
+        {
+            std::string f = o->GetMeta("file",""), dir = o->GetMeta("run_dir","");
+            if(fig.folder.empty() && !dir.empty()) fig.folder = dir;
+            if(!f.empty()) fig.files.push_back({o->Name(),f});
+        }
+    }
     //at the bottom left of the map
     float x = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
     ImGui::SetNextWindowPos(ImVec2(x,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
@@ -982,15 +1271,88 @@ void FHShell::DrawResultCard()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,10.0f * s);
     ImGui::Begin("##resultcard",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::PopStyleVar();
-    ImGui::TextColored(c.success,"%s",ICON_LC_CIRCLE_CHECK);
-    ImGui::SameLine();
-    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-    ImGui::TextUnformatted(title.c_str());
-    ImGui::PopFont();
-    ImGui::SameLine();
-    ImGui::TextColored(c.text_disabled,"%s",(sim? std::string("simulated ") + FHTimeText(elapsed) : FHTimeText(elapsed)).c_str());
-    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetFrameHeight() - 10.0f * s);
-    if(FHUI::IconButton(ICON_LC_X,"Close",false)) m_ResultCard = false;
+    //the header: the hazard (its picture and name), what ran and how long it took
+    {
+        std::string hz_name = m_ResultHazard.empty()? title : FHHazardLabel(m_ResultHazard);
+        if(!hz_name.empty()) hz_name[0] = (char)(std::toupper((unsigned char)(hz_name[0])));
+        ImTextureID img = m_ResultHazard.empty()? (ImTextureID)(0) : FHUI::HazardImage(m_ResultHazard == "landslide"? "slide" : m_ResultHazard);
+        float ih = ImGui::GetTextLineHeight() * 2.2f;
+        if(img) { ImGui::Image(img,ImVec2(ih,ih)); ImGui::SameLine(0,10.0f * s); }
+        else { ImGui::TextColored(c.success,"%s",ICON_LC_CIRCLE_CHECK); ImGui::SameLine(); }
+        ImGui::BeginGroup();
+        ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
+        ImGui::TextUnformatted(hz_name.c_str());
+        ImGui::PopFont();
+        std::string sub = (m_ResultHazard.empty()? std::string() : title + "  \xc2\xb7  ") + (sim? "simulated " + FHTimeText(elapsed) : "done in " + FHTimeText(elapsed));
+        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+        ImGui::TextColored(c.text_secondary,"%s",sub.c_str());
+        ImGui::PopFont();
+        ImGui::EndGroup();
+        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetFrameHeight() - 10.0f * s);
+        if(FHUI::IconButton(ICON_LC_X,"Close",false)) m_ResultCard = false;
+    }
+    //the key figures, as tiles
+    if(!fig.tiles.empty())
+    {
+        ImGui::Spacing();
+        float avail = std::max(ImGui::GetContentRegionAvail().x,300.0f * s);
+        int n = (int)(std::min<size_t>(fig.tiles.size(),4));
+        float gap = 6.0f * s, tw = (avail - gap * (float)(n - 1)) / (float)(n), th = ImGui::GetTextLineHeight() * 2.9f;
+        ImDrawList * dl = ImGui::GetWindowDrawList();
+        for(int i = 0; i < n; i++)
+        {
+            if(i > 0) ImGui::SameLine(0,gap);
+            ImVec2 p0 = ImGui::GetCursorScreenPos();
+            dl->AddRectFilled(p0,ImVec2(p0.x + tw,p0.y + th),ImGui::GetColorU32(c.surface_hover),8.0f * s);
+            ImGui::BeginGroup();
+            ImGui::SetCursorScreenPos(ImVec2(p0.x + 8.0f * s,p0.y + 5.0f * s));
+            ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
+            ImGui::TextUnformatted(fig.tiles[(size_t)(i)].value.c_str());
+            ImGui::PopFont();
+            ImGui::SetCursorScreenPos(ImVec2(p0.x + 8.0f * s,ImGui::GetCursorScreenPos().y - 2.0f * s));
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            ImGui::TextColored(c.text_secondary,"%s",fig.tiles[(size_t)(i)].label.c_str());
+            ImGui::PopFont();
+            ImGui::SetCursorScreenPos(p0);
+            ImGui::Dummy(ImVec2(tw,th));
+            ImGui::EndGroup();
+            FHUI::Tooltip(fig.tiles[(size_t)(i)].tip.c_str());
+        }
+    }
+    //a flood: the flooded area by depth, a bar that is also the legend of the depths
+    if(fig.class_total > 0.0)
+    {
+        ImGui::Spacing();
+        float avail = ImGui::GetContentRegionAvail().x, bh = 8.0f * s;
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImDrawList * dl = ImGui::GetWindowDrawList();
+        float xx = p0.x;
+        dl->AddRectFilled(p0,ImVec2(p0.x + avail,p0.y + bh),ImGui::GetColorU32(c.surface_hover),bh * 0.5f);
+        for(size_t i = 0; i < fig.classes.size(); i++)
+        {
+            float w = (float)(fig.classes[i].area / fig.class_total) * avail;
+            if(w <= 0.0f) continue;
+            ImDrawFlags fl = (i == 0? ImDrawFlags_RoundCornersLeft : 0) | (xx + w >= p0.x + avail - 0.5f? ImDrawFlags_RoundCornersRight : 0);
+            dl->AddRectFilled(ImVec2(xx,p0.y),ImVec2(xx + w,p0.y + bh),ImGui::GetColorU32(fig.classes[i].color),fl? bh * 0.5f : 0.0f,fl? fl : ImDrawFlags_RoundCornersNone);
+            xx += w;
+        }
+        ImGui::Dummy(ImVec2(avail,bh));
+        FHUI::Tooltip("The flooded area by water depth");
+        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+        for(size_t i = 0; i < fig.classes.size(); i++)
+        {
+            if(i > 0) ImGui::SameLine(0,10.0f * s);
+            ImVec2 q = ImGui::GetCursorScreenPos();
+            float r = 3.5f * s;
+            dl->AddCircleFilled(ImVec2(q.x + r,q.y + ImGui::GetTextLineHeight() * 0.5f),r,ImGui::GetColorU32(fig.classes[i].color));
+            ImGui::Dummy(ImVec2(2.0f * r + 3.0f * s,ImGui::GetTextLineHeight()));
+            ImGui::SameLine(0,0);
+            ImGui::TextColored(c.text_secondary,"%s",fig.classes[i].label.c_str());
+            FHUI::Tooltip((FHAreaText(fig.classes[i].area) + " with " + fig.classes[i].label + " of water").c_str());
+        }
+        ImGui::PopFont();
+    }
+    ImGui::Spacing();
     //the outputs: a click shows the layer; a hazard model: its own controls (layers on and off, arrows, the wind at a
     //height, its 3D views)
     std::string first_layer;
@@ -999,7 +1361,7 @@ void FHShell::DrawResultCard()
     if(hazard_view)
     {
         DrawResultHazard(tool_id,ctx,key,title);
-        //(compare: the layer of the run that is shown)
+        // compare: the layer of the run that is shown
         for(const ResultItem & it : m_ResultItems)
         {
             if(it.kind != DataKind::Raster) continue;
@@ -1016,27 +1378,78 @@ void FHShell::DrawResultCard()
             m_Window->Command("MapZoomToLayer(" + ScriptQuote(line.name) + ")");
         }
     }
-    //compare: the first result faded over what is under it (the earlier run, the background)
+    //the opacity of the shown result: to see what is under it (the terrain, an earlier run, the background)
     std::shared_ptr<UILayer> top = first_layer.empty()? nullptr : m_Window->GetLayerByName(first_layer);
     if(top && top->GetStyleRP() != nullptr)
     {
-        ImGui::TextColored(c.text_secondary,"%s  Compare",ICON_LC_BLEND);
-        ImGui::SameLine();
+        ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+        ImGui::TextColored(c.text_secondary,"%s","Opacity");
+        ImGui::PopFont();
+        ImGui::SameLine(70.0f * s);
         ImGui::SetNextItemWidth(-1);
-        if(ImGui::SliderFloat("##fade",&m_ResultFade,0.0f,1.0f,m_ResultFade > 0.99f? "result" : (m_ResultFade < 0.01f? "under it" : "%.2f")))
+        int pc = (int)(std::lround(m_ResultFade * 100.0f));
+        if(ImGui::SliderInt("##fade",&pc,0,100,"%d%%"))
         {
+            m_ResultFade = (float)(pc) / 100.0f;
             top->GetStyleRP()->m_transparency = 1.0f - m_ResultFade;
         }
-        FHUI::Tooltip("Fades the result to what is under it (an earlier run, the background), to compare");
+        FHUI::Tooltip(("How much of " + first_layer + " covers what is under it").c_str());
     }
-    //looking closer, the same for every result: a profile along a line, the values at a point (a right click), and for a
-    //simulation its time series, discharge through a line and water balance
+    //the files of the run: where they are, each a click from the file explorer
+    if(!fig.files.empty())
+    {
+        ImGui::Spacing();
+        std::string folder_name = fig.folder.empty()? std::string() : fhutf8::PathText(fhutf8::U8Path(fig.folder).filename());
+        std::string lbl = std::string(ICON_LC_FOLDER "  ") + std::to_string(fig.files.size()) + (fig.files.size() == 1? " file" : " files") +
+                          (folder_name.empty()? std::string() : "  \xc2\xb7  " + folder_name) + "##resfiles";
+        bool open = ImGui::TreeNodeEx(lbl.c_str(),ImGuiTreeNodeFlags_SpanAvailWidth);
+        if(!fig.folder.empty()) FHUI::Tooltip(("Saved in " + fig.folder).c_str());
+        if(open)
+        {
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            if(!fig.folder.empty())
+            {
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 330.0f * s);
+                ImGui::TextColored(c.text_disabled,"%s",fig.folder.c_str());
+                ImGui::PopTextWrapPos();
+            }
+            for(const auto & f : fig.files)
+            {
+                std::string fn = fhutf8::PathText(fhutf8::U8Path(f.second).filename());
+                ImGui::PushID(f.second.c_str());
+                if(ImGui::Selectable("##file",false,ImGuiSelectableFlags_None,ImVec2(0,ImGui::GetTextLineHeight())))
+                {
+                    m_Window->Command("RevealInExplorer(" + ScriptQuote(f.second) + ")");
+                }
+                FHUI::Tooltip((f.first + "\n" + f.second + "\n(click: show in the file explorer)").c_str());
+                ImGui::SameLine(4.0f * s);
+                std::string nm = f.first.size() > 34? f.first.substr(0,32) + "\xe2\x80\xa6" : f.first;
+                ImGui::TextUnformatted(nm.c_str());
+                ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 8.0f * s,ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(fn.c_str()).x));
+                ImGui::TextColored(c.text_disabled,"%s",fn.c_str());
+                ImGui::PopID();
+            }
+            ImGui::PopFont();
+            if(!fig.folder.empty() && FHChip(ICON_LC_FOLDER_OPEN "  Open the folder",false,"The folder of the run in the file explorer"))
+            {
+                m_Window->Command("RevealInExplorer(" + ScriptQuote(fig.folder) + ")");
+            }
+            ImGui::TreePop();
+        }
+    }
+    //looking closer, the same for every result: zoom, a profile along a line, the difference with another layer, and for a
+    //simulation its time series; the values at a point are a right click
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
     if(!first_layer.empty())
     {
+        if(FHChip(ICON_LC_SCAN "  Zoom to",false,"The map zooms to the result")) m_Window->Command("MapZoomToLayer(" + ScriptQuote(first_layer) + ")");
+        ImGui::SameLine(0,4.0f * s);
         if(FHChip(ICON_LC_CHART_SPLINE "  Profile",false,"The values of the shown result along a line you draw")) StartProfile(first_layer);
         ImGui::SameLine(0,4.0f * s);
         //compare with another layer (an earlier run, another scenario): the difference with the settings of the hazard
-        if(FHChip(ICON_LC_COLUMNS_2 "  Compare with...",false,"The difference with another layer (an earlier run, with or without a measure, another climate), computed live: for floods newly and no longer flooded, deeper and shallower")) ImGui::OpenPopup("##cmpresult");
+        if(FHChip(ICON_LC_COLUMNS_2 "  Compare",false,"The difference with another layer (an earlier run, with or without a measure, another climate), computed live: for floods newly and no longer flooded, deeper and shallower")) ImGui::OpenPopup("##cmpresult");
         FHUI::CapNextWindow();
         if(ImGui::BeginPopup("##cmpresult"))
         {
@@ -1052,16 +1465,36 @@ void FHShell::DrawResultCard()
             if(nother == 0) ImGui::TextColored(c.text_disabled,"No other layers on the map (run again with other settings)");
             ImGui::EndPopup();
         }
-        ImGui::SameLine(0,4.0f * s);
+        if(sim) ImGui::SameLine(0,4.0f * s);
+    }
+    //a dynamic run that wrote its frames (history.json in its folder): play it on the map, and from there an animation
+    {
+        std::string hist;
+        for(const char * k : {"folder","frames_folder"})
+        {
+            std::string f = ctx->args.GetText(k,"");
+            if(f.empty()) continue;
+            std::error_code ec;
+            std::filesystem::path hp = std::filesystem::path(f) / "history.json";
+            if(!std::filesystem::path(f).is_absolute() && !fig.folder.empty()) hp = std::filesystem::path(fig.folder) / f / "history.json";
+            if(std::filesystem::exists(hp,ec)) { hist = hp.string(); break; }
+        }
+        if(!hist.empty())
+        {
+            if(!first_layer.empty()) ImGui::SameLine(0,4.0f * s);
+            if(FHChip(ICON_LC_PLAY "  Play",false,"The frames of the run on the map, with a player; from there an animation (GIF, MP4)"))
+            {
+                std::string rep;
+                if(!OpenSimHistory(hist,rep)) Message("Play",rep,2);
+            }
+        }
     }
     if(sim)
     {
         if(FHChip(ICON_LC_CHART_LINE "  Time series",false,"The water height, velocity and discharge in time at a point, the discharge through a line, the water balance (the simulation panel)")) ShowDrawer(Drawer::Simulation);
-        ImGui::SameLine(0,4.0f * s);
     }
-    ImGui::TextColored(c.text_disabled,"%s","Right click: values here");
     //what can be done with it
-    if(FHChip(ICON_LC_REFRESH_CW "  Run again with...",false,"The form of the tool with the settings of this run, to change and run again"))
+    if(FHChip(ICON_LC_REFRESH_CW "  Run again\xe2\x80\xa6",false,"The form of the tool with the settings of this run, to change and run again"))
     {
         std::map<std::string,std::string> values;
         for(const auto & kv : FHArgsTexts(ctx->args)) values[kv.first] = kv.second;
@@ -1076,6 +1509,9 @@ void FHShell::DrawResultCard()
         for(const auto & kv : FHArgsTexts(ctx->args)) if(kv.second.find(';') == std::string::npos) a += (a.empty()? "" : "; ") + kv.first + "=" + kv.second;
         OpenScript("","// " + title + ", as it ran\n" + "array<string>@ results = RunTool(" + ScriptQuote(tool_id) + ", " + ScriptQuote(a) + ");\n");
     }
+    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+    ImGui::TextColored(c.text_disabled,"%s","Right click on the map: the values there");
+    ImGui::PopFont();
     ImGui::End();
 }
 

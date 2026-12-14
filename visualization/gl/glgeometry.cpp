@@ -9,8 +9,8 @@
 
 int GLGeometry::CreateUnitQuad()
 {
-    //(the arrays as they are: before, 12 values were read from the arrays of 8 and 6, past their end, and appended
-    //after as many zeros)
+    // the arrays as they are: before, 12 values were read from the arrays of 8 and 6, past their end, and appended
+    //after as many zeros
     m_vertexdata.assign(std::begin(quad_vertices), std::end(quad_vertices));
     m_texcoorddata.assign(std::begin(quad_texcords), std::end(quad_texcords));
     m_indices.assign(std::begin(quad_indices), std::end(quad_indices));

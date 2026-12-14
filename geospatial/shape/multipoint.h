@@ -125,7 +125,7 @@ public:
     inline void Destroy() override
     {
 
-        //(the points belong to this shape)
+        // the points belong to this shape
         for(int j = 0; j < GetPointCount(); j++)
         {
             m_List.at(j)->Destroy();

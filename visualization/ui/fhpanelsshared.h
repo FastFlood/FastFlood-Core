@@ -14,6 +14,7 @@
  *  fhpanelsdata.cpp       the datasets, the climate at a point, files, projects, the layer tools, custom options
  */
 
+#include "fhi18n.h"
 #include "../../util/platform/fhclipboard.h"
 #include "fhshell.h"
 #include "fhui.h"
@@ -95,6 +96,11 @@ inline bool FHMatches(const std::string & text, const std::string & query)
 // a name as words: rain_mm -> Rain mm, DemFile -> Dem file
 inline std::string FHPrettyName(const std::string & n)
 {
+    // the short names that read better as words
+    static const std::pair<const char *,const char *> words[] = {{"dem","Elevation model (DEM)"},{"dtm","Terrain model (DTM)"},{"dsm","Surface model (DSM)"},
+                                                                 {"ldd","Drainage directions (LDD)"},{"lu","Land use"},{"ksat","Saturated conductivity"},
+                                                                 {"fos","Factor of safety"},{"cfl","Courant number (CFL)"},{"gpu","GPU"}};
+    for(const auto & w : words) if(n == w.first) return w.second;
     std::string r;
     for(size_t i = 0; i < n.size(); i++)
     {
@@ -131,7 +137,15 @@ inline std::string FHFirstSentence(const std::string & d, size_t max_len = 110)
     }
     if(r.size() > max_len)
     {
-        r = r.substr(0,max_len - 3) + "...";
+        // cut after a clause (, ; :) or else between words, never inside an open bracket, with an ellipsis
+        std::string c = r.substr(0,max_len - 1);
+        size_t cut = c.find_last_of(",;:");
+        if(cut == std::string::npos || cut < max_len / 2) cut = c.rfind(' ');
+        if(cut != std::string::npos && cut > max_len / 3) c = c.substr(0,cut);
+        size_t open = c.rfind('(');
+        if(open != std::string::npos && c.find(')',open) == std::string::npos && open > max_len / 3) c = c.substr(0,open);
+        while(!c.empty() && (c.back() == ' ' || c.back() == ',' || c.back() == ';' || c.back() == ':')) c.pop_back();
+        r = c + "\xe2\x80\xa6";
     }
     return r;
 }
@@ -169,9 +183,8 @@ inline std::string FHTimeText(double seconds)
 inline void FHFieldLabel(const std::string & label, const std::string & description, bool required)
 {
     const FHUI::Palette & c = FHUI::Colors();
-    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    // the label in the regular weight (the titles of the parts of a form are bold)
     ImGui::TextUnformatted(label.c_str());
-    ImGui::PopFont();
     if(required)
     {
         ImGui::SameLine(0,2);
@@ -183,10 +196,7 @@ inline void FHFieldLabel(const std::string & label, const std::string & descript
         ImGui::TextColored(c.text_disabled,"%s",ICON_LC_INFO);
         if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
         {
-            ImGui::SetNextWindowSize(ImVec2(320.0f * FHUI::Scale(),0));
-            ImGui::BeginTooltip();
-            ImGui::TextWrapped("%s",description.c_str());
-            ImGui::EndTooltip();
+            FHUI::ShowTooltip(description);
         }
     }
 }
@@ -301,7 +311,7 @@ inline bool FHProcessChips(std::string & text)
         {"coastal",ICON_LC_ANCHOR,"Sea","Coastal floods: the sea level of a storm surge of the return period at the coast"},
         {"dambreak",ICON_LC_BRICK_WALL,"Dam break","The breach of dams: set the dams under Boundary conditions (Dam break)"}};
     std::string cur = text.empty()? std::string("flashflood") : text;
-    //(other parts of the text, such as a climate scenario, stay)
+    // other parts of the text, such as a climate scenario, stay
     std::string rest;
     {
         std::stringstream ss(cur);
@@ -336,7 +346,22 @@ std::string FHHazardOfTool(const std::string & tool_id);
 // the automatic hazard and scenario forms of the models (AutoHazard*, AutoScenario*): simple by default, as the website
 inline bool FHIsAutoHazardForm(const std::string & tool_id)
 {
-    return tool_id.rfind("AutoHazard",0) == 0 || tool_id.rfind("AutoScenario",0) == 0;
+    return tool_id.rfind("AutoHazard",0) == 0 || tool_id.rfind("AutoScenario",0) == 0 || tool_id.rfind("AutoForecast",0) == 0;
+}
+// the kind of an automatic hazard form (0 the hazard, 1 a scenario, 2 a forecast, -1 not one) and the model (Flood, Wind)
+inline int FHAutoHazardKind(const std::string & tool_id, std::string * model = nullptr)
+{
+    static const char * pre[] = {"AutoHazard","AutoScenario","AutoForecast"};
+    for(int k = 0; k < 3; k++)
+    {
+        std::string p = pre[k];
+        if(tool_id.rfind(p,0) == 0)
+        {
+            if(model != nullptr) *model = tool_id.substr(p.size());
+            return k;
+        }
+    }
+    return -1;
 }
 // the name of a hazard as the ribbon and the forms show it (FastSlide, Slide: Landslide; Coast: Coastal)
 std::string FHHazardLabel(std::string shortname);
@@ -383,14 +408,14 @@ inline bool FHHistogramRange(const char * id, const FHHistogram & H, double & mn
         if(ImGui::IsItemActivated())
         {
             drag = std::fabs(mxp - xa) <= std::fabs(mxp - xb)? 1 : 2;
-            //(both lines at one place: the one on the side the mouse is)
+            // both lines at one place: the one on the side the mouse is
             if(std::fabs(xa - xb) < 1.0f) drag = mxp < xa? 1 : 2;
             stor->SetInt(did,drag);
         }
         if(drag != 0 && ImGui::IsItemActive())
         {
             double v = H.mn + span * std::clamp((double)((mxp - a.x)/w),0.0,1.0);
-            //(the two lines keep a small distance: the range is never empty)
+            // the two lines keep a small distance: the range is never empty
             double gap = span * 1e-3;
             if(drag == 1) rmn = std::min(v,rmx - gap);
             else rmx = std::max(v,rmn + gap);
@@ -418,7 +443,7 @@ inline bool FHHistogramRange(const char * id, const FHHistogram & H, double & mn
     dl->AddRectFilled(ImVec2(xa,a.y),ImVec2(std::max(xa + 1.0f,xb),a.y + h),ImGui::ColorConvertFloat4ToU32(c.accent_soft));
     for(int b = 0; b < nb; b++)
     {
-        //(square root of the counts: the small classes stay visible)
+        // square root of the counts: the small classes stay visible
         float f = std::sqrt(H.counts[(size_t)(b)]/cmax);
         float x0 = a.x + w * b/nb, x1 = a.x + w * (b + 1)/nb - 1.0f;
         dl->AddRectFilled(ImVec2(x0,a.y + h - 2.0f * s - f * (h - 4.0f * s)),ImVec2(std::max(x0 + 1.0f,x1),a.y + h - 2.0f * s),ImGui::ColorConvertFloat4ToU32(c.accent));
@@ -437,7 +462,7 @@ inline bool FHHistogramRange(const char * id, const FHHistogram & H, double & mn
         double a0 = 0.0, a1 = 0.0;
         if(FHRangeFromHistogram(H,p0,p1,a0,a1)) { mn = a0; mx = a1; changed = true; }
     };
-    //(the range: all values, symmetric percentiles, the inner half, or the mean and two standard deviations)
+    // the range: all values, symmetric percentiles, the inner half, or the mean and two standard deviations
     struct Q { const char * label; double lo, hi; };
     static const Q qs[] = {{"Min-max",0.0,100.0},{"0.5-99.5 %",0.5,99.5},{"1-99 %",1.0,99.0},{"2-98 %",2.0,98.0},{"5-95 %",5.0,95.0},{"10-90 %",10.0,90.0},{"25-75 %",25.0,75.0}};
     bool first = true;
@@ -501,9 +526,10 @@ inline int FHSegmented(const char * id, const std::vector<std::string> & items, 
             dl->AddRectFilled(a,ImVec2(a.x + bw,a.y + h),ImGui::ColorConvertFloat4ToU32(c.surface),6.0f * s);
             dl->AddRect(a,ImVec2(a.x + bw,a.y + h),ImGui::ColorConvertFloat4ToU32(c.border),6.0f * s);
         }
-        ImVec2 ts = ImGui::CalcTextSize(items[i].c_str());
+        std::string itx = fhi18n::Text(items[i].c_str());
+        ImVec2 ts = ImGui::CalcTextSize(itx.c_str());
         ImVec4 tc = (int)(i) == selected? c.text : (hov? c.text : c.text_secondary);
-        dl->AddText(ImVec2(a.x + (bw - ts.x) * 0.5f,a.y + (h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(tc),items[i].c_str());
+        dl->AddText(ImVec2(a.x + (bw - ts.x) * 0.5f,a.y + (h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(tc),itx.c_str());
     }
     ImGui::SetCursorScreenPos(ImVec2(p.x,p.y + h + 4.0f * s));
     ImGui::Dummy(ImVec2(w,2.0f * s));

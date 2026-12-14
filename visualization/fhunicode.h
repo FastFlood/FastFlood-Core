@@ -40,7 +40,7 @@ inline std::vector<char32_t> Decode(const std::string & s)
             if((d >> 6) != 0x2) { ok = false; break; }
             cp = (cp << 6) | (d & 0x3F);
         }
-        //(overlong forms, surrogates and values above U+10FFFF are invalid)
+        // overlong forms, surrogates and values above U+10FFFF are invalid
         if(!ok || (len == 2 && cp < 0x80) || (len == 3 && cp < 0x800) || (len == 4 && cp < 0x10000) || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) { v.push_back(0xFFFD); i++; continue; }
         v.push_back(cp);
         i += (size_t)(len);

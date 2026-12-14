@@ -106,7 +106,7 @@ void FHShell::DrawSources()
         float bw = (ImGui::GetContentRegionAvail().x - 6.0f * s) * 0.5f;
         if(FHUI::PrimaryButton(ICON_LC_MAP_PIN "  Show for the view",ImVec2(bw,0)))
         {
-            //(cloud geotiffs streamed at once, other datasets read for the view)
+            // cloud geotiffs streamed at once, other datasets read for the view
             m_Window->Command(sel->kind == "cog"? "DataShow(" + ScriptQuote(sel->id) + ")" : "DataFetch(" + ScriptQuote(sel->id) + ", MapView())");
         }
         ImGui::SameLine(0,6.0f * s);
@@ -168,7 +168,7 @@ void FHShell::DrawSourceChart()
     float s = FHUI::Scale();
     ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 16.0f * s,m_MapMax.y - 56.0f * s),ImGuiCond_Appearing,ImVec2(0.0f,1.0f));
     FHUI::CapNextWindow();
-    ImGui::SetNextWindowSize(ImVec2(520.0f * s,280.0f * s),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(520.0f * s,280.0f * s)),ImGuiCond_Appearing);
     bool open = true;
     std::string title = m_SourceChartTitle + "###sourcechart";
     if(ImGui::Begin(title.c_str(),&open,ImGuiWindowFlags_NoCollapse))
@@ -625,7 +625,7 @@ void FHShell::DrawProjectDialog()
             root.clear();
         }
         m_Window->Command("MapProjectOpen(" + ScriptQuote(m_ProjPath) + ", " + ScriptQuote(root) + ", " + (m_ProjReplace? "true" : "false") + ")");
-        //(the dialog stays open a moment: when files are missing they are listed; else it closes)
+        // the dialog stays open a moment: when files are missing they are listed; else it closes
         m_ProjectCheckFrames = 90;
     }
     if(!save && m_ProjectCheckFrames > 0)
@@ -976,8 +976,9 @@ void FHShell::DrawOptionSearch(ToolForm & owner, ToolForm & opts, const std::set
     {
         const std::string name = owner.added[i];
         const ToolParam * p = opts.tool.Param(name);
-        if(p == nullptr)
+        if(p == nullptr || exclude.count(name) > 0)
         {
+            // an option shown elsewhere in the form, as in the categories of the hazard forms
             continue;
         }
         ImGui::PushID(name.c_str());
@@ -1230,7 +1231,7 @@ void FHShell::DrawCustomSimulation(ToolForm & host)
                 ImGui::SameLine();
                 std::string fn = std::filesystem::path(host.rain_maps[k]).filename().string();
                 ImGui::TextColored(c.text_secondary,"%d  %s",(int)(k + 1),fn.c_str());
-                if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s",host.rain_maps[k].c_str());
+                if(ImGui::IsItemHovered()) FHUI::ShowTooltip(host.rain_maps[k]);
                 ImGui::PopID();
             }
             DrawField(p_step,*ensure(p_step));
@@ -1279,7 +1280,7 @@ void FHShell::DrawCustomSimulation(ToolForm & host)
                 f.text = on? file + (table? (p->description.find("geojson") != std::string::npos? ".geojson" : ".csv") : ".tif") : std::string();
                 f.set = on;
             }
-            if(ImGui::IsItemHovered() && !p->description.empty()) ImGui::SetTooltip("-%s: %s",p->name.c_str(),p->description.c_str());
+            if(ImGui::IsItemHovered() && !p->description.empty()) FHUI::ShowTooltip("-" + p->name + ": " + p->description);
         }
         ImGui::TreePop();
     }

@@ -293,8 +293,8 @@ inline T GeneralSettingsManager::getSetting(const std::string& key,
         return sizeTSettings_.count(key) ? sizeTSettings_[key] : defaultValue;
     else if constexpr (std::is_same_v<T, std::string>)
     {
-        //(the file does not say the type: "1" is read as a number and "a,b" as a list, so a text setting is looked
-        //for there too, as the text it was written as)
+        // the file does not say the type: "1" is read as a number and "a,b" as a list, so a text setting is looked
+        //for there too, as the text it was written as
         if (stringSettings_.count(key)) return stringSettings_[key];
         if (stringVectorSettings_.count(key)) return gsm_detail::join(stringVectorSettings_[key]);
         if (intVectorSettings_.count(key)) return gsm_detail::join(intVectorSettings_[key]);
@@ -366,7 +366,7 @@ inline void GeneralSettingsManager::setSetting(const std::string& key,
     {
         bool changed = (stringSettings_[key] != value);
         stringSettings_[key] = value;
-        //(the same key read from the file as a number or a list is replaced, so it is written once)
+        // the same key read from the file as a number or a list is replaced, so it is written once
         changed = intSettings_.erase(key) > 0 || changed;
         changed = boolSettings_.erase(key) > 0 || changed;
         changed = floatSettings_.erase(key) > 0 || changed;

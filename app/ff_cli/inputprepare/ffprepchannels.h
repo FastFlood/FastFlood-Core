@@ -432,7 +432,7 @@ inline int FFPrepChannels(FFPrepContext &ctx)
             //writeRaster(*g_input.ff_ret_CHW,"chanw_predx.tif");
             if(!g_parser.IsArgSet("nochandxcor"))
             {
-                //(not in the estimated river beds: there the rest is set above)
+                // not in the estimated river beds: there the rest is set above
                 float chanmult = g_parser.GetValueD("mult_chan",0);
                 for(int r = 0; r < g_input.ff_ret_CHW->nrRows();r++)
                 {

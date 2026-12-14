@@ -372,7 +372,7 @@ void FHShell::DrawDocPage(const std::string & key)
                         std::string code = x.code;
                         if(code.find("void main()") == std::string::npos)
                         {
-                            //(as the body of main, indented)
+                            // as the body of main, indented
                             std::string body;
                             std::stringstream ss(code);
                             std::string line;
@@ -767,7 +767,7 @@ void FHShell::DrawErrorPopup()
         ImGui::PopFont();
         ImGui::Spacing();
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 490.0f * s);
-        //(the lines of the script error without the place in the script)
+        // the lines of the script error without the place in the script
         std::string text;
         std::stringstream ss(m_PopupDetail);
         std::string line;

@@ -30,7 +30,7 @@ double MapWidget::CompareDrawX(double px) const
         return px;
     }
     double w = std::max(1,size()[0]);
-    //(each pane shows the middle half of its drawing: the left pane from w/4, the right pane from w/4 as well)
+    // each pane shows the middle half of its drawing: the left pane from w/4, the right pane from w/4 as well
     return pane == 0? px + 0.25 * w : px - 0.25 * w;
 }
 

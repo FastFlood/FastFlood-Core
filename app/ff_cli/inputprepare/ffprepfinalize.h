@@ -25,7 +25,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
     ShapeFile* &data_globalosm = ctx.data_globalosm;
     double &dx = ctx.dx;
 
-    //(the pre-calibration of the Manning roughness is applied to the rivers below, after their roughness is set)
+    // the pre-calibration of the Manning roughness is applied to the rivers below, after their roughness is set
 
     if (g_input.ff_precalib_INF) {
 
@@ -141,8 +141,8 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
                         double nmin = 0.05;
                         double k = 0.0035;
                         double n = nmin + (nmax - nmin) * std::exp(-k * A);
-                        //(times the Manning multiplier -mult_man: it is applied to the land roughness before
-                        //this step, and without it here the rivers would not respond to it)
+                        // times the Manning multiplier -mult_man: it is applied to the land roughness before
+                        //this step, and without it here the rivers would not respond to it
                         g_input.MANNING->data[r][c] = (do_set_chan_man?  do_set_chan_man_val : n) * (float)(g_input.mult_man);
                     }
                 }

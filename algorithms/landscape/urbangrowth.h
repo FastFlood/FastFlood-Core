@@ -84,7 +84,7 @@ inline LogisticModel FitLogistic(const std::vector<std::vector<double>> & x, con
             for(size_t a = 0; a < q; a++) { g[a] += (y[i] - mu) * z[a]; for(size_t c = 0; c < q; c++) H[a * q + c] += w * z[a] * z[c]; }
         }
         for(size_t a = 1; a < q; a++) { H[a * q + a] += 1e-3 * n; g[a] -= 1e-3 * n * b[a]; }
-        //(solve H d = g by Gauss elimination)
+        // solve H d = g by Gauss elimination
         std::vector<double> A = H, d = g;
         for(size_t k = 0; k < q; k++)
         {
@@ -148,7 +148,7 @@ inline UrbanResult UrbanGrowth(const std::vector<const Grid *> & predictors, con
     for(float & v : d.v) v = std::isfinite(v) && v > 0.5f? 1.0f : 0.0f;
     auto ok = [&](size_t i) { if(mask && (!std::isfinite(mask->v[i]) || mask->v[i] <= 0)) return false; for(const Grid * g : predictors) if(!std::isfinite(g->v[i])) return false; return true; };
     auto features = [&](size_t i, const Grid & pressure) { std::vector<double> x; for(const Grid * g : predictors) x.push_back(g->v[i]); if(o.use_pressure) x.push_back(pressure.v[i]); return x; };
-    //(the model: fitted to the change from the earlier date, or given)
+    // the model: fitted to the change from the earlier date, or given
     if(earlier)
     {
         Grid e = *earlier;
@@ -156,7 +156,7 @@ inline UrbanResult UrbanGrowth(const std::vector<const Grid *> & predictors, con
         Grid pe = o.use_pressure? DevelopmentPressure(e,o.pressure_radius,o.pressure_gamma) : e.like(0.0f);
         std::vector<std::vector<double>> X;
         std::vector<int> Y;
-        //(all changed cells and a sample of the unchanged ones)
+        // all changed cells and a sample of the unchanged ones
         std::mt19937 rng(o.seed);
         long long changed = 0, total = 0;
         for(size_t i = 0; i < N; i++) if(e.v[i] < 0.5f && ok(i)) { total++; if(d.v[i] > 0.5f) changed++; }
@@ -172,7 +172,7 @@ inline UrbanResult UrbanGrowth(const std::vector<const Grid *> & predictors, con
         }
         if(changed < 5) { if(err) *err = "Too little change between the earlier and the present development to fit the potential (" + std::to_string(changed) + " cells)"; return res; }
         res.model = FitLogistic(X,Y);
-        //(the intercept back to the full population after the sampling of the unchanged cells)
+        // the intercept back to the full population after the sampling of the unchanged cells
         if(keep < 1.0) res.model.coef[0] += std::log(keep);
     }else
     {
@@ -206,7 +206,7 @@ inline UrbanResult UrbanGrowth(const std::vector<const Grid *> & predictors, con
         long long need = o.demand, guard = 0;
         while(need > 0 && guard++ < 100000)
         {
-            //(a seed: a candidate accepted by its potential relative to the highest)
+            // a seed: a candidate accepted by its potential relative to the highest
             size_t i = cand[(size_t)(u(rng) * cand.size()) % cand.size()];
             if(d.v[i] > 0.5f || !(pot.v[i] > 0) || u(rng) > pot.v[i] / pmax) continue;
             long long size = std::max<long long>(1,std::min<long long>(need,(long long)(std::llround(ps(rng)))));
@@ -216,7 +216,7 @@ inline UrbanResult UrbanGrowth(const std::vector<const Grid *> & predictors, con
             push(i);
             while((long long)(patch.size()) < size && !front.empty() && need > 0)
             {
-                //(the best of the front, or a random one: compactness)
+                // the best of the front, or a random one: compactness
                 size_t pick = 0;
                 if(u(rng) < o.compactness) { for(size_t k = 1; k < front.size(); k++) if(pot.v[front[k]] > pot.v[front[pick]]) pick = k; }
                 else pick = (size_t)(u(rng) * front.size()) % front.size();

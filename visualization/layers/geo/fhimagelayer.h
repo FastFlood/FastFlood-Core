@@ -109,7 +109,7 @@ public:
         m_Sources.assign(bands.begin(),bands.end());
         Bake(bands);
         m_IsGeo = true;
-        //(drawn in its own colors: the style has no colors or range of values, only the opacity)
+        // drawn in its own colors: the style has no colors or range of values, only the opacity
         m_Style.m_IsRGB = true;
     }
 
@@ -124,7 +124,7 @@ public:
         const Adjust a = m_Adjust;
         for(size_t b = 0; b < bands.size() && b < 4; b++)
         {
-            //(the alpha band: as it was opened)
+            // the alpha band: as it was opened
             bool alpha = b == 3;
             int mode = alpha? 0 : a.stretch;
             if(mode == 3)

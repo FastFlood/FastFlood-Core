@@ -195,7 +195,7 @@ inline std::string to_string(A a_value)
         out << static_cast<long long>(a_value);
     }else if constexpr(std::is_integral_v<A> && sizeof(A) == 1)
     {
-        out << static_cast<int>(a_value);   //(a number, not a character)
+        out << static_cast<int>(a_value);   // a number, not a character
     }else
     {
         out << a_value;

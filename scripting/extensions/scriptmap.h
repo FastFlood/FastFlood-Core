@@ -97,7 +97,7 @@ inline void RegisterScriptMap(asIScriptEngine* engine)
     //r = engine->RegisterObjectBehaviour("Map",asBEHAVE_FACTORY,"Map& C7(int rows, int columns, BoundingBox &in extent)",asFUNCTIONPR(MapFactory,(float),GeoMapf *),asCALL_CDECL); assert( r >= 0 );
 */
     //register reference counting for garbage collecting
-    //(through free functions, see ObjectAddRef: GeoMap has two base classes)
+    // through free functions, see ObjectAddRef: GeoMap has two base classes
     r = engine->RegisterObjectBehaviour("Map",asBEHAVE_ADDREF,"void f()",FH_SCRIPT_OBJLAST(ObjectAddRef<GeoMapf>)); assert( r >= 0 );
     r = engine->RegisterObjectBehaviour("Map",asBEHAVE_RELEASE,"void f()",FH_SCRIPT_OBJLAST(ObjectRelease<GeoMapf>)); assert( r >= 0 );
     r = engine->RegisterObjectMethod("Map", "Map& opAssign(const Map &in m)", FH_SCRIPT_METHODPR(GeoMapf,Assign,(const GeoMapf &),GeoMapf&)); assert( r >= 0 );

@@ -32,9 +32,7 @@
 #include "../algorithms/rasteralgorithms/precipitationalg.h"
 #include "../algorithms/filter/filter.h"
 #include "../algorithms/rasteralgorithms/demproc.h"
-#if FF_HAS_AUTH
 #include "../util/auth.h"
-#endif
 
 inline void CLIHelpPrinting(ArgParser &parser)
 {
@@ -77,7 +75,7 @@ inline void CLIInitGDAL()
 }
 
 #ifdef FH_TEST_BUILD
-// the test suite runs the models offline on synthetic data, without the licence check (FHTestOffline() = true). The
+// the test suite runs the models offline on synthetic data, without data downloads (FHTestOffline() = true). The
 // programs are not built with FH_TEST_BUILD, so this does not exist in them.
 inline bool & FHTestOffline()
 {
@@ -86,7 +84,9 @@ inline bool & FHTestOffline()
 }
 #endif
 
-#if FF_HAS_AUTH
+// the data token of a run: from -token, or from the key (-key); without either the program runs as well, with local
+// data only (the data services of FastHazard need a token). There is no licence check: the programs need no key, the
+// servers check every request for data themselves.
 inline std::string CLICheckAuth(ArgParser &g_parser,std::string ff_input_token)
 {
 #ifdef FH_TEST_BUILD
@@ -95,36 +95,19 @@ inline std::string CLICheckAuth(ArgParser &g_parser,std::string ff_input_token)
         return ff_input_token.empty()? std::string("offline") : ff_input_token;
     }
 #endif
-    if(!g_parser.IsArgSet("key"))
-    {
-        ff_error = "No key provided as command line argument";
-        FF::coutE << "Error encountered while validating authentification: " << ff_error << std::endl;
-        FF::coutE << "use -key to provide an api key, and use -help for an explanation on usage" <<std::endl;
-        return "";
-    }
-    //Now we know a key is set, check it
-    if(CheckLicence(g_parser.GetValue("key",0),g_parser.IsArgSet("use_key_cache")) != FH_LICENCE_OK)
-    {
-        FF::coutE << "Error encountered while validating authentification: " << ff_error << std::endl;
-        FF::coutE << "use -key to provide an api key, and use -help for an explanation on usage" <<std::endl;
-        return "";
-    }else
-    {
-        FF::coutI << "Validated user " << std::endl;
-    }
-
     if(g_parser.IsArgSet("token"))
     {
         ff_input_token = g_parser.GetValue("token",0);
-
     }else if(g_parser.IsArgSet("key"))
     {
         ff_input_token = FHDataToken(g_parser.GetValue("key",0));
     }
+    if(ff_input_token.empty())
+    {
+        FF::coutI << "No key (-key) or token (-token): local data only, the downloads of FastHazard need one" << std::endl;
+    }
     return ff_input_token;
 }
-#endif
-
 //generic input preparation (model/inputprepare): national elevation models and sea level rise
 #include "inputprepare/nationaldem.h"
 #include "inputprepare/sealevel.h"

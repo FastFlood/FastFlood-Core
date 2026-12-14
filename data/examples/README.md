@@ -26,6 +26,13 @@ make are written to `output/`.
 | Flood models | 03_rapid_flood_scenarios | the rapid flood model (FastFlood) on your own data for five storms, the flooded area per storm in a chart | account |
 | Hazard models | 01_automatic_hazard_models | the hazard models and their options, automatic flood and wind runs | internet, account |
 | Hazard models | 02_wind_field_3d | a 3D wind field on levels above the terrain: slices, transects, volume rendering | window |
+| Dynamic models | 01_debris_flow_island | a debris flow released at the head of a valley of the island, with entrainment of the bed, frames in the time slider (SimulateDebrisFlow; GPU when there is one) | |
+| Dynamic models | 02_landslide_runout_island | the factor of safety of a saturated island, the cells that fail and their dynamic runout (SimulateLandslideDynamic) | |
+| Dynamic models | 03_coastal_waves_island | a shelf made around the island, then surge and waves running up its coast with the dispersive model (SimulateCoastalWaves) | |
+| Dynamic models | 04_wind_rans_and_gusts | the RANS wind field over the ridges (the dynamic mode of FastWind), and the gusts of an LES box nested in it (Experimental::WindGusts) | |
+| Dynamic models | 05_multihazard_storm_island | experimental: rain, landslides, wind, trees and boulders at once in one storm (Experimental::MultiHazard) | |
+| Dynamic models | 06_live_multihazard_scripted | experimental: a live model run minute by minute from the script, with a slope released, boulders dropped, a pier added, the rain and the wind changed (Experimental::Simulation...) | |
+| Dynamic models | 07_mudflow_down_the_valley | a mudflow from an inflow hydrograph into the valley, compared with clear water (SimulateDebrisFlow with material mudflow) | |
 | Vectors | 01_vector_processing | buffer, select by location and attribute, field calculator, join by location, dissolve, distance, saving | |
 | Statistics | 01_statistics_and_charts | statistics, zonal statistics, correlation, histogram, scatter, charts, saving charts as pictures | |
 | Statistics | 02_distributions_and_extremes | a table described, a trend, L-moments, five distributions fitted and compared (Kolmogorov-Smirnov), return levels with confidence bounds | |

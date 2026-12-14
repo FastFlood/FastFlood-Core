@@ -225,7 +225,7 @@ inline Usage Clear(const Kind & k, const std::set<std::string> & also, double ol
     for(const auto & f : go)
     {
         std::error_code ec;
-        //(a file that is open elsewhere stays: it can not be removed on Windows)
+        // a file that is open elsewhere stays: it can not be removed on Windows
         if(fs::remove(f.first,ec))
         {
             freed.bytes += f.second;
@@ -328,12 +328,12 @@ inline Usage TrimKind(const Kind & k, const TrimOptions & o)
         if(o.stop && o.stop()) break;
         double age = std::chrono::duration<double>(now - f.t).count();
         bool old = max_age > 0.0 && age > max_age;
-        //(the oldest first: once a file is neither old nor beyond the limit, the newer ones are not either)
+        // the oldest first: once a file is neither old nor beyond the limit, the newer ones are not either
         if(!old && total <= limit) break;
         if(age < o.min_age) continue;
         if(o.in_use && IsInUse(Utf8(f.p),o.also)) continue;
         std::error_code ec;
-        //(a file that is open elsewhere stays: it can not be removed on Windows)
+        // a file that is open elsewhere stays: it can not be removed on Windows
         if(fs::remove(f.p,ec))
         {
             total -= std::min(total,f.size);
@@ -350,7 +350,7 @@ inline void Trim()
     TrimOptions o;
     o.stop = [](){ return FHBackgroundStopping(); };
     o.also = OpenFiles();
-    //(files of the last ten minutes stay: just downloaded or written, perhaps about to be opened)
+    // files of the last ten minutes stay: just downloaded or written, perhaps about to be opened
     o.min_age = 600.0;
     for(const Kind & k : Kinds())
     {
@@ -378,7 +378,7 @@ inline void RequestTrim()
         TrimState & t = TrimState::Get();
         while(t.again.exchange(false) && !FHBackgroundStopping()) Trim();
         t.running = false;
-        //(asked between the last check and the end)
+        // asked between the last check and the end
         if(t.again && !FHBackgroundStopping()) RequestTrim();
     },"trimming the caches");
     if(!started) s.running = false;

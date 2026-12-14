@@ -307,7 +307,7 @@ inline void Resample(const GeoMapf & m, const Grid & g, std::vector<float> & out
 inline bool Load(Field & f, const BandReader & read, const std::function<bool()> & cancelled = nullptr)
 {
     const Grid & g = f.grid;
-    //(a margin of a cell of the files, so the edges are bilinear too)
+    // a margin of a cell of the files, so the edges are bilinear too
     double x0 = std::max(-180.0,g.west - 0.5), x1 = std::min(180.0,g.East() + 0.5);
     double y0 = std::max(-90.0,g.South() - 0.5), y1 = std::min(90.0,g.north + 0.5);
     int w = (int)(std::ceil((x1 - x0) / g.dx)) + 1, h = (int)(std::ceil((y1 - y0) / g.dy)) + 1;
@@ -323,7 +323,7 @@ inline bool Load(Field & f, const BandReader & read, const std::function<bool()>
     std::string err;
     if(f.kind == Kind::Rain)
     {
-        //(the median of the accumulation in m, to mm; the rate over each step, never below 0)
+        // the median of the accumulation in m, to mm; the rate over each step, never below 0
         const std::vector<double> & hs = FFForecast::BandHours("rain");
         std::vector<float> prev, cur;
         if(!band("rain",FFForecast::Band("rain",0),prev,1000.0f)) return fail("Could not read the rain of the run " + f.run.Label() + " (no connection, or not there yet)");

@@ -152,7 +152,7 @@ inline bool ParseFuzzyRules(const std::string & text, const std::map<std::string
         if(!p.expr(r.expr)) { err = p.err + " (" + line + ")"; return false; }
         p.ws();
         if(p.i != p.s.size()) { err = "Unexpected '" + p.s.substr(p.i) + "' in " + line; return false; }
-        //(every set must exist)
+        // every set must exist
         std::vector<const FuzzyNode *> st = {&r.expr};
         while(!st.empty())
         {

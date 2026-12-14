@@ -97,8 +97,9 @@ Use these instead of writing another copy:
 
 ## Security and secrets
 
-No secrets are in the repository. `util/auth.h` and `util/authsecrets.h` are the interface of the licence check: in
-the public source they are the community versions (no licence check), the official builds add their own
-implementation (the private repository FastFlood-Core-Private, found by CMake as `FH_PRIVATE_DIR`).
+No secrets are in the repository. The programs need no key to run. `util/keytoken.h` makes the data token of a key:
+with the salt of the official builds (`util/authsecrets.h`, given by the private repository FastFlood-Core-Private,
+found by CMake as `FH_PRIVATE_DIR`), else by asking the authentication service. The application signs in to the
+account (`util/session.h`) and uses its session token.
 `tools/release/check_secrets.py` checks the files; `tools/git-hooks/pre-commit` keeps secrets, private files and large
 files out of commits.

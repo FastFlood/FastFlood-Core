@@ -278,7 +278,7 @@ CURLcode __wrap_curl_easy_getinfo(CURL * h, CURLINFO i, ...)
             case CURLINFO_EFFECTIVE_URL: *(const char **)(p) = t.effective_url.empty()? t.url.c_str() : t.effective_url.c_str(); return CURLE_OK;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-            //(deprecated in libcurl, but GDAL still asks for it)
+            // deprecated in libcurl, but GDAL still asks for it
             case CURLINFO_SIZE_DOWNLOAD: *(double *)(p) = t.downloaded; return CURLE_OK;
 #pragma clang diagnostic pop
             case CURLINFO_SIZE_DOWNLOAD_T: *(curl_off_t *)(p) = (curl_off_t)(t.downloaded); return CURLE_OK;

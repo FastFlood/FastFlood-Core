@@ -53,7 +53,7 @@ ScriptRun RunCode(const std::string & code, const std::string & wd)
     s->SetCallBackException([exc,printed,mtx](asIScriptContext * c)
     {
         *exc = true;
-        //(the message of the exception, for example of Assert, with its line)
+        // the message of the exception, for example of Assert, with its line
         std::lock_guard<std::mutex> l(*mtx);
         if(c != nullptr && c->GetExceptionString() != nullptr)
         {
@@ -234,7 +234,7 @@ TEST(ScriptingSuite, ComparisonOperatorMethods)
     ASSERT_TRUE(r.compiled) << r.errors;
     EXPECT_TRUE(r.ok) << r.printed;
     EXPECT_NE(r.printed.find("ok"),std::string::npos) << r.printed;
-    //(without opNot: ! on an object stays an error; a comparison without any method stays an error)
+    // without opNot: ! on an object stays an error; a comparison without any method stays an error
     ScriptRun n1 = RunCode("class D { int v; }\nvoid main()\n{\n    D d;\n    bool x = !d;\n}\n",FHTestDir("script_compare_not"));
     EXPECT_FALSE(n1.compiled);
     ScriptRun n2 = RunCode("class D { int v; }\nvoid main()\n{\n    D d; D e;\n    bool x = d < e;\n}\n",FHTestDir("script_compare_none"));
@@ -269,7 +269,7 @@ TEST(ScriptingSuite, MapComparisonOperators)
         "    Assert(Value(1) < Value(2) && !(Value(3) <= Value(2)),\"opCmp still\");\n"
         "    Print(\"ok\");\n"
         "}\n";
-    //(every expression alone first, to name the one that does not compile)
+    // every expression alone first, to name the one that does not compile
     for(const char * e : {"a < b","a > b","a <= 2.0","a >= 2.5","1.0 < a","5.0 <= a","a == 2.0","a != b","2.0 == a","!(a > 2.5)"})
     {
         ScriptRun one = RunCode(std::string("void main()\n{\n    Map a(4,4,10.0f,-10.0f,450000.0f,150000.0f,2.0f);\n    Map b = a * 0.0 + 3.0;\n    Map c = ") + e + ";\n}\n",FHTestDir("script_map_compare_one"));

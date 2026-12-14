@@ -10,6 +10,5 @@
 - `mainclifunc.h`, `climodelinputs.h`, `clicallmodel.h`, `ffinputprepare.h`, `ffoptions.h`: the shared parts of the
   programs: options, the preparation of inputs (downloads with an account), running and writing the results.
 
-Every program prints its options with `-help`. They need an API key (`-key`) for the data services; with your own
-input files they run without data downloads. In a community build (no secrets, see the main README) the licence check
-and the data services are not there.
+Every program prints its options with `-help`. They run without a key on your own input files; for the data services
+they take a key (`-key`, the CLI key of the account or an API key), in every build.

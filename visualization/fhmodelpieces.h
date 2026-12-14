@@ -69,7 +69,7 @@ inline bool GetField(ToolContext & ctx, const std::string & name, const GeoMapf 
     }
     if(f.map != nullptr && scale != 1.0)
     {
-        //(a scaled copy: the units of the kernel)
+        // a scaled copy: the units of the kernel
         GeoMapf * s = f.map->GetCopy();
         for(int r = 0; r < s->nrRows(); r++) for(int c = 0; c < s->nrCols(); c++) if(!fhgis::IsMV(s->data[r][c])) s->data[r][c] = (float)(s->data[r][c] * scale);
         f.owned.reset(s);
@@ -123,5 +123,6 @@ inline GeoMapf * OnGrid(GeoMapf * result, const GeoMapf * like)
 // (fhmodelpieces.cpp: landslide, earthquake, flood; fhmodelpieces2.cpp: heat, wildfire, noise)
 void FHRegisterModelPieceTools();
 void FHRegisterModelPieceTools2();
+void FHRegisterTsunamiTools();
 
 #endif

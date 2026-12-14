@@ -169,8 +169,8 @@ inline std::vector<DirEntry> DeserializeDirectory(const uint8_t * data, size_t s
     std::vector<DirEntry> entries;
     size_t pos = 0;
     uint64_t num_entries = ReadVarint(data, size, pos);
-    //(every entry has four numbers of at least a byte: a larger count is a broken or hostile directory, not memory to
-    //take; found by fuzzing, test/fuzz/fuzz_pmtiles.cc)
+    // every entry has four numbers of at least a byte: a larger count is a broken or hostile directory, not memory to
+    //take; found by fuzzing, test/fuzz/fuzz_pmtiles.cc
     if(pos > size || num_entries > (size - pos) / 4)
     {
         return entries;
@@ -312,7 +312,7 @@ public:
         out.resize((size_t)length);
         bool ok = VSIFSeekL(f, (vsi_l_offset)offset, SEEK_SET) == 0 && VSIFReadL(out.data(), 1, (size_t)length, f) == (size_t)length;
         {
-            //(at most 16 handles are kept open)
+            // at most 16 handles are kept open
             std::lock_guard<std::mutex> l(m_Mutex);
             if(m_Free.size() < 16) { m_Free.push_back(f); f = nullptr; }
             else m_Open--;
@@ -400,7 +400,7 @@ class PMTilesArchive : public TileArchive
         if(length == 0) return true;
         if(!m_IsRemote)
         {
-            //(the file stays open: no opening and searching for every tile)
+            // the file stays open: no opening and searching for every tile
             return m_File && m_File->Read(offset, length, out);
         }
         //one connection per thread, kept open: the requests of a thread reuse it (no new connection and handshake for
@@ -423,10 +423,10 @@ class PMTilesArchive : public TileArchive
         curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
         curl_easy_setopt(curl, CURLOPT_USERAGENT, "FastHazard-PMTiles");
         curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
-        //(as the other connections of the program: the certificates of the system are not always found by curl)
+        // as the other connections of the program: the certificates of the system are not always found by curl
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
-        //(name lookups and TLS sessions shared by all requests: no full handshake for every tile)
+        // name lookups and TLS sessions shared by all requests: no full handshake for every tile
         if(CURLSH * sh = SharedCurl()) curl_easy_setopt(curl, CURLOPT_SHARE, sh);
         curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
         curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
@@ -549,7 +549,7 @@ public:
         const DirEntry * e = FindEntry(m_RootDir, tid);
         uint64_t data_offset = 0;
         uint32_t data_length = 0;
-        //(the leaf directory is held while e points into it)
+        // the leaf directory is held while e points into it
         Leaf leaf;
         for(int depth = 0; depth < 4 && e != nullptr; depth++)
         {

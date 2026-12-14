@@ -16,6 +16,7 @@ Compiled into the programs; header-only unless a source file is named.
 | asbind20 (HenryAWE) | `external/asbind20` | bindings of the scripting language | MIT | `external/asbind20/LICENSE` |
 | CHOC (Julian Storer) | `external/choc` | utilities | ISC | `external/choc/LICENSE.md` |
 | pybind11 3.0.1 (Wenzel Jakob) | `external/pybind11` | the optional Python package (python/, FH_PYTHON) | BSD 3-clause (unchanged headers) | `external/pybind11/LICENSE` |
+| Jolt Physics (Jorrit Rouwe) | `external/jolt` | the rigid bodies of the experimental multi-hazard system (option FH_EXPERIMENTAL; the library folder only, commit in `VERSION.txt`) | MIT | `external/jolt/LICENSE` |
 | Dear ImGui (Omar Cornut) | `external/imgui` | the interface | MIT (changed copy: in `imgui_widgets.cpp` the text field being edited gets a border, marked "FastHazard:") | `external/imgui/LICENSE.txt` |
 | ImGuiColorTextEdit | `external/imguitexteditor` | the script editor | MIT | `external/imguitexteditor/LICENSE` |
 | ImPlot | `external/implot` | charts | MIT | `external/implot/LICENSE` |
@@ -29,6 +30,7 @@ Compiled into the programs; header-only unless a source file is named.
 | nanoflann v1.9.0 (Jose Luis Blanco, Marius Muja, David Lowe) | `external/nanoflann` | k-d trees: clusters, nearest neighbours, spatial outliers of points | BSD 2-clause | `external/nanoflann/COPYING` |
 | MiniDNN (Yixuan Qiu) with cnpy (Carl Rogers) | `external/minidnn` | convolutional neural networks (ClassifyCNN) | MPL 2.0 (unchanged files); cnpy MIT | `external/minidnn/LICENSE.MPL2`, header of `Utils/cnpy.h` |
 | tinygltf v2.9.7 (Syoyo Fujita and others) | `external/tinygltf`, implementation in `visualization/fhmodel3d.cpp` | 3D models (glTF) export and import | MIT | `external/tinygltf/LICENSE` |
+| tinyobjloader v2 (Syoyo Fujita and others) | `external/tinyobjloader`, implementation in `visualization/fhstructureio.cpp` | 3D objects (Wavefront OBJ) import for structures | MIT | `external/tinyobjloader/LICENSE` |
 | cpp-httplib v0.64.0 (Yuji Hirose) | `external/httplib`, implementation in `visualization/fhserver.cpp` | the server of maps, features, files, APIs and dashboards | MIT | `external/httplib/LICENSE` |
 | PDFGen | `external/pdfgen` | PDF export (`pdf_add_content` and stroke transparency added for FastHazard) | Unlicense (public domain) | `external/pdfgen/LICENSE` |
 | nlohmann/json | `external/json`, `util/json.hpp` | JSON | MIT | `external/json/LICENSE.MIT`, header of the file |

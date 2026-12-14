@@ -2,8 +2,8 @@
 #include "test_helpers.h"
 #include "app/fha_cli/fha_mainclifunc.h"
 
-// the fasthail command line program (fhamainclifunc, the same function as fasthail.exe): the options, the licence check,
-// and a run offline on synthetic data (hailstones of 4 cm)
+// the fasthail command line program (fhamainclifunc, the same function as fasthail.exe): the options, the token
+// without a key, and a run offline on synthetic data (hailstones of 4 cm)
 
 namespace
 {
@@ -48,15 +48,30 @@ TEST(FasthailCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FasthailCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FasthailCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
-TEST(FasthailCLISuite, LicenceIsRequired)
+// no key is needed: without one the token is empty (local data only), a token given with -token is used as it is
+TEST(FasthailCLISuite, KeyIsOptional)
 {
-    std::string dir = FHTestDir("fasthail_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    FHTestOffline() = false;
+    ArgParser none;
+    none.AddOption("key","key",1,{"string"},{"key"},false);
+    none.AddOption("token","token",1,{"string"},{"token"},false);
+    const char * a0[] = {"fasthail"};
+    none.Parse(1,a0);
+    EXPECT_EQ(CLICheckAuth(none,""),"");
+
+    ArgParser given;
+    given.AddOption("key","key",1,{"string"},{"key"},false);
+    given.AddOption("token","token",1,{"string"},{"token"},false);
+    const char * a1[] = {"fasthail","-token","abc123"};
+    given.Parse(3,a1);
+    EXPECT_EQ(CLICheckAuth(given,""),"abc123");
 }
 
 TEST(FasthailCLISuite, OfflineRun)

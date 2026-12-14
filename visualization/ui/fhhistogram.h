@@ -44,7 +44,7 @@ inline FHHistogram FHHistogramOf(std::vector<float> v, int bins = 64)
     v.erase(std::remove_if(v.begin(),v.end(),[](float x){ return !std::isfinite(x); }),v.end());
     if(v.empty()) return h;
     bins = std::clamp(bins,2,1024);
-    //(a sample for the percentiles: at most 200000 values)
+    // a sample for the percentiles: at most 200000 values
     if(v.size() > 200000)
     {
         size_t step = v.size()/200000 + 1;
@@ -92,7 +92,7 @@ inline FHHistogram FHHistogramOfMap(GeoMapf * m, int bins = 64, const BoundingBo
         c1 = std::min(c1,(int)(std::ceil(std::max(ca,cb))));
         if(r1 < r0 || c1 < c0) return h;
     }
-    //(sampled: at most about a million cells)
+    // sampled: at most about a million cells
     double cells = (double)(r1 - r0 + 1) * (double)(c1 - c0 + 1);
     int step = std::max(1,(int)(std::ceil(std::sqrt(cells/1.0e6))));
     std::vector<float> v;

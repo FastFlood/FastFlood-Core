@@ -44,7 +44,7 @@ inline bool LineOfSight(const Grid & dem, const SightPoint & a, const SightPoint
     double D = std::hypot(dxm,dym);
     if(D <= 0) return true;
     int steps = std::max(2,(int)(std::ceil(std::hypot(b.x - a.x,b.y - a.y) * 2.0)));
-    const double Rk = 6371000.0 / (1.0 - 0.13);     //(the radius of the earth with refraction)
+    const double Rk = 6371000.0 / (1.0 - 0.13);     // the radius of the earth with refraction
     for(int i = 1; i < steps; i++)
     {
         double t = (double)(i) / steps;
@@ -69,7 +69,7 @@ inline std::vector<SightPair> VisibilityNetwork(const Grid & dem, const std::vec
         {
             double d = std::hypot((pts[j].x - pts[(size_t)i].x) * dem.dx,(pts[j].y - pts[(size_t)i].y) * dem.dy);
             if(max_distance > 0 && d > max_distance) continue;
-            //(seen both ways when observer and target are the same height; else from the first to the second)
+            // seen both ways when observer and target are the same height; else from the first to the second
             if(LineOfSight(dem,pts[(size_t)i],pts[j],observer,target)) per[(size_t)i].push_back({(int)(i),(int)(j),d});
         }
     }

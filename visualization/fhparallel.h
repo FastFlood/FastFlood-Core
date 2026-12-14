@@ -207,7 +207,7 @@ inline bool Run(asIScriptFunction * fn, int n, int threads, const std::function<
     };
     std::vector<std::thread> th;
     for(int t = 0; t < threads; t++) th.emplace_back([&worker,&exited](){ worker(); exited++; });
-    //(progress now and then, from the thread of the script)
+    // progress now and then, from the thread of the script
     auto last = std::chrono::steady_clock::now();
     while(exited < threads)
     {
@@ -266,7 +266,7 @@ inline double ParseNumber(const std::string & s)
     std::istringstream is(t);
     is.imbue(std::locale::classic());
     double v = 0.0;
-    //(a failed read gives 0 in the stream; not a number here)
+    // a failed read gives 0 in the stream; not a number here
     if(!(is >> v)) return std::numeric_limits<double>::quiet_NaN();
     return v;
 }
@@ -477,7 +477,7 @@ inline GeoMapf * Kernel(const std::string & code, const CScriptArray * maps, con
         for(GeoMapf * x : r.maps) delete x;
         return nullptr;
     }
-    //(out, else the map of the last statement)
+    // out, else the map of the last statement
     size_t pick = r.maps.size() - 1;
     for(size_t i = 0; i < r.names.size(); i++) if(r.names[i] == r.last) pick = i;
     for(size_t i = 0; i < r.names.size(); i++) if(r.names[i] == "out") pick = i;
@@ -494,7 +494,7 @@ inline CScriptArray * KernelMaps(const std::string & code, const CScriptArray * 
         ScriptSetException(r.error);
         return MapArray({});
     }
-    //(the array holds a reference of every map)
+    // the array holds a reference of every map
     for(GeoMapf * m : r.maps) ObjectAddRef(m);
     return MapArray(r.maps);
 }
@@ -540,7 +540,7 @@ inline fhstream::RowFunction ScriptBlocks(asIScriptFunction * fn, int mode, int 
         asIScriptEngine * eng = fn->GetEngine();
         asITypeInfo * mapsti = eng->GetTypeInfoByDecl("array<Map@>");
         size_t n = blocks.size();
-        //(the script holds references to the inputs: they are released after the calls, not deleted by the stream)
+        // the script holds references to the inputs: they are released after the calls, not deleted by the stream
         std::vector<std::vector<GeoMapf *>> held(n);
         std::vector<CScriptArray *> arrays(n,nullptr);
         for(size_t i = 0; i < n; i++)
@@ -645,7 +645,7 @@ inline std::string ToolStream(const std::string & id, const std::string & args, 
     if(t == nullptr) { ScriptSetException("ToolStream: no tool " + id); return ""; }
     std::map<std::string,std::string> o = Options(options_text);
     fhstream::Options so;
-    so.threads = 1;   //(a tool uses all cores itself; threads=N runs N blocks at the same time)
+    so.threads = 1;   // a tool uses all cores itself; threads=N runs N blocks at the same time
     std::string err;
     if(!StreamOptions(o,so,err)) { ScriptSetException("ToolStream: " + err); return ""; }
     if(!o.count("overlap")) so.overlap = "auto";
@@ -708,7 +708,7 @@ inline std::string ToolStream(const std::string & id, const std::string & args, 
         for(const ToolOutputInfo & oi : t->outputs) if(oi.data_type == "Map") names.push_back(oi.name);
     }
     if(!fhstream::Run(files,output,{},so,row,res,err,prog)) { ScriptSetException("ToolStream: " + err); return ""; }
-    //(the names of the bands: the outputs of the tool, in their order)
+    // the names of the bands: the outputs of the tool, in their order
     if(so.outputs.empty() && !res.files.empty())
     {
         GDALDataset * d = (GDALDataset *)(GDALOpen(res.files[0].c_str(),GA_Update));
@@ -726,7 +726,7 @@ inline std::string KernelStream(const std::string & code, const std::string & in
 {
     std::map<std::string,std::string> o = Options(options_text);
     fhstream::Options so;
-    so.threads = 1;   //(one kernel at a time: it uses the GPU or all cores)
+    so.threads = 1;   // one kernel at a time: it uses the GPU or all cores
     std::string err;
     if(!StreamOptions(o,so,err)) { ScriptSetException("KernelStream: " + err); return ""; }
     if(!o.count("overlap")) so.overlap = "auto";
@@ -740,7 +740,7 @@ inline std::string KernelStream(const std::string & code, const std::string & in
     }
     if(files.empty()) { ScriptSetException("KernelStream: give the inputs, for example a=s2.tif:8; b=s2.tif:4"); return ""; }
     std::vector<std::string> results = o.count("results")? SplitList(o["results"],',') : std::vector<std::string>{};
-    //(the options of the kernel: without those of the stream)
+    // the options of the kernel: without those of the stream
     std::map<std::string,std::string> ko;
     static const std::set<std::string> streamkeys = {"block","overlap","blend","threads","cog","compress","resampling","out","outputs","results","names"};
     for(auto & kv : o) if(!streamkeys.count(kv.first)) ko[kv.first] = kv.second;
@@ -794,7 +794,7 @@ struct Param
         if(kind == "choice") return choices[std::min(choices.size() - 1,(size_t)(u * (double)(choices.size())))];
         if(kind == "normal")
         {
-            //(the inverse normal by bisection of the error function)
+            // the inverse normal by bisection of the error function
             double a = -8.0, b = 8.0;
             double t = std::clamp(u,1e-9,1.0 - 1e-9);
             for(int i = 0; i < 60; i++)
@@ -955,7 +955,7 @@ inline double Metric(const Pairs & p, const std::string & m, double threshold)
         double po = *std::max_element(p.o.begin(),p.o.end()), ps = *std::max_element(p.s.begin(),p.s.end());
         return po == 0? std::numeric_limits<double>::quiet_NaN() : (ps - po) / po;
     }
-    //(flood extents: wet where above the threshold)
+    // flood extents: wet where above the threshold
     double hits = 0, miss = 0, fa = 0, cn = 0;
     for(size_t i = 0; i < n; i++)
     {
@@ -1093,7 +1093,7 @@ inline OptResult Minimize(int dim, const std::function<bool(const std::vector<st
                 }
                 norm = std::sqrt(norm);
                 if(norm == 0) break;
-                //(a line search of 4 steps along the gradient, as one batch)
+                // a line search of 4 steps along the gradient, as one batch
                 std::vector<std::vector<double>> lp;
                 for(double f : {0.25,0.5,1.0,2.0})
                 {
@@ -1490,7 +1490,7 @@ inline CScriptArray * EnsembleRun(asIScriptFunction * fn, const std::string & pa
     int threads = Threads(o,0);
     std::vector<CellStats> cs;
     std::vector<GeoMapf *> likes;
-    //(in batches, so the maps of all members are not in memory at once)
+    // in batches, so the maps of all members are not in memory at once
     int bs = std::max(threads,8);
     for(int b0 = 0; b0 < S.members; b0 += bs)
     {

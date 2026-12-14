@@ -50,7 +50,7 @@ public:
     int Col(const std::string & name) const
     {
         for(size_t i = 0; i < cols.size(); i++) if(cols[i] == name) return (int)(i);
-        //(without regard to case)
+        // without regard to case
         auto low = [](std::string s){ for(char & c : s) c = (char)(std::tolower((unsigned char)(c))); return s; };
         for(size_t i = 0; i < cols.size(); i++) if(low(cols[i]) == low(name)) return (int)(i);
         return -1;
@@ -149,7 +149,7 @@ inline bool ReadCsv(const std::string & file, FHTable & t, const std::map<std::s
     if(!f) { err = "Can not open " + file; return false; }
     std::vector<std::string> lines;
     std::string line, rec;
-    //(records: a quoted value may hold line breaks)
+    // records: a quoted value may hold line breaks
     while(std::getline(f,line))
     {
         rec += (rec.empty()? "" : "\n") + line;
@@ -247,7 +247,7 @@ inline bool ReadSheet(const std::string & file, FHTable & t, const std::map<std:
 {
     std::string ext = Lower(std::filesystem::path(file).extension().string());
     if(ext == ".xls" && GetGDALDriverManager()->GetDriverByName("XLS") == nullptr) { err = "This build of GDAL has no driver for .xls files (FreeXL); save the sheet as .xlsx or .csv"; return false; }
-    //(the first row is the header)
+    // the first row is the header
     CPLSetThreadLocalConfigOption("OGR_XLSX_HEADERS",o.count("header") && o.at("header") == "false"? "DISABLE" : "FORCE");
     CPLSetThreadLocalConfigOption("OGR_ODS_HEADERS",o.count("header") && o.at("header") == "false"? "DISABLE" : "FORCE");
     CPLSetThreadLocalConfigOption("OGR_XLS_HEADERS",o.count("header") && o.at("header") == "false"? "DISABLE" : "FORCE");
@@ -287,7 +287,7 @@ inline bool HasSql() { return GetGDALDriverManager()->GetDriverByName("SQLite") 
 inline FHTable * Sql(const FHTable & t, const std::string & sql, std::string & err)
 {
     if(!HasSql()) { err = "SQL on tables needs GDAL with SQLite (this GDAL is built without it)"; return nullptr; }
-    //(a driver in memory that can hold layers: Memory before GDAL 3.11, MEM after; MEM of older versions has rasters only)
+    // a driver in memory that can hold layers: Memory before GDAL 3.11, MEM after; MEM of older versions has rasters only
     GDALDriver * drv = nullptr;
     for(const char * n : {"Memory","MEM"})
     {
@@ -537,7 +537,7 @@ inline FHTable * SelectS(const CScriptArray * columns, const FHTable * t)
 }
 inline CScriptArray * WhereS(const std::string & where, const FHTable * t)
 {
-    //(the row numbers: a column of them goes through the query)
+    // the row numbers: a column of them goes through the query
     FHTable tmp = *t;
     tmp.cols.push_back("fh_row__");
     for(size_t i = 0; i < tmp.rows.size(); i++) tmp.rows[i].push_back(std::to_string(i));

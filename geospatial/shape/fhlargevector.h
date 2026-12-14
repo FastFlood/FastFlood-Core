@@ -327,7 +327,7 @@ class LargeVector
         std::lock_guard<std::mutex> l(m_Mutex);
         m_Src = src;
         m_CachePath = CacheFolder() + "/" + HashText(m_Path + "|" + src->GetInfo().layer) + ".fhvx";
-        //(the cache, its journal, its parts while it is made, and a converted copy are in use while this layer is open)
+        // the cache, its journal, its parts while it is made, and a converted copy are in use while this layer is open
         fhcache::MarkInUse(m_CachePath);
         m_InUse.push_back(m_CachePath);
         return true;
@@ -353,12 +353,12 @@ class LargeVector
         if(!src)
         {
             std::string path = m_Path;
-            //(a format that is read whole on opening: a GeoPackage copy in the cache, made again when the file changes)
+            // a format that is read whole on opening: a GeoPackage copy in the cache, made again when the file changes
             if(!IsStreamable())
             {
                 FileStamp st = StampOf(m_Path);
                 std::string conv = CacheFolder() + "/" + HashText(m_Path + "|" + m_LayerName + "|" + std::to_string(st.size) + "|" + std::to_string(st.mtime)) + ".gpkg";
-                //(the copy, and its part while it is made, may not be cleared)
+                // the copy, and its part while it is made, may not be cleared
                 fhcache::MarkInUse(conv);
                 m_InUse.push_back(conv);
                 VSIStatBufL sb;
@@ -379,8 +379,8 @@ class LargeVector
             if(!OpenSource(path,err)) { fail(err); return; }
             src = GetSource();
         }
-        //(the cache: valid when made from this version of the file, or from an earlier one that only this program
-        //changed since (the journal))
+        // the cache: valid when made from this version of the file, or from an earlier one that only this program
+        //changed since (the journal)
         FileStamp stamp = StampOf(src->GetInfo().path);
         auto cache = std::make_shared<Cache>();
         bool valid = cache->Open(m_CachePath,err);
@@ -399,7 +399,7 @@ class LargeVector
             cache = std::make_shared<Cache>();
             if(!cache->Open(m_CachePath,err)) { fail("The display cache could not be read: " + err); return; }
         }
-        //(used now: the trim of old caches goes by the time of the last use)
+        // used now: the trim of old caches goes by the time of the last use
         {
             std::error_code ec;
             std::filesystem::last_write_time(fhcache::FromUtf8(m_CachePath),std::filesystem::file_time_type::clock::now(),ec);
@@ -453,7 +453,7 @@ public:
         if(m_Prepare.joinable()) m_Prepare.join();
         if(m_Rebuild.joinable()) m_Rebuild.join();
         for(const std::string & p : m_InUse) fhcache::Release(p);
-        //(the display caches beyond their limit go now that this one is no longer in use; in the background)
+        // the display caches beyond their limit go now that this one is no longer in use; in the background
         if(!m_InUse.empty()) fhcache::RequestTrim();
     }
 
@@ -529,7 +529,7 @@ public:
             ReloadJournalShapes();
             SetHidden();
         }
-        //(a rebuilt cache replaces the old one; the journal is kept when the file changed meanwhile)
+        // a rebuilt cache replaces the old one; the journal is kept when the file changed meanwhile
         if(m_RebuildDone.exchange(false))
         {
             std::string err;
@@ -613,7 +613,7 @@ public:
         std::shared_ptr<const Cache> c = GetCache();
         std::shared_ptr<Source> s = GetSource();
         if(!s || !view.Valid()) return;
-        //(only when the view changed noticeably)
+        // only when the view changed noticeably
         if(m_WorkView.Valid())
         {
             double tol = 0.05 * std::max(view.Width(),view.Height());
@@ -739,7 +739,7 @@ public:
                 std::string v = AttributeText(sl->GetAttributeList(ai),i);
                 if(is_new)
                 {
-                    //(the empty values of a new feature stay empty in the file)
+                    // the empty values of a new feature stay empty in the file
                     bool blank = v.empty() || v == " ";
                     if(!blank) e.fields.emplace_back(fields[a].name,v);
                 }else if((size_t)(ai) >= base->second.fields.size() || v != base->second.fields[(size_t)(ai)])
@@ -852,7 +852,7 @@ public:
             for(int i = 0; js != nullptr && i < js->GetFeatureCount(); i++)
             {
                 Feature * f = js->GetFeature(i);
-                //(while editing, the features of the working set are drawn from it)
+                // while editing, the features of the working set are drawn from it
                 if(f == nullptr || (m_Editing && m_Base.count(f->GetSourceID()))) continue;
                 int idx = os->AddFeature(f->Copy());
                 for(int a = 0; a < js->GetNumberOfAttributes() && a < os->GetNumberOfAttributes(); a++) os->SetFeatureAttribute(idx,a,AttributeText(js->GetAttributeList(a),i));
@@ -964,7 +964,7 @@ public:
                 if(job.first != m_Query) continue;
                 if(ok) m_Pages[job.second] = std::move(rows);
                 else m_Error = err;
-                //(a few pages are kept; the ones far away are dropped)
+                // a few pages are kept; the ones far away are dropped
                 while(m_Pages.size() > 64)
                 {
                     auto farthest = std::max_element(m_Pages.begin(),m_Pages.end(),[&](const auto & a, const auto & b)

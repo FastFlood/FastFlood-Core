@@ -122,7 +122,7 @@ inline FHMesh3D Isosurface(const FHScriptField3D & f, double iso, const fh3d::Fr
                 uint32_t e3 = vertex(g[in[1]],g[out[0]],p[in[1]],p[out[0]],v[in[1]],v[out[0]]);
                 tri = {e0,e1,e2,e0,e2,e3};
             }
-            //(the normals point from the higher values to the lower: orient every triangle)
+            // the normals point from the higher values to the lower: orient every triangle
             float ci[3] = {0,0,0}, co[3] = {0,0,0};
             for(int q : in) { float x[3]; fr.To(p[q][0],p[q][1],p[q][2],x); for(int d = 0; d < 3; d++) ci[d] += x[d] / in.size(); }
             for(int q : out) { float x[3]; fr.To(p[q][0],p[q][1],p[q][2],x); for(int d = 0; d < 3; d++) co[d] += x[d] / out.size(); }

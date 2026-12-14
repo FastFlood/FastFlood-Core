@@ -27,7 +27,7 @@ inline GeoMapf * AS_SaveThisMapToFile(std::string path)
     _M->AS_writeonassign = true;
 
 
-    //(the file that is saved to does not need to exist yet)
+    // the file that is saved to does not need to exist yet
     _M->AS_TotalNBands = 1;
     if(std::filesystem::exists(path))
     {
@@ -113,7 +113,7 @@ inline void WriteMapToFile(GeoMap<float> * map, std::string path)
 
 inline GeoMapf *LoadMapFromFile(const std::string &file)
 {
-    //(a copy: the argument can be a string constant of the script, which must not change)
+    // a copy: the argument can be a string constant of the script, which must not change
     std::string path = file;
 
     if(PathUtils::isRelativePath(path))
@@ -136,7 +136,7 @@ inline GeoMapf *LoadMapFromFile(const std::string &file)
     {
         throw std::runtime_error("The file could not be read as a map: " + path);
     }
-    //(the file it came from: map[band] reads the other bands of it)
+    // the file it came from: map[band] reads the other bands of it
     map->m_FileName = path;
     return map;
 }

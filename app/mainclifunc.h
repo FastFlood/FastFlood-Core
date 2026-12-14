@@ -100,10 +100,6 @@ inline int MainCLIFunc(int argc, const char ** argv)
 #if FF_HAS_AUTH
 
     ff_input_token = CLICheckAuth(g_parser,ff_input_token);
-    if(ff_input_token == "")
-    {
-        return -1;
-    }
 #else
     if(g_parser.IsArgSet("key"))
     {

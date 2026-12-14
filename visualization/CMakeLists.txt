@@ -22,6 +22,9 @@ target_compile_features(FH_visualization PUBLIC cxx_std_20)
 # the standard library and the large headers compiled once for all files of the interface (option FH_PCH)
 if(FH_PCH)
   target_precompile_headers(FH_visualization PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_SOURCE_DIR}/common/fhpch.h>")
+  # (files that need the native handles of GLFW: their define has to come before any GLFW header)
+  set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/ui/fhdesktopui.cpp ${CMAKE_CURRENT_SOURCE_DIR}/ui/fhdesktopattention.cpp
+                              PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif()
 
 # the GPU solver of the dynamic flood model (the window manager makes its contexts), not on macOS
@@ -30,6 +33,12 @@ if(NOT APPLE)
     if(TARGET fh_webgpu)
         target_link_libraries(FH_visualization PUBLIC fh_webgpu)
     endif()
+endif()
+
+# the experimental multi-hazard system: its tools (option FH_EXPERIMENTAL, experimental/CMakeLists.txt)
+if(FH_EXPERIMENTAL)
+  target_sources(FH_visualization PRIVATE ${CMAKE_SOURCE_DIR}/experimental/multihazard/mhtools.cpp)
+  target_link_libraries(FH_visualization PUBLIC FH_experimental)
 endif()
 
 # Register for the top-level to auto-collect

@@ -312,7 +312,7 @@ inline std::vector<int> ComputeThresholdCounts(
         if (id >= 0) {
             std::string val_str = l->GetAttributeValue(id, j);
             if (!val_str.empty()) {
-                //(no exceptions per feature: attributes that are not numbers are skipped quickly)
+                // no exceptions per feature: attributes that are not numbers are skipped quickly
                 double d = 0.0;
                 if (TryParseNumber(val_str, d)) {
                     for (size_t i = 0; i < thresholds.size(); ++i) {

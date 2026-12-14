@@ -97,12 +97,12 @@ inline ShapeFile * FHReadStations(const FHStationSet & set, const BoundingBox & 
                     if(f == nullptr || f->GetShapeCount() == 0 || f->GetShape(0) == nullptr) continue;
                     BoundingBox b = f->GetShape(0)->GetBoundingBox();
                     double mx = 0.5 * (b.GetMinX() + b.GetMaxX()), my = 0.5 * (b.GetMinY() + b.GetMaxY());
-                    //(web mercator to longitude and latitude)
+                    // web mercator to longitude and latitude
                     double lon = mx/R * 180.0/PI;
                     double lat = (2.0 * std::atan(std::exp(my/R)) - PI * 0.5) * 180.0/PI;
                     if(lon < area.GetMinX() || lon > area.GetMaxX() || lat < area.GetMinY() || lat > area.GetMaxY()) continue;
                     std::lock_guard<std::mutex> lock(mutex);
-                    //(a station on the edge of two tiles once)
+                    // a station on the edge of two tiles once
                     if(!seen.insert({(long long)(std::llround(lon * 1e5)),(long long)(std::llround(lat * 1e5))}).second) continue;
                     Station st;
                     st.lon = lon;

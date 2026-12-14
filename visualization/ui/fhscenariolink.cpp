@@ -26,7 +26,7 @@ std::string AreaText(const std::vector<double> & r)
     if(r.size() != 4) return "";
     double minx = std::min(r[0], r[2]), maxx = std::max(r[0], r[2]);
     double miny = std::min(r[1], r[3]), maxy = std::max(r[1], r[3]);
-    //(the size in km, roughly: enough to see if it is a street or a country)
+    // the size in km, roughly: enough to see if it is a street or a country
     double kmx = (maxx - minx) * 111.32 * std::cos((miny + maxy) * 0.5 * 3.14159265358979 / 180.0);
     double kmy = (maxy - miny) * 110.57;
     char buf[160];
@@ -169,7 +169,7 @@ void FHShell::DrawScenarioOpen()
         ImGui::TextColored(c.text_secondary, "Runs here as");
         ImGui::SameLine(110.0f * s);
         ImGui::TextUnformatted((e.tool_id + (e.args_text.empty()? "" : ": " + e.args_text)).c_str());
-        //(what the website set that the program does not take over: said, not hidden)
+        // what the website set that the program does not take over: said, not hidden
         std::string other;
         if(e.json_body.is_object())
         {

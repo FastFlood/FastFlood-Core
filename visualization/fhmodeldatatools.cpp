@@ -128,7 +128,7 @@ void FHRegisterModelDataTools()
                     what += ", from " + GetWindSectorName(sector);
                 }else
                 {
-                    //(a sector by the first number of its range; all: -1, from all directions)
+                    // a sector by the first number of its range; all: -1, from all directions
                     int sector = dir == "all"? -1 : std::atoi(dir.c_str()) / 30;
                     m = FetchERA5LGEVWindSpeed(ref,rp,sector,FHDataToken(),"",true,false);
                     if(sector >= 0) what += ", from " + dir + " degrees";

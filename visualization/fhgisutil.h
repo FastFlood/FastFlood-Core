@@ -72,7 +72,7 @@ inline void Add(const std::string & id, const std::string & name, const std::str
     t.description = description;
     t.keywords = keywords;
     t.origin = "C++";
-    //(text parameters without a default may be left empty)
+    // text parameters without a default may be left empty
     for(ToolParam & p : params) if(p.type == ParamType::Text && p.default_value.empty()) p.optional = true;
     t.params = params;
     t.outputs = outputs;

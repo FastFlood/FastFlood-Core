@@ -6,8 +6,8 @@
 #
 # FH_BUILD_ID (for example weekly-20261207-abc1234, set by CI) is added to the file names of the packages.
 set(FH_BUILD_ID "" CACHE STRING "A build label added to the names of the packages (CI: weekly-<date>-<commit>)")
-set(FH_PACKAGE_PROGRAMS fh fhscript fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasterosion
-    fastnoise fastrisk fastwildfire ff_cli_gpu CACHE STRING "The programs in the packages")
+set(FH_PACKAGE_PROGRAMS fh fhscript fastflood fastslide fastwind fastheat fasthail fastdrought fastcoast fasttsunami fasterosion
+    fastnoise fastrisk fastwildfire fastdem fastexposure ff_cli_gpu CACHE STRING "The programs in the packages")
 set(FH_PACKAGE_TARGETS)
 foreach(p IN LISTS FH_PACKAGE_PROGRAMS)
   if(TARGET ${p})

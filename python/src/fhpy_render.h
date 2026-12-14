@@ -261,7 +261,7 @@ inline Rendered Render(std::vector<RenderMap> maps, std::vector<RenderShapes> sh
     v.h = o.height > 0? o.height : (int)(std::lround(v.w * aspect));
     v.h = std::clamp(v.h,16,16384);
     {
-        //(the area widened so the cells stay square)
+        // the area widened so the cells stay square
         double want = (double)(v.h)/v.w * (v.x1 - v.x0);
         double cy = 0.5 * (v.y0 + v.y1), cx = 0.5 * (v.x0 + v.x1);
         if(want > v.y1 - v.y0) { v.y0 = cy - 0.5 * want; v.y1 = cy + 0.5 * want; }
@@ -351,7 +351,7 @@ inline Rendered Render(std::vector<RenderMap> maps, std::vector<RenderShapes> sh
         fhdocimg::AttributeColors ac = fhdocimg::ColorsOf(s.shapes,s.attribute);
         if(ac.colors.empty() && s.has_color)
         {
-            //(one colour for all: as the colours of an attribute)
+            // one colour for all: as the colours of an attribute
             int nf = 0;
             for(int li = 0; li < s.shapes->GetLayerCount(); li++) nf += s.shapes->GetLayer(li)->GetFeatureCount();
             ac.colors.assign((size_t)(nf),s.color);

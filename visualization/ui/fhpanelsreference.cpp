@@ -266,7 +266,7 @@ void FHAutoComplete(TextEditor::AutoCompleteState & st)
         {
             if(FHLower(f).rfind(term,0) == 0 && files.size() < 12)
             {
-                //(names with spaces or other signs can not be values: those are given as text)
+                // names with spaces or other signs can not be values: those are given as text
                 bool plain = true;
                 for(char ch : f) plain = plain && (std::isalnum((unsigned char)(ch)) || ch == '_' || ch == '.');
                 files.push_back({plain? f : "\"" + f + "\"",f + "  (file)"});
@@ -525,7 +525,7 @@ void FHShell::DrawReference()
                     }
                     if(f->name != prev && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && !f->description.empty())
                     {
-                        ImGui::SetTooltip("%s",FHFirstSentence(f->description).c_str());
+                        FHUI::ShowTooltip(FHFirstSentence(f->description));
                     }
                     prev = f->name;
                     ImGui::PopID();
@@ -956,7 +956,7 @@ void FHShell::DrawDebugPanel(float height)
             ImGui::TextUnformatted(v.value.c_str());
             if(ImGui::IsItemHovered() && v.value.size() > 30)
             {
-                ImGui::SetTooltip("%s",v.value.c_str());
+                FHUI::ShowTooltip(v.value);
             }
             if(ImGui::IsItemClicked(ImGuiMouseButton_Right))
             {

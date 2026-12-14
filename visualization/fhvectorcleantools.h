@@ -100,7 +100,7 @@ inline std::vector<std::pair<Path,int>> Clean(const std::vector<std::pair<Path,i
                 }
                 else
                 {
-                    //(ends that lie on the other segment: parallel touching)
+                    // ends that lie on the other segment: parallel touching
                     auto onto = [&](const Seg & a, const XY & p, double & tt) { double ex = a.b.first - a.a.first, ey = a.b.second - a.a.second, l2 = ex * ex + ey * ey; tt = ((p.first - a.a.first) * ex + (p.second - a.a.second) * ey) / l2; double qx = a.a.first + tt * ex, qy = a.a.second + tt * ey; return std::hypot(p.first - qx,p.second - qy) <= tol; };
                     double tt;
                     if(onto(s,q.a,tt) && tt > ti && tt < 1 - ti) cuts[(size_t)(i)].push_back(tt);
@@ -163,7 +163,7 @@ inline std::vector<std::pair<Path,int>> Clean(const std::vector<std::pair<Path,i
             for(size_t v = 0; v < pos.size(); v++)
             {
                 if(deg((int)(v)) != 1) continue;
-                //(walk to a junction)
+                // walk to a junction
                 std::vector<int> chain;
                 int cur = (int)(v), prevk = -1;
                 double L = 0;

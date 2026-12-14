@@ -92,7 +92,7 @@ struct Image
             for(size_t i = 0; i < band.size(); i++)
             {
                 float v = b == 0? px[i].r : (b == 1? px[i].g : px[i].b);
-                //(6 bits per colour: the files are much smaller, the difference can not be seen)
+                // 6 bits per colour: the files are much smaller, the difference can not be seen
                 int q = std::clamp((int)(std::lround(v * 63.0f)),0,63);
                 band[i] = (unsigned char)((q << 2) | (q >> 4));
             }
@@ -103,7 +103,7 @@ struct Image
         CSLDestroy(opt);
         if(o != nullptr) GDALClose(o);
         GDALClose(d);
-        //(no .aux.xml next to the picture)
+        // no .aux.xml next to the picture
         std::error_code ec;
         std::filesystem::remove(file + ".aux.xml",ec);
         return o != nullptr;
@@ -210,7 +210,7 @@ struct Style
         if(kind == Binary) return v > 0.5? Hex(0x1f6fb5) : Hex(0xf3efe2);
         if(kind == Direction)
         {
-            //(drain directions of the numeric keypad: a colour wheel of the 8 directions, pits black)
+            // drain directions of the numeric keypad: a colour wheel of the 8 directions, pits black
             static const double ang[10] = {0,225,180,135,270,-1,90,315,0,45};
             int k = (int)(std::lround(v));
             if(k < 1 || k > 9 || k == 5) return Hex(0x111111);
@@ -218,7 +218,7 @@ struct Style
         }
         if(kind == Ids)
         {
-            //(numbers of areas: neighbours should differ, the colours go round with a light and a dark variant)
+            // numbers of areas: neighbours should differ, the colours go round with a light and a dark variant
             long long k = (long long)(std::llround(v));
             unsigned long long h = (unsigned long long)(k) * 2654435761ULL;
             RGB c = Category((int)(h % 12));
@@ -277,7 +277,7 @@ inline Style StyleOf(const GeoMapf * m, const std::string & name, double elev_lo
     if(v.empty()) return s;
     bool ldd = Has(name,{"ldd"}) && integer;
     s.shadow = Has(name,{"shadow"});
-    //(mostly 0 with a few other values: 0 is the background, the rest is styled; not for a map of 0 and 1)
+    // mostly 0 with a few other values: 0 is the background, the rest is styled; not for a map of 0 and 1
     std::set<float> all_distinct;
     for(float x : v) { all_distinct.insert(x); if(all_distinct.size() > 13) break; }
     bool binary = integer && all_distinct.size() <= 2 && *all_distinct.begin() >= 0 && *all_distinct.rbegin() <= 1;
@@ -499,7 +499,7 @@ inline AttributeColors ColorsOf(ShapeFile * s, const std::string & attr)
     for(double d : num) if(d != std::floor(d)) whole = false;
     if(numeric)
     {
-        //(numbers as text without trailing zeros)
+        // numbers as text without trailing zeros
         for(std::string & x : vals)
         {
             char b[32];
@@ -544,7 +544,7 @@ inline void DrawShapes(Image & img, int ox, int oy, const View & v, ShapeFile * 
         float fill_a = faint? 0.25f : (nf > 40 && !by_attr? 0.85f : 0.6f);
         for(const fhgis::Poly & q : polys)
         {
-            //(even-odd fill of the rings, row by row)
+            // even-odd fill of the rings, row by row
             std::vector<const fhgis::Path *> rings = {&q.outer};
             for(const auto & hl : q.holes) rings.push_back(&hl);
             double ymin = 1e300, ymax = -1e300;
@@ -575,7 +575,7 @@ inline void DrawShapes(Image & img, int ox, int oy, const View & v, ShapeFile * 
                     for(int x = xa; x < xb; x++) img.Put(ox + x,oy + y,pc,fill_a);
                 }
             }
-            //(polygons smaller than a few pixels, such as buildings: a dot keeps them visible)
+            // polygons smaller than a few pixels, such as buildings: a dot keeps them visible
             {
                 double x0 = 1e300, x1 = -1e300, y0 = 1e300, y1 = -1e300;
                 for(const auto & p : q.outer) { x0 = std::min(x0,v.PX(p.first)); x1 = std::max(x1,v.PX(p.first)); y0 = std::min(y0,v.PY(p.second)); y1 = std::max(y1,v.PY(p.second)); }
@@ -693,7 +693,7 @@ public:
         auto size = [&](View & v) {
             double asp = (v.y1 - v.y0) / std::max(1e-12,v.x1 - v.x0);
             v.w = pw; v.h = (int)(std::clamp(pw * asp,150.0,400.0));
-            //(the extent is widened so that the cells stay square)
+            // the extent is widened so that the cells stay square
             double want = (double)(v.h) / v.w * (v.x1 - v.x0);
             double cy = 0.5 * (v.y0 + v.y1);
             if(want > v.y1 - v.y0) { v.y0 = cy - 0.5 * want; v.y1 = cy + 0.5 * want; }
@@ -777,7 +777,7 @@ private:
         if(p.map != nullptr)
         {
             st = StyleOf(p.map,p.style_name.empty()? p.title : p.style_name,m_ElevLo,m_ElevHi);
-            //(shaded with the relief only on the grid of the elevation: a coarser map shows its own cells)
+            // shaded with the relief only on the grid of the elevation: a coarser map shows its own cells
             bool shade = relief_here && st.relief && SameGridAs(p.map,relief.dem);
             //the cells: colours per pixel, sparse maps (streams, pits) drawn a pixel wider
             std::vector<RGB> col((size_t)(v.w) * v.h);
@@ -833,7 +833,7 @@ private:
             ac = ColorsOf(p.shapes,p.attribute);
             DrawShapes(pi,0,0,v,p.shapes,p.color,ac.colors.empty()? nullptr : &ac,false,p.vertices);
         }
-        //(drawn apart and copied: shapes stay inside the panel)
+        // drawn apart and copied: shapes stay inside the panel
         for(int y = 0; y < v.h; y++) for(int x = 0; x < v.w; x++) img.Put(ox + x,oy + y,pi.px[(size_t)(y) * v.w + x]);
         img.Frame(ox - 1,oy - 1,ox + v.w + 1,oy + v.h + 1,Hex(0xb8b8b8));
         //legend
@@ -841,7 +841,7 @@ private:
         int ly = oy + v.h + 8;
         if(p.map != nullptr && st.kind == Style::Direction)
         {
-            //(the drain directions: the colours of the compass directions)
+            // the drain directions: the colours of the compass directions
             static const std::pair<int,const char *> dirs[9] = {{8,"N"},{9,"NE"},{6,"E"},{3,"SE"},{2,"S"},{1,"SW"},{4,"W"},{7,"NW"},{5,"pit"}};
             double lx = ox;
             for(const auto & d : dirs)
@@ -854,7 +854,7 @@ private:
             }
         }else if(p.map != nullptr && (st.kind == Style::Classes || st.kind == Style::Binary) && !p.class_names.empty())
         {
-            //(names of the classes, on two lines when needed)
+            // names of the classes, on two lines when needed
             std::vector<double> cl = st.kind == Style::Binary? std::vector<double>{0,1} : st.classes;
             double lx = ox;
             int line = 0;
@@ -997,7 +997,7 @@ inline bool RenderChart(const FHChart & ch, const Font & font, const std::string
         if(zero && lo >= 0 && lo < 0.35 * hi) lo = 0; else lo -= d;
         hi += d;
     };
-    //(bars stand on zero; a category axis gets half a bar of room at both ends)
+    // bars stand on zero; a category axis gets half a bar of room at both ends
     pad(a0,a1,ch.logy,true);
     if(y2) pad(b0,b1,ch.logy,true);
     if(anybar || !ch.ticks.empty())
@@ -1105,7 +1105,7 @@ inline bool RenderChart(const FHChart & ch, const Font & font, const std::string
         auto ok = [&](size_t i) { return i < s.x.size() && i < s.y.size() && std::isfinite(s.x[i]) && std::isfinite(s.y[i]) && !(ch.logx && s.x[i] <= 0) && !(ch.logy && s.y[i] <= 0); };
         if(pass == 0)
         {
-            //(the uncertainty band)
+            // the uncertainty band
             if(!s.lo.empty() && s.lo.size() == s.y.size() && s.hi.size() == s.y.size())
             {
                 for(size_t i = 1; i < s.x.size(); i++)

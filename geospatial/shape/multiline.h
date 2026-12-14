@@ -206,7 +206,7 @@ public:
     inline void Destroy() override
     {
 
-        //(the lines belong to this shape)
+        // the lines belong to this shape
         for(int j = 0; j < GetLineCount(); j++)
         {
             m_List.at(j)->Destroy();

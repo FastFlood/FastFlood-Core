@@ -442,8 +442,8 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
         if (use_grid_bh) {
             FF::coutI << "Using gridded building height data." << std::endl;
             bh_fetcher = std::make_shared<ModelDataFetcher<GeoMapf>>(pool, [&]() {
-                //(nearest: where the data has buildings, at their height; a smooth resampling spreads the heights of
-                // a village into a round patch around it)
+                // nearest: where the data has buildings, at their height; a smooth resampling spreads the heights of
+                // a village into a round patch around it
                 std::vector<GeoMapf *> bands_nbh = GetAndWarpRTMap(DEM.get(),"lu_bh",{10,9},input.ff_input_token,"nearest",false, 1e-30, customurl,false);
                 if(bands_nbh.size() != 1)
                 {
@@ -548,7 +548,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
 
         input.BH = input.DEM->GetCopySP0();
     }
-    //(Manning's n given with -man, or from the land use)
+    // Manning's n given with -man, or from the land use
     bool manning_given = input.MANNING != nullptr;
     bool manning_user = parser.IsArgSet("man");
     if (!input.MANNING) {
@@ -586,7 +586,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
         for (int r = 0; r < nr; r++) {
             for (int c = 0; c < nc; c++) {
                 float cls = (r < lu->nrRows() && c < lu->nrCols()) ? lu->data[r][c] : 0.0f;
-                //(built-up land with buildings in the data near: their roughness comes from the urban morphology)
+                // built-up land with buildings in the data near: their roughness comes from the urban morphology
                 bool near_bh = false;
                 for (int dr = -1; dr <= 1 && !near_bh; dr++) for (int dc = -1; dc <= 1 && !near_bh; dc++) {
                     int rr = r + dr, cc = c + dc;
@@ -679,8 +679,8 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 if (items_man->GetFeatureCount() == 0) { items_man = GetValidFeaturesWithAttribute(s, "z0"); man_att = "z0"; }
                 if (items_man->GetFeatureCount() == 0) { items_man = GetValidFeaturesWithAttribute(s, "rl"); man_att = "rl"; }
 
-                //(a roughness length goes into the roughness map as it is; a Manning's n into Manning and, converted, the
-                // roughness map)
+                // a roughness length goes into the roughness map as it is; a Manning's n into Manning and, converted, the
+                // roughness map
                 bool att_is_z0 = man_att == "roughness" || man_att == "z0" || man_att == "rl";
                 auto man_to_z0 = [&](const std::shared_ptr<GeoMapf> & before)
                 {

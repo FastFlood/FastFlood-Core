@@ -64,7 +64,7 @@ inline int FWFApplyForecast(ArgParser & parser, FWFInputs & input, const std::st
     std::shared_ptr<GeoMapf> s = t? FFForecast::Field(input.DEM.get(),run,"speed",hour,reader,err) : nullptr;
     std::shared_ptr<GeoMapf> d = s? FFForecast::Field(input.DEM.get(),run,"direction",hour,reader,err) : nullptr;
     if(!d) { FF::coutE << "[FastWildfire] " << err << std::endl; return -1; }
-    //(km/h, the mean direction of the area as the sector)
+    // km/h, the mean direction of the area as the sector
     double sx = 0, sy = 0;
     for(int r = 0; r < s->nrRows(); r++) for(int c = 0; c < s->nrCols(); c++)
     {
@@ -99,7 +99,7 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
     in.duration_min = parser.GetValueD("spread",0) * 60.0;
     in.frame_step_min = parser.IsArgSet("spreadstep")? parser.GetValueD("spreadstep",0) : 60.0;
     in.fastwind = parser.IsArgSet("spreadfastwind");
-    //(the curing of the herbs: of the model run, else of the drought factor)
+    // the curing of the herbs: of the model run, else of the drought factor
     if(input.fwf_ret_Curing) { std::shared_ptr<GeoMapf> c(input.fwf_ret_Curing->GetCopy()); for(int r = 0; r < c->nrRows(); r++) for(int k = 0; k < c->nrCols(); k++) if(!pcr::isMV(c->data[r][k])) c->data[r][k] /= 100.0f; in.CURING = c; }
     else in.curing = FastWildfireModel::curingFromDroughtFactor(input.drought_factor) / 100.0;
     if(input.IGNITION) for(int r = 0; r < input.IGNITION->nrRows(); r++) for(int c = 0; c < input.IGNITION->nrCols(); c++) if(!pcr::isMV(input.IGNITION->data[r][c]) && input.IGNITION->data[r][c] > 0) in.ignitions.push_back({r,c});
@@ -118,7 +118,7 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
         in.start_hour = input.forecast_hour;
     }else
     {
-        //(the constant weather: the median of the extreme temperature and wind of the inputs)
+        // the constant weather: the median of the extreme temperature and wind of the inputs
         auto mean = [](const std::shared_ptr<GeoMapf> & m, double def) { if(!m) return def; double s = 0; long n = 0; for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) { s += m->data[r][c]; n++; } return n? s / n : def; };
         in.temp = mean(input.TEMP_EXT,30.0);
         int k = input.single_sector >= 0? input.single_sector : 9;

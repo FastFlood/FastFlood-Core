@@ -255,7 +255,7 @@ inline CScriptArray * EnKFUpdateMaps(const CScriptArray * members, const CScript
             for(int j = 0; j < N; j++) { float v = m[(size_t)(j)]->data[r][c]; if(pcr::isMV(v)) { ok = false; break; } a[(size_t)(j)] = v; mean += v; }
             if(!ok) continue;
             mean /= N;
-            //(the covariance of the cell with the predicted observations, localized)
+            // the covariance of the cell with the predicted observations, localized
             Eigen::RowVectorXd pxy(k);
             double cx = g->west() + (c + 0.5) * g->cellSizeX(), cy = g->north() + (r + 0.5) * g->cellSizeY();
             for(size_t i = 0; i < k; i++)

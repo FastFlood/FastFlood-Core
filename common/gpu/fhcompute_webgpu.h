@@ -466,6 +466,19 @@ public:
         }
 #endif
         WGPUShaderModule mod = wgpuDeviceCreateShaderModule(m_Device, &md);
+        //(a module that does not translate: an error here, before the pipeline; wgpu-native aborts the program when a
+        // pipeline is made from an invalid module)
+        {
+            std::string merr = PopScope();
+            if(!merr.empty() || mod == nullptr)
+            {
+                err = "WebGPU could not compile the kernel " + src.label + ": " + (merr.empty()? std::string("no module") : merr);
+                if(mod) wgpuShaderModuleRelease(mod);
+                if(kd.uniform) wgpuBufferRelease(kd.uniform);
+                return 0;
+            }
+            wgpuDevicePushErrorScope(m_Device, WGPUErrorFilter_Validation);
+        }
 
         //(the layout: the storage buffers as the source declares them, the parameters)
         std::vector<WGPUBindGroupLayoutEntry> le;

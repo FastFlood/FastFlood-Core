@@ -25,7 +25,7 @@
 #include <set>
 #include <functional>
 #include <openssl/evp.h>
-#include "../../util/authsecrets.h"
+#include "../../util/keytoken.h"
 #include <filesystem>
 #include <algorithm>
 #include <cctype>
@@ -84,25 +84,7 @@ inline CommandLineSettings & GetCommandLineSettings()
 // does not take the key itself: with the key as token, national elevation and other data come back empty)
 inline std::string CLIDataTokenFromKey(const std::string & key)
 {
-    if(key.empty())
-    {
-        return std::string();
-    }
-    std::string s = FHAuthTokenSalt() + key;
-    unsigned char hash[EVP_MAX_MD_SIZE];
-    unsigned int n = 0;
-    if(EVP_Digest(s.data(),s.size(),hash,&n,EVP_sha256(),nullptr) != 1)
-    {
-        return std::string();
-    }
-    static const char * hex = "0123456789abcdef";
-    std::string out;
-    for(unsigned int i = 0; i < n; i++)
-    {
-        out += hex[hash[i] >> 4];
-        out += hex[hash[i] & 15];
-    }
-    return out;
+    return FHKeyDataToken(key);
 }
 
 inline std::vector<CommandLineProgram> & GetCommandLinePrograms()
@@ -199,7 +181,7 @@ inline bool CLIIsHiddenOption(const std::string & name)
 // an option that names a file the program writes
 inline bool CLIIsOutputOption(const ArgParser::OptionInfo & o)
 {
-    //(output options end in "out"; the hydrograph of the flood model is one too)
+    // output options end in "out"; the hydrograph of the flood model is one too
     if(o.length < 1 || !(CLIEndsWith(o.name,"out") || o.name == "hydrograph"))
     {
         return false;
@@ -498,8 +480,12 @@ inline std::string CLIOutputTitle(const ArgParser::OptionInfo & o)
         {"ruout","Runoff (mm/h)"},{"catchout","Catchments"},{"drainageareaout","Drainage area (km2)"},
         {"chwout","Channel width (m)"},{"chhout","Channel depth (m)"},{"manout","Manning roughness"},
         {"ksatout","Infiltration capacity (mm/h)"},{"luout","Land use"},
-        //(FastWind: a base name, the program adds the height of every layer: wind_speed_6m.tif, wind_velocity_vx_6m.tif)
-        {"vtotout","Wind speed (m/s)"},{"gout","Wind gust (m/s)"},{"pout","Wind pressure (Pa)"},{"vxyzout","Wind velocity (m/s)"}};
+        // FastWind: a base name, the program adds the height of every layer: wind_speed_6m.tif, wind_velocity_vx_6m.tif
+        {"vtotout","Wind speed (m/s)"},{"gout","Wind gust (m/s)"},{"pout","Wind pressure (Pa)"},{"vxyzout","Wind velocity (m/s)"},
+        // FastTsunami
+        {"waveout","Tsunami wave height (m)"},{"inunout","Tsunami inundation depth (m)"},{"arrivalout","Tsunami arrival time (min)"},
+        {"initout","Initial sea surface change (m)"},{"floorout","Elevation after the event (m)"},{"oceanwaveout","Tsunami wave height, ocean grid (m)"},
+        {"oceanarrivalout","Tsunami arrival time, ocean grid (min)"},{"oceandout","Elevation and bathymetry, ocean grid (m)"}};
     auto it = known.find(o.name);
     if(it != known.end())
     {
@@ -508,6 +494,7 @@ inline std::string CLIOutputTitle(const ArgParser::OptionInfo & o)
     std::string d = o.description;
     std::string low = CLILower(d);
     for(const char * pre : {"provide an output filename for the ","provide an output filename for ","provid an output filename for ",
+                            "output file for the ","output file for ",
                             "output filename for ","write the ","writes ","write ","outputs the ","outputs ","output the ","output "})
     {
         if(low.rfind(pre,0) == 0)
@@ -736,7 +723,7 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
             titles[o.name.size() > 3 && CLIEndsWith(o.name,"out")? o.name.substr(0,o.name.size() - 3) : o.name] = t;
             descriptions[t] = o.description;
         }
-        //(files with a name of choice: by the option they were given to)
+        // files with a name of choice: by the option they were given to
         for(size_t i = 0; i + 1 < args.size(); i++)
         {
             if(args[i].size() < 2 || args[i][0] != '-') continue;
@@ -764,8 +751,8 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
             loaded.insert(key);
             auto tt = titles.find(pa.stem().string());
             std::string title = tt != titles.end()? tt->second : pa.stem().string();
-            //(a file of an output with a suffix added by the program, as the layers of FastWind: wind_speed_6m is "Wind
-            // speed 6m (m/s)", wind_velocity_vx_6m "Wind velocity vx 6m (m/s)")
+            // a file of an output with a suffix added by the program, as the layers of FastWind: wind_speed_6m is "Wind
+            // speed 6m (m/s)", wind_velocity_vx_6m "Wind velocity vx 6m (m/s)"
             if(tt == titles.end())
             {
                 std::string stem = pa.stem().string(), best;
@@ -790,6 +777,7 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
                 std::string desc = descriptions.count(title)? descriptions[title] : std::string();
                 item->SetDescription(prog.name + ": " + title + (desc.empty()? std::string() : " (" + desc + ")") + ", file " + pa.string());
                 item->SetMeta("run_dir",run_dir);
+                item->SetMeta("file",pa.string());
                 if(input_titles.count(title) > 0) item->SetMeta("input","1");
                 item->AddTag(prog.id);
                 ctx.AddOutput(item);
@@ -811,8 +799,8 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
     }
     if(res.exit_code != 0)
     {
-        //(exit code 1: the program ended with a message of an error; when it wrote its results they are loaded and shown,
-        //the message is in the log. No results, or another exit code (a crash): the run failed)
+        // exit code 1: the program ended with a message of an error; when it wrote its results they are loaded and shown,
+        //the message is in the log. No results, or another exit code (a crash): the run failed
         bool results = false;
         for(const std::shared_ptr<DataItem> & o : ctx.Outputs())
         {
@@ -939,7 +927,18 @@ inline ToolInfo CLIProgramTool(const CommandLineProgram & prog)
 }
 
 // short tool for the automatic hazard setup of a program (the autohazard option), with an area from the map
-inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::string & option, ToolInfo & t)
+// the automatic setup a forecast (-forecast RUN HOUR) is added to: one event. FastWind runs -autohazard for 12 directions
+// of the return period (the forecast wind would be replaced), so its single scenario; heat and wildfire use the weather
+// of the forecast instead of the return periods in -autohazard.
+inline std::string CLIForecastBaseOption(const CommandLineProgram & prog)
+{
+    return prog.name == "FastWind"? "autoscenario" : "autohazard";
+}
+
+// forecast: with option "autohazard" or "autoscenario", the forecast variant of a model that takes -forecast RUN HOUR (wind, heat,
+// wildfire): the automatic setup with the weather of an ECMWF forecast run instead of the return period. The option
+// "autoforecast" (the flood model) is a forecast tool of its own.
+inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::string & option, ToolInfo & t, bool forecast = false)
 {
     std::vector<ArgParser::OptionInfo> options = CLIProgramOptions(prog);
     const ArgParser::OptionInfo * auto_opt = nullptr;
@@ -956,12 +955,16 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
     }
     ArgParser::OptionInfo ao = *auto_opt;
 
-    bool is_hazard = option == "autohazard";
+    bool is_forecast = option == "autoforecast" || forecast;
+    bool is_hazard = option == "autohazard" && !forecast;
+    const std::string short_name = prog.name.substr(prog.name.rfind("Fast") == 0? 4 : 0);
     t = ToolInfo();
-    t.id = (is_hazard? "AutoHazard" : "AutoScenario") + prog.name.substr(prog.name.rfind("Fast") == 0? 4 : 0);
-    t.name = (is_hazard? "Automatic hazard: " : "Automatic scenario: ") + prog.name.substr(prog.name.rfind("Fast") == 0? 4 : 0);
-    t.category = is_hazard? "AutoHazard" : "AutoHazard/Scenarios";
-    t.description = ao.description + " (" + prog.name + ", all inputs are downloaded and set up automatically for the area)";
+    t.id = (is_forecast? "AutoForecast" : (is_hazard? "AutoHazard" : "AutoScenario")) + short_name;
+    t.name = (is_forecast? "Automatic forecast: " : (is_hazard? "Automatic hazard: " : "Automatic scenario: ")) + short_name;
+    t.category = is_forecast? "AutoHazard/Forecasts" : (is_hazard? "AutoHazard" : "AutoHazard/Scenarios");
+    // what the form is for, in plain words (the text of the command line option is about the option itself)
+    t.description = std::string(is_forecast? "The forecast of the coming days for an area, with " : (is_hazard? "Hazard maps of an area for a return period, with " : "A scenario for an area, with ")) +
+                    prog.name + " set up automatically. Every input is downloaded for the area and prepared with the best practices of the model; an option you change below replaces that part of the setup.";
     t.keywords = prog.keywords;
     t.keywords.push_back(prog.executable);
     t.keywords.push_back("automatic");
@@ -998,6 +1001,27 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
         p.description = sd;
         p.group = "Scenario";
         std::string lsd = CLILower(sd);
+        if(option == "autoforecast" && (lsd.find("date to use") != std::string::npos || lsd.find("start time") != std::string::npos || lsd.find("duration of the rain") != std::string::npos))
+        {
+            //the forecast: which run, from which hour of it, and how long
+            bool date = lsd.find("date to use") != std::string::npos, start = lsd.find("start time") != std::string::npos;
+            p.name = date? "forecast_date" : (start? "forecast_start" : "forecast_duration");
+            names.back() = p.name;
+            p.group = "Forecast";
+            p.label = date? "Forecast date" : (start? "Start" : "Duration of the rain");
+            p.description = date? "The day of the forecast (YYYY_MM_DD), or latest: the newest forecast" :
+                            (start? "From which hour of the forecast the simulation starts (hours after its start)" : "How many hours of forecast rain are simulated");
+            p.type = date? ParamType::Text : ParamType::Integer;
+            p.default_value = date? "latest" : (start? "0" : "24");
+            if(!date)
+            {
+                p.unit = "hours";
+                p.min = start? 0 : 1;
+                p.max = 240;
+            }
+            t.params.push_back(p);
+            continue;
+        }
         if(lsd.find("low medium or high") != std::string::npos || lsd.find("low, medium or high") != std::string::npos || lsd.find("veryhigh") != std::string::npos)
         {
             p.type = ParamType::Choice;
@@ -1037,6 +1061,29 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
         t.params.push_back(p);
     }
 
+    if(forecast)
+    {
+        // the return period and the direction are not used: the weather of the forecast is the event
+        for(ToolParam & p : t.params)
+        {
+            if(p.name.find("return") != std::string::npos || p.name.find("angle") != std::string::npos)
+            {
+                p.advanced = true;
+                p.description += " (not used with a forecast: the weather of the forecast is the event)";
+            }
+        }
+        ToolParam fr = ParamText("forecast_run","The ECMWF forecast run: latest (the newest), or a run as 2026_11_23/1 (the day and run 1 or 2 of it)","latest");
+        fr.label = "Forecast run";
+        fr.group = "Forecast";
+        t.params.push_back(fr);
+        ToolParam fh = ParamInteger("forecast_hour","The hour after the start of the run (0 to 72) whose weather is simulated",24,0,72);
+        fh.label = "Hour of the forecast";
+        fh.unit = "hours";
+        fh.min = 0;
+        fh.max = 72;
+        fh.group = "Forecast";
+        t.params.push_back(fh);
+    }
     //outputs: the main outputs of the model by default
     std::string outs;
     for(const std::string & o : prog.main_outputs)
@@ -1087,6 +1134,28 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
             fp.optional = true;
             fp.toggle = true;
             fp.group = "Outputs";
+            // an input the model prepared, as the elevation or the land use: marked so the form shows it apart from the
+            // results; data_type is not used otherwise by a text
+            if(std::find(prog.input_outputs.begin(),prog.input_outputs.end(),mo) != prog.input_outputs.end() &&
+               std::find(prog.main_outputs.begin(),prog.main_outputs.end(),mo) == prog.main_outputs.end()) fp.data_type = "input";
+            t.params.push_back(fp);
+        }
+    }
+    // every other output of the model: off, switched on in the form; the file name it gets is in file_filter, which an
+    // output switch does not use otherwise
+    {
+        std::vector<std::string> mains = CLIAutoOutputs(prog);
+        static const std::set<std::string> not_offered = {"globalrivertestout","calrepout","floodobsout"};
+        for(const ArgParser::OptionInfo & o : options)
+        {
+            if(!CLIIsOutputOption(o) || std::find(mains.begin(),mains.end(),o.name) != mains.end() || not_offered.count(o.name) > 0) continue;
+            ToolParam fp = ParamText(o.name + "_file",CLIOutputTitle(o) + " (-" + o.name + ": " + o.description + ")","none");
+            fp.label = CLIOutputTitle(o);
+            fp.optional = true;
+            fp.toggle = true;
+            fp.advanced = true;
+            fp.file_filter = CLIOutputFileName(o);
+            fp.group = "Outputs";
             t.params.push_back(fp);
         }
     }
@@ -1107,7 +1176,7 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
     t.params.push_back(extra);
     t.outputs.push_back(ToolOutput("result","Map","The first output map"));
 
-    t.run = [prog, options, ao, names, option](ToolContext & ctx) -> bool
+    t.run = [prog, options, ao, names, option, forecast](ToolContext & ctx) -> bool
     {
         double ulx,uly,brx,bry;
         if(!CLIRegionFromArgs(ctx.args,"area",ulx,uly,brx,bry))
@@ -1139,6 +1208,18 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
             if(ctx.args.GetText(mo + "_file","") == "none") continue;
             if(preview && std::find(prog.input_outputs.begin(),prog.input_outputs.end(),mo) == prog.input_outputs.end()) continue;
             wanted.push_back(mo);
+        }
+        // the other outputs of the model that were switched on
+        if(!preview)
+        {
+            for(const ArgParser::OptionInfo & o : options)
+            {
+                if(!CLIIsOutputOption(o) || std::find(wanted.begin(),wanted.end(),o.name) != wanted.end()) continue;
+                std::vector<std::string> mains = CLIAutoOutputs(prog);
+                if(std::find(mains.begin(),mains.end(),o.name) != mains.end()) continue;
+                std::string f = ctx.args.GetText(o.name + "_file","");
+                if(!f.empty() && f != "none") wanted.push_back(o.name);
+            }
         }
         for(const std::string & w : ProcessSplitArguments(ctx.args.GetText("extra_outputs",ctx.args.GetText("outputs",""))))
         {
@@ -1234,6 +1315,12 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
             args.push_back(file);
             outputs.push_back(file);
         }
+        if(forecast)
+        {
+            args.push_back("-forecast");
+            args.push_back(ctx.args.GetText("forecast_run","latest"));
+            args.push_back(ctx.args.GetText("forecast_hour","24"));
+        }
         std::vector<std::string> extra = ProcessSplitArguments(ctx.args.GetText("extra_arguments",""));
         args.insert(args.end(),extra.begin(),extra.end());
         return CLIRunProgram(ctx,prog,args,outputs,true,folder);
@@ -1328,15 +1415,26 @@ inline void RegisterCommandLineTools()
     {
         for(const CommandLineProgram & prog : GetCommandLinePrograms())
         {
-            ToolInfo t;
-            if(CLIProgramAutoTool(prog,"autohazard",t))
+            // the hazard, the scenario and the forecast: the tabs of the form of the model
+            bool run_hour = false;
+            for(const ArgParser::OptionInfo & o : CLIProgramOptions(prog))
             {
-                const std::string why = "The hazard models run as programs, which a browser can not start. Run " + prog.name +
-                    " at www.fastflood.org (the same models, for any area), or in FastHazard on your computer.";
+                if(o.name == "forecast" && o.length == 2) run_hour = true;
+            }
+            const std::string why = "The hazard models run as programs, which a browser can not start. Run " + prog.name +
+                " at www.fastflood.org (the same models, for any area), or in FastHazard on your computer.";
+            auto add = [&](const std::string & option, bool forecast)
+            {
+                ToolInfo t;
+                if(!CLIProgramAutoTool(prog,option,t,forecast)) return false;
                 t.description = why + " " + t.description;
                 t.run = [why](ToolContext & ctx) { ctx.error = why; return false; };
                 reg.Register(t);
-            }
+                return true;
+            };
+            add("autohazard",false);
+            add("autoscenario",false);
+            if(!add("autoforecast",false) && run_hour) add(CLIForecastBaseOption(prog),true);
         }
         return;
     }
@@ -1358,7 +1456,7 @@ inline void RegisterCommandLineTools()
                 for(ToolParam & p : pt.params)
                 {
                     if(p.name == "extra_outputs" || p.name == "all_outputs") p.advanced = true;
-                    //(only the files of the inputs)
+                    // only the files of the inputs
                     if(CLIEndsWith(p.name,"_file") && std::find(prog.input_outputs.begin(),prog.input_outputs.end(),p.name.substr(0,p.name.size() - 5)) == prog.input_outputs.end()) p.advanced = true;
                 }
                 ToolParam pv = ParamBool("preview","Only prepare the inputs",true);
@@ -1372,6 +1470,22 @@ inline void RegisterCommandLineTools()
         if(CLIProgramAutoTool(prog,"autoscenario",t))
         {
             reg.Register(t);
+        }
+        //the forecast: -autoforecast (the flood model), else -autohazard with -forecast RUN HOUR (wind, heat, wildfire)
+        if(CLIProgramAutoTool(prog,"autoforecast",t))
+        {
+            reg.Register(t);
+        }else
+        {
+            bool run_hour = false;
+            for(const ArgParser::OptionInfo & o : CLIProgramOptions(prog))
+            {
+                if(o.name == "forecast" && o.length == 2) run_hour = true;
+            }
+            if(run_hour && CLIProgramAutoTool(prog,CLIForecastBaseOption(prog),t,true))
+            {
+                reg.Register(t);
+            }
         }
         reg.Register(CLIProgramTool(prog));
     }

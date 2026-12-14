@@ -232,7 +232,7 @@ void FHRegisterGISTools()
             Indexed b = Index(o2);
             ShapeLayer * l = nullptr;
             ShapeFile * o = NewLike(s,l);
-            //(the attributes of the second with b_)
+            // the attributes of the second with b_
             std::vector<std::pair<std::string,int>> battr;
             for(int li = 0; li < o2->GetLayerCount(); li++)
             {
@@ -297,7 +297,7 @@ void FHRegisterGISTools()
                     Feature * nf = new Feature();
                     for(int k = 0; k < f->GetShapeCount(); k++) if(f->GetShape(k)) nf->AddShape(f->GetShape(k)->Copy());
                     int id = l->AddFeature(nf);
-                    //(attributes of the other set: empty text and 0)
+                    // attributes of the other set: empty text and 0
                     for(int k = 0; k < (int)(l->GetAttributeCount()); k++)
                     {
                         if(lf.first->GetAttributeIndex(l->GetAttributeName(k)) >= 0) continue;
@@ -352,7 +352,7 @@ void FHRegisterGISTools()
                 {
                     ShapeFile one;
                     one.SetProjection(s->GetProjection());
-                    //(the attributes only: the expression does not need the shapes)
+                    // the attributes only: the expression does not need the shapes
                     ShapeLayer * tl = new ShapeLayer();
                     fhgis::AddAttributesOf(sl,tl);
                     for(int fi = 0; fi < sl->GetFeatureCount(); fi++) { Feature * f = new Feature(); f->AddShape(new LSMPoint(0,0)); int id = tl->AddFeature(f); fhgis::CopyAttributes(sl,fi,tl,id); }
@@ -363,7 +363,7 @@ void FHRegisterGISTools()
                     CPLErrorReset();
                     if(ol->SetAttributeFilter(where.c_str()) != OGRERR_NONE) { std::string e = CPLGetLastErrorMsg(); GDALClose(ds); delete o; ctx.error = "The expression is not valid: " + where + (e.empty()? "" : " (" + e + ")"); return false; }
                     ol->ResetReading();
-                    //(the features in the order they were made: their FID is the number)
+                    // the features in the order they were made: their FID is the number
                     OGRFeature * f;
                     while((f = ol->GetNextFeature()) != nullptr) { keep.insert((int)(f->GetFID())); OGRFeature::DestroyFeature(f); }
                     GDALClose(ds);
@@ -449,7 +449,7 @@ void FHRegisterGISTools()
                 one.SetProjection(s->GetProjection());
                 ShapeLayer * tl = new ShapeLayer();
                 fhgis::AddAttributesOf(sl,tl);
-                //(the number of the feature, to match the rows of the result)
+                // the number of the feature, to match the rows of the result
                 tl->AddAttribute("fh_row__",ATTRIBUTE_TYPE_INT32);
                 for(int fi = 0; fi < sl->GetFeatureCount(); fi++)
                 {
@@ -465,7 +465,7 @@ void FHRegisterGISTools()
                 if(ds == nullptr || ds->GetLayerCount() == 0) { if(ds) GDALClose(ds); delete o; ctx.error = "No memory driver of GDAL"; return false; }
                 std::string lname = ds->GetLayer(0)->GetName();
                 std::string geomcol = ds->GetLayer(0)->GetGeometryColumn();
-                //(the geometry as geom in SQLite, as in the description; FID in the order of the features)
+                // the geometry as geom in SQLite, as in the description; FID in the order of the features
                 std::string sql = "SELECT fh_row__ AS __fid, (" + ex + ") AS \"__value\" FROM \"" + lname + "\"";
                 std::string sqlite = "SELECT fh_row__ AS __fid, (" + ex + ") AS \"__value\" FROM (SELECT *, " + (geomcol.empty()? std::string("GEOMETRY") : "\"" + geomcol + "\"") + " AS geom FROM \"" + lname + "\")";
                 CPLErrorReset();
@@ -543,7 +543,7 @@ void FHRegisterGISTools()
                     OGRPoint c;
                     if(g->Centroid(&c) == OGRERR_NONE && !c.IsEmpty()) { x = c.getX(); y = c.getY(); }
                 }
-                //(length: the perimeter of polygons, the length of lines)
+                // length: the perimeter of polygons, the length of lines
                 l->SetFeatureAttribute(id,"area",area);
                 l->SetFeatureAttribute(id,"length",perim + len);
                 l->SetFeatureAttribute(id,"cx",x);
@@ -639,7 +639,7 @@ void FHRegisterGISTools()
                         for(int r = ra; r <= rb; r++)
                         {
                             double py = y0 + (r + 0.5) * dy;
-                            //(the crossings of the row of cell centers with the edges of the rings)
+                            // the crossings of the row of cell centers with the edges of the rings
                             std::vector<double> xs;
                             for(const OGRLinearRing * ring : rings)
                             {
@@ -684,7 +684,7 @@ void FHRegisterGISTools()
                 }
                 if(t == wkbMultiLineString)
                 {
-                    //(the middle of the longest line)
+                    // the middle of the longest line
                     const OGRMultiLineString * ml = g->toMultiLineString();
                     const OGRLineString * best = nullptr;
                     for(int i = 0; i < ml->getNumGeometries(); i++)
@@ -745,14 +745,14 @@ void FHRegisterGISTools()
                         {
                             if(val((int)(k/C),(int)(k % C),z)) vs.push_back(z);
                         }
-                        //(a shape smaller than a cell: the cell of its middle)
+                        // a shape smaller than a cell: the cell of its middle
                         if(vs.empty() && middle(g.get(),x,y) && at(x,y,z)) vs.push_back(z);
                         v = fhstats::Statistic(fhstats::Summarize(std::move(vs)),stat);
                     }
                 }
                 if(std::isfinite(v))
                 {
-                    //(a height added to values, not to counts, spreads or sums)
+                    // a height added to values, not to counts, spreads or sums
                     if(!all || (stat != "count" && stat != "sd" && stat != "sum")) v += add;
                     done++;
                 }else
@@ -849,7 +849,7 @@ void FHRegisterGISTools()
                 {
                     OGREnvelope e;
                     g->getEnvelope(&e);
-                    //(the nearest envelopes first; stop when an envelope is farther than the best)
+                    // the nearest envelopes first; stop when an envelope is farther than the best
                     std::vector<std::pair<double,size_t>> order;
                     for(size_t k = 0; k < b.g.size(); k++)
                     {
@@ -909,7 +909,7 @@ void FHRegisterGISTools()
         {
             GeoMapf * m = NeedMap(ctx,"map","map");
             if(m == nullptr) return false;
-            //(whole numbers in an integer band; missing values masked)
+            // whole numbers in an integer band; missing values masked
             std::unique_ptr<GeoMapf> r(m->GetCopy());
             for(int a = 0; a < r->nrRows(); a++) for(int b = 0; b < r->nrCols(); b++) { float v = r->data[a][b]; if(!fhgis::IsMV(v)) r->data[a][b] = std::round(v); }
             GDALDataset * rd = RasterMemory(r.get(),GDT_Int32);
@@ -971,7 +971,7 @@ void FHRegisterGISTools()
                 if(src && !fhgis::IsMV(src->data[r][c])) p.f[i] = src->data[r][c];
                 p.domain[i] = dom? !fhgis::IsMV(dom->data[r][c]) : (known || (src && !fhgis::IsMV(src->data[r][c])) || (!src && !dom));
             }
-            //(a first guess: the mean of the known values)
+            // a first guess: the mean of the known values
             double mean = nf > 0? sum / nf : 0.0;
             for(size_t i = 0; i < N; i++) if(!p.fixed[i]) p.value[i] = mean;
             PoissonResult res = PoissonSolve(p,ctx.args.GetNumber("tolerance",1e-6),(int)(ctx.args.GetNumber("iterations",5000)),[&ctx](int it) { ctx.Progress(std::min(0.95,it / 2000.0)); return !ctx.Cancelled(); });
@@ -1180,7 +1180,7 @@ void FHRegisterGISTools()
             std::string wa = Trim(ctx.args.GetText("weight",""));
             bool w = false;
             ShapeFile * p = fhgis::LikeMap(s,ref,w);
-            //(the points, or the centroids of other shapes)
+            // the points, or the centroids of other shapes
             std::vector<int> fid;
             std::vector<XY> xy;
             ShapeLayer * pl = p->GetLayerCount() > 0? p->GetLayer(0) : nullptr;

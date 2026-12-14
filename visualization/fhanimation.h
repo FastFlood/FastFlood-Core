@@ -37,6 +37,9 @@ public:
 
     // writes a map as the layer of the frame at a time (thread safe); false: error
     bool Add(double t, const std::string & layer, const GeoMapf * map);
+    // the terrain under the frames (written once as terrain.tif; the player shades it under them)
+    bool SetTerrain(const GeoMapf * dem);
+    std::string terrain;                        // its file in the folder, or empty
     // writes history.json; its path, or "" with error
     std::string Save();
     size_t Frames() const { return history.times.size(); }

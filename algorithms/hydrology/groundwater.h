@@ -61,7 +61,7 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
     GroundwaterResult res;
     std::vector<double> h = a.head0;
     for(size_t i = 0; i < N; i++) { if(!std::isfinite(h[i])) h[i] = 0.0; if(std::isfinite(a.fixed[i])) h[i] = a.fixed[i]; }
-    //(the 6 conductances of every cell: west, east, north, south, up, down)
+    // the 6 conductances of every cell: west, east, north, south, up, down
     std::vector<double> cw(N,0), ce(N,0), cn(N,0), cs(N,0), cu(N,0), cd(N,0);
     for(int l = 0; l < a.layers; l++) for(int r = 0; r < a.rows; r++) for(int c = 0; c < a.cols; c++)
     {
@@ -85,7 +85,7 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
     std::vector<double> stor(N,0.0);
     bool steady = dt <= 0;
     for(size_t i = 0; i < N; i++) if(free_[i] && !steady) { int l = (int)(i / ((size_t)(a.cols) * a.rows)); stor[i] = a.ss[i] * a.dx * a.dy * a.dz[(size_t)l] / dt; }
-    //(A h = b for the free cells: diagonal, and the product)
+    // A h = b for the free cells: diagonal, and the product
     std::vector<double> diag(N,0.0);
     auto drained = [&](size_t i) { return !a.drain_on.empty() && a.drain_on[i] && std::isfinite(a.drain[i]); };
     for(size_t i = 0; i < N; i++) if(free_[i]) { double d = stor[i] + (drained(i)? a.drain_cond[i] : 0.0); for(int k = 0; k < 6; k++) d += (*cc[k])[i]; diag[i] = d > 0? d : 1.0; }
@@ -101,8 +101,8 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
             y[i] = s;
         }
     };
-    //(the preconditioner: an incomplete Cholesky factorization without fill of the 7 point stencil, cells in the order of
-    // their numbers; its diagonal D, the solve of (D + L) D^-1 (D + L^T) z = r by two sweeps)
+    // the preconditioner: an incomplete Cholesky factorization without fill of the 7 point stencil, cells in the order of
+    // their numbers; its diagonal D, the solve of (D + L) D^-1 (D + L^T) z = r by two sweeps
     std::vector<double> D(N,1.0);
     for(size_t i = 0; i < N; i++)
     {
@@ -141,7 +141,7 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
             for(int k = 0; k < 6; k++) { long long j = nb(i,k); if(j >= 0 && !free_[(size_t)j] && a.Active((size_t)j)) s += (*cc[k])[i] * h[(size_t)j]; }
             b[i] = s;
         }
-        //(preconditioned conjugate gradients from the current heads)
+        // preconditioned conjugate gradients from the current heads
         Ax(h,q);
         double rr = 0, bb = 0;
         for(size_t i = 0; i < N; i++) { r[i] = free_[i]? b[i] - q[i] : 0.0; bb += b[i] * b[i]; }
@@ -169,7 +169,7 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
         res.balance.iterations += it;
         res.balance.residual = rn / bn;
     }
-    //(the balance and the Darcy velocities)
+    // the balance and the Darcy velocities
     res.head = h;
     res.vx.assign(N,NAN); res.vy.assign(N,NAN); res.vz.assign(N,NAN);
     GroundwaterBalance & B = res.balance;
@@ -185,10 +185,10 @@ inline GroundwaterResult GroundwaterFlow(const Aquifer & a, double dt, int steps
             B.storage += stor[i] * (a.head0[i] - h[i]) * (steady? 0.0 : 1.0);
         }else
         {
-            //(the flow from the free neighbours into a fixed cell)
+            // the flow from the free neighbours into a fixed cell
             for(int k = 0; k < 6; k++) { long long j = nb(i,k); if(j < 0 || !free_[(size_t)j]) continue; double f = (*cc[k])[i] * (h[(size_t)j] - h[i]); if(f > 0) B.fixed_out += f; else B.fixed_in -= f; }
         }
-        //(Darcy velocity from the flows over the faces, m/day: positive east, north, up)
+        // Darcy velocity from the flows over the faces, m/day: positive east, north, up
         auto flow = [&](int k) { long long j = nb(i,k); return j >= 0 && a.Active((size_t)j)? (*cc[k])[i] * (h[i] - h[(size_t)j]) : 0.0; };
         res.vx[i] = 0.5 * (flow(1) - flow(0)) / (a.dy * t);
         res.vy[i] = 0.5 * (flow(2) - flow(3)) / (a.dx * t);
@@ -206,15 +206,15 @@ inline GroundwaterResult GroundwaterFlowSeepage(Aquifer a, const std::vector<dou
     a.drain.assign(N,NAN); a.drain_cond.assign(N,0.0); a.drain_on.assign(N,0);
     for(size_t k = 0; k < n2; k++) if(std::isfinite(top[k]) && a.Active(k)) { a.drain[k] = top[k]; a.drain_cond[k] = a.kv[k] * a.dx * a.dy / std::max(0.01,0.5 * a.dz[0]); }
     GroundwaterResult r;
-    //(all drains start on: the heads of the first round then lie at or below the surface, and the rounds after it switch
+    // all drains start on: the heads of the first round then lie at or below the surface, and the rounds after it switch
     // off the drains where the head lies below the surface, which takes far fewer rounds than switching them on one
-    // front at a time from a low start)
+    // front at a time from a low start
     for(size_t k = 0; k < n2; k++) if(std::isfinite(a.drain[k])) a.drain_on[k] = (dt <= 0 || (std::isfinite(a.head0[k]) && a.head0[k] > a.drain[k]))? 1 : 0;
     int used = 0;
     for(int round = 0; round < rounds; round++)
     {
         r = GroundwaterFlow(a,dt,steps,5000,1e-7);
-        //(the next round starts from these heads in a steady state; a transient run keeps its starting heads)
+        // the next round starts from these heads in a steady state; a transient run keeps its starting heads
         if(dt <= 0) for(size_t i = 0; i < N; i++) if(std::isfinite(r.head[i])) a.head0[i] = r.head[i];
         used = round + 1;
         int changed = 0;
@@ -224,7 +224,7 @@ inline GroundwaterResult GroundwaterFlowSeepage(Aquifer a, const std::vector<dou
             char on = r.head[k] > a.drain[k]? 1 : 0;
             if(on != a.drain_on[k]) { a.drain_on[k] = on; changed++; }
         }
-        //(a few cells that switch back and forth on a seepage face do not change the result)
+        // a few cells that switch back and forth on a seepage face do not change the result
         if(changed <= std::max<size_t>(0,n2 / 2000)) break;
     }
     r.balance.seepage_rounds = used;

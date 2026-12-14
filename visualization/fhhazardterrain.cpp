@@ -111,7 +111,7 @@ void FHRegisterHazardTerrainTools()
                         FeaturePolys(l->GetFeature(fi),polys);
                         for(const Poly & q : polys)
                         {
-                            //(the cells of the bounding box of the polygon)
+                            // the cells of the bounding box of the polygon
                             double x0 = 1e300, x1 = -1e300, y0 = 1e300, y1 = -1e300;
                             for(const XY & v : q.outer) { x0 = std::min(x0,v.first); x1 = std::max(x1,v.first); y0 = std::min(y0,v.second); y1 = std::max(y1,v.second); }
                             int ra, ca, rb, cb;
@@ -134,7 +134,7 @@ void FHRegisterHazardTerrainTools()
             std::vector<const GeoMapf *> factors = MapsOfNames(ctx.args.GetText("factors",""),err);
             if(!err.empty()) { ctx.error = err; return false; }
             for(const GeoMapf * f : factors) if(!SameGrid(f,dem)) { ctx.error = "The factors need the grid of the elevation"; return false; }
-            //(slope always; the factor of safety of FastSlide)
+            // slope always; the factor of safety of FastSlide
             std::vector<double> slope = fhstream::SlopeOf(dem);
             std::unique_ptr<GeoMapf> fs;
             if(ctx.args.GetBool("safety",true))
@@ -172,7 +172,7 @@ void FHRegisterHazardTerrainTools()
             std::vector<bool> classes_f(factors.size(),false);
             for(size_t k = 0; k < factors.size(); k++)
             {
-                //(integer maps with few values are classes)
+                // integer maps with few values are classes
                 std::set<int> u;
                 bool integer = true;
                 for(int r = 0; r < R && integer; r += std::max(1,R / 100)) for(int c = 0; c < C && integer; c += std::max(1,C / 100)) { float v = factors[k]->data[r][c]; if(IsMV(v)) continue; if(v != std::floor(v)) integer = false; else u.insert((int)(v)); }
@@ -187,7 +187,7 @@ void FHRegisterHazardTerrainTools()
                 count[(size_t)(u)]++;
                 if(slide[i]) slides[(size_t)(u)]++;
                 auto add = [&](size_t k, double v) { if(std::isnan(v)) return; sum[(size_t)(u)][k] += v; mx[(size_t)(u)][k] = std::max(mx[(size_t)(u)][k],v); mn[(size_t)(u)][k] = std::min(mn[(size_t)(u)][k],v); };
-                double s = slope[i] * 180.0 / 3.14159265358979;   //(SlopeOf gives the angle in radians)
+                double s = slope[i] * 180.0 / 3.14159265358979;   // SlopeOf gives the angle in radians
                 add(0,s); add(1,s);
                 size_t k0 = 2;
                 if(fs) { float v = fs->data[r][c]; if(!IsMV(v)) { add(2,v); add(3,v); } k0 = 4; }
@@ -230,7 +230,7 @@ void FHRegisterHazardTerrainTools()
             size_t npos = 0;
             for(float v : d.y) if(v > 0.5) npos++;
             if(npos < 3 || npos + 3 > d.y.size()) { ctx.error = "The inventory needs landslides in at least 3 units and units without them (" + std::to_string(npos) + " of " + std::to_string(d.y.size()) + " units have landslides; " + std::to_string(nu) + " mapping units, " + std::to_string(std::count(slide.begin(),slide.end(),1)) + " cells of landslides)"; return false; }
-            //(classes of a factor as one-hot columns for the logistic regression)
+            // classes of a factor as one-hot columns for the logistic regression
             std::string kind = ctx.args.GetText("model","logistic");
             //the split into training and validation units
             std::mt19937 rng((unsigned)(ctx.args.GetNumber("seed",1)));
@@ -286,7 +286,7 @@ void FHRegisterHazardTerrainTools()
                 sm->data[r][c] = (float)(v);
                 cm->data[r][c] = v <= b1? 1.0f : (v <= b2? 2.0f : (v <= b3? 3.0f : (v <= b4? 4.0f : 5.0f)));
             }
-            //(the share of the landslides in the very high and high classes: how well the map would have predicted them)
+            // the share of the landslides in the very high and high classes: how well the map would have predicted them
             double sl_hi = 0, sl_all = 0;
             for(size_t i = 0; i < N; i++) if(slide[i]) { float v = cm->data[(int)(i / C)][(int)(i % C)]; if(IsMV(v)) continue; sl_all++; if(v >= 4) sl_hi++; }
             char b[256];

@@ -75,7 +75,7 @@ inline bool FileStore(const std::string & name, const std::string & value)
     f << value;
     return f.good();
 #else
-    //(created readable by the user only, before anything is written in it; the folder as well)
+    // created readable by the user only, before anything is written in it; the folder as well
     ::chmod(p.parent_path().c_str(),0700);
     std::string tmp = p.string() + ".tmp";
     int fd = ::open(tmp.c_str(),O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW,0600);
@@ -202,7 +202,7 @@ struct MacKeychain
             return;
         }
         auto fn = [](void * lib, const char * name){ return dlsym(lib,name); };
-        //(the constants are globals of the frameworks: dlsym gives their address)
+        // the constants are globals of the frameworks: dlsym gives their address
         auto cst = [](void * lib, const char * name) -> CFTypeRef { void * p = dlsym(lib,name); return p? *(CFTypeRef *)(p) : nullptr; };
         StringCreate = (CFTypeRef (*)(CFTypeRef,const char *,unsigned int))(fn(cf,"CFStringCreateWithCString"));
         DataCreate = (CFTypeRef (*)(CFTypeRef,const unsigned char *,long))(fn(cf,"CFDataCreate"));
@@ -296,7 +296,7 @@ inline bool SystemLoad(const std::string & name, std::string & value)
 
 struct SecretService
 {
-    //(the layout of SecretSchema of libsecret 0.18 and later, stable)
+    // the layout of SecretSchema of libsecret 0.18 and later, stable
     struct Attribute { const char * name; int type; };
     struct Schema
     {
@@ -328,7 +328,7 @@ struct SecretService
         schema.flags = 0;
         schema.attributes[0] = {"service",0};
         schema.attributes[1] = {"name",0};
-        //(no desktop session: no Secret Service to talk to, the file is used)
+        // no desktop session: no Secret Service to talk to, the file is used
         if(std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr && std::getenv("XDG_RUNTIME_DIR") == nullptr)
         {
             return;
@@ -395,7 +395,7 @@ inline bool Store(const std::string & name, const std::string & value, Where * w
     }
     if(SystemStore(name,value))
     {
-        //(an older copy in the file goes)
+        // an older copy in the file goes
         FileErase(name);
         if(where) *where = Where::System;
         return true;

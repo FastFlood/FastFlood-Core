@@ -138,7 +138,7 @@ inline std::string StacLoad(const std::string & key, const std::string & asset, 
         if(maps.empty()) { ScriptSetException("StacLoad: " + err); return ""; }
         return AddMaps(maps,name,"Open data/STAC",it.key + " " + asset,true);
     }
-    //(other files: downloaded whole, then opened)
+    // other files: downloaded whole, then opened
     std::string f = Download(url,o.count("folder")? o["folder"] : "",err,headers);
     if(f.empty()) { ScriptSetException("StacLoad: " + err); return ""; }
     std::shared_ptr<DataItem> d = GetDataCatalog().Load(f,name,"Open data/STAC");
@@ -325,7 +325,7 @@ inline CScriptArray * ForecastLoad(const std::string & source, const std::string
         std::vector<std::string> got;
         if(!FetchStep(run,step,vars,file,got,err))
         {
-            //(the other copies of the ECMWF open data when one does not answer)
+            // the other copies of the ECMWF open data when one does not answer
             bool ok = false;
             if(run.model != "gfs") for(const std::string & m : EcmwfMirrors())
             {
@@ -440,7 +440,7 @@ inline std::string PortfolioAssess(const std::string & addresses, const std::str
     ShapeFile * s = it? it->As<ShapeFile>() : nullptr;
     if(s != nullptr)
     {
-        //(points or polygons: their middle; name and value from the attributes)
+        // points or polygons: their middle; name and value from the attributes
         ShapeFile * w = s;
         bool warped = false;
         if(s->GetProjection().IsValid() && !s->GetProjection().IsGeneric() && !s->GetProjection().IsEqualTo(GeoProjection::GetFromEPSG(4326)))

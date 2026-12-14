@@ -30,21 +30,21 @@ namespace FireSpreadRun
 struct Inputs
 {
     std::shared_ptr<GeoMapf> DEM, LU, FUEL, BH, MAN;   // FUEL: flammability 0..1 (optional), BH and MAN for FastWind
-    //(the fuel models: the climate of the cells (annual rain mm, mean temperature C, dry summer 0/1) or the Scott and
-    // Burgan codes directly; the curing of the herbs 0..1 (FastWildfire: from the drought factor of the soil moisture))
+    // the fuel models: the climate of the cells (annual rain mm, mean temperature C, dry summer 0/1) or the Scott and
+    // Burgan codes directly; the curing of the herbs 0..1 (FastWildfire: from the drought factor of the soil moisture)
     std::shared_ptr<GeoMapf> PRECIP, TMEAN, DRYSUMMER, FUELCODES, CURING;
     double curing = NAN;
     std::vector<std::pair<int,int>> ignitions;          // rows and columns
     double duration_min = 360.0, frame_step_min = 60.0;
     double live_moisture = 100.0;
-    //(constant weather)
+    // constant weather
     double wind_speed = 5.0, wind_from_deg = 270.0, temp = 25.0, rh = 30.0, rain24 = 0.0;
-    //(the forecast)
+    // the forecast
     bool use_forecast = false;
     FFForecast::Run run;
     double start_hour = 0.0;                            // hours after the run of the ignition
     FFForecast::RegionReader reader;
-    //(FastWind)
+    // FastWind
     bool fastwind = false;
     std::function<void(double,const std::string &)> progress;
 };

@@ -43,7 +43,7 @@ void ExpectSpline(const spline & s, const std::vector<Expected> & expected)
         EXPECT_TRUE(SameBits(s.deriv(1,e.x),e.d1));
         EXPECT_TRUE(SameBits(s.deriv(2,e.x),e.d2));
         EXPECT_TRUE(SameBits(s.deriv(3,e.x),e.d3));
-        //(derivatives above the third are 0)
+        // derivatives above the third are 0
         EXPECT_TRUE(SameBits(s.deriv(4,e.x),0.0));
     }
 }

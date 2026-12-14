@@ -111,7 +111,7 @@ inline DEMCoregisterResult DEMCoregister(const DEMGrid & reference, const DEMGri
         tans[(size_t)(r) * C + c] = (float)(t);
         asp[(size_t)(r) * C + c] = (float)(std::atan2(-ge,-gn));
     }
-    //(at most about a million samples)
+    // at most about a million samples
     size_t N = (size_t)(R) * C;
     size_t stride = std::max<size_t>(1,N / 1000000);
     auto differences = [&](const std::vector<float> & m, std::vector<double> & dh, std::vector<size_t> & idx)
@@ -147,7 +147,7 @@ inline DEMCoregisterResult DEMCoregister(const DEMGrid & reference, const DEMGri
         {
             size_t i = idx[k];
             if(std::isnan(tans[i]) || std::fabs(dh[k] - med) > 3.0 * std::max(nm,1e-6)) continue;
-            //(the curve multiplied by tan(slope): the vertical shift is then a constant, not a term of 1 / tan(slope))
+            // the curve multiplied by tan(slope): the vertical shift is then a constant, not a term of 1 / tan(slope)
             double y = dh[k];
             double f[3] = {tans[i] * std::cos((double)(asp[i])),tans[i] * std::sin((double)(asp[i])),1.0};
             for(int a = 0; a < 3; a++) { b[a] += f[a] * y; for(int q = 0; q < 3; q++) m[a][q] += f[a] * f[q]; }

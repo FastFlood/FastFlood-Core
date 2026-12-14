@@ -164,7 +164,7 @@ inline bool OpenInputs(const std::vector<std::string> & specs, const std::string
                 for(int k = 0; k < 6 && same; k++) same = std::fabs(gt[k] - g1[k]) < 1e-9 * std::max(1.0,std::fabs(gt[k]));
                 if(!same)
                 {
-                    //(to the grid of the first input; all bands)
+                    // to the grid of the first input; all bands
                     std::string vrt = output + ".input" + std::to_string(i) + ".vrt";
                     char ** argv = nullptr;
                     argv = CSLAddString(argv,"-of"); argv = CSLAddString(argv,"VRT");
@@ -304,7 +304,7 @@ inline bool Run(const std::vector<std::string> & inputs, const std::string & out
     int blend = o.blend == "smooth"? 2 : (o.blend == "linear"? 1 : 0);
     if(overlap == 0) blend = 0;
     std::vector<std::vector<float>> sum, wsum;
-    //(the number of results: from the names, else from the first block that is computed)
+    // the number of results: from the names, else from the first block that is computed
     size_t nout = names.size();
     std::vector<std::string> rnames = names;
     int threads = o.threads > 0? o.threads : std::max(1,(int)(std::thread::hardware_concurrency()));

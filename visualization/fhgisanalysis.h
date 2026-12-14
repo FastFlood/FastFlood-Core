@@ -174,7 +174,7 @@ inline GeoMapf * MapBandOfFileS(GeoMapf * self, int band)
 {
     AS_Map * am = dynamic_cast<AS_Map *>(self);
     std::string path = am == nullptr? std::string() : (!am->AS_BandFilePath.empty()? am->AS_BandFilePath : am->AS_FileName);
-    if(path.empty() && self != nullptr) path = self->m_FileName;   //(LoadMap keeps the file a map was read from)
+    if(path.empty() && self != nullptr) path = self->m_FileName;   // LoadMap keeps the file a map was read from
     if(path.empty())
     {
         ScriptSetException("map[band] needs a map read from a file: a file name (s2.tif[8]) or a map of LoadMap (s2 = LoadMap(file); s2[8]); for other maps LoadMapBand(file, band)");
@@ -268,7 +268,7 @@ inline std::string TimeSeriesStreamS(const std::string & files, const std::strin
 {
     std::string list;
     for(const std::string & f : fhstream::Split(files,';')) list += (list.empty()? "" : ";") + ScriptPath(f);
-    //(the files of the options in the working folder too: masks and folder)
+    // the files of the options in the working folder too: masks and folder
     ToolArgs o;
     ScriptParseToolArgs(options,o);
     std::string a = "method=" + method + ";output=" + ScriptPath(output);
@@ -276,7 +276,7 @@ inline std::string TimeSeriesStreamS(const std::string & files, const std::strin
     if(o.Has("folder")) a += ";folder=" + ScriptPath(o.GetText("folder",""));
     std::string masks;
     for(const std::string & f : fhstream::Split(o.GetText("masks",""),';')) masks += (masks.empty()? "" : ";") + ScriptPath(f);
-    //(lists last: a list continues over the ; separators)
+    // lists last: a list continues over the ; separators
     if(!masks.empty()) a += ";masks=" + masks;
     return RunFileTool("TimeSeries",a + ";files=" + list);
 }
@@ -438,7 +438,7 @@ inline GeoMapf * SegmentationS(const CScriptArray * bands, double threshold, int
 }
 inline GeoMapf * MultiCriteriaS(const CScriptArray * maps, const std::string & weights, const std::string & options)
 {
-    //(the weights are given or, with / or ; in them, pairwise comparisons)
+    // the weights are given or, with / or ; in them, pairwise comparisons
     std::string w = weights.find(';') != std::string::npos? "comparisons=" + weights : "weights=" + weights;
     std::vector<const GeoMapf *> m = Maps(maps);
     return First(RunWithMaps("MultiCriteria","maps",m,(weights.empty()? std::string() : w) + (options.empty()? "" : ";" + options)));
@@ -527,7 +527,7 @@ inline void FHRegisterGisScripting(const REG & reg)
     reg("Map@+ FloodFill(const array<Map@> &in bands, const Shapes &in seeds, double tolerance = 1, bool floating = false)",FH_SCRIPT_PTR_FUNCTION(FloodFillS),"Imagery/Segmentation","Flood fill from seed points over several bands: the distance over the bands at most tolerance.");
     reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const Map &in training, double max_angle = 10)",FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperTS),"Imagery/Segmentation","The spectral angle mapper with the mean spectra of the classes of a training map: [classes, angle in degrees].");
     reg("array<Map@>@ SpectralAngleMapper(const array<Map@> &in bands, const string &in spectra, double max_angle = 10)",FH_SCRIPT_PTR_FUNCTION(SpectralAngleMapperSS),"Imagery/Segmentation","The spectral angle mapper with reference spectra \"0.1,0.2,0.4; 0.05,0.1,0.1\" (a value per band, ; between the classes): [classes, angle in degrees].");
-    //(the same functions for arrays of maps, as LoadMapBandList gives: array<Map>)
+    // the same functions for arrays of maps, as LoadMapBandList gives: array<Map>
     {
         static const char * decls[][2] = {
             {"Map@+ SeriesStatistics(const array<Map> &in maps, const string &in method = \"average\", const string &in options = \"\")","S"},

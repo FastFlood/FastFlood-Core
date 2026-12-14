@@ -107,7 +107,7 @@ inline void FHDrawChartPlot(const FHChart & ch, ImVec2 size, const FHChartOption
         has_y2 |= l.y2;
     }
     ImPlotFlags pf = ImPlotFlags_NoMenus | ImPlotFlags_NoMouseText | ((ch.series.size() <= 1 || !opt.legend)? ImPlotFlags_NoLegend : 0);
-    //(a little room above and below the data: a flat line is not glued to the edge)
+    // a little room above and below the data: a flat line is not glued to the edge
     ImPlot::PushStyleVar(ImPlotStyleVar_FitPadding,ImVec2(0.01f,0.12f));
     if(!ImPlot::BeginPlot("##plot",size,pf))
     {
@@ -214,10 +214,10 @@ inline void FHDrawChartPlot(const FHChart & ch, ImVec2 size, const FHChartOption
                 ImPlotSpec as;
                 as.FillColor = col;
                 as.FillAlpha = 0.25f;
-                //(the line fits the view, the area does not: its bottom is where the view is)
+                // the line fits the view, the area does not: its bottom is where the view is
                 as.Flags = ImPlotItemFlags_NoFit;
-                //(down to the bottom of the plot, not to 0: the axis fits the values, a terrain at 100 m is not a
-                //flat line at the top of a range from 0)
+                // down to the bottom of the plot, not to 0: the axis fits the values, a terrain at 100 m is not a
+                //flat line at the top of a range from 0
                 ImPlot::PlotShaded(sr.name.c_str(),sr.x.data(),sr.y.data(),n,-INFINITY,as);
             }
             ImPlotSpec ls;

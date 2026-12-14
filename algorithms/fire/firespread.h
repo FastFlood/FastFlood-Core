@@ -54,7 +54,7 @@ struct FuelModel
 // the standard fuel models of Scott and Burgan (2005), loads in tons per acre as in their table (converted below)
 inline FuelModel ScottBurgan(const std::string & id)
 {
-    //(id, code, 1h, 10h, 100h, herb, woody t/ac, SAV 1h, herb, woody 1/ft, depth ft, Mx %, dynamic, WAF)
+    // id, code, 1h, 10h, 100h, herb, woody t/ac, SAV 1h, herb, woody 1/ft, depth ft, Mx %, dynamic, WAF
     struct Row { const char * id; int code; double w1, w10, w100, wh, ww, s1, sh, sw, depth, mx; bool dyn; double waf; };
     static const Row rows[] = {
         {"GR1",101,0.10,0,0,0.30,0,2200,2000,1500,0.4,15,true,0.31},
@@ -72,7 +72,7 @@ inline FuelModel ScottBurgan(const std::string & id)
         {"TL2",182,1.40,2.30,2.20,0,0,2000,1800,1600,0.2,25,false,0.28},
         {"TL3",183,0.50,2.20,2.80,0,0,2000,1800,1600,0.3,20,false,0.29},
         {"TL8",188,5.80,1.40,1.10,0,0,1800,1800,1600,0.3,35,false,0.29}};
-    const double k = 2000.0 / 43560.0;                    //(t/ac to lb/ft2)
+    const double k = 2000.0 / 43560.0;                    // t/ac to lb/ft2
     for(const Row & r : rows)
     {
         if(id != r.id) continue;
@@ -108,7 +108,7 @@ inline FuelClimate FuelClimateOf(const double prec[12], const double tavg[12])
     if(n < 12) return c;
     c.precip = p;
     c.temp = t / 12.0;
-    //(the 3 warmest months: little of the rain of the year falls in them)
+    // the 3 warmest months: little of the rain of the year falls in them
     int idx[12];
     for(int m = 0; m < 12; m++) idx[m] = m;
     std::sort(idx,idx + 12,[&](int a, int b) { return tavg[a] > tavg[b]; });
@@ -126,22 +126,22 @@ inline std::string FuelIdOf(int cls, const FuelClimate & k)
     bool known = std::isfinite(p) && std::isfinite(t);
     switch(cls)
     {
-        case 30:                                         //(grassland)
+        case 30:                                         // grassland
             if(!known) return "GR2";
             return p < 350? "GR1" : (p < 700? "GR2" : (p < 1200? "GR4" : "GR7"));
         case 40: return known && p > 700? "GR2" : "GR1"; //(cropland: stubble)
-        case 20:                                         //(shrubland)
+        case 20:                                         // shrubland
             if(!known) return "SH2";
             if(k.dry_summer) return "SH5";
             return p < 300? "GS1" : (p < 500? "SH1" : (p < 1000? "SH2" : "SH7"));
-        case 10:                                         //(tree cover)
+        case 10:                                         // tree cover
             if(!known) return "TU1";
             if(t < 3.0) return "TU5";
             if(k.dry_summer) return "TL8";
             if(t > 20.0) return p > 1500? "TL2" : "TU1";
             return p < 700? "TU1" : "TL3";
-        case 95: return "TL2";                           //(mangroves: wet broadleaf litter)
-        case 90: return "GR4";                           //(herbaceous wetland: tall grass, often wet)
+        case 95: return "TL2";                           // mangroves: wet broadleaf litter
+        case 90: return "GR4";                           // herbaceous wetland: tall grass, often wet
         default: return "NB";
     }
 }
@@ -203,8 +203,8 @@ inline FuelBehaviour Rothermel(const FuelModel & f, const FireMoisture & mo, dou
     if(!f.Burns() || load_scale <= 0.0) return b;
     const double rho_p = 32.0, st = 0.0555, se = 0.010;
     struct P { double w, s, m; bool live; };
-    //(dynamic models: the cured part of the herbs is dead fuel, with the moisture of the 1 hour class; the curing
-    // follows from the herb moisture, 120 % green to 30 % cured)
+    // dynamic models: the cured part of the herbs is dead fuel, with the moisture of the 1 hour class; the curing
+    // follows from the herb moisture, 120 % green to 30 % cured
     double cured = f.dynamic? std::clamp((1.2 - mo.herb) / 0.9,0.0,1.0) : 0.0;
     std::vector<P> p = {{f.w1 * load_scale,f.s1,mo.m1,false},{f.w10 * load_scale,109.0,mo.m10,false},{f.w100 * load_scale,30.0,mo.m100,false},
                         {f.wherb * load_scale * (1.0 - cured),f.sherb,mo.herb,true},{f.wwood * load_scale,f.swood,mo.wood,true},
@@ -227,7 +227,7 @@ inline FuelBehaviour Rothermel(const FuelModel & f, const FireMoisture & mo, dou
     double rho_b = wsum / f.depth, beta = rho_b / rho_p, beta_op = 3.348 * std::pow(sigma,-0.8189), ratio = beta / beta_op;
     double gmax = std::pow(sigma,1.5) / (495.0 + 0.0594 * std::pow(sigma,1.5)), aa = 133.0 * std::pow(sigma,-0.7913);
     double gamma = gmax * std::pow(ratio,aa) * std::exp(aa * (1.0 - ratio));
-    //(the moisture of extinction of the live fuels from the dead and live fine fuels)
+    // the moisture of extinction of the live fuels from the dead and live fine fuels
     double mx_live = f.mx;
     if(A[1] > 0)
     {
@@ -264,15 +264,15 @@ inline HeadFire HeadOf(const FuelBehaviour & b, double wind_ms, double wind_to, 
     HeadFire h;
     if(!b.burns || b.r0 <= 0) return h;
     double U = std::max(0.0,wind_ms) * 196.85;                              // ft/min
-    U = std::min(U,0.9 * b.ir);                                             //(the wind limit of Rothermel)
+    U = std::min(U,0.9 * b.ir);                                             // the wind limit of Rothermel
     double pw = U > 0? b.C * std::pow(U,b.B) * std::pow(b.beta_ratio,-b.E) : 0.0;
     double ps = 5.275 * std::pow(b.beta,-0.3) * tan_slope * tan_slope;
-    //(the wind and slope factors as vectors)
+    // the wind and slope factors as vectors
     double x = pw * std::sin(wind_to) + ps * std::sin(upslope_to), y = pw * std::cos(wind_to) + ps * std::cos(upslope_to);
     double phi = std::hypot(x,y);
     h.dir = phi > 0? std::atan2(x,y) : wind_to;
     double r = b.r0 * (1.0 + phi);                                          // ft/min
-    //(the effective wind speed: the wind that alone would give phi)
+    // the effective wind speed: the wind that alone would give phi
     double ue = phi > 0 && b.C > 0? std::pow(phi * std::pow(b.beta_ratio,b.E) / b.C,1.0 / b.B) : 0.0;  // ft/min
     double mph = ue / 88.0;
     double lb = std::min(8.0,0.936 * std::exp(0.2566 * mph) + 0.461 * std::exp(-0.1548 * mph) - 0.397);
@@ -336,7 +336,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
     size_t N = (size_t)(R) * C;
     FireResult out;
     out.arrival = dem.like(); out.rate = dem.like(); out.intensity = dem.like(); out.flame = dem.like(); out.direction = dem.like(); out.fuel = dem.like(0.0f);
-    //(the fuel of every cell, and its scale)
+    // the fuel of every cell, and its scale
     std::vector<FuelModel> fm(N);
     std::vector<double> scale(N,0.0);
     for(size_t i = 0; i < N; i++)
@@ -362,7 +362,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         scale[i] = s;
         out.fuel.v[i] = s > 0? (float)(fm[i].code) : 0.0f;
     }
-    //(slope and upslope direction)
+    // slope and upslope direction
     std::vector<float> tans(N,0.0f), up(N,0.0f);
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
     {
@@ -372,13 +372,13 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         tans[i] = (float)(std::hypot(gx,gy));
         up[i] = (float)(std::atan2(gx,gy));            // the direction the terrain rises to (clockwise from the north)
     }
-    //(the head fire of every cell for every weather frame, computed when first needed)
+    // the head fire of every cell for every weather frame, computed when first needed
     std::vector<FireWeather> ws = weather;
     if(ws.empty()) ws.push_back(FireWeather());
     std::sort(ws.begin(),ws.end(),[](const FireWeather & a, const FireWeather & b) { return a.time < b.time; });
     std::vector<std::vector<HeadFire>> heads(ws.size());
     std::vector<char> done(ws.size(),0);
-    double to6 = std::log(6.1 / 0.1) / std::log(std::max(0.2,opt.wind_height) / 0.1);   //(log profile, z0 0.1 m)
+    double to6 = std::log(6.1 / 0.1) / std::log(std::max(0.2,opt.wind_height) / 0.1);   // log profile, z0 0.1 m
     auto frame_heads = [&](size_t k) -> const std::vector<HeadFire> &
     {
         if(done[k]) return heads[k];
@@ -403,7 +403,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         return hv;
     };
     auto frame_at = [&](double t) { size_t k = 0; while(k + 1 < ws.size() && ws[k + 1].time <= t) k++; return k; };
-    //(shortest paths in time)
+    // shortest paths in time
     static const int DR[16] = {-1,-1,-1,0,0,1,1,1,-2,-2,-1,-1,1,1,2,2};
     static const int DC[16] = {-1,0,1,-1,1,-1,0,1,-1,1,-2,2,-2,2,-1,1};
     int nn = opt.knight_moves? 16 : 8;
@@ -435,7 +435,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
             if(!dem.in(rr,cc)) continue;
             size_t j = (size_t)(rr) * C + cc;
             if(scale[j] <= 0) continue;
-            //(a knight move needs the two cells it passes to burn)
+            // a knight move needs the two cells it passes to burn
             if(k >= 8)
             {
                 int ar = r + (std::abs(DR[k]) == 2? DR[k] / 2 : 0), ac = c + (std::abs(DC[k]) == 2? DC[k] / 2 : 0);
@@ -445,7 +445,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
             double dx = DC[k] * dem.dx, dy = -DR[k] * dem.dy;
             double dist = std::hypot(dx,dy);
             double dir = std::atan2(dx,dy);
-            //(the slope along the step lengthens the path)
+            // the slope along the step lengthens the path
             double dz = std::isfinite(dem.v[j]) && std::isfinite(dem.v[i])? dem.v[j] - dem.v[i] : 0.0;
             double len = std::hypot(dist,dz);
             double ra = RateTowards(ha,dir), rb = RateTowards(hv[j],dir);
@@ -454,7 +454,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
             if(t < T[j]) { T[j] = t; q.push({t,j}); }
         }
     }
-    //(the behaviour where and when the fire arrives)
+    // the behaviour where and when the fire arrives
     for(size_t i = 0; i < N; i++)
     {
         if(!(T[i] <= opt.duration)) continue;

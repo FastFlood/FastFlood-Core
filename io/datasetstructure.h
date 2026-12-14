@@ -156,7 +156,7 @@ inline DSNode Group(const std::shared_ptr<GDALGroup> & g, const std::string & pa
         c.count = 1;
         for(const DSDimension & d : c.dims) c.count *= std::max<unsigned long long>(1,d.size);
         for(const auto & at : a->GetAttributes()) c.attributes.push_back({at->GetName(),AttrValue(at)});
-        //(an array of two or more dimensions can be a map: GDAL opens it by its name inside the file)
+        // an array of two or more dimensions can be a map: GDAL opens it by its name inside the file
         if(c.dims.size() >= 2)
         {
             c.open_as = c.full_name;
@@ -291,7 +291,7 @@ inline DSNode DatasetStructure(const std::string & file, std::string & error)
         }
         GDALClose(ds);
     }
-    //(the arrays of the groups open as maps by their subdataset)
+    // the arrays of the groups open as maps by their subdataset
     std::function<void(DSNode &)> link = [&](DSNode & n)
     {
         if(n.kind == "array" && !n.open_as.empty())

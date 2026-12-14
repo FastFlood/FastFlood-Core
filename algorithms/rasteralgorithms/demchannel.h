@@ -513,7 +513,7 @@ inline void SweepSourcedThresholdDif(GeoMapf* DEM,
 
                 cid->data[r][c] = id;
 
-                //(the cells upstream of the outflow, over the faces of the cells, get its id)
+                // the cells upstream of the outflow, over the faces of the cells, get its id
                 FHCellStack stack = {{r,c}};
                 while(!stack.empty())
                 {
@@ -589,7 +589,7 @@ inline GeoMapf* CatchmentIDS(GeoMapf* DEM,GeoMapf* GradX1, GeoMapf*GradX2,GeoMap
 
                 cid->data[r][c] = id;
 
-                //(the cells upstream of the outflow, over the faces of the cells, get its id)
+                // the cells upstream of the outflow, over the faces of the cells, get its id
                 FHCellStack stack = {{r,c}};
                 while(!stack.empty())
                 {
@@ -764,18 +764,18 @@ inline float GetRiverWidth(GeoMapf*DEM,
 //nothing is changed outside the split paths, and a split that would create a loop in the flow network is undone (a
 //topological sort of the flow network before and after).
 //===========================================================================================================================
-inline int g_ff_riversplit = 1;                       //(-riversplit 0: off)
-inline GeoMapf * g_ff_riversplit_mask = nullptr;       //(permanent water > 0 on the routing grid: the bathymetry depth)
-inline float g_ff_riversplit_minarea_km2 = 500.0f;    //(the main river: at least this drainage area)
+inline int g_ff_riversplit = 1;                       // -riversplit 0: off
+inline GeoMapf * g_ff_riversplit_mask = nullptr;       // permanent water > 0 on the routing grid: the bathymetry depth
+inline float g_ff_riversplit_minarea_km2 = 500.0f;    // the main river: at least this drainage area
 struct FFRiverSplit
 {
-    int rs = -1, cs = -1;          //(the main river cell where the split starts)
+    int rs = -1, cs = -1;          // the main river cell where the split starts
     std::vector<int> path;         //(the cells after it, r*cols+c: each sends all its water to the next; the last one keeps
                                    //its own routing)
-    int rx = -1, cx = -1;          //(where the water of the branch returns or leaves)
+    int rx = -1, cx = -1;          // where the water of the branch returns or leaves
     float frac = 0.0f, w_main = 0.0f, w_branch = 0.0f, area_km2 = 0.0f;
-    int type = 0;                  //(1 anabranch, 2 distributary)
-    bool applied = false;          //(applied to the last routing)
+    int type = 0;                  // 1 anabranch, 2 distributary
+    bool applied = false;          // applied to the last routing
 };
 inline std::vector<FFRiverSplit> g_ff_riversplits;
 inline int g_ff_riversplit_rows = -1, g_ff_riversplit_cols = -1;
@@ -803,7 +803,7 @@ struct Net
         return !pcr::isMV(a) && !pcr::isMV(b) && !pcr::isMV(d) && !pcr::isMV(e) && !pcr::isMV(f) &&
                std::isfinite(b) && std::isfinite(d) && std::isfinite(e) && std::isfinite(f);
     }
-    //(the outgoing fractions to the left, right, up, down; 0 towards invalid cells)
+    // the outgoing fractions to the left, right, up, down; 0 towards invalid cells
     inline float out(int r, int c, float f[4]) const
     {
         f[0] = std::max(0.0f,-X1->data[r][c]);
@@ -887,7 +887,7 @@ inline void CycleCells(const Net & n, const std::vector<char> & inorder, std::ve
         if(!cyc[(size_t)i]) continue;
         cyc[(size_t)i] = 0;
         int r = i / n.C, c = i % n.C;
-        //(its upstream neighbours inside the set lose an outflow)
+        // its upstream neighbours inside the set lose an outflow
         for(int k = 0; k < 4; k++)
         {
             int r2 = r + DR4[k], c2 = c + DC4[k];
@@ -895,7 +895,7 @@ inline void CycleCells(const Net & n, const std::vector<char> & inorder, std::ve
             size_t j = (size_t)r2 * n.C + c2;
             if(!cyc[j]) continue;
             n.out(r2,c2,f);
-            int kb = k ^ 1;  //(the direction from the neighbour back to this cell)
+            int kb = k ^ 1;  // the direction from the neighbour back to this cell
             if(f[kb] > 0.0f && outd[j] > 0 && --outd[j] == 0) st.push_back((int)j);
         }
     }
@@ -997,7 +997,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
                     if(r2 < 0 || c2 < 0 || r2 >= R || c2 >= C) break;
                     size_t j = (size_t)r2 * C + c2;
                     if(!M[j]) break;
-                    //(a diagonal step only where one of the two cells beside it is water: no leaks through corners)
+                    // a diagonal step only where one of the two cells beside it is water: no leaks through corners
                     if(r2 != rp && c2 != cp && !M[(size_t)rp * C + c2] && !M[(size_t)r2 * C + cp]) break;
                     work += 1.0;
                     if((unsigned)k < vstep[j]) { vstep[j] = (unsigned short)k; vdir[j] = (signed char)d; vorig[j] = r * C + c; }
@@ -1019,7 +1019,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
     {
         return vorig[v] >= 0? (size_t)vorig[v] : v;
     };
-    auto line = [&](size_t v, std::vector<int> & p)  //(cells after the origin up to v)
+    auto line = [&](size_t v, std::vector<int> & p)  // cells after the origin up to v
     {
         p.clear();
         int d = vdir[v];
@@ -1052,7 +1052,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
     for(size_t i0 = 0; i0 < N && out.size() < 1000; i0++)
     {
         if(!M[i0] || vstep[i0] != INF || seen[i0]) continue;
-        //(the piece)
+        // the piece
         cells.clear();
         cells.push_back((int)i0);
         seen[i0] = 1;
@@ -1069,7 +1069,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         }
         for(int q : cells) inB[(size_t)q] = 1;
         auto done = [&]() { for(int q : cells) inB[(size_t)q] = 0; };
-        //(its contacts with the visible water: (branch cell, visible cell))
+        // its contacts with the visible water: (branch cell, visible cell)
         contact.clear();
         float maxacc = 0.0f;
         int rmin = R, rmax = -1, cmin = C, cmax = -1;
@@ -1089,7 +1089,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         if(contact.empty()) { n_isolated++; done(); continue; }
         n_cand++;
         if(std::sqrt((float)(rmax - rmin) * (rmax - rmin) + (float)(cmax - cmin) * (cmax - cmin)) * dx < Dmin) { n_small++; done(); continue; }
-        //(the start: the contact with the smallest main river drainage area, the shortest line)
+        // the start: the contact with the smallest main river drainage area, the shortest line
         size_t ce = 0;
         for(size_t q = 2; q < contact.size(); q += 2)
         {
@@ -1101,8 +1101,8 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         const float As = acc[s];
         if(!isP(s)) { n_path++; done(); continue; }
         if(maxacc >= 0.1f * As) { n_carries++; done(); continue; }
-        //(the contacts in clusters, 8-connected: an anabranch touches the main river at two separate places)
-        //(the contacts in clusters, 8-connected: an anabranch touches the main river at two separate places)
+        // the contacts in clusters, 8-connected: an anabranch touches the main river at two separate places
+        // the contacts in clusters, 8-connected: an anabranch touches the main river at two separate places
         std::unordered_map<int,int> cl;
         cl.reserve(contact.size());
         for(size_t q = 0; q < contact.size(); q += 2) cl[contact[q]] = -1;
@@ -1133,8 +1133,8 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         FFRiverSplit sp;
         sp.rs = (int)(s / C); sp.cs = (int)(s % C);
         sp.area_km2 = (float)((double)As * dx * dx/1.0e6);
-        std::vector<int> route;        //(through the branch, from e)
-        size_t xcell = e;              //(where the water returns or leaves)
+        std::vector<int> route;        // through the branch, from e
+        size_t xcell = e;              // where the water returns or leaves
         //anabranch: a separate contact downstream (a larger main river drainage area), far enough
         size_t ce2 = (size_t)-1;
         for(size_t q = 0; q < contact.size(); q += 2)
@@ -1146,7 +1146,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         }
         if(ce2 != (size_t)-1)
         {
-            //(the shortest path through the branch from e to the other contact)
+            // the shortest path through the branch from e to the other contact
             const size_t e2 = (size_t)contact[ce2];
             std::vector<int> & bq = walk;
             bq.clear();
@@ -1172,7 +1172,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
             if(!found) { n_path++; done(); continue; }
             for(int q = (int)e2; q != -1; q = par[q]) route.push_back(q);
             std::reverse(route.begin(),route.end());
-            route.push_back(contact[ce2 + 1]);   //(back into the visible water: the end, it keeps its routing)
+            route.push_back(contact[ce2 + 1]);   // back into the visible water: the end, it keeps its routing
             xcell = (size_t)contact[ce2 + 1];
             sp.type = 1;
         }else
@@ -1190,7 +1190,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
                 for(int k = 0; k < 4; k++) if(f[k] > 0.0f && (kb < 0 || f[k] > f[kb])) kb = k;
                 if(kb < 0 || !(sm > 0.0f))
                 {
-                    //(no outflow: the edge of the domain or the sea counts as leaving, an inner pit not)
+                    // no outflow: the edge of the domain or the sea counts as leaving, an inner pit not
                     bool edge = false;
                     for(int k = 0; k < 4; k++) if(!net.valid(r + DR4[k],c + DC4[k])) edge = true;
                     ok = edge;
@@ -1203,11 +1203,11 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
                 cur = nx;
             }
             if(!ok || dist(e,xcell) < Dmin) { n_returns++; done(); continue; }
-            route.push_back((int)e);      //(the end: e keeps its routing)
+            route.push_back((int)e);      // the end: e keeps its routing
             sp.type = 2;
         }
-        //(the main river stays in the water over that stretch: else the hidden water is its mapped channel; and its
-        //width: the median along it, not at the junction itself)
+        // the main river stays in the water over that stretch: else the hidden water is its mapped channel; and its
+        //width: the median along it, not at the junction itself
         std::vector<float> wmain;
         const int cap = (int)std::min(1000.0f,std::ceil(3000.0f/dx));
         {
@@ -1229,7 +1229,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
             }
             if(ntot < 10 || nin < 0.8 * ntot) { n_main++; done(); continue; }
         }
-        //(widths and the fraction)
+        // widths and the fraction
         if(wmain.empty()) wmain.push_back(MaskWidth(M,R,C,(int)(s / C),(int)(s % C),dx,cap));
         std::nth_element(wmain.begin(),wmain.begin() + wmain.size()/2,wmain.end());
         sp.w_main = wmain[wmain.size()/2];
@@ -1247,7 +1247,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
         float wb2 = sp.w_branch * sp.w_branch, wm2 = sp.w_main * sp.w_main;
         sp.frac = std::min(0.5f,wb2/std::max(1e-6f,wb2 + wm2));
         if(sp.frac < 0.05f) { n_minor++; done(); continue; }
-        //(the full path: the straight line from the main river cell through the visible water, then the route)
+        // the full path: the straight line from the main river cell through the visible water, then the route
         line(v,lp);
         float pacc = 0.0f;
         for(int q : lp) pacc += acc[(size_t)q];
@@ -1339,7 +1339,7 @@ inline int FFRiverSplitApply(ffrs::Net & net, std::vector<FFRiverSplit> & splits
             for(int j : sp.path) b = b || bad(j);
             if(b) { want[q] = 0; n_loop++; bad_any = true; }
         }
-        //(also loops elsewhere, not through a split path: undo all)
+        // also loops elsewhere, not through a split path: undo all
         if(!bad_any)
         {
             bool other = false;
@@ -1406,7 +1406,7 @@ inline void DoRiverSplitSearchAndPatch(GeoMapf*DEM,
                 for(int c = 0; c < C; c++)
                 {
                     float a = MK->data[r][c];
-                    bool w = !pcr::isMV(a) && std::isfinite(a) && a > 0.01f && net.valid(r,c);   //(above 1 cm: the interpolated depth is not exactly 0 outside the water)
+                    bool w = !pcr::isMV(a) && std::isfinite(a) && a > 0.01f && net.valid(r,c);   // above 1 cm: the interpolated depth is not exactly 0 outside the water
                     M[(size_t)r * C + c] = w;
                     nm += w;
                 }

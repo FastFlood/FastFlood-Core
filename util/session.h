@@ -75,7 +75,7 @@ inline HttpResult HttpPostJson(const std::string & url, const std::string & json
     curl_easy_setopt(curl,CURLOPT_POSTFIELDS,json.c_str());
     curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,(long)json.size());
     curl_easy_setopt(curl,CURLOPT_TIMEOUT,timeout_seconds);
-    //(only over https, also after a redirect, with the certificate of the server checked)
+    // only over https, also after a redirect, with the certificate of the server checked
     curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,1L);
 #if LIBCURL_VERSION_NUM >= 0x075500
     curl_easy_setopt(curl,CURLOPT_PROTOCOLS_STR,"https");
@@ -413,7 +413,7 @@ public:
         std::string old = GeneralSettingsManager::getInstance().getSetting<std::string>("SessionToken","");
         if(!old.empty())
         {
-            //(an older version kept it as text in the settings: moved, and removed from there)
+            // an older version kept it as text in the settings: moved, and removed from there
             if(fhsecret::Store("session-token",old))
             {
                 GeneralSettingsManager::getInstance().setSetting<std::string>("SessionToken","");

@@ -43,7 +43,7 @@ void FHRegisterTerrainAnalysisTools()
             GeoMapf * res = DerivMap(dem,sigma_of(ctx),horn,[](const Derivs & d)
             {
                 if(std::fabs(d.p) < 1e-12 && std::fabs(d.q) < 1e-12) return -1.0;
-                //(the downslope direction, east and north components)
+                // the downslope direction, east and north components
                 double a = std::atan2(-d.p,-d.q) * 180.0/PI;
                 return a < 0.0? a + 360.0 : a;
             });
@@ -150,7 +150,7 @@ void FHRegisterTerrainAnalysisTools()
             GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
             if(dem == nullptr) return false;
             int n = std::max(1,(int)(std::lround(ctx.args.GetNumber("radius",10.0))));
-            //(the mean of the window with a box sum of the rows and columns: fast for large windows)
+            // the mean of the window with a box sum of the rows and columns: fast for large windows
             GeoMapf * out = dem->GetCopy();
             int rows = dem->nrRows(), cols = dem->nrCols();
             std::vector<double> S((size_t)(rows + 1) * (cols + 1),0.0), N((size_t)(rows + 1) * (cols + 1),0.0);
@@ -316,7 +316,7 @@ void FHRegisterTerrainAnalysisTools()
                     mask->data[r][c] = (a - b) >= hmin? 1.0f : 0.0f;
                 }
             }
-            //(objects smaller than the least size out: the connected cells of the mask counted)
+            // objects smaller than the least size out: the connected cells of the mask counted
             double min_size = ctx.args.GetNumber("min_size",4.0);
             if(min_size > 1.0)
             {

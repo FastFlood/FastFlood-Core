@@ -131,7 +131,7 @@ bool FHCopyImageToClipboard(int w, int h, const unsigned char * rgb)
     unsigned char * px = p + sizeof(BITMAPINFOHEADER);
     for(int y = 0; y < h; y++)
     {
-        //(a DIB is stored from the bottom row, blue first)
+        // a DIB is stored from the bottom row, blue first
         const unsigned char * src = rgb + (size_t)(h - 1 - y) * w * 3;
         unsigned char * dst = px + (size_t)(y) * stride;
         for(int x = 0; x < w; x++)
@@ -191,7 +191,7 @@ std::vector<std::string> FHPastedFiles(const std::string & clipboard_text)
         char ch = i < clipboard_text.size()? clipboard_text[i] : '\n';
         if(ch == '\n' || ch == '\r')
         {
-            //(quotes around a path, as Windows "copy as path" gives)
+            // quotes around a path, as Windows "copy as path" gives
             if(line.size() >= 2 && line.front() == '"' && line.back() == '"') line = line.substr(1,line.size() - 2);
             if(line.rfind("file://",0) == 0) line = line.substr(7);
             std::error_code ec;

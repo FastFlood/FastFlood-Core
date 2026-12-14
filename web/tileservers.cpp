@@ -168,9 +168,9 @@ static std::filesystem::path FHTileCacheDir()
 {
     static std::filesystem::path dir = []()
     {
-        //(the folder is shared with the Storage section of the settings, fhcache.h)
+        // the folder is shared with the Storage section of the settings, fhcache.h
         std::filesystem::path d = fhcache::TileDir();
-        //(the cache is kept within its limit by fhcache::Trim, at the start, every few minutes and on closing)
+        // the cache is kept within its limit by fhcache::Trim, at the start, every few minutes and on closing
         return d;
     }();
     return dir;
@@ -270,7 +270,7 @@ static bool FHFetchTile(const std::string & url, std::vector<unsigned char> & da
     CURLcode res = curl_easy_perform(curl);
     long code = 0;
     curl_easy_getinfo(curl,CURLINFO_RESPONSE_CODE,&code);
-    //(a placeholder tile is no tile: the closest coarser one is shown)
+    // a placeholder tile is no tile: the closest coarser one is shown
     if(res != CURLE_OK || code != 200 || data.empty() || blank)
     {
         data.clear();

@@ -135,7 +135,7 @@ TEST(Distributions, FitQuantilesAndReturnPeriods)
             double v = Quantile(d,q);
             EXPECT_NEAR(Cdf(d,v),q,1e-5) << n << " " << q;
         }
-        //(the density is the derivative of the cdf)
+        // the density is the derivative of the cdf
         double v = Quantile(d,0.6), h = 1e-4 * std::max(1.0,std::fabs(v));
         EXPECT_NEAR(Pdf(d,v),(Cdf(d,v + h) - Cdf(d,v - h)) / (2 * h),1e-3 * std::max(1e-3,Pdf(d,v)) + 1e-6) << n;
     }
@@ -234,7 +234,7 @@ TEST(Networks, FloodImpactTopologyComponentsAndMatrix)
     EXPECT_GE(Features(top.Shapes(0)),36);
     EXPECT_NE(top.ctx->result_text.find("(0 dead ends)"),std::string::npos) << top.ctx->result_text;
     TRes top2 = Tool("NetworkTopology",{{"lines",lines.get()},{"split_crossings",false}});
-    //(without: only where ends touch, the corners and the ends on the outer lines)
+    // without: only where ends touch, the corners and the ends on the outer lines
     EXPECT_LT(Features(top2.Shapes(0)),Features(top.Shapes(0)));
     ShapeFile * roads = top.Shapes(0);
     //a flood over the column x 150180 to 150220: the north-south road at 150200 and the crossings on it
@@ -257,7 +257,7 @@ TEST(Networks, FloodImpactTopologyComponentsAndMatrix)
     EXPECT_EQ(Attr(p,"time_after",1),-1.0);
     EXPECT_NE(t.ctx->result_text.find("10 reachable, 0 slower, 20 cut off, 5 flooded"),std::string::npos) << t.ctx->result_text;
     EXPECT_NE(t.ctx->result_text.find("in 2 parts"),std::string::npos) << t.ctx->result_text;
-    //(every closed road is deep, every open road is dry)
+    // every closed road is deep, every open road is dry
     ShapeFile * r = t.Shapes(0);
     int cut = 0;
     for(int i = 0; i < Features(r); i++)
@@ -324,7 +324,7 @@ TEST(PatchMatch, TerrainGapsDrainAndChannelsContinue)
     std::normal_distribution<float> nd(0.0f,0.3f);
     std::vector<float> rough((size_t)(R) * C);
     for(float & v : rough) v = nd(rng);
-    //(slopes down to the south and to a channel in the middle column, 2 m deep; a little roughness)
+    // slopes down to the south and to a channel in the middle column, 2 m deep; a little roughness
     auto zf = [&](int r, int c){ float z = 100.0f - 0.2f * r + 0.15f * std::fabs((float)(c - 48)); if(std::abs(c - 48) <= 1) z -= 2.0f; return z + 0.05f * rough[(size_t)(r) * C + c]; };
     MapPtr dem = Make(R,C,zf);
     for(int r = 30; r < 60; r++) for(int c = 30; c < 66; c++) pcr::setMV(dem->data[r][c]);
@@ -393,13 +393,13 @@ TEST(Model3D, IsosurfaceOfASphereAndScriptParts)
     double worst = 0;
     for(size_t i = 0; i < m.pos.size(); i += 3)
     {
-        //(the middle of the field in the frame: x 0, z 0, y 195 above the lowest level)
+        // the middle of the field in the frame: x 0, z 0, y 195 above the lowest level
         double d = std::sqrt(m.pos[i] * m.pos[i] + std::pow(m.pos[i + 1] - 195.0,2) + m.pos[i + 2] * m.pos[i + 2]);
         worst = std::max(worst,std::fabs(d - 120.0));
     }
     EXPECT_LT(worst,3.0);
     //the normals point outward (to the higher distances): from the middle
-    //(the normals all point the same way through the sphere: oriented)
+    // the normals all point the same way through the sphere: oriented
     size_t in = 0, out = 0;
     for(size_t i = 0; i + 2 < m.normal.size(); i += 3)
     {
@@ -530,12 +530,12 @@ TEST(Server, SafetyChecks)
     EXPECT_EQ(status,401);
     h.headers = {"Authorization: Bearer " + token};
     ASSERT_TRUE(fhod::Request(base + "/collections",h,&out,"",err,&status)) << err;
-    //(DNS rebinding: another name than localhost is refused)
+    // DNS rebinding: another name than localhost is refused
     fhod::Http other = h;
     other.headers.push_back("Host: attacker.example:18764");
     EXPECT_FALSE(fhod::Request(base + "/collections",other,&out,"",err,&status));
     EXPECT_EQ(status,421);
-    //(a handler called by another web page: refused, also with the token)
+    // a handler called by another web page: refused, also with the token
     fhserve::AllowHandler("echo",true);
     fhod::Http post = h;
     post.method = "POST";
@@ -543,13 +543,13 @@ TEST(Server, SafetyChecks)
     post.headers.push_back("Origin: https://attacker.example");
     EXPECT_FALSE(fhod::Request(base + "/api/echo",post,&out,"",err,&status));
     EXPECT_EQ(status,403);
-    //(the token in the query is for reading only)
+    // the token in the query is for reading only
     fhod::Http qpost;
     qpost.method = "POST";
     qpost.body = "x";
     EXPECT_FALSE(fhod::Request(base + "/api/echo?token=" + token,qpost,&out,"",err,&status));
     EXPECT_EQ(status,401);
-    //(files: no hidden files)
+    // files: no hidden files
     std::filesystem::path dir = std::filesystem::temp_directory_path() / "fh_serve_safety";
     std::filesystem::create_directories(dir);
     { std::ofstream f(dir / ".secret"); f << "x"; }
@@ -559,19 +559,19 @@ TEST(Server, SafetyChecks)
     EXPECT_EQ(out,"ok");
     EXPECT_FALSE(fhod::Request(base + "/files/d/.secret",h,&out,"",err,&status));
     EXPECT_EQ(status,403);
-    //(methods other than GET, HEAD, POST, OPTIONS)
+    // methods other than GET, HEAD, POST, OPTIONS
     fhod::Http del = h;
     del.method = "DELETE";
     EXPECT_FALSE(fhod::Request(base + "/collections",del,&out,"",err,&status));
     EXPECT_EQ(status,405);
-    //(wrong tokens: the address is blocked, also for the right token)
+    // wrong tokens: the address is blocked, also for the right token
     fhod::Http wrong;
     wrong.headers = {"Authorization: Bearer wrong"};
     for(int i = 0; i < 10; i++) fhod::Request(base + "/collections",wrong,&out,"",err,&status);
     EXPECT_FALSE(fhod::Request(base + "/collections",h,&out,"",err,&status));
     EXPECT_EQ(status,429);
     fhserve::Stop();
-    //(other computers: never without a token)
+    // other computers: never without a token
     fhserve::Options pub;
     pub.port = 18765;
     pub.bind = "0.0.0.0";
@@ -586,7 +586,7 @@ namespace
 {
 std::string OnnxModel(const std::string & f)
 {
-    //(appended in place: "string(...) + ... + f" makes GCC 14 warn -Wstringop-overflow, a false positive)
+    // appended in place: "string(...) + ... + f" makes GCC 14 warn -Wstringop-overflow, a false positive
     std::string p(FH_TEST_DATA_DIR);
     p += "/../test/data/onnx/";
     p += f;
@@ -655,10 +655,10 @@ TEST(Onnx, MapsAreCheckedThenApplied)
     MapPtr b3 = Make(70,90,[](int, int){ return 50.0f; });
     pcr::setMV(b1->data[5][5]);
     std::vector<fhonnx::Output> outs;
-    //(two bands for a model of three: told plainly, nothing runs)
+    // two bands for a model of three: told plainly, nothing runs
     EXPECT_FALSE(fhonnx::Apply(OnnxModel("seg_deepness.onnx"),{b1.get(),b2.get()},{},outs,report,err));
     EXPECT_NE(err.find("The model takes 3 bands; 2 maps were given"),std::string::npos) << err;
-    //(cells of 1 m for a model of 10 m)
+    // cells of 1 m for a model of 10 m
     MapPtr fine = Make(70,90,[](int, int){ return 1.0f; },1.0);
     EXPECT_FALSE(fhonnx::Apply(OnnxModel("seg_deepness.onnx"),{fine.get(),fine.get(),fine.get()},{},outs,report,err));
     EXPECT_NE(err.find("resample the maps to about 10"),std::string::npos) << err;
@@ -732,7 +732,7 @@ TEST(Onnx, ObjectsAreDetectedAsBoxes)
     EXPECT_NEAR(Attr(sf,"score",0),0.9,1e-5);
     EXPECT_NEAR(Attr(sf,"width_m",0),60.0,1e-6);
     EXPECT_NE(report.find("4 objects (4 plane)"),std::string::npos) << report;
-    //(the first box: cells 7 to 13 of the first tile)
+    // the first box: cells 7 to 13 of the first tile
     BoundingBox bb = sf->GetLayer(0)->GetFeature(0)->GetBoundingBox();
     EXPECT_NEAR(bb.GetMinX(),150070.0,1e-6);
     EXPECT_NEAR(bb.GetMaxY(),450000.0 - 70.0,1e-6);
@@ -784,7 +784,7 @@ TEST(Onnx, ModelsOfTheCatalogAreDownloadedCheckedAndUsed)
         std::string t = fhonnx::Explain(s);
         EXPECT_NE(t.find("A test of super resolution"),std::string::npos) << t;
         EXPECT_NE(t.find("expects values of 0 to 255 (8-bit)"),std::string::npos) << t;
-        //(values far outside what the model expects: a warning)
+        // values far outside what the model expects: a warning
         MapPtr g = Make(16,16,[](int, int){ return 9000.0f; });
         std::vector<std::string> problems, warnings;
         fhonnx::Check(s,{g.get()},problems,warnings);
@@ -857,7 +857,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
     EXPECT_EQ(g.epsg,32631);
     EXPECT_NEAR(std::fmod(g.west,10.0),0.0,1e-9);
     EXPECT_GT(g.cols,600); EXPECT_GT(g.rows,500);
-    //(a request: bounds in the system of the grid, the bands and a mask in the evalscript, the period, the least cloudy)
+    // a request: bounds in the system of the grid, the bands and a mask in the evalscript, the period, the least cloudy
     std::map<std::string,std::string> o = {{"cloud","20"}};
     nlohmann::json b = fhcop::Body(*fhcop::PresetOf("s2-l2a"),"sentinel-2-l2a",{"B04","B08"},"2024-06-01T00:00:00Z","2024-06-30T23:59:59Z",o,g,0,0,100,50);
     EXPECT_EQ(b["input"]["bounds"]["properties"]["crs"],"http://www.opengis.net/def/crs/EPSG/0/32631");
@@ -867,7 +867,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
     std::string es = b["evalscript"];
     EXPECT_NE(es.find("bands: [\"B04\",\"B08\",\"dataMask\"], units: \"DN\""),std::string::npos) << es;
     EXPECT_NE(es.find("bands: 2, sampleType: \"FLOAT32\""),std::string::npos) << es;
-    //(the DEM: no period)
+    // the DEM: no period
     EXPECT_FALSE(fhcop::Body(*fhcop::PresetOf("dem"),"dem",{"DEM"},"","",{},g,0,0,10,10)["input"]["data"][0]["dataFilter"].contains("timeRange"));
     //requests in tiles of 64 x 64 to a stand-in of Copernicus, joined into one grid
     fhserve::Options so;
@@ -888,7 +888,7 @@ TEST(Copernicus, DatesGridsAndRequestsInTiles)
     std::atomic<bool> stop{false};
     std::atomic<int> requests{0};
     std::thread service([&]{ StandIn(stop,t.west,t.dx,requests); });
-    //(without an account: told how to get one)
+    // without an account: told how to get one
     fhcop::Login("","");
     std::vector<GeoMapf *> maps;
     std::vector<std::string> names;

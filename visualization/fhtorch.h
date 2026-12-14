@@ -658,8 +658,8 @@ inline PythonInfo & Python(bool force = false)
     static std::chrono::steady_clock::time_point last;
     static std::mutex m;
     std::lock_guard<std::mutex> lock(m);
-    //(found: kept; not found: looked for again after 5 seconds, so a Python or PyTorch installed while the program runs
-    //is found without a restart)
+    // found: kept; not found: looked for again after 5 seconds, so a Python or PyTorch installed while the program runs
+    //is found without a restart
     auto now = std::chrono::steady_clock::now();
     if(done && !force && (info.found || now - last < std::chrono::seconds(5))) return info;
     done = true;
@@ -673,7 +673,7 @@ inline PythonInfo & Python(bool force = false)
     PythonInfo first_numpy;
     for(const auto & c : Candidates())
     {
-        //(paths that do not exist are skipped quickly; names are searched on the path)
+        // paths that do not exist are skipped quickly; names are searched on the path
         if(c.first.find('/') != std::string::npos || c.first.find('\\') != std::string::npos)
         {
             if(!fs::exists(fs::path(c.first),ec)) continue;
@@ -737,7 +737,7 @@ inline std::string Dataset(const std::vector<const GeoMapf *> & pred, const GeoM
     if(H < P || W < P) P = std::max(16,std::min(H,W) / 16 * 16);
     stride = std::max(1,std::min(stride,P));
     size_t C = pred.size();
-    //(statistics of the predictors and the labels)
+    // statistics of the predictors and the labels
     std::vector<double> mean(C,0.0), sd(C,0.0);
     std::vector<double> cnt(C,0.0);
     for(size_t k = 0; k < C; k++)

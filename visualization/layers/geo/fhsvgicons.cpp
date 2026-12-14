@@ -61,7 +61,7 @@ std::string FHIconSvg(const std::string & name, const std::string & color)
         std::string body = b.svg;
         std::string c = color.empty()? std::string(b.color) : color;
         for(size_t p = body.find("{c}"); p != std::string::npos; p = body.find("{c}",p + c.size())) body.replace(p,3,c);
-        //(single quotes to double quotes: NanoSVG reads both, but some readers only the latter)
+        // single quotes to double quotes: NanoSVG reads both, but some readers only the latter
         std::replace(body.begin(),body.end(),'\'','"');
         return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">" + body + "</svg>";
     }
@@ -87,7 +87,7 @@ static NSVGimage * FHParseIcon(const std::string & icon, const std::string & col
 {
     std::string svg;
     if(!FHIconText(icon,color,svg,err)) return nullptr;
-    //(NanoSVG changes the text while it reads it)
+    // NanoSVG changes the text while it reads it
     std::vector<char> text(svg.begin(),svg.end());
     text.push_back(0);
     NSVGimage * img = nsvgParse(text.data(),"px",96.0f);
@@ -107,7 +107,7 @@ bool FHRasterizeIcon(const std::string & icon, int size, const std::string & col
     if(img == nullptr) return false;
     NSVGrasterizer * r = nsvgCreateRasterizer();
     rgba.assign((size_t)(size) * size * 4,0);
-    //(the image fits the square, centered)
+    // the image fits the square, centered
     float scale = (float)(size) / std::max(img->width,img->height);
     float tx = 0.5f * (size - img->width * scale), ty = 0.5f * (size - img->height * scale);
     nsvgRasterize(r,img,tx,ty,scale,rgba.data(),size,size,size * 4);
@@ -121,7 +121,7 @@ bool FHIconShapes(const std::string & icon, float size, const std::string & colo
     shapes.clear();
     NSVGimage * img = FHParseIcon(icon,color,err);
     if(img == nullptr) return false;
-    //(as the rasterizer: the image fits the square, centered; here around 0, 0)
+    // as the rasterizer: the image fits the square, centered; here around 0, 0
     float scale = size / std::max(img->width,img->height);
     float tx = -0.5f * img->width * scale, ty = -0.5f * img->height * scale;
     auto paint = [](const NSVGpaint & p, float opacity, float out[4])

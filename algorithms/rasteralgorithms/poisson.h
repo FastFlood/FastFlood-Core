@@ -112,7 +112,7 @@ inline void Solve(const PoissonProblem & p, std::vector<double> & u, double tol,
         nb(r,c - 1,ax); nb(r,c + 1,ax); nb(r - 1,c,ay); nb(r + 1,c,ay);
         b[i] = s;
     }
-    //(without fixed cells only the differences are known: the mean of f is taken out so a solution exists)
+    // without fixed cells only the differences are known: the mean of f is taken out so a solution exists
     if(!has_fixed)
     {
         double m = 0.0; size_t n = 0;

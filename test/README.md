@@ -4,7 +4,7 @@
 |-------|------|------|
 | unit | functions and classes (`test_*.cc`, GoogleTest, one program `test_suite`) | `ctest -L unit` |
 | feature | larger features with synthetic data: models, tools, scripting, simulations | `ctest -L feature` |
-| smoke | every program starts (`-help`) and refuses to run without a key (`_nokey`) | `ctest -L smoke` |
+| smoke | every program starts (`-help`) | `ctest -L smoke` |
 | app | scripts in the application (`test/app/*.as.in`, `fh -run`), with screenshots in `<build>/test_output` | `ctest -L app` (`FH_TEST_APP=ON`, needs a display) |
 | key | a model with the data services (needs `FH_TEST_KEY`) | `ctest -L key` |
 

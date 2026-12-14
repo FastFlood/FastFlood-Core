@@ -60,7 +60,7 @@ inline const std::vector<FHCrsInfo> & FHCrsList()
     static std::once_flag once;
     std::call_once(once,[]()
     {
-        //(a context of its own, with the folders where GDAL finds proj.db when the default ones do not have it)
+        // a context of its own, with the folders where GDAL finds proj.db when the default ones do not have it
         PJ_CONTEXT * ctx = proj_context_create();
         const char * db = proj_context_get_database_path(ctx);
         if(db == nullptr || db[0] == '\0')
@@ -99,7 +99,7 @@ inline const std::vector<FHCrsInfo> & FHCrsList()
                 c.south = p->south_lat_degree;
                 c.east = p->east_lon_degree;
                 c.north = p->north_lat_degree;
-                //(words separated by spaces, with a space in front: words are matched at their start)
+                // words separated by spaces, with a space in front: words are matched at their start
                 c.lower = " " + c.id + " " + c.name + " " + c.area + " " + c.kind;
                 std::transform(c.lower.begin(),c.lower.end(),c.lower.begin(),[](unsigned char ch){ return (std::isalnum(ch) || ch == '.' || ch >= 128)? (char)(std::tolower(ch)) : ' '; });
                 list.push_back(std::move(c));
@@ -170,7 +170,7 @@ inline std::vector<const FHCrsInfo *> FHCrsSearch(const std::string & text, size
         {
             continue;
         }
-        //(lower is better)
+        // lower is better
         double score = (double)(c.name.size()) * 0.01;
         std::string code = c.id.substr(c.id.find(':') + 1);
         std::string auth = c.id.substr(0,c.id.find(':'));
@@ -181,7 +181,7 @@ inline std::vector<const FHCrsInfo *> FHCrsSearch(const std::string & text, size
         if(covers)
         {
             score -= 10.0;
-            //(systems of a smaller area fit the place better: national and local grids before world systems)
+            // systems of a smaller area fit the place better: national and local grids before world systems
             double a = std::max(0.0,(c.east - c.west)) * std::max(0.0,(c.north - c.south));
             score += std::min(8.0,a / 4000.0);
         }
@@ -278,7 +278,7 @@ inline bool FHCrsPicker(const char * id, std::string & value, double lon, double
         code_w = std::min(code_w,code_max);
         ImGui::PopFont();
         float name_x = 4.0f * s + code_w + 14.0f * s;
-        //(a text cut to a width, ending in ... when it is longer)
+        // a text cut to a width, ending in ... when it is longer
         auto fit = [](const std::string & t, float w) -> std::string
         {
             if(ImGui::CalcTextSize(t.c_str()).x <= w) return t;
@@ -289,7 +289,7 @@ inline bool FHCrsPicker(const char * id, std::string & value, double lon, double
                 std::string x = t.substr(0,m) + "...";
                 if(ImGui::CalcTextSize(x.c_str()).x <= w) lo = m; else hi = m - 1;
             }
-            //(not in the middle of a character of UTF-8)
+            // not in the middle of a character of UTF-8
             while(lo > 0 && (t[lo] & 0xC0) == 0x80) lo--;
             return t.substr(0,lo) + "...";
         };

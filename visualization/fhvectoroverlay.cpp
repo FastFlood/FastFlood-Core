@@ -277,7 +277,7 @@ void FHRegisterVectorOverlayTools()
             double area = 0;
             if(r)
             {
-                //(one feature per separate area)
+                // one feature per separate area
                 OGRMultiPolygon * m = r->toMultiPolygon();
                 for(int i = 0; i < m->getNumGeometries(); i++)
                 {
@@ -309,7 +309,7 @@ void FHRegisterVectorOverlayTools()
                 g = Polygonal(g.get());
                 if(!ok) fixed++;
             }
-            //(overlaps: in the order of the file or the largest first, every shape loses what earlier ones have)
+            // overlaps: in the order of the file or the largest first, every shape loses what earlier ones have
             std::string ovm = ctx.args.GetText("overlaps","largest");
             std::vector<size_t> order(n);
             for(size_t i = 0; i < n; i++) order[i] = i;
@@ -332,7 +332,7 @@ void FHRegisterVectorOverlayTools()
                     if(ix.g[i]) ix.g[i]->getEnvelope(&ix.e[i]);
                 }
             }
-            //(merges a small polygon into the neighbour with the longest shared border; false: none)
+            // merges a small polygon into the neighbour with the longest shared border; false: none
             double min_area = ctx.args.GetNumber("min_area",1.0);
             auto merge = [&](const OGRGeometry * piece, size_t self) -> bool
             {
@@ -365,7 +365,7 @@ void FHRegisterVectorOverlayTools()
                     std::vector<int> small;
                     for(int p = 0; p < m->getNumGeometries(); p++) if(Area(m->getGeometryRef(p)) < min_area) small.push_back(p);
                     if(small.empty()) continue;
-                    //(a shape that is all small parts: merged as a whole when it has a neighbour)
+                    // a shape that is all small parts: merged as a whole when it has a neighbour
                     std::vector<char> gone(m->getNumGeometries(),0);
                     for(int p : small) { Geom piece(m->getGeometryRef(p)->clone()); if(merge(piece.get(),i)) { gone[(size_t)p] = 1; slivers++; } }
                     OGRMultiPolygon * rest = new OGRMultiPolygon();
@@ -387,7 +387,7 @@ void FHRegisterVectorOverlayTools()
                             const OGRPolygon * q = m->getGeometryRef(p);
                             for(int h = 0; h < q->getNumInteriorRings(); h++)
                             {
-                                //(a copy of the ring: addRing takes a non-const ring in older GDAL versions)
+                                // a copy of the ring: addRing takes a non-const ring in older GDAL versions
                                 OGRLinearRing inner(*q->getInteriorRing(h));
                                 OGRPolygon hole;
                                 hole.addRing(&inner);

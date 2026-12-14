@@ -175,7 +175,7 @@ inline std::vector<Shape2> GeneralizeCoverage(const std::vector<Shape2> & in, co
             std::vector<P2> o;
             if(key.front() == key.back() && key.size() > 3)
             {
-                //(a closed arc: split at the vertex farthest from the start, so both halves have fixed ends)
+                // a closed arc: split at the vertex farthest from the start, so both halves have fixed ends
                 size_t im = 1;
                 double dm = -1;
                 for(size_t i = 1; i + 1 < a.size(); i++) { double d = (a[i].x - a[0].x) * (a[i].x - a[0].x) + (a[i].y - a[0].y) * (a[i].y - a[0].y); if(d > dm) { dm = d; im = i; } }
@@ -201,7 +201,7 @@ inline std::vector<Shape2> GeneralizeCoverage(const std::vector<Shape2> & in, co
         Ring2 res;
         if(n >= 3)
         {
-            //(start at a node; a ring without nodes starts at its smallest vertex number, the same for both sides)
+            // start at a node; a ring without nodes starts at its smallest vertex number, the same for both sides
             size_t st = n;
             for(size_t i = 0; i < n; i++) if(node[(size_t)(rr.v[i])]) { st = i; break; }
             if(st == n) st = (size_t)(std::min_element(rr.v.begin(),rr.v.end()) - rr.v.begin());
@@ -222,7 +222,7 @@ inline std::vector<Shape2> GeneralizeCoverage(const std::vector<Shape2> & in, co
         rep.vertices_out += res.size();
         out[rr.s][rr.p].rings[rr.r] = res;
     }
-    //(dropped rings: a polygon without its outer ring goes, holes that went are removed)
+    // dropped rings: a polygon without its outer ring goes, holes that went are removed
     for(auto & s : out)
     {
         Shape2 keep;

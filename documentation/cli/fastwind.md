@@ -257,6 +257,20 @@ fastwind -key YOUR_API_KEY -sim \
 ```
 *The resulting wind vector fields can be ingested directly by `fastwildfire` using the `-fastwind` flag.*
 
+### Example 6: The Dynamic Mode (RANS) for One Wind
+`-dynamic` solves the steady Reynolds-averaged flow with k–ε turbulence for the wind of the boundary condition, a
+scenario or a forecast hour, instead of the fast solver. It writes the same outputs at the same layer heights. It is
+slower and more detailed: wakes, recirculation behind ridges and buildings, and turning in the valleys. The grid
+follows the terrain, the lowest layer is a tenth of the column width (1 to 10 m), and steep slopes are smoothed for
+the solver. `-dynamic_grid` sets the DEM cells per solver column and the largest number of iterations.
+`fastwind_gpu` (and the app) solve it on the GPU, chosen with `-dynamic_gpu auto|on|off`. With `-autohazard`, the
+12 sectors keep the fast solver. See [Dynamic models](../dynamic-models.md).
+
+```bash
+fastwind -sim -dem dem.tif -man 0.05 -vxbcond 10 -vybcond 0 -vtotout wind.tif -gout gust.tif -dynamic
+fastwind_gpu -sim -dem dem.tif -man 0.05 -vxbcond 0 -vybcond 15 -vtotout wind.tif -dynamic -dynamic_grid 2 3000
+```
+
 ---
 
 ## Aerodynamic Processes & Solver Parameters
@@ -359,6 +373,9 @@ fastwind -key YOUR_API_KEY -sim \
 | `-climate` | `STRING` | None | CMIP6 wind projection string (e.g. `ssp2452050q50`) |
 | `-cores` | `INT` | Auto | Multi-core thread count |
 | `-cog` | Flag | Off | Cloud-Optimized GeoTIFF raster formatting |
+| `-dynamic` | Flag | Off | The dynamic mode: the steady RANS solver (k–ε) for one wind instead of the fast solver |
+| `-dynamic_grid` | `INT INT` | `1 6000` | With `-dynamic`: DEM cells per solver column, and the largest number of iterations |
+| `-dynamic_gpu` | `auto\|on\|off` | `auto` | With `-dynamic`: the GPU (in `fastwind_gpu` and the app) |
 
 ---
 

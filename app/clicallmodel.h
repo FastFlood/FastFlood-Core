@@ -63,19 +63,19 @@ inline bool CLIRunModelFastFlood(FFInputs & g_input)
     }
 
     InputPrepareApplyHydrology(g_input);
-    //(the pre-calibrated Manning multiplier of the rivers, for the 1D channel roughness of the steady model)
+    // the pre-calibrated Manning multiplier of the rivers, for the 1D channel roughness of the steady model
     g_ff_precalib_man = g_input.ff_precalib_MAN && g_input.DEM && g_input.ff_precalib_MAN->nrRows() == g_input.DEM->nrRows()
             && g_input.ff_precalib_MAN->nrCols() == g_input.DEM->nrCols() ? g_input.ff_precalib_MAN.get() : nullptr;
 #ifdef FF_HAS_SLOPE_USED
     //the reach slope of the cross sections follows the water surface: the carved bed depth is added back
     g_ff_reach_height_add = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
 #endif
-    //(the permanent water for the river splits, in case the model routing is the first on this grid)
+    // the permanent water for the river splits, in case the model routing is the first on this grid
     g_ff_riversplit_mask = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
 #ifdef FF_HAS_SLOPE_USED
-    //(the mapped waterways keep a water level in the pre-distribution also below its drainage area threshold)
+    // the mapped waterways keep a water level in the pre-distribution also below its drainage area threshold
     g_ff_predist_waterway = g_input.WATERWAY? g_input.WATERWAY.get() : nullptr;
-    //(the depressions drawn by the user are stored with water, never filled)
+    // the depressions drawn by the user are stored with water, never filled
     g_ff_user_depr = g_input.USERDEPR? g_input.USERDEPR.get() : nullptr;
 #endif
 
@@ -111,7 +111,7 @@ inline bool CLIRunModelFastFlood(FFInputs & g_input)
 
         g_input.delta,
         g_input.diffusivity_coefficient,
-        g_input.man_chan * (float)(g_input.mult_man),   //(the channel roughness follows -mult_man too)
+        g_input.man_chan * (float)(g_input.mult_man),   // the channel roughness follows -mult_man too
 
         g_input.ff_ret_Q->data[0],
         0,
@@ -193,7 +193,7 @@ inline bool CLIRunModelFastFlood(FFInputs & g_input)
         g_input.ff_ret_AT? g_input.ff_ret_AT->data[0] : nullptr, //arrival time (hours)
         (float)(g_input.wh_threshold) //water height for the arrival time (m)
     );
-    //(the pre-calibration map belongs to this run)
+    // the pre-calibration map belongs to this run
     g_ff_precalib_man = nullptr;
 
     if(g_input.do_vout)
@@ -303,7 +303,7 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
 
                 g_input.delta,
                 g_input.diffusivity_coefficient,
-                g_input.man_chan * (float)(g_input.mult_man) * FFPrecalibChannelManningMean(g_input),   //(the channel roughness follows -mult_man too, and the pre-calibration: one value for the 1D channels of the dynamic model)
+                g_input.man_chan * (float)(g_input.mult_man) * FFPrecalibChannelManningMean(g_input),   // the channel roughness follows -mult_man too, and the pre-calibration: one value for the 1D channels of the dynamic model
 
                 g_input.ff_ret_Q->data[0],
                 0,
@@ -382,7 +382,7 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
             //arrival time: the same flood threshold as used elsewhere (option -obs_flood_wh)
             FF_FULLFLOOD.at_threshold = (float)(std::max(0.001,g_input.wh_threshold));
 
-            //(the cell size in meters: on a geographic grid CellSize() is in degrees, which gave a time step of ~0.001 s)
+            // the cell size in meters: on a geographic grid CellSize() is in degrees, which gave a time step of ~0.001 s
             float dx = (g_input.dx > 0.0)? (float)std::fabs(g_input.dx) : g_input.ff_ret_WH->CellSize();
             float dt = 30.0 * dx/10.0;//in seconds
             if(g_input.dt_set)

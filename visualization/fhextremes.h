@@ -76,7 +76,7 @@ inline std::vector<double> MEVLevels(const std::vector<double> & t, const std::v
     std::vector<double> peaks = Peaks(v,threshold,separation,&at);
     std::map<int,std::vector<double>> years;
     for(size_t k = 0; k < peaks.size(); k++) years[fhts::YearOf(t[at[k]])].push_back(peaks[k] - threshold);
-    //(years without events count too: F_year = 1)
+    // years without events count too: F_year = 1
     std::map<int,bool> all;
     for(size_t i = 0; i < t.size(); i++) if(std::isfinite(t[i]) && i < v.size() && std::isfinite(v[i])) all[fhts::YearOf(t[i])] = true;
     std::vector<fhdist::Dist> w;

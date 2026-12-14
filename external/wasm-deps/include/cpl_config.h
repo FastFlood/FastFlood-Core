@@ -10,7 +10,7 @@
 #endif
 
 /* --prefix directory for GDAL install */
-#define GDAL_PREFIX "/home/claude/wasmdeps/prefix"
+#define GDAL_PREFIX "/usr/local"
 
 /* The size of `int', as computed by sizeof. */
 #define SIZEOF_INT 4

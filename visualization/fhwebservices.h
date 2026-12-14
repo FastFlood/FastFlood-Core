@@ -89,7 +89,7 @@ inline std::string FHUrlParam(const std::string & url, const std::string & key, 
 inline size_t FHServiceCurlWrite(char * ptr, size_t size, size_t n, void * user)
 {
     std::string * s = (std::string *)(user);
-    if(s->size() > (size_t)(400) * 1024 * 1024) return 0;      //(at most 400 MB)
+    if(s->size() > (size_t)(400) * 1024 * 1024) return 0;      // at most 400 MB
     s->append(ptr,size * n);
     return size * n;
 }
@@ -116,8 +116,8 @@ inline bool FHHttpGet(const std::string & url, std::string & out, std::string & 
     CURLcode rc = curl_easy_perform(c);
     if(FHCurlIsCertificateError(rc))
     {
-        //(public map data: when this computer can not check the certificate, the request is repeated without the check,
-        //as the other downloads of map data do)
+        // public map data: when this computer can not check the certificate, the request is repeated without the check,
+        //as the other downloads of map data do
         out.clear();
         curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,0L);
         curl_easy_setopt(c,CURLOPT_SSL_VERIFYHOST,0L);
@@ -286,7 +286,7 @@ inline bool FHParseWMS(const std::string & xml, const std::string & url, std::ve
     }
     std::string version = FHXmlAttr(caps,"version");
     bool v13 = version.rfind("1.3",0) == 0;
-    //(the address of GetMap)
+    // the address of GetMap
     std::string getmap = FHServiceBase(url) + "?";
     if(const CPLXMLNode * gm = FHXmlFind(caps->psChild,"GetMap"))
     {
@@ -301,10 +301,10 @@ inline bool FHParseWMS(const std::string & xml, const std::string & url, std::ve
             }
         }
     }
-    //(the image formats: png when there is, it has transparency)
+    // the image formats: png when there is, it has transparency
     std::string format = "image/png";
     const CPLXMLNode * capab = FHXmlFind(caps->psChild,"Capability");
-    //(the layers with the coordinate systems they offer, which the layers below inherit)
+    // the layers with the coordinate systems they offer, which the layers below inherit
     std::vector<std::pair<const CPLXMLNode *,std::vector<std::string>>> stack;
     if(capab) for(const CPLXMLNode * l : FHXmlChildren(capab,"Layer")) stack.push_back({l,{}});
     while(!stack.empty())
@@ -347,8 +347,8 @@ inline bool FHParseWMS(const std::string & xml, const std::string & url, std::ve
             s.url = base + "EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=" + format + "&TRANSPARENT=TRUE";
         }else
         {
-            //(no web mercator: the images in a system of the service, reprojected to the tiles of the map; longitude and
-            //latitude when it has them, else its first system)
+            // no web mercator: the images in a system of the service, reprojected to the tiles of the map; longitude and
+            //latitude when it has them, else its first system
             std::string pick;
             for(const std::string & c : crs) if(c == "CRS:84" && v13) pick = c;
             for(const std::string & c : crs) if(pick.empty() && c == "EPSG:4326") pick = c;
@@ -391,7 +391,7 @@ inline bool FHParseWMTS(const std::string & xml, const std::string & url, std::v
         err = "Not WMTS capabilities";
         return false;
     }
-    //(the tile matrix sets in web mercator, and the prefix of the names of their levels: "", "EPSG:3857:", ...)
+    // the tile matrix sets in web mercator, and the prefix of the names of their levels: "", "EPSG:3857:", ...
     std::map<std::string,std::string> mercator;
     for(const CPLXMLNode * tms : FHXmlChildren(contents,"TileMatrixSet"))
     {
@@ -406,18 +406,18 @@ inline bool FHParseWMTS(const std::string & xml, const std::string & url, std::v
         if(!levels.empty())
         {
             std::string l0 = FHXmlText(levels[0],"Identifier");
-            //(levels named with a prefix and their number, such as EPSG:3857:0)
+            // levels named with a prefix and their number, such as EPSG:3857:0
             size_t k = l0.size();
             while(k > 0 && std::isdigit((unsigned char)(l0[k - 1]))) k--;
             prefix = l0.substr(0,k);
             if(l0.substr(k) != "0")
             {
-                continue;     //(a set that does not start at the level of the whole world is not drawn as {z})
+                continue;     // a set that does not start at the level of the whole world is not drawn as {z}
             }
         }
         mercator[id] = prefix;
     }
-    //(the other tile matrix sets: their levels, for tiles made by reprojecting, fhservicetiles.h)
+    // the other tile matrix sets: their levels, for tiles made by reprojecting, fhservicetiles.h
     std::map<std::string,nlohmann::json> other;
     for(const CPLXMLNode * tms : FHXmlChildren(contents,"TileMatrixSet"))
     {
@@ -482,7 +482,7 @@ inline bool FHParseWMTS(const std::string & xml, const std::string & url, std::v
         }
         if(tmpl.empty())
         {
-            //(key value pairs)
+            // key value pairs
             tmpl = base + "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=" + id + "&STYLE=" + style + "&TILEMATRIXSET=" + set +
                    "&TILEMATRIX={TileMatrix}&TILEROW={TileRow}&TILECOL={TileCol}&FORMAT=" + (format.empty()? std::string("image/png") : format);
         }
@@ -499,7 +499,7 @@ inline bool FHParseWMTS(const std::string & xml, const std::string & url, std::v
             rep("{TileRow}","{y}");
             rep("{TileCol}","{x}");
         }
-        //(dimensions such as {Time}: the default of the layer)
+        // dimensions such as {Time}: the default of the layer
         for(const CPLXMLNode * d : FHXmlChildren(l,"Dimension"))
         {
             rep("{" + FHXmlText(d,"Identifier") + "}",FHXmlText(d,"Default"));
@@ -587,10 +587,10 @@ inline bool FHParseArcGIS(const std::string & text, const std::string & url, std
     }
     std::string base = FHServiceBase(url);
     std::string lb = FHLower(base);
-    //(the services directory or a folder: its folders and services)
+    // the services directory or a folder: its folders and services
     if(j.contains("services") || j.contains("folders"))
     {
-        //(the root of rest/services, to which the names of the services are relative)
+        // the root of rest/services, to which the names of the services are relative
         size_t p = lb.find("/rest/services");
         std::string root = p != std::string::npos? base.substr(0,p + 14) : base;
         for(const auto & f : j.value("folders",nlohmann::json::array()))
@@ -639,7 +639,7 @@ inline bool FHParseArcGIS(const std::string & text, const std::string & url, std
         }
         out.push_back(s);
     }
-    //(the layers of a MapServer or FeatureServer: features, and for a MapServer also the image of one layer)
+    // the layers of a MapServer or FeatureServer: features, and for a MapServer also the image of one layer
     if(mapserver || featureserver)
     {
         for(const auto & l : j.value("layers",nlohmann::json::array()))
@@ -656,7 +656,7 @@ inline bool FHParseArcGIS(const std::string & text, const std::string & url, std
             }
         }
     }
-    //(one layer: …/FeatureServer/3 or …/MapServer/3)
+    // one layer: …/FeatureServer/3 or …/MapServer/3
     if(out.empty() && (j.contains("geometryType") || j.value("type",std::string()) == "Feature Layer"))
     {
         out.push_back({"features",j.value("name",title),std::to_string(j.value("id",0)),base,j.value("description",std::string())});
@@ -747,7 +747,7 @@ inline bool FHDownloadFeatures(const FHServiceLayer & l, const BoundingBox & are
     std::string src = l.url;
     std::string tmp = out_file + ".download";
     nlohmann::json all = {{"type","FeatureCollection"},{"features",json::array()}};
-    std::string raw_other;          //(an answer that is not GeoJSON: GML of a WFS)
+    std::string raw_other;          // an answer that is not GeoJSON: GML of a WFS
     auto add_features = [&](const std::string & text) -> int
     {
         json j = json::parse(text,nullptr,false);
@@ -764,7 +764,7 @@ inline bool FHDownloadFeatures(const FHServiceLayer & l, const BoundingBox & are
     if(src.rfind("WFS:",0) == 0)
     {
         std::string base = src.substr(4);
-        //(WFS 2.0 with the bbox in EPSG:4326 as latitude, longitude)
+        // WFS 2.0 with the bbox in EPSG:4326 as latitude, longitude
         std::snprintf(bb,sizeof(bb),"%.8f,%.8f,%.8f,%.8f,urn:ogc:def:crs:EPSG::4326",area.GetMinY(),area.GetMinX(),area.GetMaxY(),area.GetMaxX());
         std::string url = base + "?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=" + l.name + "&COUNT=" + std::to_string(max) +
                           "&OUTPUTFORMAT=application/json&SRSNAME=urn:ogc:def:crs:EPSG::4326&BBOX=" + bb;
@@ -772,7 +772,7 @@ inline bool FHDownloadFeatures(const FHServiceLayer & l, const BoundingBox & are
         if(!FHHttpGet(url,text,err)) return false;
         if(add_features(text) < 0)
         {
-            //(no GeoJSON: GML, which GDAL reads)
+            // no GeoJSON: GML, which GDAL reads
             std::string url2 = base + "?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=" + l.name + "&COUNT=" + std::to_string(max) + "&BBOX=" + bb;
             if(!FHHttpGet(url2,raw_other,err)) return false;
         }
@@ -785,7 +785,7 @@ inline bool FHDownloadFeatures(const FHServiceLayer & l, const BoundingBox & are
             std::string text;
             if(!FHHttpGet(url,text,err)) return false;
             if(add_features(text) <= 0) break;
-            //(the next page)
+            // the next page
             std::string next;
             json j = json::parse(text,nullptr,false);
             for(const auto & lk : j.value("links",json::array()))
@@ -815,7 +815,7 @@ inline bool FHDownloadFeatures(const FHServiceLayer & l, const BoundingBox & are
             if(n == 0) break;
             offset += n;
             json j = json::parse(text,nullptr,false);
-            //(more pages only when the service says the limit was reached)
+            // more pages only when the service says the limit was reached
             bool more = !j.is_discarded() && (j.value("exceededTransferLimit",false) || (j.contains("properties") && j["properties"].value("exceededTransferLimit",false)));
             if(!more) break;
         }

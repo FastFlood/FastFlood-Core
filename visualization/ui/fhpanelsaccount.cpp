@@ -185,7 +185,7 @@ std::string Count(double v)
 
 void FHShell::DrawAccount()
 {
-    //(the account is a tab of the settings: the panel of the settings, on that tab)
+    // the account is a tab of the settings: the panel of the settings, on that tab
     m_SettingsTab = 1;
     ShowDrawer(Drawer::Settings);
     DrawSettings();
@@ -371,6 +371,12 @@ void FHShell::DrawAccountBody()
     }
 }
 
+// the switches of the desktop while models run, and the ffmpeg of animations (fhdesktopui.cpp)
+void FHDesktopSettingsUI();
+// the color scales and the catalog of models (fhsettingsfiles.cpp)
+void FHDataFilesSettingsUI();
+void FHLanguageSettingsUI();
+
 void FHShell::DrawSettings()
 {
     const FHUI::Palette & c = FHUI::Colors();
@@ -387,7 +393,7 @@ void FHShell::DrawSettings()
         m_SettingsTab = tab;
     }
     ImGui::Spacing();
-    //(the tabs stay, the rest scrolls)
+    // the tabs stay, the rest scrolls
     ImGui::BeginChild("##settingsbody",ImVec2(0,0),ImGuiChildFlags_None,ImGuiWindowFlags_None);
     if(m_SettingsTab == 1)
     {
@@ -414,7 +420,7 @@ void FHShell::DrawSettings()
         FHUI::SectionHeader("Links of fastflood.org");
         if(FHLinkHandlerSupported())
         {
-            //(the website's "Open in FastHazard": fasthazard://open?modelid=..., fhlinkhandler.h)
+            // the website's "Open in FastHazard": fasthazard://open?modelid=..., fhlinkhandler.h
             static int registered = -1;
             if(registered < 0) registered = FHLinkHandlerRegistered()? 1 : 0;
             if(registered == 1)
@@ -453,7 +459,7 @@ void FHShell::DrawSettings()
             }
             FHUI::Tooltip("In scripts and in the console the name of a file is its data: slope.tif = Slope(dem.tif); loads dem.tif from the working folder and saves slope.tif (maps, vectors and tables). The editor completes the names of the files of the working folder.");
         }
-        //(the programs of the hazard models: not where programs can not be started, the browser; fhplatform.h)
+        // the programs of the hazard models: not where programs can not be started, the browser; fhplatform.h
         if(!fhplatform::Caps().run_programs)
         {
             ImGui::EndChild();
@@ -473,6 +479,7 @@ void FHShell::DrawSettings()
         EndDrawer();
         return;
     }
+    FHLanguageSettingsUI();
     FHUI::SectionHeader("Appearance");
     int t = FHSegmented("##theme",{ICON_LC_SUN "  Light",ICON_LC_MOON "  Dark"},FHUI::IsLight()? 0 : 1);
     if(t >= 0 && (t == 0) != FHUI::IsLight())
@@ -481,7 +488,7 @@ void FHShell::DrawSettings()
     }
     ImGui::Spacing();
     FHFieldLabel("Interface size","Smaller shows more of the map",false);
-    //(M is compact: most room for the map)
+    // M is compact: most room for the map
     static const float sizes[] = {0.62f,0.75f,0.9f,1.05f,1.3f};
     int cur = 1;
     for(int i = 0; i < 5; i++)
@@ -496,6 +503,8 @@ void FHShell::DrawSettings()
     {
         SetUIScale(sizes[ns]);
     }
+    FHDesktopSettingsUI();
+    FHDataFilesSettingsUI();
     FHUI::SectionHeader("3D view");
     {
         FHTerrain & terr = m_Window->GetMapWidget()->Terrain();
@@ -503,7 +512,7 @@ void FHShell::DrawSettings()
         int src = FHSegmented("##terrain",{"Flat","Open terrain","Copernicus 30 m","Raster layer"},terr.source);
         if(src == FHTerrain::Layer && src != terr.source)
         {
-            //(a raster of the map: the one chosen before, else the first)
+            // a raster of the map: the one chosen before, else the first
             std::string pick = terr.layer;
             if(pick.empty())
             {
@@ -911,7 +920,7 @@ void FHShell::DrawStorageSettings()
         measuring = st.measuring;
         clearing = st.clearing;
     }
-    //(measured while the section is seen, at most every 10 seconds)
+    // measured while the section is seen, at most every 10 seconds
     double now = ImGui::GetTime();
     if(!measuring && !clearing && (st.measured_at < 0.0 || now - st.measured_at > 10.0))
     {
@@ -924,7 +933,7 @@ void FHShell::DrawStorageSettings()
     if(usage.empty()) ImGui::TextColored(c.text_secondary,"Measuring...");
     else ImGui::TextColored(c.text_secondary,"%s in caches and temporary files%s",fhcache::SizeText(total).c_str(),clearing? " (clearing...)" : "");
 
-    //(the files of the layers and the data that are open stay, with the display caches of the open large layers)
+    // the files of the layers and the data that are open stay, with the display caches of the open large layers
     auto clear = [this](std::vector<fhcache::Kind> which)
     {
         std::set<std::string> use;
@@ -978,7 +987,7 @@ void FHShell::DrawStorageSettings()
         ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
         ImGui::TextColored(c.text_secondary,"%s",size.c_str());
         ImGui::PopFont();
-        //(the limit of the kind, in MB; beyond it the oldest files go when they are not in use)
+        // the limit of the kind, in MB; beyond it the oldest files go when they are not in use
         {
             int mb = (int)(fhcache::LimitMB(k.key));
             ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - 2.0f * bw - 8.0f * s - 110.0f * s);

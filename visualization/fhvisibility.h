@@ -81,13 +81,13 @@ inline void Viewshed(const GeoMapf * dem, int r0, int c0, double oh, double th, 
             bool visible = true;
             if(dist > 0)
             {
-                double target = (zt + th - eye) / dist;     //(the slope of the line of sight to the target)
+                double target = (zt + th - eye) / dist;     // the slope of the line of sight to the target
                 int n = (int)(std::max(std::fabs((double)(c - c0)),std::fabs((double)(r - r0))) * 2);
                 for(int i = 1; i < n; i++)
                 {
                     double t = (double)(i) / n;
                     int ri = (int)(std::lround(r0 + t * (r - r0))), ci = (int)(std::lround(c0 + t * (c - c0)));
-                    //(the samples near the ends fall in the cells of the observer or the target: those do not hide it)
+                    // the samples near the ends fall in the cells of the observer or the target: those do not hide it
                     if((ri == r && ci == c) || (ri == r0 && ci == c0)) continue;
                     float z = dem->data[ri][ci];
                     if(pcr::isMV(z)) continue;

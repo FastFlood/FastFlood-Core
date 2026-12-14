@@ -146,7 +146,7 @@ inline bool Classify(const std::vector<const GeoMapf *> & bands, const GeoMapf *
     }
     Adam opt;
     opt.m_lrate = o.rate;
-    //(an epoch at a time, for progress and cancelling)
+    // an epoch at a time, for progress and cancelling
     for(int e = 0; e < std::max(1,o.epochs); e++)
     {
         net.fit(opt,X,Y,std::max(1,o.batch),1,e == 0? o.seed : -1);

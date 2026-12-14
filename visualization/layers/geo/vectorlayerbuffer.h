@@ -82,7 +82,7 @@ public:
               MapLayerStyle & st, GeoProjection map, const RangeOf & range = nullptr)
     {
         if(sf == nullptr || !target) return;
-        //(the colors from an attribute: the range of the style, else the one given, else that of the values)
+        // the colors from an attribute: the range of the style, else the one given, else that of the values
         const std::string & attr = st.m_FillStyle.m_AttributeName;
         double vmin = st.m_FillStyle.m_Range.GetMin(), vmax = st.m_FillStyle.m_Range.GetMax();
         bool has_range = vmax > vmin;
@@ -103,7 +103,7 @@ public:
                 vmax = mx > mn? mx : mn + 1.0;
             }
             std::shared_ptr<GLGeometryList> gl = sf->GetLayerCount() > 0? std::shared_ptr<GLGeometryList>(sf->GetLayer(0)->GetGLGeometryList()) : std::make_shared<GLGeometryList>();
-            //(no transformation between equal coordinate systems: it can swap or garble axes)
+            // no transformation between equal coordinate systems: it can swap or garble axes
             GeoProjection f = from;
             if(!f.IsEqualTo(map) && !f.IsGeneric() && !map.IsGeneric())
             {

@@ -71,7 +71,7 @@ inline double Statistic(const std::vector<double> & v, const std::vector<double>
     }
     if(m == "gdd")
     {
-        //(the degrees above the base, limited at the upper temperature)
+        // the degrees above the base, limited at the upper temperature
         double s = 0;
         for(double a : ok) s += std::max(0.0,std::min(a,upper) - threshold);
         return s;
@@ -165,7 +165,7 @@ inline std::vector<Sample> Random(const GeoMapf * m, int count, const std::strin
     if(total == 0) return out;
     double dx, dy;
     fhgis::CellMeters(m,dx,dy);
-    //(a grid of the chosen points for the distance)
+    // a grid of the chosen points for the distance
     double gc = std::max(min_dist,std::max(dx,dy));
     std::map<std::pair<int,int>,std::vector<int>> grid;
     auto far_enough = [&](int r, int c)

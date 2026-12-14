@@ -167,7 +167,7 @@ inline std::map<double,std::pair<std::vector<double>,std::vector<double>>> FHIdf
         I.push_back(y);
         dur = s.x;
     }
-    //(per duration, a longer return period has a larger intensity; the curves can come in any order)
+    // per duration, a longer return period has a larger intensity; the curves can come in any order
     std::vector<size_t> order(rps.size());
     std::iota(order.begin(),order.end(),0);
     std::sort(order.begin(),order.end(),[&](size_t a, size_t b) { return rps[a] < rps[b]; });

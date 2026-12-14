@@ -214,7 +214,7 @@ TEST(GisMoreSuite, EvolutionGroundwaterAndUrban)
     ASSERT_TRUE(g.ok);
     ASSERT_EQ(g.ctx->Outputs().size(),4u);                         // two heads, depth and velocity
     EXPECT_NE(g.ctx->result_text.find("water balance"),std::string::npos);
-    //(with seepage the water table stays near the terrain: never far above it)
+    // with seepage the water table stays near the terrain: never far above it
     EXPECT_NE(g.ctx->result_text.find("seepage"),std::string::npos);
     for(int r = 0; r < 40; r++) for(int c = 0; c < 40; c++) EXPECT_GT(g.Map(2)->data[r][c],-2.0f);
     TRes ge = Tool("Groundwater",{{"top",dem.get()},{"layers",1},{"recharge",300.0},{"seepage",false},{"fixed_edges",true}});

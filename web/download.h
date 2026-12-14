@@ -306,7 +306,7 @@ inline std::vector<GeoMapf*> GetRasterListFromByteArray(const std::string &ba, s
 
 }
 
-//(a counter for names of in-memory files of their own: vector tiles are parsed on several threads at once)
+// a counter for names of in-memory files of their own: vector tiles are parsed on several threads at once
 inline std::atomic<unsigned long long> g_pmtile_vsimem_counter{0};
 
 inline ShapeFile * GetPMShapeFileFromByteArray(std::string &vectorData, std::string format= "PMTiles", std::string ext = ".pmtiles")

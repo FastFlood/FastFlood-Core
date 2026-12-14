@@ -191,7 +191,7 @@ void FHRegisterNetworkTools()
                 f->AddShape(new LSMPoint(people[i].first,people[i].second));
                 int id = ol->AddFeature(f);
                 bool ok = u >= 0 && std::isfinite(time[(size_t)(u)]);
-                //(the walk to the network at 5 km/h)
+                // the walk to the network at 5 km/h
                 double t = ok? time[(size_t)(u)] + d / (5.0 / 3.6) : std::nan("");
                 ol->SetFeatureAttribute(id,"shelter",ok? (double)(which[(size_t)(u)] + 1) : std::nan(""));
                 ol->SetFeatureAttribute(id,"time_min",ok? t / 60.0 : std::nan(""));

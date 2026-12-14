@@ -312,7 +312,7 @@ public:
                                 }
                             }
                         }
-                        //(the jumps: a step between neighbours of the grid far larger than the usual step)
+                        // the jumps: a step between neighbours of the grid far larger than the usual step
                         std::vector<double> steps;
                         for(int r = 0; r < m_y; r++)
                         {

@@ -2,8 +2,8 @@
 #include "test_helpers.h"
 #include "app/fs_cli/fs_mainclifunc.h"
 
-// the fastslide command line program (fsmainclifunc, the same function as fastslide.exe): the options and the licence
-// check (the program once compiled its main without it: the switch of FF_HAS_AUTH before the slide headers)
+// the fastslide command line program (fsmainclifunc, the same function as fastslide.exe): the options and runs without a
+// key
 
 namespace
 {
@@ -21,17 +21,11 @@ TEST(FastslideCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastslideCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastslideCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastslideCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastslide_licence");
-    std::unique_ptr<GeoMapf> dem(FHTestValley(40,60,10.0,true));
-    std::string f = FHTestWrite(dem.get(),dir,"dem.tif");
-    EXPECT_LT(RunProgram({"-dem",f,"-sim"}),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 // a run as on the command line: the automatic setup with the downloads of the data (FF_CLI_KEY; skipped without it)

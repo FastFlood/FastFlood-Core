@@ -387,7 +387,7 @@ inline py::tuple RunTool(const std::string & id, py::dict kwargs)
             ctx.args.Set(name,BoxOf(v.cast<std::vector<double>>()));
         }else if(py::isinstance<py::sequence>(v))
         {
-            //(a list of values as the text of the program: separated by ;)
+            // a list of values as the text of the program: separated by ;
             std::string s;
             for(py::handle x : v) s += (s.empty()? "" : ";") + std::string(py::str(x));
             ctx.args.Set(name,s);
@@ -727,7 +727,7 @@ PYBIND11_MODULE(_core,m)
         .def_property_readonly("name",[](const PyData & d){ return d.item->Name(); })
         .def("text",[](const PyData & d)
         {
-            //(the table as CSV, the text as it is)
+            // the table as CSV, the text as it is
             std::filesystem::path p = TempFile(d.item->Kind() == DataKind::Table? ".csv" : ".txt");
             SaveItem(*d.item,fhutf8::PathText(p),"");
             std::string t = ReadText(p);
@@ -838,7 +838,7 @@ PYBIND11_MODULE(_core,m)
     m.def("has_remembered",[](){ return GetSessionManager().HasRemembered(); });
     m.def("sign_out",[](bool forget)
     {
-        //(forget: also the remembered session, of the program too; else only this process)
+        // forget: also the remembered session, of the program too; else only this process
         if(forget) GetSessionManager().SignOut();
         else GetSessionManager().UseKey("");
         GetCommandLineSettings().key.clear();

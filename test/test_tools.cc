@@ -116,7 +116,7 @@ TEST(ToolsSuite, InterpolationMethods)
     for(auto rc : std::vector<std::pair<int,int>>{{5,5},{5,45},{45,5},{45,45},{25,25}}) pts->data[rc.first][rc.second] = (float)(rc.second);
     for(const char * m : {"inverse distance","nearest","linear","moving average"})
     {
-        //(linear: Delaunay triangles of GDAL, which needs QHull)
+        // linear: Delaunay triangles of GDAL, which needs QHull
         if(std::string(m) == "linear" && !GDALHasTriangulation()) { std::cout << "skipped linear: GDAL is built without QHull" << std::endl; continue; }
         ToolResult r = RunTool("Interpolate",{{"grid",pts.get()},{"method",std::string(m)},{"radius",100.0}});
         ASSERT_TRUE(r.Map()) << m;
@@ -222,12 +222,12 @@ TEST(ToolsSuite, WindFieldAroundABuilding)
     double finite = 0;
     for(int r = 0; r < u->nrRows(); r++) for(int c = 0; c < u->nrCols(); c++) if(std::isfinite(u->data[r][c]) && std::isfinite(v->data[r][c])) finite++;
     EXPECT_EQ(finite,(double)(u->nrRows()) * u->nrCols());
-    //(the wind along +y: the lee is on one side of the building in y; beside it the wind passes)
+    // the wind along +y: the lee is on one side of the building in y; beside it the wind passes
     auto speed = [&](int r, int c){ return std::hypot(u->data[r][c],v->data[r][c]); };
     double lee = std::min(speed(22,30),speed(38,30)), side = speed(30,10);
     EXPECT_LT(lee,side);
     EXPECT_GT(side,1.0);
-    //(inconsistent layers: an error, not a crash)
+    // inconsistent layers: an error, not a crash
     ToolContext bad;
     bad.add_to_catalog = false;
     bad.args.Set("dem",std::any(dem.get()));

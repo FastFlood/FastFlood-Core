@@ -5,6 +5,11 @@
 #include "fhgismore.h"
 #include "fhsurfacetools.h"
 #include "fhanimation.h"
+#include "fhmultiphase.h"
+#include "fhwindrans.h"
+#if FH_EXPERIMENTAL
+#include "../experimental/multihazard/mhtools.h"
+#endif
 #include "fhgisanalysis.h"
 #include "fhforecast.h"
 #include "../algorithms/terrain/terrainindices.h"
@@ -55,6 +60,11 @@ void FHRegisterGisMoreTools()
     using namespace fhgis;
     FHRegisterVectorOverlayTools();
     FHRegisterAnimationTools();
+    FHRegisterMultiphaseTools();
+    FHRegisterWindRansTools();
+#if FH_EXPERIMENTAL
+    FHRegisterExperimentalTools();
+#endif
     FHRegisterForecastTools();
     FHRegisterFireTools();
     const std::string terrain = "Terrain/Landforms";
@@ -506,7 +516,7 @@ void FHRegisterGisMoreTools()
             if(sp.size() < 2) { ctx.error = "At least 2 points on the elevation model"; return false; }
             std::vector<int> seen;
             std::vector<fhalg::SightPair> net = fhalg::VisibilityNetwork(GridOf(dem),sp,ctx.args.GetNumber("observer",2.0),ctx.args.GetNumber("target",2.0),ctx.args.GetNumber("max_distance",0.0),seen);
-            //(the layers are in the crs of the elevation model)
+            // the layers are in the crs of the elevation model
             ShapeLayer * l = nullptr, * lp = nullptr;
             ShapeFile * lines = NewLayerLike(s,{"from","to","distance"},l);
             ShapeFile * pts = NewLayerLike(s,{"point","seen"},lp);

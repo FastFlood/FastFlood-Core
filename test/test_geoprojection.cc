@@ -37,7 +37,7 @@ TEST(GeoProjectionSuite, DomainSizeInDegreesWithoutProj)
 {
     double km2 = GetDomainSizeKMetersSquare(5.973223291089118,52.207241065763405,6.024511481964817,52.17580017463872);
     EXPECT_NEAR(km2,12.25,0.05);
-    //(web mercator metres as they were)
+    // web mercator metres as they were
     EXPECT_NEAR(GetDomainSizeKMetersSquare(0.0,2000.0,2000.0,0.0),4.0,1e-6);
 }
 

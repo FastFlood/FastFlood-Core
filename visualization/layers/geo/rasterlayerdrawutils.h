@@ -142,7 +142,7 @@ inline void DrawRasterBufferToScreen(std::shared_ptr<GLMSAARenderTarget> rendert
     glad_glUniform1i(ishs_loc,s.m_IsHS? 1:0);
     glad_glUniform1i(glad_glGetUniformLocation(program->m_program,"hs_mode"),s.m_HSMode);
     glad_glUniform1i(glad_glGetUniformLocation(program->m_program,"interp_mode"),std::clamp(s.m_Interpolation,0,2));
-    //(the part of the texture with the data: a streamed window fills its top left)
+    // the part of the texture with the data: a streamed window fills its top left
     glad_glUniform2f(glad_glGetUniformLocation(program->m_program,"data_frac"),std::clamp(data_frac_x,1e-6f,1.0f),std::clamp(data_frac_y,1e-6f,1.0f));
     {
         //meters per unit of the coordinates: longitude and latitude (a layer in degrees) need a scale for the slopes
@@ -330,7 +330,7 @@ inline void DrawVectorFieldBufferToScreen(std::shared_ptr<GLMSAARenderTarget> re
         vref = s.m_Intervalb1.GetMax();
     }else
     {
-        //(the largest speed of the view, between 0.5 and 5 m/s: faster flow is the longest and reddest arrow)
+        // the largest speed of the view, between 0.5 and 5 m/s: faster flow is the longest and reddest arrow
         vref = std::max(0.5f, std::min(5.0f, vref));
     }
     if(!(vref > 0.01f) || !std::isfinite(vref))

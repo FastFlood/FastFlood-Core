@@ -71,7 +71,7 @@ public:
         bool dirty = m_Dirty.load();
         {
             std::lock_guard<std::mutex> lock(m_Mutex);
-            //(another raster as the heights, or the raster changed: made again)
+            // another raster as the heights, or the raster changed: made again
             bool same = !dirty && (source != Layer || m_GridLayer == lname);
             //the same area failed just now: not again every frame (after moving the view it tries again)
             if(same && m_FailedSource == source && m_Failed.GetSizeX() > 0.0 && m_Failed.GetMinX() <= ext.GetMinX() && m_Failed.GetMaxX() >= ext.GetMaxX() &&

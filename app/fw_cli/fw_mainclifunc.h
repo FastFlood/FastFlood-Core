@@ -44,6 +44,7 @@
 #include "fwoutput.h"
 #include "fwoptions.h"
 #include "fwcallmodel.h"
+#include "fwdynamic.h"
 
 int fwmainclifunc(int argc, const char ** argv)
 {
@@ -143,10 +144,6 @@ int fwmainclifunc(int argc, const char ** argv)
 #if FF_HAS_AUTH
 
     ff_input_token = CLICheckAuth(g_parser,ff_input_token);
-    if(ff_input_token == "")
-    {
-        return -1;
-    }
 #else
     if(g_parser.IsArgSet("key"))
     {
@@ -177,6 +174,10 @@ int fwmainclifunc(int argc, const char ** argv)
         }
     }
 
+    if(g_parser.IsArgSet("autohazard") && g_parser.IsArgSet("dynamic"))
+    {
+        FF::coutI << "[FastWind] -dynamic is for one wind (-autoscenario, -forecast or a boundary condition); -autohazard runs its 12 directions with the fast solver" << std::endl;
+    }
     if(g_parser.IsArgSet("autohazard"))
     {
         int num_cores = std::thread::hardware_concurrency();
@@ -380,6 +381,13 @@ int fwmainclifunc(int argc, const char ** argv)
             update_max(input.fw_ret_VZ_100m, result_input.fw_ret_VZ_100m);
         }
 
+    } else if(g_parser.IsArgSet("dynamic")) {
+        //the dynamic mode: the RANS solver for this wind
+        if(FWCallDynamic(g_parser,input) < 0)
+        {
+            FF::coutE << "Error while running the dynamic model" << std::endl;
+            return -1;
+        }
     } else {
         //based on this DEM, start the modelling
         if(FWCallModel(input,false) < 0)

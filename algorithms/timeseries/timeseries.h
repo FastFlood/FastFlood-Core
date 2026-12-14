@@ -270,7 +270,7 @@ inline int DetectPeriod(const std::vector<double> & x, int max_lag)
     max_lag = std::min(max_lag,(int)(x.size() / 2));
     if(max_lag < 4) return 0;
     std::vector<double> r = AutoCorrelation(x,max_lag);
-    //(the first peak nearly as high as the highest: not a multiple of the period)
+    // the first peak nearly as high as the highest: not a multiple of the period
     double top = 0.2;
     for(int l = 2; l < max_lag; l++) if(r[(size_t)l] > r[(size_t)l - 1] && r[(size_t)l] >= r[(size_t)l + 1]) top = std::max(top,r[(size_t)l]);
     for(int l = 2; l < max_lag; l++) if(r[(size_t)l] > r[(size_t)l - 1] && r[(size_t)l] >= r[(size_t)l + 1] && r[(size_t)l] >= 0.85 * top && r[(size_t)l] > 0.2) return l;
@@ -293,7 +293,7 @@ inline std::vector<double> FillGaps(const std::vector<double> & v)
     std::vector<int> f(v.size(),QOk);
     for(size_t i = 0; i < v.size(); i++) if(!std::isfinite(v[i])) f[i] = QMissing;
     std::vector<double> o = CleanSeries(v,f,NaN(),true);
-    //(the ends: the nearest value)
+    // the ends: the nearest value
     size_t a = 0;
     while(a < o.size() && !std::isfinite(o[a])) a++;
     for(size_t i = 0; i < a && a < o.size(); i++) o[i] = o[a];
@@ -594,7 +594,7 @@ inline std::vector<double> SyntheticSeries(const std::vector<double> & values, s
     if(n < 8) return out;
     if(period < 0) period = DetectPeriod(x,(int)(std::min<size_t>(n / 2,400)));
     int m = std::max(1,period);
-    //(a linear trend is removed: the synthetic series is stationary, around the mean of the data)
+    // a linear trend is removed: the synthetic series is stationary, around the mean of the data
     {
         double st = 0, sx = 0, stt = 0, stx = 0;
         for(size_t i = 0; i < n; i++) { st += (double)(i); sx += x[i]; stt += (double)(i) * i; stx += (double)(i) * x[i]; }
@@ -616,7 +616,7 @@ inline std::vector<double> SyntheticSeries(const std::vector<double> & values, s
     auto ncdfinv = [](double p)
     {
         p = std::clamp(p,1e-9,1 - 1e-9);
-        //(Acklam)
+        // Acklam
         static const double a[] = {-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00};
         static const double b[] = {-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01};
         static const double c[] = {-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00};
@@ -643,7 +643,7 @@ inline std::vector<double> SyntheticSeries(const std::vector<double> & values, s
     std::uniform_int_distribution<size_t> u(0,std::max<size_t>(1,ar.residuals.size()) - 1);
     std::vector<double> r(ar.coef.empty()? 1 : (size_t)(ar.order),0.0);
     auto ncdf = [](double v) { return 0.5 * std::erfc(-v / std::sqrt(2.0)); };
-    //(a spin up of 100 steps)
+    // a spin up of 100 steps
     for(size_t t = 0; t < length + 100; t++)
     {
         double f = 0;

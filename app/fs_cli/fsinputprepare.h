@@ -463,7 +463,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 
         DEM = std::shared_ptr<GeoMapf>(res);
     }
-    //(without an elevation model nothing can be prepared: stop here instead of using a missing map)
+    // without an elevation model nothing can be prepared: stop here instead of using a missing map
     if(DEM == nullptr)
     {
         std::cout << "Error: no elevation model; give one with -autodem, -d_dem or -dem (see -help)" << std::endl;

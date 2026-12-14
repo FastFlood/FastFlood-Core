@@ -37,7 +37,7 @@ void FHRegisterStreamTools()
             std::vector<char> st = fhstream::StreamsOf(d8,nullptr,area8,t);
             int nseg = 0;
             std::vector<int> seg = fhstream::Segments(d8,st,nseg);
-            //(basins: every cell gets the segment it drains to first)
+            // basins: every cell gets the segment it drains to first
             std::vector<int> basin(d8.N(),0);
             for(auto it = d8.order.rbegin(); it != d8.order.rend(); ++it)
             {
@@ -58,7 +58,7 @@ void FHRegisterStreamTools()
             for(size_t i = 0; i < n.N(); i++)
             {
                 if(!n.valid[i] || !std::isfinite(slope[i])) continue;
-                double as = area[i] / w;   //(the specific catchment area, m)
+                double as = area[i] / w;   // the specific catchment area, m
                 if(maxl > 0) as = std::min(as,maxl);
                 double sb = std::sin(slope[i]);
                 ls[i] = std::pow(as / 22.13,mexp) * std::pow(sb / 0.0896,nexp);
@@ -133,7 +133,7 @@ void FHRegisterStreamTools()
             double minl = ctx.args.GetNumber("min_length",0.0);
             if(minl > 0)
             {
-                //(short sources: their cells are removed, once)
+                // short sources: their cells are removed, once
                 int cnt = 0;
                 std::vector<int> seg = fhstream::Segments(n,st,cnt);
                 std::vector<int> ord = fhstream::Orders(n,st,"strahler");
@@ -307,7 +307,7 @@ void FHRegisterStreamTools()
             std::vector<int> target;
             std::vector<std::pair<int,int>> cells;
             if(!fhstream::Outlets(ctx,n,like,area,target,cells)) return false;
-            //(along the dominant directions)
+            // along the dominant directions
             std::vector<double> up(n.N(),0.0);
             std::vector<int> from(n.N(),-1);
             for(int i : n.order)
@@ -356,7 +356,7 @@ void FHRegisterStreamTools()
             {
                 int p = n.parent[(size_t)(i)];
                 if(p < 0) continue;
-                if(target[(size_t)(i)] > 0) continue;   //(an outlet upstream starts its own basin)
+                if(target[(size_t)(i)] > 0) continue;   // an outlet upstream starts its own basin
                 double v = up[(size_t)(i)] + fhstream::StepLength(n,i,p);
                 if(v > up[(size_t)(p)]) { up[(size_t)(p)] = v; from[(size_t)(p)] = i; }
             }
@@ -385,7 +385,7 @@ void FHRegisterStreamTools()
                     if(std::isfinite(slope[(size_t)(i)])) ss += std::tan(slope[(size_t)(i)]);
                     if(area[(size_t)(i)] >= thr) slen += w;
                 }
-                //(the perimeter: the borders of the cells to the outside)
+                // the perimeter: the borders of the cells to the outside
                 double P = 0;
                 for(int i : mine)
                 {

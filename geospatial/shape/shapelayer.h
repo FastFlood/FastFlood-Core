@@ -308,7 +308,7 @@ class ShapeLayer
 
 private:
     std::string m_Name;
-    int m_ShapeType = FH_SHAPE_UNKNOWN;     //(a layer without features keeps this: it was left unset)
+    int m_ShapeType = FH_SHAPE_UNKNOWN;     // a layer without features keeps this: it was left unset
     std::vector<Feature*> m_FeatureList;
 
     std::vector<AttributeList *> m_AttributeList;
@@ -2187,7 +2187,7 @@ inline ShapeLayer* FromGDALLayer(OGRLayer * d)
                 }
             }
         }
-        //(the feature of GDAL is ours: it was left behind for every feature read)
+        // the feature of GDAL is ours: it was left behind for every feature read
         OGRFeature::DestroyFeature(poFeature);
     }
 
@@ -2239,7 +2239,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
         ogrtype = wkbMultiPolygon;
     }else
     {
-        //(any other: a layer of any geometry; this is not an error, the features have their own types)
+        // any other: a layer of any geometry; this is not an error, the features have their own types
         ogrtype = wkbUnknown;
     }
 
@@ -2287,7 +2287,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
 
         if(is_shapefile && alname.size() > 10)
         {
-            //(a warning, not an error: the file is written)
+            // a warning, not an error: the file is written
             FF::cout << "Attribute " << alname << " has a name longer than 10 characters, shortened for the shapefile" << std::endl;
             alname=alname.substr(0,10);
         }

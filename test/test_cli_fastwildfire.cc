@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fwf_cli/fwf_mainclifunc.h"
 
-// the fastwildfire command line program (fwfmainclifunc, the same function as fastwildfire.exe): the options, the licence check,
+// the fastwildfire command line program (fwfmainclifunc, the same function as fastwildfire.exe): the options, runs without a key,
 // and a run offline on synthetic data (a hot, dry and windy day)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastwildfireCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastwildfireCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastwildfireCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastwildfireCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastwildfire_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastwildfireCLISuite, OfflineRun)

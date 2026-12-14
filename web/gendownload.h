@@ -170,9 +170,9 @@ inline std::vector<ShapeFile*> DownloadAndParsePMShapes(const std::string &url, 
     tile_br_xi = std::max(0,(int)std::floor((brx - coord_min)/(coord_range/tile_ntiles[i_chosen])));
     tile_br_yi = std::max(0,(int)(tile_ntiles[i_chosen] -1 - std::floor((bry - coord_min)/(coord_range/tile_ntiles[i_chosen]))));
 
-    //(the tiles that contain the corners are the last ones: no extra column and row of tiles beyond the area, which
+    // the tiles that contain the corners are the last ones: no extra column and row of tiles beyond the area, which
     //added up to half of the tiles of small areas; the features inside the area are the same, vector tiles are cut
-    //at their edges with a buffer and every tile holds its part of a feature)
+    //at their edges with a buffer and every tile holds its part of a feature
 
     int nr_tiles = std::max(1,1+std::abs(tile_tl_xi - tile_br_xi))*std::max(1,1+std::abs(tile_tl_yi - tile_br_yi));
 

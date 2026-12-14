@@ -77,7 +77,7 @@ inline bool FHRunInBackground(std::function<void()> f, const char * what = "a ta
         }).detach();
     }catch(const std::exception & e)
     {
-        //(no thread: out of resources)
+        // no thread: out of resources
         {
             std::lock_guard<std::mutex> lock(b.mutex);
             b.running--;

@@ -28,7 +28,7 @@ void LSMMultiPolygon::Add(LSMPolygon * p)
 
 void LSMMultiPolygon::Destroy()
 {
-    //(the polygons belong to this shape: they were left behind, one for every triangle of every triangulation)
+    // the polygons belong to this shape: they were left behind, one for every triangle of every triangulation
     for(int j = 0; j < GetPolygonCount(); j++)
     {
         m_List.at(j)->Destroy();

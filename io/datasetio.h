@@ -269,7 +269,7 @@ inline void RegisterDefaultDataTypes()
         return writeRaster(*m,path,driver.empty()? GDALDriverForPath(path,true,"GTiff") : driver) >= 0;
     };
     map.describe = [](const DataItem & item){ return DescribeMap(item.As<GeoMapf>()); };
-    //(many algorithms make their result with the size and cells of an input but not its coordinate system)
+    // many algorithms make their result with the size and cells of an input but not its coordinate system
     map.inherit_reference = [](void * out, const void * like) {
         GeoMapf * o = static_cast<GeoMapf *>(out);
         const GeoMapf * l = static_cast<const GeoMapf *>(like);

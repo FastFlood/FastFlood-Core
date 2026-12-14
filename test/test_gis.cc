@@ -96,7 +96,7 @@ std::pair<double,double> XYof(int r, int c, double dx = 10.0) { return {150000.0
 TEST(GisSun, PositionsAndDays)
 {
     Register();
-    //(the equinox at the equator and the meridian of Greenwich: the sun nearly overhead at noon)
+    // the equinox at the equator and the meridian of Greenwich: the sun nearly overhead at noon
     EXPECT_GT(fhsun::SunElevationS(0.0,0.0,"2026-03-20","12:07",0.0),88.0);
     EXPECT_LT(fhsun::SunElevationS(0.0,0.0,"2026-03-20","00:00",0.0),-80.0);
     EXPECT_NEAR(fhsun::DayLengthS(0.0,0.0,"2026-03-20"),12.1,0.15);
@@ -104,7 +104,7 @@ TEST(GisSun, PositionsAndDays)
     EXPECT_NEAR(fhsun::DayLengthS(5.0,52.0,"2026-12-21"),7.8,0.3);
     EXPECT_NEAR(fhsun::DayLengthS(10.0,80.0,"2026-06-21"),24.0,1e-9);
     EXPECT_NEAR(fhsun::DayLengthS(10.0,80.0,"2026-12-21"),0.0,1e-9);
-    //(in the morning in the east, at solar noon in the south, in the evening in the west)
+    // in the morning in the east, at solar noon in the south, in the evening in the west
     EXPECT_NEAR(fhsun::SunAzimuthS(5.0,52.0,"2026-06-21","07:00",0.0),90.0,25.0);
     double noon = fhsun::SolarNoon(5.0,52.0,2026,6,21);
     EXPECT_NEAR(noon,12.0 - 5.0 / 15.0,0.05);
@@ -131,7 +131,7 @@ TEST(GisSun, ShadowsOfBuildingsAndTrees)
     Register();
     MapPtr dem = Make(60,20,[](int, int){ return 0.0f; });
     MapPtr bh = Make(60,20,[](int r, int){ return r == 30? 30.0f : 0.0f; });
-    //(the place of the map: the middle of the Netherlands; the sun at solar noon from the south)
+    // the place of the map: the middle of the Netherlands; the sun at solar noon from the south
     fhgis::XY ll = fhgis::MapLonLat(dem.get());
     EXPECT_NEAR(ll.first,5.39,0.1);
     EXPECT_NEAR(ll.second,51.95,0.1);
@@ -141,11 +141,11 @@ TEST(GisSun, ShadowsOfBuildingsAndTrees)
     TRes s = Tool("Shadow",{{"dem",dem.get()},{"buildings",bh.get()},{"date",std::string("2026-06-21")},{"time",clock(hour_summer)},{"utc_offset",0.0}});
     TRes w = Tool("Shadow",{{"dem",dem.get()},{"buildings",bh.get()},{"date",std::string("2026-12-21")},{"time",clock(hour_winter)},{"utc_offset",0.0}});
     ASSERT_TRUE(s.ok && w.ok);
-    //(summer: elevation ~61 degrees, a shadow of 30 / tan(61) = 17 m: 1 to 2 cells north of the wall)
+    // summer: elevation ~61 degrees, a shadow of 30 / tan(61) = 17 m: 1 to 2 cells north of the wall
     EXPECT_EQ(s.Map()->data[29][10],0.0f);
     EXPECT_EQ(s.Map()->data[26][10],1.0f);
     EXPECT_EQ(s.Map()->data[33][10],1.0f);
-    //(winter: elevation ~14.6 degrees, 115 m: 11 cells)
+    // winter: elevation ~14.6 degrees, 115 m: 11 cells
     EXPECT_EQ(w.Map()->data[22][10],0.0f);
     EXPECT_EQ(w.Map()->data[16][10],1.0f);
     EXPECT_EQ(w.Map()->data[35][10],1.0f);
@@ -174,7 +174,7 @@ TEST(GisSun, SunHoursAndRadiation)
     MapPtr bh = Make(40,20,[](int r, int){ return r == 20? 20.0f : 0.0f; });
     TRes h = Tool("SunHours",{{"dem",dem.get()},{"buildings",bh.get()},{"date",std::string("2026-06-21")},{"steps",48}});
     ASSERT_TRUE(h.ok);
-    //(open: the whole day, north of the wall less)
+    // open: the whole day, north of the wall less
     EXPECT_NEAR(h.Map()->data[5][10],16.4,0.5);
     EXPECT_LT(h.Map()->data[19][10],h.Map()->data[5][10] - 1.0);
     TRes h2 = Tool("SunHours",{{"dem",dem.get()},{"date",std::string("2026-03-20")},{"days",3},{"day_step",2}});
@@ -184,15 +184,15 @@ TEST(GisSun, SunHoursAndRadiation)
     TRes rad = Tool("SolarRadiation",{{"dem",hills.get()},{"date",std::string("2026-12-21")},{"step",30.0},{"sky_view",false}});
     ASSERT_TRUE(rad.ok);
     ASSERT_EQ(rad.ctx->Outputs().size(),5u);
-    //(rows grow to the south: rows above 30 face north... z rises with r up to 30: those face north)
+    // rows grow to the south: rows above 30 face north... z rises with r up to 30: those face north
     float north = rad.Map(0)->data[15][15], south = rad.Map(0)->data[45][15];
     EXPECT_GT(south,north * 1.5f);
     TRes flat = Tool("SolarRadiation",{{"dem",dem.get()},{"date",std::string("2026-06-21")},{"step",10.0},{"sky_view",true},{"radius",50.0}});
     float g = flat.Map(0)->data[20][10], b = flat.Map(1)->data[20][10], df = flat.Map(2)->data[20][10], rf = flat.Map(3)->data[20][10];
     EXPECT_NEAR(g,b + df + rf,1e-3);
-    EXPECT_GT(g,5.0f);       //(a clear day in June: 7 to 8 kWh/m²)
+    EXPECT_GT(g,5.0f);       // a clear day in June: 7 to 8 kWh/m²
     EXPECT_LT(g,10.0f);
-    EXPECT_NEAR(rf,0.0f,1e-4);  //(flat: no reflection from the surroundings)
+    EXPECT_NEAR(rf,0.0f,1e-4);  // flat: no reflection from the surroundings
     EXPECT_NEAR(flat.Map(4)->data[20][10],16.4,0.5);
     TRes cloudy = Tool("SolarRadiation",{{"dem",dem.get()},{"date",std::string("2026-06-21")},{"step",30.0},{"sky_view",false},{"clear_sky",0.5}});
     EXPECT_LT(cloudy.Map(1)->data[20][10],0.55 * b);
@@ -251,7 +251,7 @@ TEST(GisLandforms, TerrainParametersOfQuadrics)
     fhland::Quadric k = fit(para.get(),{"minimum","maximum","profile"});
     EXPECT_NEAR(k.maps[0]->data[10][10],-0.004,1e-6);
     EXPECT_NEAR(k.maps[1]->data[10][10],0.0,1e-6);
-    double p = 0.004 * 50.0;   //(the gradient 5 cells to the east)
+    double p = 0.004 * 50.0;   // the gradient 5 cells to the east
     EXPECT_NEAR(k.maps[2]->data[10][15],-0.004 / std::pow(1 + p * p,1.5),1e-5);
     for(auto * x : k.maps) delete x;
     TRes t = Tool("TerrainParameters",{{"dem",para.get()},{"size",7},{"parameters",std::string("slope,features,cross")}});
@@ -266,7 +266,7 @@ TEST(GisLandforms, WindowStatistics)
     Register();
     MapPtr m = Make(9,9,[](int r, int c){ return (float)(r * 9 + c); });
     auto st = [&](const std::string & method, int size = 3, const std::string & shape = "square", double perc = 50) { MapPtr o(fhland::WindowStatistics(m.get(),method,size,shape,"none",1.0,perc)); return o->data[4][4]; };
-    //(around 40: 30 31 32 / 39 40 41 / 48 49 50)
+    // around 40: 30 31 32 / 39 40 41 / 48 49 50
     EXPECT_FLOAT_EQ(st("average"),40.0f);
     EXPECT_FLOAT_EQ(st("median"),40.0f);
     EXPECT_FLOAT_EQ(st("minimum"),30.0f);
@@ -282,12 +282,12 @@ TEST(GisLandforms, WindowStatistics)
     EXPECT_NEAR(st("variance"),(4 * 81 + 2 * 1 + 2 * 64 + 2 * 100 + 0 + 0) / 9.0f - 0,40.0f);
     MapPtr cls = Make(9,9,[](int r, int){ return r < 4? 1.0f : 2.0f; });
     MapPtr mode(fhland::WindowStatistics(cls.get(),"mode",3,"square","none",1,50));
-    EXPECT_EQ(mode->data[4][4],2.0f);   //(6 of the 9 are 2)
+    EXPECT_EQ(mode->data[4][4],2.0f);   // 6 of the 9 are 2
     MapPtr inter(fhland::WindowStatistics(cls.get(),"interspersion",3,"square","none",1,50));
     EXPECT_NEAR(inter->data[4][4],100.0 * 3 / 8,1e-4);
     MapPtr g(fhland::WindowStatistics(Make(9,9,[](int, int){ return 7.0f; }).get(),"average",5,"circle","gaussian",1.5,50));
     EXPECT_NEAR(g->data[4][4],7.0f,1e-5);
-    //(missing values are left out; at the edges fewer cells)
+    // missing values are left out; at the edges fewer cells
     MapPtr mv = Make(5,5,[](int, int){ return 1.0f; });
     pcr::setMV(mv->data[2][2]);
     MapPtr cnt(fhland::WindowStatistics(mv.get(),"count",3,"square","none",1,50));
@@ -310,7 +310,7 @@ TEST(GisLandforms, Texture)
     EXPECT_NEAR(tx(con.get(),"homogeneity"),1.0,1e-9);
     EXPECT_NEAR(tx(chk.get(),"contrast","0"),1.0,1e-9);
     EXPECT_NEAR(tx(chk.get(),"correlation","0"),-1.0,1e-6);
-    EXPECT_NEAR(tx(chk.get(),"contrast","45"),0.0,1e-9);   //(diagonal neighbours are equal)
+    EXPECT_NEAR(tx(chk.get(),"contrast","45"),0.0,1e-9);   // diagonal neighbours are equal
     EXPECT_NEAR(tx(stripes.get(),"contrast","90"),0.0,1e-9);
     EXPECT_NEAR(tx(stripes.get(),"dissimilarity","0"),1.0,1e-9);
     EXPECT_NEAR(tx(chk.get(),"entropy","0"),std::log(2.0),1e-6);
@@ -330,7 +330,7 @@ TEST(GisFlow, PlaneAndPriorityFlood)
     std::vector<double> a = fhflow::Accumulate(n,{},"sum");
     EXPECT_EQ(a[(size_t)(n.Index(4,11))],12.0);
     EXPECT_EQ(a[(size_t)(n.Index(4,0))],1.0);
-    EXPECT_EQ((int)(n.levelstart.size()) - 1,12);    //(12 levels: the cells of a column are independent)
+    EXPECT_EQ((int)(n.levelstart.size()) - 1,12);    // 12 levels: the cells of a column are independent
     //the drain directions of the network give the same network back
     MapPtr ldd(fhflow::LddOf(n,plane.get()));
     EXPECT_EQ(ldd->data[4][3],6.0f);
@@ -347,7 +347,7 @@ TEST(GisFlow, PlaneAndPriorityFlood)
     double out = 0;
     for(size_t i = 0; i < p.N(); i++) if(p.parent[i] < 0) out += ap[i];
     EXPECT_EQ(out,21.0 * 21.0);
-    EXPECT_NEAR(filled[(size_t)(p.Index(10,10))],43.0f,1e-4);   //(the pit is filled to its spill: the lowest cell of the rim, 4 cells to the east)
+    EXPECT_NEAR(filled[(size_t)(p.Index(10,10))],43.0f,1e-4);   // the pit is filled to its spill: the lowest cell of the rim, 4 cells to the east
     //missing values: cells next to them are outlets
     MapPtr hole = Make(10,10,[](int, int){ return 1.0f; });
     pcr::setMV(hole->data[5][5]);
@@ -366,10 +366,10 @@ TEST(GisFlow, MultipleDirectionsConserveWater)
     double out = 0;
     for(size_t i = 0; i < n.N(); i++) if(n.ostart[i] == n.ostart[i + 1]) out += a[i];
     EXPECT_NEAR(out,31.0 * 31.0,1e-3);
-    //(the flow spreads from the top: the neighbours of the top get a share of it)
+    // the flow spreads from the top: the neighbours of the top get a share of it
     EXPECT_LT(a[(size_t)(n.Index(15,16))],2.0);
     EXPECT_GT(a[(size_t)(n.Index(15,16))],1.0);
-    //(the fractions of every cell add up to 1)
+    // the fractions of every cell add up to 1
     for(size_t i = 0; i < n.N(); i++)
     {
         if(n.ostart[i] == n.ostart[i + 1]) continue;
@@ -402,8 +402,8 @@ TEST(GisFlow, TheFractionNetworksOfFastFlood)
     std::vector<double> a = fhflow::Accumulate(n,{},"sum");
     MapPtr ref(AccufluxDInfinite(f,ones.get(),0));
     double maxdiff = 0, total = 0;
-    //(the same in every cell that passes water on; in the cells where it ends (all fractions 0) AccufluxDInfinite
-    //gives 0, the network the water that arrives)
+    // the same in every cell that passes water on; in the cells where it ends (all fractions 0) AccufluxDInfinite
+    //gives 0, the network the water that arrives
     int sinks = 0;
     for(int r = 0; r < 40; r++) for(int c = 0; c < 50; c++)
     {
@@ -461,7 +461,7 @@ TEST(GisFlow, SharesOverADivide)
     EXPECT_NEAR(dist[(size_t)(d.Index(10,5))],50.0,1e-6);
     EXPECT_TRUE(std::isnan(dist[(size_t)(d.Index(10,15))]));
     std::vector<double> up = fhflow::LongestUpstream(d);
-    EXPECT_NEAR(up[(size_t)(d.Index(10,0))],90.0,1e-6);   //(the ridge itself flows east)
+    EXPECT_NEAR(up[(size_t)(d.Index(10,0))],90.0,1e-6);   // the ridge itself flows east
 }
 
 // --- streams -----------------------------------------------------------------------------------------------------------
@@ -492,7 +492,7 @@ TEST(GisStreams, OrdersOfAY)
     EXPECT_EQ(at(s,0,2),1); EXPECT_EQ(at(s,1,1),1); EXPECT_EQ(at(s,2,2),2); EXPECT_EQ(at(s,4,2),2);
     std::vector<int> sh = fhstream::Orders(n,st,"shreve");
     EXPECT_EQ(at(sh,4,2),2); EXPECT_EQ(at(sh,1,2),1);
-    //(the tributary along the diagonal is longer: it is the main stream for Hack and Horton)
+    // the tributary along the diagonal is longer: it is the main stream for Hack and Horton
     std::vector<int> hk = fhstream::Orders(n,st,"hack");
     EXPECT_EQ(at(hk,4,2),1); EXPECT_EQ(at(hk,0,0),1); EXPECT_EQ(at(hk,0,2),2);
     std::vector<int> ho = fhstream::Orders(n,st,"horton");
@@ -515,14 +515,14 @@ TEST(GisStreams, ValleyStreamsHeightsAndWatershed)
     MapPtr dem(FHTestValley(60,80,10.0,true));
     TRes ex = Tool("StreamExtract",{{"dem",dem.get()},{"threshold",20000.0}});
     ASSERT_TRUE(ex.ok);
-    //(the channel in the middle row is a stream, the slopes are not)
+    // the channel in the middle row is a stream, the slopes are not
     EXPECT_GT(ex.Map(0)->data[30][70],0.0f);
     EXPECT_TRUE(pcr::isMV(ex.Map(0)->data[5][40]));
     TRes h = Tool("HeightAboveStream",{{"dem",dem.get()},{"threshold",20000.0}});
     ASSERT_TRUE(h.ok);
     EXPECT_NEAR(h.Map(0)->data[30][60],0.0,1e-6);
-    //(a cell on the side slope above the channel of its own column: the water goes down the slope and a little
-    //along the channel)
+    // a cell on the side slope above the channel of its own column: the water goes down the slope and a little
+    //along the channel
     double hz = h.Map(0)->data[10][60];
     double direct = dem->data[10][60] - dem->data[30][60];
     EXPECT_GT(hz,0.8 * direct);
@@ -536,9 +536,9 @@ TEST(GisStreams, ValleyStreamsHeightsAndWatershed)
     TRes w = Tool("Watershed",{{"dem",dem.get()},{"threshold",20000.0}});
     ASSERT_TRUE(w.ok);
     ASSERT_EQ(w.ctx->Outputs().size(),7u);
-    //(the outlet of the valley drains the whole map: 60 x 80 cells of 100 m²)
+    // the outlet of the valley drains the whole map: 60 x 80 cells of 100 m²
     EXPECT_NEAR(FHTestStatsOf(w.Map(0)).mx,60 * 80 * 100.0,0.05 * 60 * 80 * 100.0);
-    //(the half basins: the two sides of the channel differ)
+    // the half basins: the two sides of the channel differ
     EXPECT_NE(w.Map(4)->data[10][40],w.Map(4)->data[50][40]);
     EXPECT_EQ(w.Map(3)->data[10][40],w.Map(3)->data[50][40]);
     EXPECT_GE(FHTestStatsOf(w.Map(5)).mn,0.0);
@@ -577,7 +577,7 @@ TEST(GisStreams, SnapPathsAndLongestPath)
     ASSERT_TRUE(fhgis::CellOf(dem.get(),sx,sy,r,c));
     EXPECT_NEAR(r,30,1);
     EXPECT_GT(Attr(sn.Shapes(0),"moved_m",0),10.0);
-    EXPECT_EQ(Attr(sn.Shapes(0),"value",0),1.0);   //(the attributes stay)
+    EXPECT_EQ(Attr(sn.Shapes(0),"value",0),1.0);   // the attributes stay
 }
 
 TEST(GisStreams, CatchmentsAndBasins)
@@ -588,7 +588,7 @@ TEST(GisStreams, CatchmentsAndBasins)
     std::unique_ptr<ShapeFile> o(LoadVector(FHTestPoints(dir + "/o.geojson",{XYof(30,79),XYof(30,40)},{1,2})));
     TRes c = Tool("OutletCatchments",{{"dem",dem.get()},{"outlets",o.get()}});
     ASSERT_TRUE(c.ok);
-    //(the upstream outlet takes the upper half of the valley)
+    // the upstream outlet takes the upper half of the valley
     EXPECT_EQ(c.Map(0)->data[10][20],2.0f);
     EXPECT_EQ(c.Map(0)->data[10][70],1.0f);
     TRes b = Tool("BasinStatistics",{{"dem",dem.get()},{"outlets",o.get()},{"threshold",20000.0}});
@@ -653,7 +653,7 @@ TEST(GisStreams, ShallowLandslides)
     EXPECT_EQ(s5.cls,2);
     //cohesion makes it more stable
     EXPECT_GT(fhstream::InfiniteSlope(45 * PI / 180,100.0,5000.0,35.0,1.0,1700,65,10).fs,s1.fs);
-    MapPtr hill = Make(30,30,[](int, int c){ return (float)(c * 7.0); });   //(35 degrees)
+    MapPtr hill = Make(30,30,[](int, int c){ return (float)(c * 7.0); });   // 35 degrees
     TRes t = Tool("ShallowLandslide",{{"dem",hill.get()},{"cohesion",0.0},{"friction",30.0}});
     ASSERT_TRUE(t.ok);
     EXPECT_EQ(t.Map(3)->data[15][15],1.0f);
@@ -671,7 +671,7 @@ TEST(GisStreams, SlopeUnitsSplitTheValleySides)
     std::vector<int> u = fhstream::SlopeUnits(dem.get(),60 * 80 * 100.0 / 4,2000.0,0.05,0.5,20,500.0,units,&cv);
     EXPECT_GE(units,2);
     EXPECT_NE(u[(size_t)(10 * 80 + 40)],u[(size_t)(50 * 80 + 40)]);
-    //(the units have a more uniform aspect than the map)
+    // the units have a more uniform aspect than the map
     std::vector<int> all;
     for(int i = 0; i < 60 * 80; i++) all.push_back(i);
     double cv_all = fhstream::CircularVariance(all,fhstream::AspectOf(dem.get()));
@@ -687,7 +687,7 @@ TEST(GisStreams, SlopeUnitsSplitTheValleySides)
 
 TEST(GisStreams, SlopeUnitsOfALargeMapAreQuick)
 {
-    //(1000 x 1000 cells of hills and valleys: many units, each split visits only its own cells)
+    // 1000 x 1000 cells of hills and valleys: many units, each split visits only its own cells
     MapPtr dem(new GeoMapf(nullptr,1000,1000,0,0,10.0,-10.0,""));
     for(int r = 0; r < 1000; r++) for(int c = 0; c < 1000; c++)
         dem->data[r][c] = (float)(200.0 - 0.05 * r + 15.0 * std::sin(c * 0.031) * std::cos(r * 0.027) + 6.0 * std::sin(c * 0.11 + r * 0.07));
@@ -709,7 +709,7 @@ TEST(GisSurfaces, ExponentialIntegralAndBasis)
     EXPECT_NEAR(fhsurf::E1(5.0),0.001148295591275,1e-14);
     EXPECT_NEAR(fhsurf::E1(20.0),9.8355252906498815e-11,1e-20);
     EXPECT_EQ(fhsurf::RstBasis(0.0,40.0),0.0);
-    //(grows with the distance)
+    // grows with the distance
     EXPECT_LT(fhsurf::RstBasis(0.1,40.0),fhsurf::RstBasis(0.01,40.0));
 }
 
@@ -728,7 +728,7 @@ TEST(GisSurfaces, VoronoiAndDelaunay)
     std::vector<fhgis::XY> p;
     for(int i = 0; i < 300; i++) p.push_back({U(rng),U(rng)});
     t = fhsurf::Delaunay(p);
-    //(the hull: monotone chain)
+    // the hull: monotone chain
     std::vector<fhgis::XY> s = p;
     std::sort(s.begin(),s.end());
     auto cross = [](const fhgis::XY & o, const fhgis::XY & a, const fhgis::XY & b) { return (a.first - o.first) * (b.second - o.second) - (a.second - o.second) * (b.first - o.first); };
@@ -812,7 +812,7 @@ TEST(GisSurfaces, ThiessenRainOfAreas)
     Register();
     std::string dir = FHTestDir("gis_thiessen");
     std::unique_ptr<ShapeFile> g(LoadVector(FHTestPoints(dir + "/g.geojson",{{150000.0,450000.0},{150100.0,450000.0}},{10.0,30.0})));
-    //(one area over both halves, one three quarters on the left)
+    // one area over both halves, one three quarters on the left
     std::unique_ptr<ShapeFile> a(LoadVector(FHTestPolygons(dir + "/a.geojson",std::vector<std::vector<std::pair<double,double>>>{{{150000,449950},{150100,449950},{150100,450050},{150000,450050}},{{149975,449950},{150075,449950},{150075,450050},{149975,450050}}},{1,2})));
     TRes t = Tool("ThiessenRainfall",{{"gauges",g.get()},{"areas",a.get()}});
     ASSERT_TRUE(t.ok);
@@ -915,7 +915,7 @@ TEST(GisImagery, ToolsWithNamesAndRunWithMaps)
     EXPECT_EQ(p.ctx->Outputs().size(),2u);
     TRes bad = Tool("KMeansClusters",{{"bands",std::string("gis_b1,nothing")}},false);
     EXPECT_FALSE(bad.ok);
-    //(the script functions run the tools with temporary names)
+    // the script functions run the tools with temporary names
     std::vector<GeoMapf *> o = fhgisapi::RunWithMaps("SeriesStatistics","maps",{b1.get(),b2.get()},"method=maximum");
     ASSERT_EQ(o.size(),1u);
     EXPECT_EQ(o[0]->data[0][15],5.0f);
@@ -1032,7 +1032,7 @@ TEST(GisVectors, SmoothShapes)
     fhgis::Path sq = {{0,0},{4,0},{4,4},{0,4},{0,0}};
     fhgis::Path c = fhclean::Smooth(sq,"chaikin",1,3,true);
     EXPECT_EQ(c.front(),c.back());
-    //(one cut takes the corners: 16 - 4 x 0.5 = 14)
+    // one cut takes the corners: 16 - 4 x 0.5 = 14
     EXPECT_NEAR(std::fabs(fhgis::RingArea(c)),14.0,1e-9);
     fhgis::Path av = fhclean::Smooth(line,"sliding_average",1,3,false);
     EXPECT_NEAR(av[1].second,1.0 / 3.0,1e-12);
@@ -1218,7 +1218,7 @@ TEST(GisClassic, GeoprocessingOfShapes)
     EXPECT_EQ(Count(m.Shapes()),3);
     TRes rp = Tool("Reproject",{{"shapes",pt.get()},{"crs",std::string("4326")}});
     std::vector<fhgis::XY> ll = fhgis::FeaturePoints(rp.Shapes());
-    EXPECT_NEAR(ll[0].first,5.315,0.01);     //(5 km west and 13 km south of Amersfoort, the origin of the Dutch grid)
+    EXPECT_NEAR(ll[0].first,5.315,0.01);     // 5 km west and 13 km south of Amersfoort, the origin of the Dutch grid
     EXPECT_NEAR(ll[0].second,52.039,0.01);
     TRes rbad = Tool("Reproject",{{"shapes",pt.get()},{"crs",std::string("nonsense")}},false);
     EXPECT_FALSE(rbad.ok);
@@ -1318,7 +1318,7 @@ TEST(GisClassic, RasterTools)
     EXPECT_TRUE(pcr::isMV(rmv.Map()->data[0][15]));
     TRes rbad = Tool("Reclassify",{{"map",ramp.get()},{"table",std::string("1 2")}},false);
     EXPECT_FALSE(rbad.ok);
-    //(a second map east of the first: the mosaic covers both)
+    // a second map east of the first: the mosaic covers both
     MapPtr east(new GeoMapf(MaskedRaster<float>(20,20,450000.0,150200.0,10.0,-10.0),FHTestWKT(),""));
     for(int r = 0; r < 20; r++) for(int c = 0; c < 20; c++) east->data[r][c] = 100.0f;
     TRes mo = Tool("Mosaic",{{"map",ramp.get()},{"map2",east.get()}});
@@ -1337,6 +1337,6 @@ TEST(GisClassic, RasterTools)
     MapPtr grid = Make(20,20,[](int, int){ return 0.0f; });
     TRes hm = Tool("Heatmap",{{"points",pts.get()},{"reference",grid.get()},{"radius",50.0},{"weight",std::string("value")}});
     ASSERT_TRUE(hm.ok);
-    //(the kernel integrates to the weight: 1 + 3)
+    // the kernel integrates to the weight: 1 + 3
     EXPECT_NEAR(FHTestStatsOf(hm.Map()).sum * 100.0,4.0,0.05);
 }

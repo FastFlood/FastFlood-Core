@@ -63,7 +63,7 @@ inline std::vector<float> Breach(const GeoMapf * dem, int max_length, double max
     for(size_t i = 0; i < N; i++) if(pit(i)) pits.push_back(i);
     std::sort(pits.begin(),pits.end(),[&](size_t a, size_t b){ return z[a] < z[b]; });
     res.pits = (int)(pits.size());
-    //(the search of a pit: a window of max_length around it; cost: the lowering of the cells on the path)
+    // the search of a pit: a window of max_length around it; cost: the lowering of the cells on the path
     std::vector<double> cost;
     std::vector<int> from, steps;
     std::vector<size_t> touched;
@@ -87,7 +87,7 @@ inline std::vector<float> Breach(const GeoMapf * dem, int max_length, double max
             auto [cst,i] = pq.top(); pq.pop();
             if(cst > cost[i]) continue;
             int r = (int)(i / C), c = (int)(i % C);
-            //(an outlet: lower than the pit, or the edge)
+            // an outlet: lower than the pit, or the edge
             if(i != p && (z[i] < zp - eps * steps[i] || edge(r,c))) { found = (long)(i); break; }
             for(int k = 0; k < 8; k++)
             {
@@ -107,7 +107,7 @@ inline std::vector<float> Breach(const GeoMapf * dem, int max_length, double max
         }
         if(found >= 0)
         {
-            //(the cut: from the outlet back to the pit, every cell at most the elevation of the pit minus eps per step)
+            // the cut: from the outlet back to the pit, every cell at most the elevation of the pit minus eps per step
             std::vector<size_t> path;
             for(long i = found; i >= 0 && (size_t)(i) != p; i = from[(size_t)(i)]) path.push_back((size_t)(i));
             std::reverse(path.begin(),path.end());
@@ -125,7 +125,7 @@ inline std::vector<float> Breach(const GeoMapf * dem, int max_length, double max
     }
     if(fill && !unresolved.empty())
     {
-        //(priority flood from the edges: what still can not drain is raised to its spill level plus eps)
+        // priority flood from the edges: what still can not drain is raised to its spill level plus eps
         pflood::FillFromEdges(z,R,C,eps);
         res.filled = (int)(unresolved.size());
     }else res.left = (int)(unresolved.size());
@@ -221,7 +221,7 @@ inline std::vector<float> Culverts(const GeoMapf * dem, const std::vector<char> 
     std::vector<float> z(N);
     for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) { float v = dem->data[r][c]; z[(size_t)(r) * C + c] = IsMV(v)? NAN : v; }
     std::vector<char> seen(N,0);
-    //(a crossing: a stream cell on the road whose upstream stream cell is not on the road)
+    // a crossing: a stream cell on the road whose upstream stream cell is not on the road
     for(size_t i = 0; i < N; i++)
     {
         if(!stream[i] || !road[i] || seen[i]) continue;
@@ -235,13 +235,13 @@ inline std::vector<float> Culverts(const GeoMapf * dem, const std::vector<char> 
         }
         if(up >= 0 && road[(size_t)(up)]) entry = false;
         if(!entry) continue;
-        //(down the stream until off the road)
+        // down the stream until off the road
         std::vector<int> under;
         int j = (int)(i);
         while(j >= 0 && road[(size_t)(j)] && (int)(under.size()) < max_cells) { under.push_back(j); seen[(size_t)(j)] = 1; j = n.parent[(size_t)(j)]; }
         if(j < 0 || road[(size_t)(j)]) continue;
         int a = up >= 0? up : (int)(i);
-        //(a crossing: the stream above and below the road on either side of it, not a stream along the road)
+        // a crossing: the stream above and below the road on either side of it, not a stream along the road
         if(!lines.empty())
         {
             int mc = under[under.size() / 2];
@@ -252,7 +252,7 @@ inline std::vector<float> Culverts(const GeoMapf * dem, const std::vector<char> 
         double za = z[(size_t)(a)], zb = z[(size_t)(j)];
         if(std::isnan(za) || std::isnan(zb)) continue;
         double top = std::max(za,zb), low = std::min(za,zb);
-        //(the bed goes down from above to below the road; a stream that rises over the road runs flat at the lower level)
+        // the bed goes down from above to below the road; a stream that rises over the road runs flat at the lower level
         double z0 = za >= zb? top : low, z1 = low;
         int m = (int)(under.size());
         for(int k = 0; k < m; k++)

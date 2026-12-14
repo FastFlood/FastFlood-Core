@@ -42,7 +42,7 @@ struct CellSize
         csy = std::fabs(m->cellSizeY());
         north = m->north();
         GeoProjection p = const_cast<GeoMapf *>(m)->GetProjection();
-        //(degrees: a valid projection that is not projected, or no projection with cells and extent that look like degrees)
+        // degrees: a valid projection that is not projected, or no projection with cells and extent that look like degrees
         geographic = (p.IsValid() && !p.IsGeneric() && !p.IsProjected()) || (!p.IsValid() && csx < 0.5 && std::fabs(north) <= 90.0);
     }
 

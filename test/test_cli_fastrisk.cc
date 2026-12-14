@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fr_cli/fr_mainclifunc.h"
 
-// the fastrisk command line program (frmainclifunc, the same function as fastrisk.exe): the options, the licence check,
+// the fastrisk command line program (frmainclifunc, the same function as fastrisk.exe): the options, runs without a key,
 // and a run offline on synthetic data (buildings in a flood)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastriskCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastriskCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastriskCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastriskCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastrisk_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastriskCLISuite, OfflineRun)

@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fe_cli/fe_mainclifunc.h"
 
-// the fasterosion command line program (femainclifunc, the same function as fasterosion.exe): the options, the licence check,
+// the fasterosion command line program (femainclifunc, the same function as fasterosion.exe): the options, runs without a key,
 // and a run offline on synthetic data (an erosive rain)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FasterosionCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FasterosionCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FasterosionCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FasterosionCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fasterosion_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FasterosionCLISuite, OfflineRun)

@@ -33,7 +33,7 @@ inline GeoMapf * GetFastFloodDEM(BoundingBox b, float res, std::string dem_name 
         FF_ERROR("Could not download the elevation data for the provided region and dataset name");
         return nullptr;
     }
-    //(the caller, the script, owns the map)
+    // the caller, the script, owns the map
     return demh->GetCopy();
 }
 

@@ -126,7 +126,7 @@ void FHShell::ComparePreset(const std::string & what)
     st.unit.clear();
     if(n == "flood" || n == "coastal" || has("depth") || has("water height") || has("flood") || has("inundation") || has("whmax"))
     {
-        //(water depths: no data is dry; the categories of newly and no longer flooded, deeper and shallower)
+        // water depths: no data is dry; the categories of newly and no longer flooded, deeper and shallower
         st.diff = n == "flood" || n == "coastal"? FHCMPD_CATEGORIES : FHCMPD_DIFF;
         st.nodata_zero = true;
         st.wet = 0.05f;
@@ -162,7 +162,7 @@ void FHShell::ComparePreset(const std::string & what)
 void FHShell::CompareResultWith(const std::string & result, const std::string & other)
 {
     std::string hz = m_ResultHazard;
-    //(two rasters: their difference with the settings of the hazard; else side by side)
+    // two rasters: their difference with the settings of the hazard; else side by side
     std::shared_ptr<UILayer> la = m_Window->GetLayerByName(result), lb = m_Window->GetLayerByName(other);
     bool rasters = FHCmpRaster(la) != nullptr && FHCmpRaster(lb) != nullptr;
     StartCompare(other,result,rasters? FHCMP_DIFF : FHCMP_SIDE,hz.empty()? result : hz);
@@ -177,7 +177,7 @@ void FHShell::DrawCompareBar()
     FHCompareState & st = mw->m_Compare;
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth + 12.0f * s : 0.0f);
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f);
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f);
     ImGui::SetNextWindowPos(ImVec2(0.5f * (left + right) - 30.0f * s,m_MapMin.y + 12.0f * s),ImGuiCond_Always,ImVec2(0.5f,0.0f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0.0f),ImVec2(std::max(320.0f * s,right - left - 120.0f * s),FLT_MAX));
@@ -393,7 +393,7 @@ void FHShell::DrawCompareDifferenceSettings()
         ImGui::SameLine(lw - ImGui::CalcTextSize(hi.c_str()).x + (p.x - ImGui::GetWindowPos().x));
         ImGui::TextColored(c.text_secondary,"%s",hi.c_str());
         ImGui::PopFont();
-        //(the histogram of the change in view, next to the legend)
+        // the histogram of the change in view, next to the legend
         if(st.stats.valid && !st.stats.hist.empty())
         {
             std::vector<float> h(st.stats.hist.begin(),st.stats.hist.end());
@@ -481,7 +481,7 @@ void FHShell::DrawCompareOverlay()
     };
     float top = m_MapMin.y + 64.0f * s;
     float left_x = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
-    float right_x = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth + 12.0f * s : 0.0f) - 60.0f * s;
+    float right_x = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 60.0f * s;
     if(st.mode == FHCMP_DIFF)
     {
         dl->PopClipRect();
@@ -522,7 +522,7 @@ void FHShell::DrawCompareOverlay()
         if(hov) FHUI::Tooltip("Drag to move the divider, double click to turn it");
         ImGui::End();
         ImGui::PopStyleVar();
-        //(the knob in the middle of the divider)
+        // the knob in the middle of the divider
         ImVec2 kc = st.vertical? ImVec2(m_MapMin.x + split * mw_w,m_MapMin.y + 0.5f * mw_h) : ImVec2(m_MapMin.x + 0.5f * mw_w,m_MapMin.y + split * mw_h);
         float kr = 14.0f * s;
         dl->AddCircleFilled(kc,kr,IM_COL32(255,255,255,245));
@@ -540,7 +540,7 @@ void FHShell::DrawCompareOverlay()
         }
     }else if(st.mode == FHCMP_LENS)
     {
-        //(the lens follows the cursor on the map; Shift with the wheel changes its size)
+        // the lens follows the cursor on the map; Shift with the wheel changes its size
         if(m_CursorOnMap)
         {
             st.lens_x = (io.MousePos.x - m_MapMin.x)/ratio;
@@ -574,7 +574,7 @@ void FHShell::DrawCompareOverlay()
         }
     }
     dl->PopClipRect();
-    //(dragging the divider does not move the map)
+    // dragging the divider does not move the map
     if(handle_active && !m_CompareBlocked)
     {
         mw->SetInteractive(false);
@@ -702,7 +702,7 @@ bool FHShell::CompareSaveLayer(std::string & err, std::string * made)
         ex = std::make_shared<FHExpr>();
         if(!ex->Parse(st.expr,err)) { err = "The expression is not valid: " + err; return false; }
     }
-    //(copies: the data may change or be removed while this runs)
+    // copies: the data may change or be removed while this runs
     std::shared_ptr<GeoMapf> ca(ma->GetCopy()), cb(mb->GetCopy());
     std::string name;
     {
@@ -734,7 +734,7 @@ bool FHShell::CompareSaveLayer(std::string & err, std::string * made)
             std::shared_ptr<UILayer> l = w->GetLayerByName(name);
             if(l && l->GetStyleRP() != nullptr && st.diff != FHCMPD_CATEGORIES)
             {
-                //(a diverging style around 0, or 1 for the ratio)
+                // a diverging style around 0, or 1 for the ratio
                 const FHGradientPreset * p = FHFindGradient("Difference");
                 MapLayerStyle * ls = l->GetStyleRP();
                 double mn = 0.0, mxv = 0.0;

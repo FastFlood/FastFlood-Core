@@ -136,7 +136,7 @@ inline FHMesh3D GridMesh(const std::string & name, const GeoMapf * like, int ste
     for(size_t i = 0; i + 1 < rows.size(); i++) for(size_t j = 0; j + 1 < cols.size(); j++)
     {
         int64_t a = id[i * cols.size() + j], b = id[i * cols.size() + j + 1], d = id[(i + 1) * cols.size() + j], e = id[(i + 1) * cols.size() + j + 1];
-        //(seen from above, counter clockwise: north west, south west, north east; north east, south west, south east)
+        // seen from above, counter clockwise: north west, south west, north east; north east, south west, south east
         if(a >= 0 && d >= 0 && b >= 0) { m.index.push_back((uint32_t)(a)); m.index.push_back((uint32_t)(d)); m.index.push_back((uint32_t)(b)); }
         if(b >= 0 && d >= 0 && e >= 0) { m.index.push_back((uint32_t)(b)); m.index.push_back((uint32_t)(d)); m.index.push_back((uint32_t)(e)); }
     }
@@ -151,7 +151,7 @@ inline bool Texture(const std::string & file, const GeoMapf * dem, int max, std:
     if(src == nullptr) { err = "The image " + file + " can not be read"; return false; }
     int C = dem->nrCols(), R = dem->nrRows();
     double f = std::min(1.0,(double)(max) / std::max(C,R));
-    //(at least the cells of the map, at most max)
+    // at least the cells of the map, at most max
     double up = std::max(1.0,std::min(4.0,(double)(max) / std::max(C,R)));
     int W = std::max(2,(int)(std::lround(C * (f < 1? f : up)))), H = std::max(2,(int)(std::lround(R * (f < 1? f : up))));
     int nb = std::min(3,src->GetRasterCount());
@@ -166,7 +166,7 @@ inline bool Texture(const std::string & file, const GeoMapf * dem, int max, std:
     CPLErr e = GDALReprojectImage(src,(swkt && *swkt)? swkt : wkt.c_str(),dst,wkt.c_str(),GRA_Bilinear,0.0,0.125,nullptr,nullptr,nullptr);
     GDALClose(src);
     if(e != CE_None) { GDALClose(dst); err = "The image could not be put on the grid of the elevation"; return false; }
-    //(a single band: grey)
+    // a single band: grey
     GDALDriver * pd = GetGDALDriverManager()->GetDriverByName("PNG");
     std::string vf = "/vsimem/fh3d_texture_" + std::to_string((uintptr_t)(dst)) + ".png";
     GDALDataset * out = pd? pd->CreateCopy(vf.c_str(),dst,FALSE,nullptr,nullptr,nullptr) : nullptr;
@@ -246,7 +246,7 @@ inline FHMesh3D Buildings(ShapeFile * s, const GeoMapf * dem, const Frame & fr, 
                 for(const fhgis::XY & p : flat) { float v[3]; fr.To(p.first,p.second,top,v); m.pos.insert(m.pos.end(),v,v + 3); Push(m.normal,0.0f,1.0f,0.0f); Push4(m.color,roof); }
                 for(size_t t = 0; t + 2 < tri.size(); t += 3)
                 {
-                    //(counter clockwise seen from above: y up, z south)
+                    // counter clockwise seen from above: y up, z south
                     const float * a = &m.pos[(size_t)(o + tri[t]) * 3], * b = &m.pos[(size_t)(o + tri[t + 1]) * 3], * c = &m.pos[(size_t)(o + tri[t + 2]) * 3];
                     float ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
                     if(ny >= 0) m.index.insert(m.index.end(),{o + tri[t],o + tri[t + 1],o + tri[t + 2]});

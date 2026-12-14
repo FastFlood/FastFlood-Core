@@ -156,7 +156,7 @@ bool RasterThumbnail(GDALDataset * ds, Canvas & cv)
     double lo = ok[(size_t)(0.02 * (ok.size() - 1))], hi = ok[(size_t)(0.98 * (ok.size() - 1))];
     if(hi <= lo) { lo = ok.front(); hi = ok.back(); }
     if(hi <= lo) hi = lo + 1.0;
-    //(the colour, with a light relief from the differences of the values: rasters are mostly elevations and depths)
+    // the colour, with a light relief from the differences of the values: rasters are mostly elevations and depths
     for(int y = 0; y < h; y++) for(int x = 0; x < w; x++)
     {
         size_t i = (size_t)(y) * w + x;
@@ -332,14 +332,14 @@ bool FHIsTemporaryOutput(const std::string & path)
     if(Inside(path,CLIRunRoot())) return true;
     if(Inside(path,GeneralSettingsManager::getInstance().getSetting<std::string>("RunsFolder",""))) return true;
     if(Inside(path,GetCommandLineSettings().run_dir)) return true;
-    //(the folders of the program itself: its data and the session)
+    // the folders of the program itself: its data and the session
     if(Inside(path,(fs::path(getExecutableDirectory()) / "session").string())) return true;
     return false;
 }
 
 std::string FHThumbnailPath(const std::string & path)
 {
-    //(FNV-1a of the normalized path: the same file always has the same picture)
+    // FNV-1a of the normalized path: the same file always has the same picture
     std::string p = fhplatform::PathKey(Normal(path));
     unsigned long long h = 1469598103934665603ULL;
     for(unsigned char c : p) { h ^= c; h *= 1099511628211ULL; }

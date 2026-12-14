@@ -71,7 +71,7 @@ inline bool PointsOfShapes(ShapeFile * sf, GeoMapf * ref, const std::string & at
                     {
                         double len = std::hypot(p.x - prev.x,p.y - prev.y);
                         int ns = (int)(std::floor(len/step));
-                        //(a jump between parts of a multi shape is not sampled: longer than 50 cells)
+                        // a jump between parts of a multi shape is not sampled: longer than 50 cells
                         if(ns > 0 && ns < 100)
                         {
                             for(int q = 1; q < ns; q++)
@@ -124,7 +124,7 @@ inline void PointsOfGrid(GeoMapf * g, std::vector<double> & x, std::vector<doubl
 inline GeoMapf * GridPoints(GeoMapf * ref, const std::vector<double> & x, const std::vector<double> & y, const std::vector<double> & z, const std::string & algo, std::string & err)
 {
     //linear needs the Delaunay triangulation of GDAL, which needs QHull: without it the triangles of our own Delaunay
-    //(the same surface: linear over the triangles, cells outside them missing)
+    // the same surface: linear over the triangles, cells outside them missing
     if(algo.rfind("linear",0) == 0 && !GDALHasTriangulation())
     {
         if(z.size() < 3)
@@ -143,8 +143,8 @@ inline GeoMapf * GridPoints(GeoMapf * ref, const std::vector<double> & x, const 
     }
     GDALGridAlgorithm alg;
     void * opts = nullptr;
-    //(newer GDAL renamed ParseAlgorithmAndOptions to GDALGridParseAlgorithmAndOptions and keeps the old name as a
-    //macro; older GDAL has only the old function)
+    // newer GDAL renamed ParseAlgorithmAndOptions to GDALGridParseAlgorithmAndOptions and keeps the old name as a
+    //macro; older GDAL has only the old function
 #if defined(ParseAlgorithmAndOptions) || GDAL_VERSION_NUM >= GDAL_COMPUTE_VERSION(3,7,0)
     if(GDALGridParseAlgorithmAndOptions(algo.c_str(),&alg,&opts) != CE_None || opts == nullptr)
 #else
@@ -158,7 +158,7 @@ inline GeoMapf * GridPoints(GeoMapf * ref, const std::vector<double> & x, const 
     double west = ref->west(), east = ref->west() + cols * ref->cellSizeX();
     double north = ref->north(), south = ref->north() + rows * ref->cellSizeY();
     std::vector<float> out((size_t)(rows) * cols,0.0f);
-    //(GDAL grids from the lowest y: the first row of its output is the south)
+    // GDAL grids from the lowest y: the first row of its output is the south
     CPLErr e = GDALGridCreate(alg,opts,(GUInt32)(z.size()),x.data(),y.data(),z.data(),std::min(west,east),std::max(west,east),std::min(north,south),std::max(north,south),
                               (GUInt32)(cols),(GUInt32)(rows),GDT_Float32,out.data(),nullptr,nullptr);
     CPLFree(opts);

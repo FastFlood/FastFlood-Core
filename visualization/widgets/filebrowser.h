@@ -429,7 +429,7 @@ private:
         for(const auto & pl : Places())
         {
             ImGui::PushID(id++);
-            //(short labels on the chips: the icon and the name, the drives as C:)
+            // short labels on the chips: the icon and the name, the drives as C:
             if(chip(pl.first, pl.second)) SetDirectory(pl.second);
             ImGui::PopID();
         }
@@ -531,7 +531,7 @@ public:
             }
             else if(mode != Mode::OpenFolder && std::filesystem::is_regular_file(m_PathBuf, ec))
             {
-                //(a typed path of a file: its folder, the file chosen)
+                // a typed path of a file: its folder, the file chosen
                 SetDirectory(std::filesystem::path(m_PathBuf).parent_path().string());
                 selected_path = NormalizeSlash(m_PathBuf);
                 if(mode == Mode::SaveFile) snprintf(m_SaveNameBuf, sizeof(m_SaveNameBuf), "%s", Leaf(selected_path).c_str());
@@ -603,14 +603,14 @@ public:
 
             bool sel = (selected_path == e.full_path);
             ImGui::PushID((int)i);
-            //(the name cut to the room left of the size, the whole name on hover)
+            // the name cut to the room left of the size, the whole name on hover
             float row_w = ImGui::GetContentRegionAvail().x;
             float name_w = e.is_dir ? row_w : std::max(40.0f * s, row_w - size_w - 8.0f * s);
             std::string label = std::string(icon) + "  " + Ellipsize(e.name, name_w - ImGui::CalcTextSize(icon).x - 12.0f * s);
             float row_x = ImGui::GetCursorPosX();
             bool row_clicked = ImGui::Selectable(label.c_str(), sel, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(row_w, 0));
             if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && ImGui::CalcTextSize(e.name.c_str()).x > name_w - 30.0f * s) ImGui::SetTooltip("%s", e.name.c_str());
-            //(the menu of the row: a right click on the name)
+            // the menu of the row: a right click on the name
             if(ImGui::IsItemHovered() && ImGui::IsMouseReleased(ImGuiMouseButton_Right))
             {
                 ImGui::OpenPopup("##fbctx");
@@ -647,7 +647,7 @@ public:
                     if(ImGui::MenuItem(ICON_LC_FOLDER_OPEN " Open folder")) SetDirectory(e.full_path);
                     if(on_set_working_dir && ImGui::MenuItem(ICON_LC_TERMINAL " Set as script working dir"))
                         on_set_working_dir(e.full_path);
-                    //(a Zarr store is a folder)
+                    // a Zarr store is a folder
                     if(on_inspect && IsDataFile(low) && ImGui::MenuItem(ICON_LC_LIST_TREE " Explore the structure..."))
                         on_inspect(e.full_path);
                 }
@@ -690,13 +690,13 @@ public:
         };
         if(mode == Mode::SaveFile)
         {
-            //(the file that will be written, and whether it replaces one)
+            // the file that will be written, and whether it replaces one
             std::string target;
             if(m_SaveNameBuf[0] != 0)
             {
                 std::filesystem::path np(m_SaveNameBuf);
                 target = np.is_absolute() ? NormalizeSlash(m_SaveNameBuf) : current_dir + (current_dir.back() == '/' ? "" : "/") + std::string(m_SaveNameBuf);
-                //(no extension typed: the one of the chosen type)
+                // no extension typed: the one of the chosen type
                 if(!std::filesystem::path(target).has_extension() && filter_index >= 0 && filter_index < (int)filters.size())
                 {
                     std::string ext = filters[filter_index].first;

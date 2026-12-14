@@ -76,7 +76,7 @@ inline LandscapeStats Landscape(const Grid & g)
             stack.pop_back();
             int rr = q / C, cc = q % C;
             p.cells++;
-            //(the edges: the four sides to another class or no data)
+            // the edges: the four sides to another class or no data
             static const int dr4[4] = {-1,1,0,0}, dc4[4] = {0,0,-1,1};
             for(int i = 0; i < 4; i++)
             {
@@ -129,7 +129,7 @@ inline LandscapeStats Landscape(const Grid & g)
     L.simpson = 1.0 - L.simpson;
     L.evenness = L.richness > 1? L.shannon / std::log((double)(L.richness)) : 0.0;
     L.patch_density = ha > 0? 100.0 * L.patches.size() / ha : 0.0;
-    //(edges between two patches are counted by both: halved, the outer border once)
+    // edges between two patches are counted by both: halved, the outer border once
     L.edge_density = ha > 0? 0.5 * edge / ha : 0.0;
     return L;
 }
@@ -189,7 +189,7 @@ inline Grid LandscapeWindow(const Grid & g, const std::vector<int> & label, int 
                 if(metric == "shannon") v = sh;
                 else if(metric == "simpson") v = 1.0 - si;
                 else if(metric == "evenness") v = count.size() > 1? sh / std::log((double)(count.size())) : 0.0;
-                else v = mx;     //(dominance)
+                else v = mx;     // dominance
             }
             out.at(r,c) = (float)(v);
         }

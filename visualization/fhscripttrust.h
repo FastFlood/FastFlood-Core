@@ -214,7 +214,7 @@ private:
 inline std::string DownloadedFrom(const std::string & path)
 {
 #if defined(_WIN32)
-    //(the Mark of the Web: an alternate data stream of the file)
+    // the Mark of the Web: an alternate data stream of the file
     std::wstring w = fhutf8::U8Path(path).wstring() + L":Zone.Identifier";
     HANDLE h = CreateFileW(w.c_str(),GENERIC_READ,FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr);
     if(h == INVALID_HANDLE_VALUE)
@@ -240,7 +240,7 @@ inline std::string DownloadedFrom(const std::string & path)
         else if(line.rfind("HostUrl=",0) == 0) host = line.substr(8);
         else if(line.rfind("ReferrerUrl=",0) == 0) referrer = line.substr(12);
     }
-    //(0 is this computer, 1 the local network, 2 trusted sites, 3 the internet, 4 restricted sites)
+    // 0 is this computer, 1 the local network, 2 trusted sites, 3 the internet, 4 restricted sites
     if(zone <= 0)
     {
         return std::string();

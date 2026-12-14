@@ -96,7 +96,7 @@ public:
     inline void Destroy() override
     {
 
-        //(the triangles belong to this shape)
+        // the triangles belong to this shape
         for(int j = 0; j < GetTriangleCount(); j++)
         {
             m_List.at(j)->Destroy();

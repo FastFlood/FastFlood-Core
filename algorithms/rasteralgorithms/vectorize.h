@@ -23,7 +23,7 @@ inline ShapeFile * Vectorize(GeoMapf * m,std::string attributename = "value", bo
 {
 
     CPLStringList sl;
-    //(the option of GDAL is 8CONNECTED=8; a plain "8" was ignored)
+    // the option of GDAL is 8CONNECTED=8; a plain "8" was ignored
     if(connect_diagonal) sl.SetNameValue("8CONNECTED","8");
 
     GDALDriver *poDriver;

@@ -1,3 +1,4 @@
+#include <cctype>
 // the kernels of fhkernel.h: the parser, the evaluation on the CPU and the compute shaders of the GPU
 #include "fhkernel.h"
 #include "fhdistance.h"
@@ -88,7 +89,7 @@ class Parser
         {
             p++;
         }
-        //(comments to the end of the line)
+        // comments to the end of the line
         if(p + 1 < s.size() && s[p] == '/' && s[p + 1] == '/')
         {
             while(p < s.size() && s[p] != '\n') p++;
@@ -271,7 +272,7 @@ public:
             auto n = std::make_unique<Node>();
             n->op = Op::Pow;
             n->args.push_back(std::move(a));
-            n->args.push_back(Unary());       //(right associative)
+            n->args.push_back(Unary());       // right associative
             return n;
         }
         return a;
@@ -442,7 +443,7 @@ inline void Eval(const Node & nd, const CpuState & st, int r, int c0, int n, std
             return;
         default: break;
     }
-    //(the arguments into temporary rows)
+    // the arguments into temporary rows
     std::vector<float> a[3];
     for(size_t k = 0; k < nd.args.size() && k < 3; k++)
     {
@@ -615,7 +616,7 @@ inline std::string Shader(const Program & pr)
     std::ostringstream o;
     o << "#version 430\nlayout(local_size_x = 16, local_size_y = 16) in;\n";
     o << "uniform int u_rows; uniform int u_cols; uniform int u_iter; uniform float u_west; uniform float u_north; uniform float u_dx; uniform float u_dy;\n";
-    //(a buffer to read per field, and one to write per assigned field)
+    // a buffer to read per field, and one to write per assigned field
     int b = 0;
     std::vector<int> wb(pr.fields.size(),-1);
     for(size_t f = 0; f < pr.fields.size(); f++)
@@ -635,7 +636,7 @@ inline std::string Shader(const Program & pr)
     o << "float fmod2(float a, float b) { if(b == 0.0) return NAN; float r = a - b * floor(a / b); if(r != 0.0 && (r < 0.0) != (b < 0.0)) r += b; if(abs(r) >= abs(b) - (abs(a) + abs(b)) * 1e-6) r -= b; return r; }\n";
     o << "float fsel(float c, float a, float b) { return isnan(c) ? NAN : (c != 0.0 ? a : b); }\n";
     o << "float ffill(float a, float b) { return isnan(a) ? b : a; }\n";
-    //(as the CPU, std::atan2 and std::round: 0 for atan2(0,0), which shaders leave undefined; halves away from zero)
+    // as the CPU, std::atan2 and std::round: 0 for atan2(0,0), which shaders leave undefined; halves away from zero
     o << "float fatan2(float y, float x) { return (x == 0.0 && y == 0.0) ? 0.0 : atan(y, x); }\n";
     o << "float fround(float a) { return sign(a) * floor(abs(a) + 0.5); }\n";
     o << "float fmin(float a, float b) { return (isnan(a) || isnan(b)) ? NAN : min(a, b); }\n";
@@ -862,7 +863,7 @@ inline bool RunGpu(const Program & pr, const Grid & g, std::vector<std::vector<f
         d.End();
         return false;
     }
-    //(per field a buffer to read; per assigned field a second one, swapped every iteration)
+    // per field a buffer to read; per assigned field a second one, swapped every iteration
     std::vector<fhcompute::Buffer> rbuf(pr.fields.size(),0), wbuf(pr.fields.size(),0);
     for(size_t f = 0; f < pr.fields.size(); f++)
     {
@@ -1208,13 +1209,50 @@ std::string FHKernelDevice()
     fhk::GpuKernelContext & gc = fhk::GpuContext();
     if(!gc.tried)
     {
-        //(a tiny kernel to find out)
+        // a tiny kernel to find out
         float d[1] = {0};
         GeoMapf one(d,1,1,0.0f,0.0f,1.0f,-1.0f,"");
         FHKernelResult r = FHRunKernel("out = a + 1",{&one},{"a"},{});
         for(GeoMapf * x : r.maps) delete x;
     }
     return gc.ok? std::string("GPU") : "CPU (" + gc.error + ")";
+}
+
+bool FHWithGpu(const std::function<bool(fhcompute::Device &, std::string &)> & f, std::string & err)
+{
+#if FF_HAS_FULLFLOOD_GPU || FH_HAS_WEBGPU
+    fhk::GpuKernelContext & gc = fhk::GpuContext();
+    std::lock_guard<std::mutex> lock(gc.mutex);
+    fhk::InitGpu(gc);
+    if(!gc.ok)
+    {
+        err = gc.error.empty()? std::string("No GPU") : gc.error;
+        return false;
+    }
+    return f(*gc.dev,err);
+#else
+    (void)(f);
+    err = "this build has no GPU support";
+    return false;
+#endif
+}
+
+bool FHIsSoftwareGpu(const std::string & device_name)
+{
+    std::string d = device_name;
+    for(char & ch : d) ch = (char)(std::tolower((unsigned char)(ch)));
+    for(const char * k : {"llvmpipe","lavapipe","softpipe","swiftshader","software","basic render"})
+        if(d.find(k) != std::string::npos) return true;
+    return false;
+}
+
+bool FHWithFastGpu(const std::function<bool(fhcompute::Device &, std::string &)> & f, std::string & err)
+{
+    return FHWithGpu([&](fhcompute::Device & d, std::string & e) -> bool
+    {
+        if(FHIsSoftwareGpu(d.GetInfo().device)) { e = "only a software GPU (" + d.GetInfo().device + "), slower than the CPU"; return false; }
+        return f(d,e);
+    },err);
 }
 
 bool FHJumpFloodGpu(const std::vector<int> & nearest, int rows, int cols, double dx, double dy, const std::vector<int> & steps,

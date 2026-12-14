@@ -334,7 +334,7 @@ inline FHClimateResult FHClimateAt(const std::string & hazard, double lon, doubl
         static const char * runs[] = {"01","02","01","02","01","02"};
         for(int k = 0; k < 6 && v.size() < 189; k++)
         {
-            //(the run of today from the afternoon, else the runs of the days before, as the website)
+            // the run of today from the afternoon, else the runs of the days before, as the website
             std::time_t day = now - (std::time_t)(back[k] * 86400);
             std::tm tm_buf{};
             tm_buf = fhplatform::UtcTime(day);
@@ -383,7 +383,7 @@ inline FHClimateResult FHClimateAt(const std::string & hazard, double lon, doubl
         }
         for(size_t i = 0; i < t.size(); i++)
         {
-            //(the most in 24 hours, of the median)
+            // the most in 24 hours, of the median
             for(size_t j = i + 1; j < t.size(); j++)
             {
                 if(t[j] - t[i] > 24.0 + 1e-6) break;

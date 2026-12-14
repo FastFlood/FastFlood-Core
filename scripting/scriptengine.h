@@ -848,7 +848,7 @@ public:
     {
         ASSTDBasicFunction<R,Args...> *f = new ASSTDBasicFunction<R,Args...>(funcPointer);
         m_ASSTDFuncs.push_back(f);
-        //(not used: the std::function is not the object of the method, so this is not portable; generic it is refused)
+        // not used: the std::function is not the object of the method, so this is not portable; generic it is refused
 #if FH_SCRIPT_GENERIC_CALLS
         (void)(f);
         int r = asNOT_SUPPORTED;

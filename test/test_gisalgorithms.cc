@@ -29,7 +29,7 @@ TEST(GisAlgorithmsSuite, ConvergenceIndex)
     Grid ci = ConvergenceIndex(dem,1);
     EXPECT_LT(ci.at(50,50),-20.0f);                  // the valley line converges
     EXPECT_NEAR(ci.at(50,20),0.0f,2.0f);             // a planar side slope
-    //(a ridge: the inverted valley diverges)
+    // a ridge: the inverted valley diverges
     for(float & v : dem.v) v = -v;
     EXPECT_GT(ConvergenceIndex(dem,1).at(50,50),20.0f);
 }
@@ -43,7 +43,7 @@ TEST(GisAlgorithmsSuite, ValleyBottomFlatness)
     EXPECT_LT(vb.at(75,10),0.5f);                    // the steep side
     Grid rt = MultiResolutionFlatness(d,true);
     EXPECT_LT(rt.at(75,75),vb.at(75,75) * 0.5f);     // the floor is far more a valley than a ridge top
-    //(the inverted terrain: a plateau is a ridge top)
+    // the inverted terrain: a plateau is a ridge top
     for(float & v : d.v) v = -v;
     EXPECT_GT(MultiResolutionFlatness(d,true).at(75,75),1.5f);
 }
@@ -109,7 +109,7 @@ TEST(GisAlgorithmsSuite, ContextualClassification)
     int ctx = wrong(cls);
     EXPECT_LT(ctx,per_cell / 5);                     // the neighbourhood removes the salt and pepper
     EXPECT_LT(ctx,40);
-    //(one class only is an error)
+    // one class only is an error
     Grid one = tr;
     for(float & v : one.v) if(std::isfinite(v)) v = 1;
     EXPECT_FALSE(ContextualClassify({&b1,&b2},one,1.0,2,cls,prob,err));
@@ -128,7 +128,7 @@ TEST(GisAlgorithmsSuite, FuzzyRules)
     EXPECT_NEAR(FuzzyEval(rules[0].expr,t),0.5,1e-9);          // min(0.667, 0.5)
     EXPECT_NEAR(FuzzyEval(rules[1].expr,t),0.0,1e-9);
     EXPECT_NEAR(FuzzyEval(rules[2].expr,t),2.0 / 3.0,1e-9);
-    //(errors name the problem)
+    // errors name the problem
     EXPECT_FALSE(ParseFuzzyRules("x = slope.gentle",sets,rules,err));
     EXPECT_NE(err.find("gentle"),std::string::npos);
     EXPECT_FALSE(ParseFuzzySets("slope: flat = 5 2 1",sets,err));
@@ -136,15 +136,15 @@ TEST(GisAlgorithmsSuite, FuzzyRules)
 
 TEST(GisAlgorithmsSuite, ReferenceET)
 {
-    //(FAO-56 example 18: Brussels, 6 July, ET0 3.9 mm/day)
+    // FAO-56 example 18: Brussels, 6 July, ET0 3.9 mm/day
     ET0Input in;
     in.tmax = 21.5; in.tmin = 12.3; in.elevation = 100; in.lat = 50.8; in.doy = 187;
     in.wind = 10.0 / 3.6; in.wind_height = 10; in.rs = 22.07;
     in.rh = 1.409 / (0.5 * (SatVap(21.5) + SatVap(12.3))) * 100.0;
     EXPECT_NEAR(ET0PenmanMonteith(in),3.9,0.1);
-    //(extraterrestrial radiation, FAO-56 example 8: 20 S, 3 September, 32.2 MJ/m2/day)
+    // extraterrestrial radiation, FAO-56 example 8: 20 S, 3 September, 32.2 MJ/m2/day
     EXPECT_NEAR(ExtraterrestrialRadiation(-20.0,246),32.2,0.2);
-    //(hotter, drier and windier gives more)
+    // hotter, drier and windier gives more
     ET0Input hot = in;
     hot.tmax = 35; hot.tmin = 22; hot.rh = 30; hot.wind = 5;
     EXPECT_GT(ET0PenmanMonteith(hot),ET0PenmanMonteith(in) * 1.5);
@@ -161,7 +161,7 @@ TEST(GisAlgorithmsSuite, CostWeightedInterpolation)
     EXPECT_NEAR(g.at(5,25),5.0f,0.5f);               // around the wall both are equally far
     EXPECT_FLOAT_EQ(g.at(25,10),0.0f);               // exact at the points
     EXPECT_TRUE(std::isnan(g.at(20,25)));            // no value on the barrier
-    //(a largest cost: far cells get nothing)
+    // a largest cost: far cells get nothing
     Grid near = CostWeightedInterpolation(cost,{{25,10,1.0}},2.0,50.0);
     EXPECT_TRUE(std::isnan(near.at(25,40)));
     EXPECT_FLOAT_EQ(near.at(25,12),1.0f);
@@ -169,7 +169,7 @@ TEST(GisAlgorithmsSuite, CostWeightedInterpolation)
 
 TEST(GisAlgorithmsSuite, VisibilityNetwork)
 {
-    //(a ridge between the left and the right: they do not see each other, both see the top of the ridge)
+    // a ridge between the left and the right: they do not see each other, both see the top of the ridge
     Grid dem(50,100,10.0,0.0f);
     for(int r = 0; r < 50; r++) for(int c = 0; c < 100; c++) dem.at(r,c) = (float)(std::max(0.0,100.0 - std::fabs(c - 50.0) * 10.0));
     std::vector<SightPoint> p = {{10.5,25.5},{90.5,25.5},{50.5,25.5}};
@@ -179,15 +179,15 @@ TEST(GisAlgorithmsSuite, VisibilityNetwork)
     for(auto & q : net) EXPECT_TRUE(q.a == 2 || q.b == 2);
     EXPECT_EQ(seen[2],2);
     EXPECT_EQ(seen[0],1);
-    //(a high tower sees over the ridge)
+    // a high tower sees over the ridge
     EXPECT_TRUE(LineOfSight(dem,p[0],p[1],250.0,250.0));
-    //(a largest distance below the spacing: no pairs)
+    // a largest distance below the spacing: no pairs
     EXPECT_TRUE(VisibilityNetwork(dem,p,2.0,2.0,100.0,seen).empty());
 }
 
 TEST(GisAlgorithmsSuite, GeneralizeCoverage)
 {
-    //(two squares with a shared zigzag border, and an island in a hole of the right one)
+    // two squares with a shared zigzag border, and an island in a hole of the right one
     Ring2 border;
     for(int i = 0; i <= 20; i++) border.push_back({10.0 + ((i > 0 && i < 20)? (i % 2? 0.2 : -0.2) : 0.0),(double)(i)});
     Ring2 a = {{0,0}};
@@ -204,21 +204,21 @@ TEST(GisAlgorithmsSuite, GeneralizeCoverage)
     ASSERT_EQ(out.size(),3u);
     EXPECT_EQ(rep.nodes,2u);                         // the ends of the shared border
     EXPECT_LT(rep.vertices_out,rep.vertices_in / 2);
-    //(the shared border is the same straight line in both)
+    // the shared border is the same straight line in both
     auto has = [](const Ring2 & r, double x, double y) { for(auto & p : r) if(std::fabs(p.x - x) < 1e-9 && std::fabs(p.y - y) < 1e-9) return true; return false; };
     EXPECT_EQ(out[0][0].rings[0].size(),4u);
     EXPECT_TRUE(has(out[0][0].rings[0],10,0) && has(out[0][0].rings[0],10,20));
     EXPECT_TRUE(has(out[1][0].rings[0],10,0) && has(out[1][0].rings[0],10,20));
-    //(the hole and the island stay the same ring)
+    // the hole and the island stay the same ring
     ASSERT_EQ(out[1][0].rings.size(),2u);
     ASSERT_EQ(out[2][0].rings[0].size(),out[1][0].rings[1].size());
     for(auto & p : out[2][0].rings[0]) EXPECT_TRUE(has(out[1][0].rings[1],p.x,p.y));
-    //(a tolerance larger than the island: the island and its hole go together)
+    // a tolerance larger than the island: the island and its hole go together
     o.tolerance = 3;
     out = GeneralizeCoverage(in,o,rep);
     EXPECT_TRUE(out[2].empty());
     EXPECT_EQ(out[1][0].rings.size(),1u);
-    //(douglas peucker, visvalingam and chaikin keep the ends)
+    // douglas peucker, visvalingam and chaikin keep the ends
     std::vector<P2> line = {{0,0},{1,0.1},{2,-0.1},{3,5},{4,6},{5,7}};
     std::vector<P2> dp = DouglasPeucker(line,0.5);
     EXPECT_EQ(dp.front().x,0.0); EXPECT_EQ(dp.back().x,5.0); EXPECT_LT(dp.size(),line.size());
@@ -238,7 +238,7 @@ TEST(GisAlgorithmsSuite, Animation)
     EXPECT_LT(Ease("in",0.5),0.5);
     EXPECT_GT(Ease("out",0.5),0.5);
     EXPECT_GT(Ease("back",0.6),Ease("linear",0.6));            // overshoots
-    //(a track: eased between keys, held outside them)
+    // a track: eased between keys, held outside them
     Track t;
     t.Key(10.0,100.0);
     t.Key(0.0,0.0,"in_out");
@@ -246,20 +246,20 @@ TEST(GisAlgorithmsSuite, Animation)
     EXPECT_NEAR(t.At(5.0),50.0,1e-9);
     EXPECT_LT(t.At(2.0),20.0);
     EXPECT_NEAR(t.At(20.0),100.0,1e-12);
-    //(angles the short way round)
+    // angles the short way round
     Track a;
     a.angle = true;
     a.Key(0.0,350.0);
     a.Key(1.0,10.0);
     EXPECT_NEAR(a.At(0.5),0.0,1e-9);
     EXPECT_NEAR(a.At(0.25),355.0,1e-9);
-    //(a timeline with eased spacing of the frames)
+    // a timeline with eased spacing of the frames
     Timeline tl;
     tl.start = 6; tl.end = 18; tl.frames = 5;
     EXPECT_NEAR(tl.Time(2),12.0,1e-12);
     tl.time_ease = "in";
     EXPECT_LT(tl.Time(1) - tl.Time(0),tl.Time(4) - tl.Time(3));
-    //(the index: frames in the order of their times, a missing layer repeats its file)
+    // the index: frames in the order of their times, a missing layer repeats its file
     History h;
     h.Set(1.0,"water","w1.tif");
     h.Set(0.0,"water","w0.tif");
@@ -274,7 +274,7 @@ TEST(GisAlgorithmsSuite, Animation)
 
 TEST(GisAlgorithmsSuite, LandscapeEvolution)
 {
-    //(a tilted plane: the volume lost is what was eroded minus what was deposited; channels lower the mean)
+    // a tilted plane: the volume lost is what was eroded minus what was deposited; channels lower the mean
     int n = 60;
     Grid z(n,n,10.0,0.0f);
     for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) z.at(r,c) = (float)(0.5 * (n - 1 - r) + 0.2 * std::sin(c * 1.7) * std::cos(r * 0.9));
@@ -288,7 +288,7 @@ TEST(GisAlgorithmsSuite, LandscapeEvolution)
     EXPECT_GT(ero,0.0);
     EXPECT_NEAR(lost,ero - dep,0.01 * ero + 1.0);
     EXPECT_FLOAT_EQ(z.at(0,30),z0.at(0,30));                       // the edges are the base level
-    //(a steep slope onto a plain: a fan at its foot)
+    // a steep slope onto a plain: a fan at its foot
     Grid f(60,30,10.0,0.0f), out(60,30,10.0,0.0f);
     for(int r = 0; r < 60; r++) for(int c = 0; c < 30; c++) f.at(r,c) = r < 30? (float)(30.0 + (30 - r) * 2.0 - 0.5 * std::fabs(c - 15)) : (float)((60 - r) * 0.02);
     for(int c = 0; c < 30; c++) out.at(59,c) = 1.0f;
@@ -298,7 +298,7 @@ TEST(GisAlgorithmsSuite, LandscapeEvolution)
     double foot = 0, slope = 0;
     for(int k = 0; k < 10; k++) { EvolutionStep s = EvolveStep(f,o2,nullptr,&out); for(int c = 0; c < 30; c++) { for(int r = 30; r < 36; r++) foot += s.deposition.at(r,c); for(int r = 5; r < 20; r++) slope += s.deposition.at(r,c); } }
     EXPECT_GT(foot,5.0 * slope);
-    //(creep alone conserves the volume and smooths a step)
+    // creep alone conserves the volume and smooths a step
     Grid d(30,30,1.0,0.0f);
     for(int r = 0; r < 30; r++) for(int c = 0; c < 15; c++) d.at(r,c) = 1.0f;
     EvolutionOptions o3;
@@ -312,7 +312,7 @@ TEST(GisAlgorithmsSuite, LandscapeEvolution)
 
 TEST(GisAlgorithmsSuite, Groundwater)
 {
-    //(between two fixed heads: linear heads, the flow K A dh / L)
+    // between two fixed heads: linear heads, the flow K A dh / L
     Aquifer a;
     a.rows = 1; a.cols = 51; a.layers = 1; a.dx = a.dy = 10; a.dz = {10};
     size_t N = a.N();
@@ -323,13 +323,13 @@ TEST(GisAlgorithmsSuite, Groundwater)
     EXPECT_NEAR(r.head[40],2.0,1e-6);
     EXPECT_NEAR(r.balance.fixed_out,10.0,1e-6);
     EXPECT_GT(r.vx[25],0.0);                                       // flows east, down the gradient
-    //(recharge between two rivers: the parabolic mound R x (L - x) / 2T)
+    // recharge between two rivers: the parabolic mound R x (L - x) / 2T
     for(double & s : a.source) s = 0.001 * a.dx * a.dy;
     a.fixed[0] = 0;
     r = GroundwaterFlow(a,0,1);
     EXPECT_NEAR(r.head[25],0.001 / (2 * 50.0) * 250 * 250,1e-6);
     EXPECT_NEAR(r.balance.fixed_out,r.balance.recharge,1e-6);
-    //(a pumping well in the lower layer of two: the deepest drawdown below it, the balance closes, transient below steady)
+    // a pumping well in the lower layer of two: the deepest drawdown below it, the balance closes, transient below steady
     Aquifer b;
     b.rows = 21; b.cols = 21; b.layers = 2; b.dx = b.dy = 20; b.dz = {10,10};
     N = b.N();
@@ -347,8 +347,8 @@ TEST(GisAlgorithmsSuite, Groundwater)
 
 TEST(GisAlgorithmsSuite, GroundwaterSeepage)
 {
-    //(a V shaped valley with recharge and no fixed heads: the water seeps out in the valley, the balance closes, more
-    // recharge wets a wider valley floor)
+    // a V shaped valley with recharge and no fixed heads: the water seeps out in the valley, the balance closes, more
+    // recharge wets a wider valley floor
     auto run = [](double recharge, int & seeping, GroundwaterResult & r)
     {
         Aquifer a;
@@ -375,8 +375,8 @@ TEST(GisAlgorithmsSuite, GroundwaterSeepage)
 
 TEST(GisAlgorithmsSuite, UrbanGrowth)
 {
-    //(a town that grew from 8 to 12 cells radius: the fitted potential falls with distance and steep slopes; the
-    // growth stays near the town, off the steep side and out of the mask)
+    // a town that grew from 8 to 12 cells radius: the fitted potential falls with distance and steep slopes; the
+    // growth stays near the town, off the steep side and out of the mask
     int n = 100;
     Grid dist(n,n,30,0.0f), slope(n,n,30,0.0f), dev(n,n,30,0.0f), early(n,n,30,0.0f), mask(n,n,30,1.0f);
     for(int r = 0; r < n; r++) for(int c = 0; c < n; c++)
@@ -399,7 +399,7 @@ TEST(GisAlgorithmsSuite, UrbanGrowth)
     for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) { float s = u.step.at(r,c); if(!(s > 0)) continue; if(dist.at(r,c) < 25) near++; else far++; if(c > 85) masked++; }
     EXPECT_GT(near,10 * far);
     EXPECT_EQ(masked,0);
-    //(given coefficients; too few of them is an error)
+    // given coefficients; too few of them is an error
     UrbanResult g = UrbanGrowth({&dist},dev,nullptr,nullptr,o,{-2.0,-0.1,0.05},&err);
     EXPECT_EQ(g.developed,750);
     std::string e2;

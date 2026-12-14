@@ -290,7 +290,7 @@ inline bool ContextualClassify(const std::vector<const Grid *> & bands, const Gr
             if(!lab.empty()) { int pc = P[(size_t)(L + 1)].C; cur[i] = lab[(size_t)(r / 2) * pc + c / 2]; }
             if(cur[i] < 0) { int best = 0; for(int k = 1; k < K; k++) if(l.ll[i * K + k] > l.ll[i * K + best]) best = k; cur[i] = best; }
         }
-        //(the weight of the likelihood of a coarse cell grows with its cells: the prior keeps its strength)
+        // the weight of the likelihood of a coarse cell grows with its cells: the prior keeps its strength
         double scale = std::pow(4.0,L);
         for(int it = 0; it < 6; it++)
         {

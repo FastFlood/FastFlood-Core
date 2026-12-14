@@ -31,7 +31,7 @@ inline Grid ConvergenceIndex(const Grid & dem, int radius = 1, bool slope_weight
 {
     Grid out = dem.like();
     radius = std::max(1,radius);
-    //(the cells of the ring)
+    // the cells of the ring
     std::vector<std::pair<int,int>> ring;
     for(int dr = -radius; dr <= radius; dr++) for(int dc = -radius; dc <= radius; dc++)
     {
@@ -56,10 +56,10 @@ inline Grid ConvergenceIndex(const Grid & dem, int radius = 1, bool slope_weight
             int rr = r + o.first, cc = c + o.second;
             if(!dem.ok(rr,cc)) continue;
             size_t k = (size_t)(rr) * dem.cols + cc;
-            double ax = -gx[k], ay = -gy[k];                    //(downslope: east, north)
+            double ax = -gx[k], ay = -gy[k];                    // downslope: east, north
             double s = std::hypot(ax,ay);
             if(!(s > 1e-12)) continue;
-            double tx = -o.second, ty = o.first;                //(from the neighbour to the cell: east, north; rows go south)
+            double tx = -o.second, ty = o.first;                // from the neighbour to the cell: east, north; rows go south
             double cosang = (ax * tx + ay * ty) / (s * std::hypot(tx,ty));
             double ang = std::acos(std::clamp(cosang,-1.0,1.0)) * 57.29577951;
             double w = slope_weighted? s : 1.0;
@@ -121,12 +121,12 @@ inline Grid MultiResolutionFlatness(const Grid & dem, bool ridge = false, double
     if(steps <= 0) { steps = 1; for(int f = 3; f * 3 <= std::min(R,C); f *= 3) steps++; steps = std::min(steps,8); }
     auto shape = [](double x, double t, double p) { return 1.0 / (1.0 + std::pow(std::max(0.0,x) / t,p)); };
     Grid mr(R,C,dem.dx,0.0f);
-    std::vector<double> cf((size_t)(R) * C,1.0);        //(the combined flatness)
+    std::vector<double> cf((size_t)(R) * C,1.0);        // the combined flatness
     Grid level = z;
     int factor = 1;
     for(int L = 1; L <= steps; L++)
     {
-        //(the grid of this step: smoothed and three times coarser than the step before, from the second step on)
+        // the grid of this step: smoothed and three times coarser than the step before, from the second step on
         if(L > 1)
         {
             level = Coarsen(BoxMean(level,1),3);

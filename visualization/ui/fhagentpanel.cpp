@@ -212,7 +212,7 @@ void FHShell::SetupAgent()
             std::string code = call.input.value("code",std::string());
             if(u->ask)
             {
-                //(the user approves the script in the panel)
+                // the user approves the script in the panel
                 std::unique_lock<std::mutex> lock(u->mutex);
                 u->pending = code;
                 u->approval = 0;
@@ -225,7 +225,7 @@ void FHShell::SetupAgent()
                     r.error = true;
                     return r;
                 }
-                code = u->pending;      //(the user can change it before running)
+                code = u->pending;      // the user can change it before running
             }
             bool failed = false;
             r.text = FHAgentRunScript(w,code,failed,*u->agent);
@@ -242,7 +242,7 @@ void FHShell::SetupAgent()
                 ImVec2 a0 = sh->MapMin(), a1 = sh->MapMax();
                 w->ScreenshotRect(file.string(),a0.x * sc.x,a0.y * sc.y,(a1.x - a0.x) * sc.x,(a1.y - a0.y) * sc.y,1280);
             });
-            //(the image is written after the next frame)
+            // the image is written after the next frame
             std::string bytes;
             for(int i = 0; i < 100 && bytes.empty(); i++)
             {
@@ -402,7 +402,7 @@ void FHShell::DrawAgent()
     ImGui::PopStyleVar(2);
     ImVec2 wp = ImGui::GetWindowPos();
     ImGui::GetWindowDrawList()->AddLine(wp,ImVec2(wp.x,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
-    //(resize from the left edge)
+    // resize from the left edge
     ImVec2 cur = ImGui::GetCursorPos();
     ImGui::SetCursorPos(ImVec2(0,0));
     ImGui::InvisibleButton("##agsize",ImVec2(5.0f * s,h));
@@ -420,7 +420,7 @@ void FHShell::DrawAgent()
     float bs = ImGui::GetFrameHeight();
     float buttons_x = ImGui::GetWindowWidth() - 3.0f * (bs + 4.0f * s) - 8.0f * s;
     {
-        //(the provider and the model, cut to the room left of the buttons)
+        // the provider and the model, cut to the room left of the buttons
         std::string t = std::string(FHAgentProviderName(prov)) + ", " + u.model[u.provider];
         float room = buttons_x - ImGui::GetCursorPosX() - 8.0f * s;
         if(ImGui::CalcTextSize(t.c_str()).x > room)

@@ -19,7 +19,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t * data, size_t size)
     (void)fhlink::IsLink(text);
     (void)fhlink::PercentDecode(text);
     (void)fhlink::QueryValue(text, "modelid");
-    //(the answer of the share service, or the scenario in a link)
+    // the answer of the share service, or the scenario in a link
     nlohmann::json raw = nlohmann::json::parse(text, nullptr, false);
     if(!raw.is_discarded())
     {

@@ -205,7 +205,7 @@ FFUIWindow::FFUIWindow(GLFWwindow * w, std::shared_ptr<GraphicsManager> g) : Scr
             }
             if(!ss.keep_open)
             {
-                //(a screenshot that the script asked for at its end is written first)
+                // a screenshot that the script asked for at its end is written first
                 for(int i = 0; i < 60 && m_ScreenshotPending; i++)
                 {
                     std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -316,9 +316,9 @@ void FFUIWindow::drawAll()
                 mPixelRatio = r;
                 mFBSize = nanogui::Vector2i(fw,fh);
             }
-            //(the size of the screen of nanogui with the same ratio: the map places its viewport from the bottom of
+            // the size of the screen of nanogui with the same ratio: the map places its viewport from the bottom of
             //this size, and a size of the resize event with another ratio (a screen with another scale or shape) put
-            //the map off by a strip at the bottom, which flickered)
+            //the map off by a strip at the bottom, which flickered
             if(mSize[0] != ww || mSize[1] != wh)
             {
                 mSize = nanogui::Vector2i(ww,wh);
@@ -333,7 +333,7 @@ void FFUIWindow::drawAll()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     UpdateLayout();
-    //(a layer that fails to draw is reported, the rest of the map and the interface go on)
+    // a layer that fails to draw is reported, the rest of the map and the interface go on
     try
     {
         drawContents();
@@ -346,7 +346,7 @@ void FFUIWindow::drawAll()
         FHReportIssue(2,"map","Drawing the map failed","A layer could not be drawn in this frame.");
     }
 
-    //(a picture of the map alone: before the interface is drawn on top)
+    // a picture of the map alone: before the interface is drawn on top
     if(m_ScreenshotPending && m_ScreenshotMapOnly)
     {
         WriteScreenshot();
@@ -381,7 +381,7 @@ void FFUIWindow::WriteScreenshot()
     //png, jpg, bmp or tga by the extension (stb_image_write), else a binary ppm
     std::string sext = std::filesystem::path(m_ScreenshotFile).extension().string();
     std::transform(sext.begin(),sext.end(),sext.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
-    //(a part of the window, for example a chart: its pixels only)
+    // a part of the window, for example a chart: its pixels only
     int ox = 0, oy = 0, full_w = fw;
     if(m_ScreenshotRect[2] > 0.0f && m_ScreenshotRect[3] > 0.0f)
     {
@@ -404,7 +404,7 @@ void FFUIWindow::WriteScreenshot()
             q[0] = p[0]; q[1] = p[1]; q[2] = p[2];
         }
     }
-    //(smaller by averaging blocks of pixels, for example for an image that is sent to the agent)
+    // smaller by averaging blocks of pixels, for example for an image that is sent to the agent
     if(m_ScreenshotMaxSide > 0 && std::max(fw,fh) > m_ScreenshotMaxSide)
     {
         int f = (std::max(fw,fh) + m_ScreenshotMaxSide - 1) / m_ScreenshotMaxSide;
@@ -429,7 +429,7 @@ void FFUIWindow::WriteScreenshot()
         fh = nh;
     }
     bool written = false;
-    //(":clipboard": the image goes to the clipboard, Ctrl+C on the map)
+    // ":clipboard": the image goes to the clipboard, Ctrl+C on the map
     if(m_ScreenshotFile == ":clipboard")
     {
         FHCopyImageToClipboard(fw,fh,top.data());
@@ -444,7 +444,7 @@ void FFUIWindow::WriteScreenshot()
     if(!written && f.good())
     {
         f << "P6\n" << fw << " " << fh << "\n255\n";
-        //(the rows of top are already from the top, and only of the part asked for)
+        // the rows of top are already from the top, and only of the part asked for
         f.write((const char *)(top.data()),(std::streamsize)(top.size()));
     }
 }
@@ -494,7 +494,7 @@ bool FHStyleFromText(const std::string & text, MapLayerStyle & st);
 
 static void FHAutoStyle(std::shared_ptr<UILayer> l)
 {
-    //(arrows have their own colors and their own range, the speed of the longest arrow)
+    // arrows have their own colors and their own range, the speed of the longest arrow
     if(!l || l->GetStyleRP() == nullptr || l->GetStyleRP()->m_IsRGB || l->GetStyleRP()->m_IsRasterDualVector)
     {
         return;
@@ -593,7 +593,7 @@ void FFUIWindow::MoveLayer(std::shared_ptr<UILayer> l, int delta)
     }
     m_MapWidget->LockLayers();
     std::vector<std::shared_ptr<UILayer>> & v = m_MapWidget->m_Layers;
-    //(taken out and put back that many places further: the layers in between keep their order; not below the background)
+    // taken out and put back that many places further: the layers in between keep their order; not below the background
     int lowest = 0;
     for(size_t i = 0; i < v.size(); i++) if(v[i] == m_BaseLayer) lowest = (int)(i) + 1;
     for(size_t i = 0; i < v.size(); i++)
@@ -616,7 +616,7 @@ void FFUIWindow::MoveLayer(std::shared_ptr<UILayer> l, int delta)
 std::string FFUIWindow::RenameLayer(std::shared_ptr<UILayer> l, const std::string & new_name_in)
 {
     std::string new_name = new_name_in;
-    //(no line breaks or spaces at the ends)
+    // no line breaks or spaces at the ends
     for(char & ch : new_name) if(ch == '\n' || ch == '\r' || ch == '\t') ch = ' ';
     while(!new_name.empty() && new_name.back() == ' ') new_name.pop_back();
     while(!new_name.empty() && new_name.front() == ' ') new_name.erase(new_name.begin());
@@ -637,11 +637,11 @@ std::string FFUIWindow::RenameLayer(std::shared_ptr<UILayer> l, const std::strin
     std::shared_ptr<DataItem> item = shared? nullptr : cat.Find(old);
     if(item)
     {
-        //(the catalog makes the name unique among the data)
+        // the catalog makes the name unique among the data
         if(!cat.Rename(old,new_name)) return std::string();
         name = item->Name();
     }
-    //(and unique among the layers)
+    // and unique among the layers
     std::string base = name;
     for(int k = 2; k < 1000; k++)
     {
@@ -651,7 +651,7 @@ std::string FFUIWindow::RenameLayer(std::shared_ptr<UILayer> l, const std::strin
     }
     if(item && name != item->Name()) cat.Rename(item->Name(),name);
     l->SetName(name);
-    //(what knows the layer by its name)
+    // what knows the layer by its name
     {
         std::lock_guard<std::mutex> lock(m_CogMutex);
         auto it = m_CogLayers.find(old);
@@ -1072,7 +1072,7 @@ size_t FFUIWindow::OpenImage(const std::string & path)
     double gt[6];
     bool georef = ds->GetGeoTransform(gt) == CE_None;
     GDALClose(ds);
-    //(an image: by its extension, or bytes in three or four bands, or colors of red, green and blue)
+    // an image: by its extension, or bytes in three or four bands, or colors of red, green and blue
     if(!(by_ext || (bytes && (nb == 3 || nb == 4)) || rgb_interp) || nb == 0)
     {
         return 0;
@@ -1086,7 +1086,7 @@ size_t FFUIWindow::OpenImage(const std::string & path)
     auto copy_of = [](GeoMapf * m) { return m->GetCopy(); };
     if(!palette.empty())
     {
-        //(a palette: every index to its color)
+        // a palette: every index to its color
         GeoMapf * idx = bands[0];
         for(int k = 0; k < 4; k++)
         {
@@ -1105,7 +1105,7 @@ size_t FFUIWindow::OpenImage(const std::string & path)
         bands.clear();
     }else if(bands.size() <= 2)
     {
-        //(grey, with alpha)
+        // grey, with alpha
         rgba = {bands[0],copy_of(bands[0]),copy_of(bands[0])};
         if(bands.size() == 2) rgba.push_back(bands[1]);
         bands.clear();
@@ -1115,7 +1115,7 @@ size_t FFUIWindow::OpenImage(const std::string & path)
         for(size_t b = rgba.size(); b < bands.size(); b++) delete bands[b];
         bands.clear();
     }
-    //(an image without a place: in pixels, the first row at the top)
+    // an image without a place: in pixels, the first row at the top
     if(!georef)
     {
         for(GeoMapf *& m : rgba)
@@ -1185,7 +1185,7 @@ void FFUIWindow::OpenDataInBackground(const std::string & path, std::shared_ptr<
             item = nullptr;
         }
         g_ff_vector_read_progress = nullptr;
-        //(a large file: opened here as well, so its extent, coordinate system and attributes are known on the map at once)
+        // a large file: opened here as well, so its extent, coordinate system and attributes are known on the map at once
         if(item)
         {
             if(fhvec::LargeShapes * lg = item->As<fhvec::LargeShapes>())
@@ -1212,7 +1212,7 @@ void FFUIWindow::OpenDataInBackground(const std::string & path, std::shared_ptr<
                 m_Shell->Message("Added to the data catalog",it->Name(),1);
             }
             if(added) *added = true;
-            //(a large file: the card follows its display cache until it is made)
+            // a large file: the card follows its display cache until it is made
             fhvec::LargeShapes * lg = it? it->As<fhvec::LargeShapes>() : nullptr;
             if(lg != nullptr && lg->data->GetStatus().state == fhvec::Status::Preparing)
             {
@@ -1241,12 +1241,12 @@ void FFUIWindow::OpenDataInBackground(const std::string & path, std::shared_ptr<
 
 size_t FFUIWindow::OpenFile(std::string path, bool wait, std::shared_ptr<std::atomic<bool>> added)
 {
-    //(there on return, unless it is read in the background below)
+    // there on return, unless it is read in the background below
     if(added) *added = true;
     {
         std::string low = path;
         std::transform(low.begin(), low.end(), low.begin(), ::tolower);
-        //(tile archives, PMTiles and MBTiles of any size: read tile by tile where the map is)
+        // tile archives, PMTiles and MBTiles of any size: read tile by tile where the map is
         bool tiles = low.size() >= 8 && (low.substr(low.size() - 8) == ".pmtiles" || low.substr(low.size() - 8) == ".mbtiles");
         if(tiles || low.rfind("pmtiles://", 0) == 0 || low.rfind("mbtiles://", 0) == 0)
         {
@@ -1254,7 +1254,7 @@ size_t FFUIWindow::OpenFile(std::string path, bool wait, std::shared_ptr<std::at
         }
     }
     FF_FILE_TYPE type = GetFileTypeFromExtension(path);
-    //(a recent file for the start window, unless it is an output of a run)
+    // a recent file for the start window, unless it is an output of a run
     if(type == FF_FILE_TYPE::MAP || type == FF_FILE_TYPE::VECTOR)
     {
         FHRecentFileOpened(path);
@@ -1336,7 +1336,7 @@ size_t FFUIWindow::OpenFile(std::string path, bool wait, std::shared_ptr<std::at
         case FF_FILE_TYPE::VECTOR:
         case FF_FILE_TYPE::TABLE:
         {
-            //(read in the background: the window goes on drawing, a card shows the progress)
+            // read in the background: the window goes on drawing, a card shows the progress
             if(!wait)
             {
                 if(added) *added = false;
@@ -1516,7 +1516,7 @@ size_t FFUIWindow::ShowData(std::shared_ptr<DataItem> item, bool zoom)
         rl = std::make_shared<MapVectorLayer>(ShapeFile(*s));
     }else if(fhvec::LargeShapes * lg = item->As<fhvec::LargeShapes>())
     {
-        //(a large file: drawn from its display cache, read from disk as needed)
+        // a large file: drawn from its display cache, read from disk as needed
         rl = std::make_shared<MapVectorLayer>(lg->data);
     }else
     {
@@ -1594,7 +1594,7 @@ bool FFUIWindow::SetMapCrs(const std::string & crs, std::string & err)
         err = "Not a coordinate system: " + crs;
         return false;
     }
-    //(in the 3D view the map stays in pseudo mercator: the system is for the 2D map, set when the 3D view ends)
+    // in the 3D view the map stays in pseudo mercator: the system is for the 2D map, set when the 3D view ends
     if(m_Is3D && !m_MapCrs2D.empty())
     {
         m_MapCrs2D = c;
@@ -1675,7 +1675,7 @@ void FFUIWindow::ShowLiveMap(GeoMapf * map, const std::string & name, bool new_l
     m_LiveLayer = std::make_shared<MapRasterLayer>(*map);
     m_LiveLayer->SetName(name);
     ApplyDefaultRasterGradient(m_LiveLayer,name);
-    //(the water height of a live simulation on a fixed scale of 0 to 15 m, not stretched over the first small depths)
+    // the water height of a live simulation on a fixed scale of 0 to 15 m, not stretched over the first small depths
     if(name.rfind("Water height",0) == 0)
     {
         m_LiveLayer->GetStyleRP()->m_Intervalb1.m_min = 0.0;
@@ -1894,7 +1894,7 @@ void FFUIWindow::AddPMTilesArchive(std::shared_ptr<PMTiles::TileArchive> archive
     if(archive->IsVector())
     {
         auto pl = std::make_shared<MapPMTilesLayer>(archive, height_attr);
-        //(the features of thematic archives are kept for a click on them: not those of detailed basemaps, too large)
+        // the features of thematic archives are kept for a click on them: not those of detailed basemaps, too large
         pl->m_KeepFeatures = archive->MaxZoom() <= 12;
         layer = pl;
     }else
@@ -1928,7 +1928,7 @@ void FFUIWindow::AddPMTilesArchive(std::shared_ptr<PMTiles::TileArchive> archive
     layer->SetFileNames({src});
     AddLayer(layer);
     {
-        //(its zoom levels and area: for the grid of its tiles, see FHShell::DrawTileGrids)
+        // its zoom levels and area: for the grid of its tiles, see FHShell::DrawTileGrids
         FHTileLayerInfo ti;
         ti.kind = archive->Kind();
         ti.source = src;
@@ -1996,7 +1996,7 @@ void FFUIWindow::UpdateAdaptiveTerrain()
         {
             continue;
         }
-        //(a range set by hand stays: only the exaggeration of the adaptive view follows the view then)
+        // a range set by hand stays: only the exaggeration of the adaptive view follows the view then
         bool adaptive = l->IsHillshade() && l->GetStyleRP()->m_HSMode == 3;
         bool keep_range = l->GetStyleRP()->m_RangeManual && !l->GetStyleRP()->m_RangeFollowView;
         if(!adaptive && !l->GetStyleRP()->m_RangeFollowView)
@@ -2007,7 +2007,7 @@ void FFUIWindow::UpdateAdaptiveTerrain()
         GeoMapf * m = di? di->As<GeoMapf>() : nullptr;
         if(m == nullptr)
         {
-            //(not in memory: the exaggeration is made from the cells that are drawn, see DrawRasterBufferToScreen)
+            // not in memory: the exaggeration is made from the cells that are drawn, see DrawRasterBufferToScreen
             if(adaptive) l->GetStyleRP()->m_HSAutoZ = -1.0;
             continue;
         }
@@ -2045,8 +2045,8 @@ void FFUIWindow::UpdateAdaptiveTerrain()
             st->m_Intervalb1.m_min = mn;
             st->m_Intervalb1.m_max = mx;
         }
-        //(the width of the view in meters against the relief in it: a relief of 5 % of the width shows as it is, less
-        //relief gets more exaggeration, so flat land and hills both show their forms)
+        // the width of the view in meters against the relief in it: a relief of 5 % of the width shows as it is, less
+        //relief gets more exaggeration, so flat land and hills both show their forms
         double lat = 0.5 * (vb.GetMinY() + vb.GetMaxY());
         double width_m = std::fabs(vb.GetMaxX() - vb.GetMinX()) * 111320.0 * std::max(0.05,std::cos(lat * 3.14159265358979/180.0));
         double relief = std::max(0.25,mx - mn);
@@ -2144,7 +2144,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
                         for(size_t k = 0; k < okg.size() && all; k++) all = okg[k] != 0 && std::isfinite(gx[k]) && std::isfinite(gy[k]);
                         if(!all)
                         {
-                            //(some points outside the projection: every cell on its own)
+                            // some points outside the projection: every cell on its own
                             cache.ct->Transform((int)(px.size()), px.data(), py.data());
                         }else
                         {
@@ -2176,7 +2176,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
                     mny = std::min(mny, py[i]); mxy = std::max(mxy, py[i]);
                 }
                 if(!(mxx > mnx) || !(mxy > mny)) return {};
-                //(a little larger than the tile, at the resolution of the tile)
+                // a little larger than the tile, at the resolution of the tile
                 double ex = (mxx - mnx) / N, ey = (mxy - mny) / N;
                 mnx -= ex; mxx += ex; mny -= ey; mxy += ey;
                 std::shared_ptr<GeoMapf> src = cog->GetRegion(mnx, mxy, mxx, mny, N + 2, N + 2, -1, cog_band);
@@ -2203,7 +2203,7 @@ void FFUIWindow::TrackSource(const std::string & layer, const std::string & sour
                         }
                     }
                 }
-                //(a tile without data is still a tile: drawn empty, not replaced by a coarser one)
+                // a tile without data is still a tile: drawn empty, not replaced by a coarser one
                 (void)(any);
                 return {std::make_shared<GeoMapf>(std::move(out), GeoProjection::GetFromEPSG(3857).GetWKT(), "COGTile")};
             });
@@ -2601,8 +2601,8 @@ void FFUIWindow::setupScriptHost()
     {
         FHTerrain & terr = m_MapWidget->Terrain();
         {
-            //(not chosen yet: the Copernicus heights when signed in, see FHShell::Draw; settings that are not numbers
-            //keep the defaults)
+            // not chosen yet: the Copernicus heights when signed in, see FHShell::Draw; settings that are not numbers
+            //keep the defaults
             std::string ts = GeneralSettingsManager::getInstance().getSetting<std::string>("Terrain3D","");
             terr.source_auto = ts.empty();
             terr.source = ts.empty()? (int)(FHTerrain::Open) : NumberOr<int>(ts,FHTerrain::Open);
@@ -2620,7 +2620,7 @@ void FFUIWindow::setupScriptHost()
                 return false;
             }
             int R = m->nrRows(), C = m->nrCols();
-            //(the mean of the cells, from a sample: for missing cells)
+            // the mean of the cells, from a sample: for missing cells
             double sum = 0.0;
             size_t n = 0;
             size_t step = std::max<size_t>(1,(size_t)(R) * (size_t)(C)/20000);
@@ -2948,7 +2948,7 @@ void FFUIWindow::setupScriptHost()
         if(!l) return nullptr;
         if(MapVectorLayer * vl = dynamic_cast<MapVectorLayer *>(l.get()))
         {
-            //(a large layer: the tools take all its features, read from its file while that fits in memory)
+            // a large layer: the tools take all its features, read from its file while that fits in memory
             if(vl->IsLarge())
             {
                 std::shared_ptr<fhvec::Source> src = vl->m_VectorDataProvider->GetLarge()->GetSource();
@@ -3037,7 +3037,7 @@ void FFUIWindow::setupScriptHost()
         std::string p = getLayerFile(target);
         if(p.empty()) p = resolvePath(target);
         if(p.empty()) return false;
-        //(shown in the file manager without a shell: a file selected in its folder, a folder opened; nothing is run)
+        // shown in the file manager without a shell: a file selected in its folder, a folder opened; nothing is run
         std::error_code ec;
         std::filesystem::path fp = fhutf8::U8Path(p);
         if(std::filesystem::exists(fp, ec))
@@ -3112,7 +3112,7 @@ void FFUIWindow::setupScriptHost()
                 if(cat.Rename(old_name,stem)) name = item->Name();
             }else
             {
-                //(a name no other layer has)
+                // a name no other layer has
                 for(int i = 2; GetLayerByName(name) && GetLayerByName(name) != l; i++) name = stem + "_" + std::to_string(i);
             }
             l->SetName(name);
@@ -3150,8 +3150,8 @@ void FFUIWindow::setupScriptHost()
             return false;
         }
 
-        //(a large layer: a copy of its file, feature by feature, without reading it into memory; the layer stays on its
-        //own file)
+        // a large layer: a copy of its file, feature by feature, without reading it into memory; the layer stays on its
+        //own file
         if(fhvec::LargeVector * lv = FHLargeOf(l.get()))
         {
             std::shared_ptr<fhvec::Source> src = lv->GetSource();
@@ -3729,8 +3729,8 @@ static CScriptArray * UIScriptCrsSearch(const std::string & text, int max)
 
 static void UIScriptOpenFile(const std::string & path)
 {
-    //(a script goes on when the data is there: vector data is read in the background, the script waits for it on its own
-    //thread while the window goes on)
+    // a script goes on when the data is there: vector data is read in the background, the script waits for it on its own
+    //thread while the window goes on
     auto added = std::make_shared<std::atomic<bool>>(false);
     bool waits = !UIInvokeQueue::Get().IsUIThread();
     UIInvoke([&]()

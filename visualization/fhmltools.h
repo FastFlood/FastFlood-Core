@@ -60,7 +60,7 @@ inline GeoMapf * LabelsFrom(const GeoMapf * like, ShapeFile * s, const std::stri
         return lab;
     }
     Rasterize(lab,s,"",true,1.0f,false,true,false,true);
-    //(absences at random cells that are not presences, apart from them)
+    // absences at random cells that are not presences, apart from them
     double ratio = fhml::OptNum(o,"absences",1.0);
     int buffer = (int)(fhml::OptNum(o,"absence_buffer",2));
     std::vector<std::pair<int,int>> pres, cand;

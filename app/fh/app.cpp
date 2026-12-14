@@ -67,7 +67,7 @@ bool FFApp::Frame()
     UpdateEvents();
     m_GraphicsResourceManager->Process();
 #if !defined(__EMSCRIPTEN__)
-    //(the context is released: the thread of the input takes it between two frames)
+    // the context is released: the thread of the input takes it between two frames
     glfwMakeContextCurrent(nullptr);
 #endif
     return true;
@@ -88,7 +88,7 @@ int FFApp::MainLoop()
     emscripten_set_main_loop_arg([](void * app)
     {
         static_cast<FFApp *>(app)->Frame();
-        //(a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js)
+        // a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js
         static int last = -1;
         int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;
         if(want != last)
@@ -120,7 +120,7 @@ int FFApp::MainLoop()
 
             //the pace of the frames (fhframepacing.h): while the user works or something moves, every frame of the
             //display (vsync paces it; at most 240 a second); else 30 a second
-            //(at least a moment without the lock, so the thread of the input gets it between two frames)
+            // at least a moment without the lock, so the thread of the input gets it between two frames
             ts += std::chrono::microseconds((long long)((FHFrameActive()? fhpace::MIN_FRAME : fhpace::IDLE_FRAME) * 1e6));
             std::this_thread::sleep_until(std::max(ts,std::chrono::system_clock::now() + std::chrono::microseconds(500)));
 
@@ -178,7 +178,7 @@ bool FFApp::AwaitUserQuit()
         {
             FF_DEBUG("quit main loop");
             m_FFVQuitDoneSignal = false;
-            //(the lock is given back before leaving the loop: the destructor takes it again)
+            // the lock is given back before leaving the loop: the destructor takes it again
             m_FFVQuitMutex.unlock();
             break;
         }

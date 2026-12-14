@@ -217,7 +217,7 @@ inline FHAgentHttp FHAgentRequest(FHAgentProvider p, const std::string & model, 
                 ms.push_back(a);
                 continue;
             }
-            //(the results of tools as tool messages; their images, and text of the user, in a user message after them)
+            // the results of tools as tool messages; their images, and text of the user, in a user message after them
             json user_content = json::array();
             for(const FHAgentPart & pt : m.parts)
             {
@@ -388,7 +388,7 @@ inline bool FHAgentPost(const FHAgentHttp & h, std::string & answer, long & stat
     curl_easy_setopt(c,CURLOPT_TIMEOUT,300L);
     curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,20L);
     curl_easy_setopt(c,CURLOPT_USERAGENT,"FastHazard");
-    //(always checked: the request carries the key of the user; FHCurlTls gives curl the certificates of the system)
+    // always checked: the request carries the key of the user; FHCurlTls gives curl the certificates of the system
     FHCurlTls(c);
     if(cancel != nullptr)
     {
@@ -464,7 +464,7 @@ public:
         if(m_Busy || text.empty()) return;
         {
             std::lock_guard<std::mutex> lock(m_Mutex);
-            //(after an answer that was stopped the last message can be of the user: the text is added to it)
+            // after an answer that was stopped the last message can be of the user: the text is added to it
             if(!m_Messages.empty() && m_Messages.back().role == "user")
             {
                 FHAgentPart pt;

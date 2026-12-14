@@ -37,7 +37,7 @@ inline void FHRegisterChartsModule()
             const FHChart & ch = charts[i];
             ImGui::PushID((int)(i));
             FHUI::SectionHeader(ch.title.empty()? "Chart" : ch.title.c_str());
-            //(where the chart is, for ChartSave)
+            // where the chart is, for ChartSave
             ImVec2 p0 = ImGui::GetCursorScreenPos();
             float cw = ImGui::GetContentRegionAvail().x;
             FHDrawChart(ch.title.c_str(),ch,240.0f * s);

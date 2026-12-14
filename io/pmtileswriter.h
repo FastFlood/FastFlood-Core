@@ -109,7 +109,7 @@ public:
             err = "Could not write " + path;
             return false;
         }
-        //(the header and the root directory are written here when the archive is finished)
+        // the header and the root directory are written here when the archive is finished
         std::string zeros(kRootSpace,'\0');
         m_File.write(zeros.data(),(std::streamsize)(zeros.size()));
         m_DataOffset = kRootSpace;
@@ -122,7 +122,7 @@ public:
     {
         if(bytes.empty()) return;
         uint64_t id = PMTiles::ZXYToTileId(z,(uint64_t)(x),(uint64_t)(y));
-        //(identical tiles are stored once: the hash and the length, then the bytes compared)
+        // identical tiles are stored once: the hash and the length, then the bytes compared
         uint64_t h = std::hash<std::string>()(bytes) ^ ((uint64_t)(bytes.size()) << 1);
         auto it = m_Seen.find(h);
         fhpm::Entry e;
@@ -156,7 +156,7 @@ public:
             return false;
         }
         std::stable_sort(m_Entries.begin(),m_Entries.end(),[](const fhpm::Entry & a, const fhpm::Entry & b){ return a.id < b.id; });
-        //(the same tile id twice: the last one, so a later input replaces the tiles of an earlier one)
+        // the same tile id twice: the last one, so a later input replaces the tiles of an earlier one
         std::vector<fhpm::Entry> en;
         en.reserve(m_Entries.size());
         for(const fhpm::Entry & e : m_Entries)
@@ -224,7 +224,7 @@ public:
         fhpm::PutU64(h,runs.size());
         fhpm::PutU64(h,m_Contents);
         h.push_back((char)(clustered? 1 : 0));
-        h.push_back((char)(2));                       //(directories and metadata: gzip)
+        h.push_back((char)(2));                       // directories and metadata: gzip
         h.push_back((char)(tile_compression));
         h.push_back((char)(type));
         h.push_back((char)(m_MinZoom));

@@ -444,7 +444,7 @@ void FHRegisterTimeSeriesTools()
             {
                 std::vector<size_t> idx(a.size());
                 std::iota(idx.begin(),idx.end(),0);
-                //(missing values last: a NaN in the comparison breaks the sort, and a run of NaN never ends as ties)
+                // missing values last: a NaN in the comparison breaks the sort, and a run of NaN never ends as ties
                 std::sort(idx.begin(),idx.end(),[&](size_t i, size_t j) { bool fi = std::isfinite(a[i]), fj = std::isfinite(a[j]); return fi != fj? fi : (fi && a[i] < a[j]); });
                 std::vector<double> r(a.size(),NAN);
                 for(size_t k = 0; k < idx.size();)

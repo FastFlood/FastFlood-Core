@@ -3,7 +3,7 @@
 #include "test_fastflood_cli.h"
 
 // the FastFlood command line program (MainCLIFunc, the same function as fastflood.exe), run in the test offline on
-// synthetic data: the options, the steady state and dynamic model, outputs, and the licence check
+// synthetic data: the options, the steady state and dynamic model, outputs, and runs without a key
 
 namespace
 {
@@ -35,22 +35,16 @@ TEST(FastFloodCLISuite, Help)
     EXPECT_EQ(FastFlood({"-helpfull"}),0);
 }
 
-TEST(FastFloodCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastFloodCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(FastFlood({"-this_option_does_not_exist"}),0);
+    EXPECT_EQ(FastFlood({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastFloodCLISuite, MissingArgumentValuesFail)
 {
     EXPECT_LT(FastFlood({"-dem"}),0);
-}
-
-TEST(FastFloodCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("ffcli_licence");
-    std::string dem = ValleyDEM(dir);
-    EXPECT_EQ(FastFlood({"-sim","-dem",dem,"-rain","50","-dur","1","-whout",dir + "/wh.tif"}),-1);
-    EXPECT_FALSE(std::filesystem::exists(dir + "/wh.tif"));
 }
 
 TEST(FastFloodCLISuite, SteadyStateFlood)
@@ -156,7 +150,7 @@ TEST(FastFloodCLISuite, OnlineAutoHazardFlashAndRiver)
     ASSERT_EQ(FastFlood(a),0) << ff_error;
     EXPECT_TRUE(FHTestOutputOk(dir + "/flooddepth.tif"));
     EXPECT_TRUE(FHTestOutputOk(dir + "/discharge.tif"));
-    //(medium detail for 3.5 km: cells of metres to tens of metres, not of zero or of kilometres)
+    // medium detail for 3.5 km: cells of metres to tens of metres, not of zero or of kilometres
     GDALDataset * ds = (GDALDataset *)(GDALOpen((dir + "/flooddepth.tif").c_str(),GA_ReadOnly));
     ASSERT_NE(ds,nullptr);
     double gt[6] = {0,0,0,0,0,0};

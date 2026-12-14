@@ -42,7 +42,7 @@ std::string FHNum(double v)
     if(std::fabs(v) >= 1e6 || (std::fabs(v) < 1e-3 && v != 0.0)) std::snprintf(b,sizeof(b),"%.4g",v);
     else std::snprintf(b,sizeof(b),"%.4f",v);
     std::string s = b;
-    //(no trailing zeros)
+    // no trailing zeros
     if(s.find('.') != std::string::npos && s.find('e') == std::string::npos)
     {
         while(!s.empty() && s.back() == '0') s.pop_back();
@@ -149,7 +149,7 @@ bool FHFileValuesAt(const std::string & file, double lon, double lat, std::vecto
         double x = lon, y = lat;
         const char * wkt = GDALGetProjectionRef(ds);
         if(wkt != nullptr && wkt[0] != 0) FHToCogCrs(wkt,4326,x,y);
-        //(no rotation: column and row from the corner and the cell size)
+        // no rotation: column and row from the corner and the cell size
         int col = (int)(std::floor((x - gt[0])/gt[1]));
         int row = (int)(std::floor((y - gt[3])/gt[5]));
         if(col >= 0 && row >= 0 && col < GDALGetRasterXSize(ds) && row < GDALGetRasterYSize(ds))
@@ -195,7 +195,7 @@ bool FHShell::FeatureClickAt(double lon, double lat)
         tol_deg = 6.0 * (v.GetMaxX() - v.GetMinX())/std::max(100.0f,m_MapMax.x - m_MapMin.x);
     }
     std::vector<std::shared_ptr<UILayer>> layers = m_Window->Layers();
-    //(the top layer first)
+    // the top layer first
     for(int i = (int)(layers.size()) - 1; i >= 0; i--)
     {
         std::shared_ptr<UILayer> l = layers[(size_t)(i)];
@@ -215,7 +215,7 @@ bool FHShell::FeatureClickAt(double lon, double lat)
             FHToCogCrs(wkt,4326,x,y);
             FHToCogCrs(wkt,4326,x2,y2);
         }
-        //(a large layer: the features at the place are read from its file first)
+        // a large layer: the features at the place are read from its file first
         if(fhvec::LargeVector * lv = FHLargeOf(vec)) lv->EnsureAt(x,y,std::hypot(x2 - x,y2 - y));
         int fi = FHFeatureAt(sf->GetLayer(0),x,y,std::hypot(x2 - x,y2 - y));
         if(fi >= 0 && ShowFeatureCard(name,fi))
@@ -231,7 +231,7 @@ bool FHShell::FeatureClickAt(double lon, double lat)
         std::shared_ptr<UILayer> l = layers[(size_t)(i)];
         MapPMTilesLayer * pm = l && l->IsActive()? dynamic_cast<MapPMTilesLayer *>(l.get()) : nullptr;
         if(pm == nullptr || !pm->m_KeepFeatures) continue;
-        //(web mercator, the tolerance a few pixels)
+        // web mercator, the tolerance a few pixels
         const double R = 6378137.0, PI = 3.14159265358979323846;
         auto mx = [&](double lo){ return lo * PI/180.0 * R; };
         auto my = [&](double la){ return R * std::log(std::tan(PI * 0.25 + 0.5 * std::max(-85.0,std::min(85.0,la)) * PI/180.0)); };
@@ -275,7 +275,7 @@ bool FHShell::ShowFeatureCardOf(ShapeFile * sf, ShapeLayer * sl, int feature, co
     c.layer = layer;
     c.kind = kind;
     c.feature = feature;
-    //(the place: the first point of the feature)
+    // the place: the first point of the feature
     if(Feature * f = sl->GetFeature(feature))
     {
         if(f->GetShapeCount() > 0 && f->GetShape(0) != nullptr)
@@ -296,7 +296,7 @@ bool FHShell::ShowFeatureCardOf(ShapeFile * sf, ShapeLayer * sl, int feature, co
     auto add = [&c](const char * icon, const char * label, double v, const char * unit, const char * tip)
     {
         if(!std::isfinite(v)) return;
-        //(three significant digits are enough on a card)
+        // three significant digits are enough on a card
         char b[64];
         double a = std::fabs(v);
         std::snprintf(b,sizeof(b),a >= 100.0? "%.0f" : (a >= 10.0? "%.1f" : "%.2f"),v);
@@ -372,7 +372,7 @@ bool FHShell::ShowFeatureCardOf(ShapeFile * sf, ShapeLayer * sl, int feature, co
             ch.xlabel = "Distance from the left end (m)";
             ch.ylabel = "Elevation (m)";
             ch.Add("Terrain",d,z,FHChartKind::Line);
-            //(the water up to the lower bank)
+            // the water up to the lower bank
             double wl = std::min(z[lb],z[rb]);
             std::vector<double> wx, wy, wlo;
             for(size_t i = lb; i <= rb; i++)
@@ -416,7 +416,7 @@ void FHShell::StationCard(ShapeLayer * sl, int fi, const std::string & kind, Fea
         int a = FHAttrIndex(sl,n);
         if(a < 0)
         {
-            //(any case)
+            // any case
             std::string l = n;
             std::transform(l.begin(),l.end(),l.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
             a = FHAttrIndex(sl,l);
@@ -459,7 +459,7 @@ void FHShell::StationCard(ShapeLayer * sl, int fi, const std::string & kind, Fea
                     if(std::isfinite(v)) { I[(size_t)(r)][(size_t)(d)] = v/durs[d]; break; }
                 }
             }
-            //(intensity falls with the duration)
+            // intensity falls with the duration
             std::vector<double> vals;
             for(double v : I[(size_t)(r)]) if(std::isfinite(v)) vals.push_back(v);
             std::sort(vals.begin(),vals.end(),std::greater<double>());
@@ -468,7 +468,7 @@ void FHShell::StationCard(ShapeLayer * sl, int fi, const std::string & kind, Fea
         }
         for(int d = 0; d < 6; d++)
         {
-            //(and rises with the return period)
+            // and rises with the return period
             std::vector<double> vals;
             for(int r = 0; r < 9; r++) if(std::isfinite(I[(size_t)(r)][(size_t)(d)])) vals.push_back(I[(size_t)(r)][(size_t)(d)]);
             std::sort(vals.begin(),vals.end());
@@ -682,7 +682,7 @@ void FHShell::DrawFeatureCard()
         ImGui::OpenPopup("##featurecard");
     }
     FHUI::CenterNextWindow(0.8f);
-    ImGui::SetNextWindowSize(ImVec2(440.0f * s,0.0f),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(440.0f * s,0.0f)),ImGuiCond_Appearing);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(16.0f * s,14.0f * s));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,10.0f * s);
     bool open = ImGui::BeginPopupModal("##featurecard",nullptr,ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize);
@@ -896,7 +896,7 @@ void FHShell::DrawFeatureCard()
         }
         if(card.attrs.empty()) ImGui::TextColored(c.text_disabled,"This feature has no attributes");
     }
-    //(closes with the button, escape, or a click outside)
+    // closes with the button, escape, or a click outside
     if(close || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
        (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && !ImGui::IsAnyItemActive()))
     {
@@ -964,7 +964,7 @@ void FHShell::ProbeAt(double lon, double lat)
             row.kind = "raster";
             bool has = FHMapValue(dm,lon,lat,v,m_Window);
             row.attrs.push_back({"value",has? FHNum(v) : std::string("no value")});
-            //(the name of the class, from a class table: SetClassNames, ReclassifyByTable)
+            // the name of the class, from a class table: SetClassNames, ReclassifyByTable
             std::shared_ptr<DataItem> di2 = GetDataCatalog().Find(name);
             std::string classes = di2? di2->GetMeta("classes") : std::string();
             if(has && !classes.empty())
@@ -981,7 +981,7 @@ void FHShell::ProbeAt(double lon, double lat)
             static const char * names[] = {"red","green","blue","alpha"};
             row.kind = "raster";
             bool any = false;
-            //(the bands it was made of, while they are in the data)
+            // the bands it was made of, while they are in the data
             for(size_t b = 0; b < im->Sources().size() && b < 4; b++)
             {
                 GeoMapf * found = nullptr;
@@ -1099,10 +1099,10 @@ void FHShell::ProbeAt(double lon, double lat)
                     for(int a = 0; a < na; a++)
                     {
                         std::string val = sl->GetAttributeValue(a,fi);
-                        //(all the attributes, whole, for the table)
+                        // all the attributes, whole, for the table
                         fr.all.push_back({sl->GetAttributeName(a),val});
                         if((int)(fr.attrs.size()) >= 12) { fr.more++; continue; }
-                        //(numbers without trailing zeros)
+                        // numbers without trailing zeros
                         {
                             char * end = nullptr;
                             double d = std::strtod(val.c_str(),&end);
@@ -1130,7 +1130,7 @@ void FHShell::DrawProbeTable()
     if(!m_AttrTableOpen) return;
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    ImGui::SetNextWindowSize(ImVec2(460.0f * s,520.0f * s),ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(460.0f * s,520.0f * s)),ImGuiCond_FirstUseEver);
     FHUI::CenterNextWindow();
     std::string title = std::string(ICON_LC_TABLE "  ") + m_AttrTableTitle + "###attrtable";
     if(!ImGui::Begin(title.c_str(),&m_AttrTableOpen,ImGuiWindowFlags_NoCollapse))
@@ -1195,7 +1195,7 @@ void FHShell::DrawProbeTable()
                 ImGui::SetClipboardText(kv.second.c_str());
                 Message("Copied",kv.first + ": " + kv.second,0);
             }
-            if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && kv.second.size() > 40) ImGui::SetTooltip("%s",kv.second.c_str());
+            if(ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && kv.second.size() > 40) FHUI::ShowTooltip(kv.second);
             ImGui::PopID();
         }
         ImGui::EndTable();
@@ -1231,7 +1231,7 @@ void FHShell::DrawProbe()
             Message("Copied",v,0);
         }
     };
-    //(a text cut to fit, with ... at the end)
+    // a text cut to fit, with ... at the end
     auto fit = [&](const std::string & t, float max_w)
     {
         if(ImGui::CalcTextSize(t.c_str()).x <= max_w) return t;
@@ -1257,7 +1257,7 @@ void FHShell::DrawProbe()
             ImGui::SameLine();
             std::string nm = fit(r.layer,w - vw - ImGui::GetFontSize() * 2.0f);
             ImGui::TextUnformatted(nm.c_str());
-            if(nm != r.layer && ImGui::IsItemHovered()) ImGui::SetTooltip("%s",r.layer.c_str());
+            if(nm != r.layer && ImGui::IsItemHovered()) FHUI::ShowTooltip(r.layer);
             if(r.pending) { ImGui::SameLine(x0 + w - vw); ImGui::TextColored(c.text_disabled,"%s",v.c_str()); }
             else value_at_right(v);
             last = r.layer;
@@ -1273,7 +1273,7 @@ void FHShell::DrawProbe()
                 ImGui::PopFont();
                 last = r.layer;
                 shown++;
-                //(a small button at the right: the table of all the attributes or bands, to read and copy them)
+                // a small button at the right: the table of all the attributes or bands, to read and copy them
                 if(!r.pending)
                 {
                     float bs = ImGui::GetFontSize() * 1.3f;
@@ -1288,7 +1288,7 @@ void FHShell::DrawProbe()
                     }
                 }
             }
-            //(the bands or attributes, indented; at most 6 of a feature)
+            // the bands or attributes, indented; at most 6 of a feature
             size_t n = 0;
             for(const auto & kv : r.attrs)
             {
@@ -1324,7 +1324,7 @@ void FHShell::DrawProbe()
         ImGui::PopID();
     }
     ImGui::PopStyleVar();
-    //(layers not shown)
+    // layers not shown
     size_t layers = 0;
     {
         std::string prev;

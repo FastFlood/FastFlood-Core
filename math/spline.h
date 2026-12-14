@@ -239,7 +239,7 @@ private:
             m_C[i] = 0.0;
             m_D[i] = 0.0;
         }
-        //(the end conditions do not apply: beyond the last point the line of the last piece)
+        // the end conditions do not apply: beyond the last point the line of the last piece
         m_B[n - 1] = m_B[n - 2];
         m_C[n - 1] = 0.0;
         m_D[n - 1] = 0.0;
@@ -282,7 +282,7 @@ private:
             rhs[n - 1] = m_RightValue;
         }else if(m_Right == first_deriv)
         {
-            //(c_n-2 + 2 c_n-1) h = 3 (f' - (y_n-1 - y_n-2)/h)
+            // c_n-2 + 2 c_n-1) h = 3 (f' - (y_n-1 - y_n-2)/h
             di[n - 1] = 2.0 * (x[n - 1] - x[n - 2]);
             lo[n - 1] = 1.0 * (x[n - 1] - x[n - 2]);
             rhs[n - 1] = 3.0 * (m_RightValue - (y[n - 1] - y[n - 2])/(x[n - 1] - x[n - 2]));

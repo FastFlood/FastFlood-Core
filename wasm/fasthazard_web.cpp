@@ -192,7 +192,7 @@ void Engine()
         {
             text = nlohmann::json({{"error","exception"}}).dump();
         }
-        //(the values of a raster go along, in memory of their own: the page copies them and frees both)
+        // the values of a raster go along, in memory of their own: the page copies them and frees both
         void * data = nullptr;
         int bytes = 0;
         if(c.cmd == "raster" && !g_raster.empty())
@@ -341,7 +341,7 @@ EMSCRIPTEN_KEEPALIVE const char * fh_run_script(const char * code, const char * 
     std::string folder = (wd != nullptr && wd[0] != 0)? wd : "/work";
     std::error_code ec;
     std::filesystem::create_directories(folder,ec);
-    //(the files the tools open themselves, by a name without a folder, are in the working folder too)
+    // the files the tools open themselves, by a name without a folder, are in the working folder too
     std::filesystem::current_path(folder,ec);
     g_log.Take();
     std::shared_ptr<Script> s = manager.LoadAndCompileFromString(code,folder + "/script.as",false,true,folder,"web",[&](const asSMessageInfo * msg)
@@ -421,8 +421,8 @@ EMSCRIPTEN_KEEPALIVE const char * fh_raster(const char * path, int band, int max
     g_raster.clear();
     std::unique_ptr<GDALDataset> src((GDALDataset *)(GDALOpen(path,GA_ReadOnly)));
     if(!src) return Out({{"error",std::string("can not open ") + path}});
-    //(in the coordinates of the map when they differ: warped by GDAL into memory, as float with NaN where there is no
-    //data, and read like the file)
+    // in the coordinates of the map when they differ: warped by GDAL into memory, as float with NaN where there is no
+    //data, and read like the file
     std::unique_ptr<GDALDataset> warped;
     bool reprojected = false;
     if(auto v = ViewCrs(view_crs,src->GetSpatialRef()))
@@ -431,7 +431,7 @@ EMSCRIPTEN_KEEPALIVE const char * fh_raster(const char * path, int band, int max
         v->exportToWkt(&dst);
         std::vector<std::string> args = {"-of","MEM","-t_srs",dst? dst : "","-r","near","-ot","Float32","-dstnodata","nan"};
         CPLFree(dst);
-        //(no larger than the viewer reads: a large raster is warped at the size it is shown)
+        // no larger than the viewer reads: a large raster is warped at the size it is shown
         int sw = src->GetRasterXSize(), sh = src->GetRasterYSize();
         if(max_size > 0 && std::max(sw,sh) > max_size)
         {
@@ -454,7 +454,7 @@ EMSCRIPTEN_KEEPALIVE const char * fh_raster(const char * path, int band, int max
     GDALRasterBand * b = ds->GetRasterBand(band);
     if(b == nullptr) return Out({{"error","no band"}});
     int w = ds->GetRasterXSize(), h = ds->GetRasterYSize();
-    //(large rasters are read at a lower resolution: the overview GDAL makes while reading)
+    // large rasters are read at a lower resolution: the overview GDAL makes while reading
     double scale = max_size > 0? std::min(1.0,(double)(max_size)/std::max(w,h)) : 1.0;
     int ow = std::max(1,(int)(std::lround(w * scale))), oh = std::max(1,(int)(std::lround(h * scale)));
     g_raster.resize((size_t)(ow) * oh);
@@ -509,7 +509,7 @@ EMSCRIPTEN_KEEPALIVE const char * fh_vector(const char * path, int max_features,
         layer->ResetReading();
         const OGRSpatialReference * lsrs = layer->GetSpatialRef();
         if(crs.first.empty()) crs = CrsOf(lsrs);
-        //(in the coordinates of the map when they differ)
+        // in the coordinates of the map when they differ
         std::unique_ptr<OGRCoordinateTransformation> ct;
         std::unique_ptr<OGRSpatialReference> from;
         if(auto v = ViewCrs(view_crs,lsrs))

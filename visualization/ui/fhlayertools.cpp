@@ -260,7 +260,7 @@ static double FHSampleMap(GeoMapf * m, double x, double y)
 // tools on the map (brush outlines, selections, profiles) transform hundreds of points every frame
 static std::shared_ptr<GeoCoordTransformer> FHLayerTransformer(MapGeoLayer * g, size_t uid, bool to_layer)
 {
-    //(by layer and its coordinate system: a large layer gets its coordinate system when its file is open)
+    // by layer and its coordinate system: a large layer gets its coordinate system when its file is open
     static std::map<std::tuple<size_t,bool,std::string>,std::shared_ptr<GeoCoordTransformer>> cache;
     auto key = std::make_tuple(uid,to_layer,g->GetProjection().GetWKT());
     auto it = cache.find(key);
@@ -315,7 +315,7 @@ bool FHShell::ViewInLayer(const std::shared_ptr<UILayer> & l, double & x0, doubl
     {
         return false;
     }
-    //(the edges sampled: a straight edge in longitude and latitude is curved in the coordinates of the layer)
+    // the edges sampled: a straight edge in longitude and latitude is curved in the coordinates of the layer
     fhvec::Box b;
     for(int i = 0; i <= 4; i++)
     {
@@ -401,7 +401,7 @@ void FHShell::DuplicateLayer(const std::shared_ptr<UILayer> & l)
     {
         if(v->IsLarge())
         {
-            //(a large file: the same file again, its display cache is shared)
+            // a large file: the same file again, its display cache is shared
             const std::string & path = v->m_VectorDataProvider->GetLarge()->Path();
             n = std::make_shared<MapVectorLayer>(std::make_shared<fhvec::LargeVector>(path));
             n->SetFileNames({path});
@@ -443,7 +443,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     FFUIWindow::CogLayer menu_cog;
     bool cog = m_Window->GetCogLayer(name,menu_cog);
     bool tiles = m_Window->m_TileLayers.count(l->GetUID()) > 0;
-    //(the kind of the layer, for the style that can be copied onto it)
+    // the kind of the layer, for the style that can be copied onto it
     auto kind_of = [](UILayer * x) -> int
     {
         if(x == nullptr || x->GetStyleRP() == nullptr) return 0;
@@ -460,14 +460,14 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     ImGui::Separator();
     if(ImGui::MenuItem(ICON_LC_WRENCH "  Tools for this data...",FHShortcutKeys("search")))
     {
-        //(the command palette with the tools that take the data of this layer)
+        // the command palette with the tools that take the data of this layer
         OpenPalette(name);
     }
-    //(on this layer itself, also when another layer has the same name; the history gets the line of a script)
+    // on this layer itself, also when another layer has the same name; the history gets the line of a script
     auto done = [](const std::string & line){ size_t id = GetCommandLog().Add("ui",line); GetCommandLog().Finish(id,true); };
     if(ImGui::BeginMenu(ICON_LC_COLUMNS_2 "  Compare with"))
     {
-        //(this layer is B, the one chosen A: swipe, or the live difference of two rasters)
+        // this layer is B, the one chosen A: swipe, or the live difference of two rasters
         for(const std::shared_ptr<UILayer> & o : m_Window->Layers())
         {
             if(!o || o == l || o == m_Window->m_BaseLayer || o->GetName().empty()) continue;
@@ -575,7 +575,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
                 Message("Style applied","The style of " + t.style_from + " is of a " + kinds[std::clamp(t.style_kind,0,3)] + ", this is a " + kinds[std::clamp(kind,0,3)] + ": only the opacity",0);
             }
         }
-        if(can && !same && ImGui::IsItemHovered()) ImGui::SetTooltip("The copied style is of another kind of layer (%s): only its opacity fits", kinds[std::clamp(t.style_kind,0,3)]);
+        if(can && !same && ImGui::IsItemHovered()) FHUI::ShowTooltip(std::string("The copied style is of another kind of layer (") + kinds[std::clamp(t.style_kind,0,3)] + "): only its opacity fits");
     }
     if(ras != nullptr && !live)
     {
@@ -585,7 +585,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
         {
             UseLayerAsTerrain(on? std::string() : l->GetName());
         }
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("This raster as the terrain of the 3D view (an elevation model), also while it is edited; it stays on the map as it is drawn (colors, hillshade)");
+        if(ImGui::IsItemHovered()) FHUI::ShowTooltip("This raster as the terrain of the 3D view (an elevation model), also while it is edited; it stays on the map as it is drawn (colors, hillshade)");
     }
     //the tiles of an archive (PMTiles, MBTiles): their borders and z/x/y on the map
     if(tiles)
@@ -595,7 +595,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
         {
             if(grid) m_TileGridLayers.erase(l->GetUID()); else m_TileGridLayers.insert(l->GetUID());
         }
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("The borders of the tiles at the zoom level of the view, with their zoom/column/row (XYZ, rows from the north; for MBTiles also the row as stored, TMS)");
+        if(ImGui::IsItemHovered()) FHUI::ShowTooltip("The borders of the tiles at the zoom level of the view, with their zoom/column/row (XYZ, rows from the north; for MBTiles also the row as stored, TMS)");
     }
     if(ImGui::MenuItem(ICON_LC_COPY_PLUS "  Duplicate layer",nullptr,false,(ras != nullptr || vec != nullptr) && !live))
     {
@@ -617,7 +617,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
         {
             StartRasterEdit(name);
         }
-        if(image && ImGui::IsItemHovered()) ImGui::SetTooltip("Paint, fill or select colors: the brushes work on all bands of the image at once");
+        if(image && ImGui::IsItemHovered()) FHUI::ShowTooltip("Paint, fill or select colors: the brushes work on all bands of the image at once");
     }
     if(vec != nullptr)
     {
@@ -633,7 +633,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     ImGui::Separator();
     if(image)
     {
-        //(an image: its bands as one image file)
+        // an image: its bands as one image file
         if(ImGui::MenuItem(ICON_LC_SAVE "  Save the image as..."))
         {
             std::vector<std::shared_ptr<DataItem>> bands = FHImageBands(m_Window,name);
@@ -691,7 +691,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
         {
             m_Window->Command("CogFetch(" + ScriptQuote(menu_cog.url) + ", MapView(), 2048)");
         }
-        if(ImGui::IsItemHovered()) ImGui::SetTooltip("The cells of the area in view (2048 cells across) as a raster in the data and on the map: it can then be saved, exported and processed");
+        if(ImGui::IsItemHovered()) FHUI::ShowTooltip("The cells of the area in view (2048 cells across) as a raster in the data and on the map: it can then be saved, exported and processed");
         if(ImGui::MenuItem(ICON_LC_CLIPBOARD "  Copy the address"))
         {
             ImGui::SetClipboardText(menu_cog.url.c_str());
@@ -711,7 +711,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     }
     if(ImGui::MenuItem(ICON_LC_FOLDER_OPEN "  Show the file in the folder",nullptr,false,!file.empty()))
     {
-        //(the file of this layer: also when another layer has the same name)
+        // the file of this layer: also when another layer has the same name
         if(!FHRevealFile(file)) Message("Not shown","The folder could not be opened: " + file,2);
         done("RevealInExplorer(" + ScriptQuote(file) + ")");
     }
@@ -719,7 +719,7 @@ void FHShell::DrawLayerMenu(const std::shared_ptr<UILayer> & l)
     {
         ImGui::SetClipboardText(name.c_str());
     }
-    //(Windows: the file itself, to paste it in a folder; elsewhere its path)
+    // Windows: the file itself, to paste it in a folder; elsewhere its path
     if(ImGui::MenuItem(ICON_LC_FILE_SYMLINK "  Copy the file",nullptr,false,!file.empty()))
     {
         if(!FHCopyFilesToClipboard({file}))
@@ -769,7 +769,7 @@ void FHShell::DrawLayerInfo()
         ImGui::OpenPopup("Layer information");
         t.info_open = false;
     }
-    ImGui::SetNextWindowSize(ImVec2(560.0f * s,0.0f),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(560.0f * s,0.0f)),ImGuiCond_Appearing);
     FHUI::CenterNextWindow();
     bool open = true;
     if(!ImGui::BeginPopupModal("Layer information",&open,ImGuiWindowFlags_NoCollapse))
@@ -973,7 +973,7 @@ static bool FHWriteImage(std::vector<GeoMapf *> bands, const std::string & file,
         }
         if(nb >= 3) rb->SetColorInterpretation(b == 0? GCI_RedBand : b == 1? GCI_GreenBand : b == 2? GCI_BlueBand : GCI_AlphaBand);
     }
-    //(an image of pixels, as an image without a place was opened: no coordinates)
+    // an image of pixels, as an image without a place was opened: no coordinates
     std::string wkt = m0->projectionstring();
     bool pixels = IsGenericCRSName(wkt) && m0->west() == 0.0 && m0->cellSizeX() == 1.0 && std::fabs(m0->cellSizeY()) == 1.0;
     if(!pixels)
@@ -1114,7 +1114,7 @@ void FHShell::UpdateProfile()
         o.precision(10);
         for(const auto & p : t.profile_pts) o << p.first << "," << p.second << ";";
         o << t.profile_layer << "|" << (t.profile_sim? 1 : 0);
-        //(comparing: the other layer is in the profile too)
+        // comparing: the other layer is in the profile too
         if(Ref<MapWidget> kmw = m_Window->GetMapWidget())
         {
             if(kmw->m_Compare.active) o << "|cmp|" << kmw->m_Compare.a << "|" << kmw->m_Compare.b << "|" << kmw->m_Compare.nodata_zero;
@@ -1573,7 +1573,7 @@ void FHShell::DrawProfile()
 
     //the panel at the bottom of the map
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
-    float right = m_MapMax.x - (m_Drawer != Drawer::None? m_DrawerWidth : 0.0f) - 12.0f * s;
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f) - 12.0f * s;
     float w = std::max(360.0f * s,std::min(900.0f * s,right - left));
     float h = std::min(t.profile_height * s,(m_MapMax.y - m_MapMin.y) * 0.6f);
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
@@ -1680,8 +1680,8 @@ void FHShell::DrawProfile()
         const FHChart & ch = along? t.chart_along : t.chart_through;
         if(!ch.series.empty())
         {
-            //(along the line: the chart and the map follow each other: the mouse in the chart is a point on the map, the
-            //mouse on the map near the line a marker in the chart)
+            // along the line: the chart and the map follow each other: the mouse in the chart is a point on the map, the
+            //mouse on the map near the line a marker in the chart
             FHChartOptions o;
             if(along)
             {
@@ -1739,7 +1739,7 @@ void FHShell::StartRasterEdit(const std::string & layer)
         std::shared_ptr<UILayer> bl = FHLayerNamed(m_Window,bands[0]->Name());
         if(!bl)
         {
-            //(a layer for the editing only: hidden, not in the list, removed when the editing ends)
+            // a layer for the editing only: hidden, not in the list, removed when the editing ends
             m_Window->ShowData(bands[0],false);
             bl = FHLayerNamed(m_Window,bands[0]->Name());
             if(bl) bl->SetActive(false);
@@ -1752,8 +1752,8 @@ void FHShell::StartRasterEdit(const std::string & layer)
             return;
         }
         StartRasterEdit(bands[0]->Name());
-        //(the image and its bands as this layer has them: also when the layer was renamed, or its bands have no name of
-        //the image, as the colors of a raster of several bands)
+        // the image and its bands as this layer has them: also when the layer was renamed, or its bands have no name of
+        //the image, as the colors of a raster of several bands
         if(t.edit_layer == bands[0]->Name())
         {
             GeoMapf * m0 = bands[0]->As<GeoMapf>();
@@ -1909,7 +1909,7 @@ static double FHBrushCellDistance(int r, int c, double cr, double cc, double R)
     }
     if(R <= 0.5)
     {
-        //(the smallest brush: only that cell)
+        // the smallest brush: only that cell
         return 2.0;
     }
     return std::sqrt((r + 0.5 - cr) * (r + 0.5 - cr) + (c + 0.5 - cc) * (c + 0.5 - cc))/R;
@@ -2110,7 +2110,7 @@ static void FHBrushStamp(FHLayerTools & t, GeoMapf * m, double cr, double cc, do
 
 static void FHPatchApply(GeoMapf * m, const FHEditPatch & p, bool after)
 {
-    //(the other bands of an image first)
+    // the other bands of an image first
     for(const FHEditPatch & e : p.extra)
     {
         if(e.map != nullptr) FHPatchApply(e.map,e,after);
@@ -2173,7 +2173,7 @@ static void FHMagicSelect(FHLayerTools & t, GeoMapf * m, int r, int c, bool glob
     bool mv0 = false;
     for(size_t b = 0; b < bands.size(); b++) { v0[b] = bands[b]->data[r][c]; if(pcr::isMV(v0[b]) || !std::isfinite(v0[b])) mv0 = true; }
     double tol2 = (double)(t.tolerance) * t.tolerance;
-    //(a cell without data selects the cells without data)
+    // a cell without data selects the cells without data
     auto like = [&](int rr, int cc) -> bool
     {
         bool mv = false;
@@ -2244,7 +2244,7 @@ void FHShell::DrawRasterEdit()
     ImGuiIO & io = ImGui::GetIO();
     bool tool_on = m_MapTool == MapTool::EditRaster;
     bool multi = !t.edit_image.empty() && t.all_bands && t.edit_bands.size() > 1;
-    //(the colors of the image after its bands were edited)
+    // the colors of the image after its bands were edited
     auto update_image = [&]()
     {
         if(t.edit_image.empty()) return;
@@ -2266,7 +2266,7 @@ void FHShell::DrawRasterEdit()
         }
         t.stroke_on = false;
         FHEditPatch & p = t.stroke;
-        //(the stroke in the other bands of the image: kept whole, with the values after it)
+        // the stroke in the other bands of the image: kept whole, with the values after it
         std::vector<FHEditPatch> extra;
         for(size_t b = 0; b < t.band_strokes.size(); b++)
         {
@@ -2308,7 +2308,7 @@ void FHShell::DrawRasterEdit()
             }
             if(rr1 < rr0 && !extra.empty())
             {
-                //(only the other bands changed)
+                // only the other bands changed
                 FHEditPatch u;
                 u.extra = std::move(extra);
                 t.undo.push_back(std::move(u));
@@ -2374,7 +2374,7 @@ void FHShell::DrawRasterEdit()
             }
         }else
         {
-            //(the frame of the cells that are selected)
+            // the frame of the cells that are selected
             int r0 = t.sel_r1, r1 = t.sel_r0, c0 = t.sel_c1, c1 = t.sel_c0;
             for(int r = t.sel_r0; r <= t.sel_r1; r++) for(int cc = t.sel_c0; cc <= t.sel_c1; cc++) if(t.sel[(size_t)(r - t.sel_r0) * nc + (cc - t.sel_c0)]) { r0 = std::min(r0,r); r1 = std::max(r1,r); c0 = std::min(c0,cc); c1 = std::max(c1,cc); }
             ImVec2 q0, q1, q2, q3;
@@ -2430,7 +2430,7 @@ void FHShell::DrawRasterEdit()
             int r0 = (int)(std::floor(fr - R)), r1 = (int)(std::ceil(fr + R));
             int c0 = (int)(std::floor(fc - R)), c1 = (int)(std::ceil(fc + R));
             int nr = r1 - r0 + 1, nc = c1 - c0 + 1;
-            //(the screen positions of the cell corners around the brush)
+            // the screen positions of the cell corners around the brush
             auto corner = [&](int r, int c, ImVec2 & q) -> bool
             {
                 double lon,lat;
@@ -2457,7 +2457,7 @@ void FHShell::DrawRasterEdit()
                     {
                         if(!in(r,c) || !OK(r,c) || !OK(r + 1,c + 1) || !OK(r,c + 1) || !OK(r + 1,c)) continue;
                         fg->AddQuadFilled(P(r,c),P(r,c + 1),P(r + 1,c + 1),P(r + 1,c),IM_COL32(255,255,255,40));
-                        //(the edges to cells outside the brush: the outline)
+                        // the edges to cells outside the brush: the outline
                         auto edge = [&](const ImVec2 & a, const ImVec2 & b)
                         {
                             fg->AddLine(a,b,IM_COL32(0,0,0,170),3.0f * s);
@@ -2601,7 +2601,7 @@ void FHShell::DrawRasterEdit()
     //the panel
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMin.y + 12.0f * s),ImGuiCond_Appearing);
-    ImGui::SetNextWindowSize(ImVec2(300.0f * s,0.0f));
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(300.0f * s,0.0f)));
     FHUI::CapNextWindow();
     bool open = true;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,8.0f * s);
@@ -2675,7 +2675,7 @@ void FHShell::DrawRasterEdit()
         {
             ImGui::TextColored(c.text_secondary,"%s cells selected",FHNum((double)(t.sel_count),6).c_str());
             float hw2 = (ImGui::GetContentRegionAvail().x - 6.0f * s) * 0.5f;
-            //(the selected cells as one step back)
+            // the selected cells as one step back
             auto apply = [&](bool to_mv)
             {
                 std::vector<GeoMapf *> bands = FHEditBands(t,m);
@@ -2832,7 +2832,7 @@ void FHShell::DrawRasterEdit()
         }
         FHUI::Tooltip(file.c_str());
     }
-    //(an image: all its bands as one image file, PNG, JPEG, ... as it was opened)
+    // an image: all its bands as one image file, PNG, JPEG, ... as it was opened
     bool editing_image = !t.edit_image.empty() && t.edit_bands.size() >= 3;
     auto image_bands = [&]()
     {
@@ -2879,7 +2879,7 @@ void FHShell::DrawRasterEdit()
             std::string ext = std::filesystem::path(file).extension().string();
             std::transform(ext.begin(),ext.end(),ext.begin(),::tolower);
             std::string drv = ext == ".asc"? "AAIGrid" : (ext == ".map"? "PCRaster" : (ext == ".img"? "HFA" : "GTiff"));
-            //(an image: all its bands in its own format; a raster: its values)
+            // an image: all its bands in its own format; a raster: its values
             std::string werr;
             int rc = editing_image? (FHWriteImage(image_bands(),file,werr)? 0 : 1) : writeRaster(*m,file,drv,0,true);
             if(rc == 0)
@@ -2938,7 +2938,7 @@ void FHShell::StartVectorEdit(const std::string & layer)
         Message("Edit","The shapes of this layer are not in memory",2);
         return;
     }
-    //(a large layer: the features of the view are read into memory and edited there)
+    // a large layer: the features of the view are read into memory and edited there
     if(fhvec::LargeVector * lv = FHLargeOf(vec))
     {
         double x0, y0, x1, y1;
@@ -2990,7 +2990,7 @@ void FHShell::DrawVectorEdit()
     auto changed = [&]()
     {
         vec->m_DoDirectReplaceBufferUpdate = true;
-        //(a large layer keeps the extent of its file; its shapes in memory are a part of it)
+        // a large layer keeps the extent of its file; its shapes in memory are a part of it
         if(!vec->IsLarge()) vec->SetExtent(sf->GetAndCalcBoundingBox());
         t.vedit_dirty = true;
     };
@@ -3200,7 +3200,7 @@ void FHShell::DrawVectorEdit()
     //the panel
     float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMin.y + 12.0f * s),ImGuiCond_Appearing);
-    ImGui::SetNextWindowSize(ImVec2(320.0f * s,0.0f));
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(320.0f * s,0.0f)));
     FHUI::CapNextWindow();
     bool open = true;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,8.0f * s);
@@ -3316,7 +3316,7 @@ void FHShell::DrawVectorEdit()
     std::shared_ptr<fhvec::Source> lsrc = lv != nullptr? lv->GetSource() : nullptr;
     if(lv != nullptr)
     {
-        //(a large file: only what changed is written, into the file itself)
+        // a large file: only what changed is written, into the file itself
         bool can = lsrc && lsrc->CanUpdate();
         ImGui::BeginDisabled(!can);
         if(FHUI::PrimaryButton(ICON_LC_SAVE "  Save the changes to the file",ImVec2(-1,0)))
@@ -3369,7 +3369,7 @@ void FHShell::DrawVectorEdit()
     ImGui::TextColored(t.vedit_dirty? c.warning : c.text_secondary,"%s",t.vedit_dirty? "Changes not saved" : "Right button or wheel: move the map.");
     ImGui::End();
     ImGui::PopStyleVar();
-    //(a large layer with changes that are not in the file: save or throw them away before closing)
+    // a large layer with changes that are not in the file: save or throw them away before closing
     bool finish = !open;
     if(finish && lv != nullptr && lv->HasChanges())
     {
@@ -3399,7 +3399,7 @@ void FHShell::DrawVectorEdit()
         ImGui::SameLine();
         if(FHUI::SecondaryButton("Discard",ImVec2(120.0f * s,0)))
         {
-            //(the features are read again: a selection of their indices goes)
+            // the features are read again: a selection of their indices goes
             if(m_SelLayer == t.vedit_layer) SetSelection("",{});
             finish = true;
             ImGui::CloseCurrentPopup();
@@ -3683,13 +3683,14 @@ void FHShell::DrawWebLayerAdd()
 void FHShell::DrawLayerTools()
 {
     DrawAdaptationTool();
+    DrawStructureTool();
     if(!m_LT)
     {
         return;
     }
     FHLayerTools & t = *m_LT;
     //a tool that was stopped from outside (Esc): the left button moves the map again
-    if(m_MapTool != MapTool::Profile && m_MapTool != MapTool::EditRaster && m_MapTool != MapTool::EditVector && m_MapTool != MapTool::DrawMeasure &&
+    if(m_MapTool != MapTool::Profile && m_MapTool != MapTool::EditRaster && m_MapTool != MapTool::EditVector && m_MapTool != MapTool::DrawMeasure && m_MapTool != MapTool::DrawStructure &&
        m_MapTool != MapTool::Measure && m_MapTool != MapTool::Select)
     {
         m_Window->GetMapWidget()->SetLeftDragBlocked(false);

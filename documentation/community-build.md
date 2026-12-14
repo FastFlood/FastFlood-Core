@@ -1,9 +1,9 @@
 # Quick start: a community build
 
 A community build is FastHazard built from this repository by anyone. It has the application, the hazard models,
-scripting and all tools, and works with your own data (and with open data from the internet). It has no licence check
-and no access to the data services of FastHazard (the elevation, land use, soil and rainfall of an account): those
-are only in the official builds.
+scripting and all tools, and works with your own data (and with open data from the internet) without a key. Sign in
+to your account in the application, or give the programs your CLI key with `-key`, and it gets the data services of
+FastHazard (elevation, land use, soil, rainfall) as the official builds do.
 
 You need CMake 3.21 or newer, Ninja (or make) and a C++20 compiler, and the libraries of your system (package
 manager, MSYS2, Homebrew, vcpkg or conda), found with `find_package`. The repository has only source code and

@@ -96,9 +96,9 @@ inline bool EsMda(const std::function<std::vector<double>(const std::vector<doub
         Mat X(np,(Eigen::Index)(ok.size()));
         for(size_t k = 0; k < ok.size(); k++) X.col((Eigen::Index)(k)) = ens.col(ok[k]);
         Mat H = HX.leftCols((Eigen::Index)(ok.size()));
-        //(the errors inflated by the number of iterations: the sum of 1/alpha is 1)
+        // the errors inflated by the number of iterations: the sum of 1/alpha is 1
         Mat Xa = EnKF(X,H,y,s * std::sqrt((double)(iterations)),rng);
-        //(members that failed are drawn again around the new mean)
+        // members that failed are drawn again around the new mean
         Vec mu = Xa.rowwise().mean();
         Vec sdv = ((Xa.colwise() - mu).array().square().rowwise().sum() / std::max<double>(1.0,Xa.cols() - 1.0)).sqrt();
         for(int j = 0, k = 0; j < members; j++)

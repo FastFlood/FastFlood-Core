@@ -193,8 +193,8 @@ inline void swapf(T &x, T&y)
 //backwater. Q ~ sqrt(S)/n, so the slope alone needs n x 1.4-1.7; the rest compensates the slope floor on
 //flat rivers and the missing backwater/storage. Lowering it (1.0) gives too little water compared with the
 //dynamic model and the observations.
-//(default 1.0 since the conveyance uses the reach slope with a minimum of 1e-5: the factor 2.0 compensated the former
-//minimum slope of 1e-2, which made lowland rivers too shallow; -man_cscprof 2 gives the former behaviour of the factor)
+// default 1.0 since the conveyance uses the reach slope with a minimum of 1e-5: the factor 2.0 compensated the former
+//minimum slope of 1e-2, which made lowland rivers too shallow; -man_cscprof 2 gives the former behaviour of the factor
 inline float g_ff_manning_mult_cscprof = 1.0f;
 
 #endif

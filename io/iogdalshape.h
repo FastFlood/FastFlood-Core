@@ -18,7 +18,7 @@
 
 inline ShapeFile* LoadVectorFromString(const std::string& vectorData) {
 
-    //(an empty answer, such as a vector tile without features, is no data)
+    // an empty answer, such as a vector tile without features, is no data
     if(vectorData.empty())
     {
         return nullptr;

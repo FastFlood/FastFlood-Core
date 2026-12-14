@@ -171,7 +171,7 @@ public:
         size_t n = m_P.v.size();
         k = std::min(k,n);
         if(k == 0) return;
-        //(all points: no search)
+        // all points: no search
         if(k == n) { for(size_t i = 0; i < n; i++) out.push_back((int)(i)); return; }
         std::vector<std::pair<double,int>> cand;
         int cx = Cx(x), cy = Cy(y);
@@ -187,7 +187,7 @@ public:
             if(cand.size() >= k)
             {
                 std::nth_element(cand.begin(),cand.begin() + (long)(k) - 1,cand.end());
-                //(a point in the next ring is at least ring * cell away)
+                // a point in the next ring is at least ring * cell away
                 if(cand[k - 1].first <= ring * m_Cell || outside) break;
             }
             if(outside) break;
@@ -267,7 +267,7 @@ inline bool KrigeAt(const Points & p, const PointIndex & idx, const Variogram & 
     int m = n + 1;
     KrigingCache local;
     KrigingCache & kc = cache? *cache : local;
-    //(the same neighbours in any order: sorted for the comparison)
+    // the same neighbours in any order: sorted for the comparison
     std::sort(nb.begin(),nb.end());
     if(kc.nb != nb)
     {
@@ -288,7 +288,7 @@ inline bool KrigeAt(const Points & p, const PointIndex & idx, const Variogram & 
     }
     if(!kc.ok)
     {
-        //(nearly equal points: the mean of the neighbours)
+        // nearly equal points: the mean of the neighbours
         double s = 0.0;
         for(int i = 0; i < n; i++) s += p.v[(size_t)nb[(size_t)i]];
         est = s / n; var = vg.Total();
@@ -398,7 +398,7 @@ inline CoKrigingModel FitCoKriging(const Points & p, const std::vector<double> &
     Points z = p;
     for(double & v : z.v) v = (v - cm.m1) / cm.s1;
     cm.vg = FitVariogram(Experimental(z),model,1.0);
-    //(the standardized variable has a variance of 1: the model scaled to it)
+    // the standardized variable has a variance of 1: the model scaled to it
     double t = cm.vg.Total();
     if(t > 0.0) { cm.vg.nugget /= t; cm.vg.sill /= t; }
     return cm;

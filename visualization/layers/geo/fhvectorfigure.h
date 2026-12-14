@@ -94,7 +94,7 @@ inline void Crossings(const std::vector<Ring> & rings, Pt d, Pt n, float c, std:
             const Pt & a = r[i];
             const Pt & b = r[(i + 1) % m];
             float ua = a.x * d.x + a.y * d.y, ub = b.x * d.x + b.y * d.y;
-            //(half open, so a vertex on the line counts once)
+            // half open, so a vertex on the line counts once
             if((ua <= c && c < ub) || (ub <= c && c < ua))
             {
                 float va = a.x * n.x + a.y * n.y, vb = b.x * n.x + b.y * n.y;
@@ -113,7 +113,7 @@ inline Pattern PatternOf(const std::vector<Ring> & rings, int kind, float spacin
     float a = angle_deg * 3.14159265f / 180.0f;
     auto run = [&](float ang, bool dots)
     {
-        //(the map: u = q . (cos a, sin a) with q = (x, y up); here y is down)
+        // the map: u = q . (cos a, sin a) with q = (x, y up); here y is down
         Pt d{std::cos(ang),-std::sin(ang)};
         Pt n{-d.y,d.x};
         float umin = 1e30f, umax = -1e30f;

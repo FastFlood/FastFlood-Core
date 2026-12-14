@@ -158,7 +158,7 @@ inline bool Build(ShapeFile * lines, const std::string & mode, const GeoMapf * h
                 double qx = sg.x0 + t * ex, qy = sg.y0 + t * ey;
                 if(std::hypot(px - qx,py - qy) <= snap) ts.push_back(t);
             };
-            //(a long segment over many cells: all the ends, else the ends in the cells around the segment)
+            // a long segment over many cells: all the ends, else the ends in the cells around the segment
             if((double)(cb - ca + 1) * (double)(rb - ra + 1) > (double)(ends.size())) { for(size_t e = 0; e < ends.size(); e++) test((int)(e)); }
             else for(long long a = ca; a <= cb; a++) for(long long b = ra; b <= rb; b++)
             {
@@ -228,7 +228,7 @@ inline std::vector<std::pair<double,double>> Points(ShapeFile * s)
         Feature * f = s->GetLayer(li)->GetFeature(fi);
         double sx = 0, sy = 0;
         int n = 0;
-        //(points, else the middle of the vertices of the shape: buildings)
+        // points, else the middle of the vertices of the shape: buildings
         for(int si = 0; si < f->GetShapeCount(); si++)
         {
             LSMShape * sh = f->GetShape(si);

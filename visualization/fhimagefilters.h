@@ -261,7 +261,7 @@ inline Grid Bilateral(const Grid & g, double sigma_space, double sigma_range, in
         double d2 = dx * dx + dy * dy;
         ws[(size_t)(dy + radius) * n + dx + radius] = d2 > radius * radius + radius? 0.0f : (float)(std::exp(-0.5 * d2 / (sigma_space * sigma_space)));
     }
-    //(the weight of a difference from a table: exp(-d^2 / 2 s^2) in 4096 steps up to 4 s)
+    // the weight of a difference from a table: exp(-d^2 / 2 s^2) in 4096 steps up to 4 s
     const int bins = 4096;
     std::vector<float> lut(bins + 1);
     double maxd = 4.0 * sigma_range, scale = bins / std::max(1e-30,maxd);
@@ -331,7 +331,7 @@ inline Grid AnisotropicDiffusion(const Grid & g, int iterations, double kappa, d
     Grid u = g, nu = g;
     if(kappa <= 0)
     {
-        //(robust: 1.4826 times the median absolute gradient, Black et al. 1998)
+        // robust: 1.4826 times the median absolute gradient, Black et al. 1998
         std::vector<float> gr;
         gr.reserve(g.N());
         for(int r = 0; r < h; r++) for(int c = 0; c + 1 < w; c++) { float d = g.At(r,c+1) - g.At(r,c); if(!std::isnan(d)) gr.push_back(std::fabs(d)); }
@@ -383,11 +383,11 @@ inline std::vector<Grid> NonLocalMeans(const std::vector<const Grid *> & bands, 
     for(const Grid * b : bands) sigma += NoiseSigma(*b);
     sigma /= nb;
     if(h <= 0) h = std::max(1e-6,0.8 * sigma);
-    //(missing values: no weight)
+    // missing values: no weight
     std::vector<std::pair<int,int>> offs;
     for(int dy = -sr; dy <= sr; dy++) for(int dx = -sr; dx <= sr; dx++) offs.push_back({dy,dx});
     unsigned nt = std::max(1u,std::min(std::thread::hardware_concurrency(),(unsigned)(offs.size())));
-    //(every thread keeps its own sums: at most about 1 GB of them)
+    // every thread keeps its own sums: at most about 1 GB of them
     double per = (double)(N) * 8.0 * (nb + 5);
     nt = std::max(1u,std::min(nt,(unsigned)(std::max(1.0,1e9 / per))));
     std::vector<std::vector<double>> accw(nt,std::vector<double>(N,0.0));
@@ -615,7 +615,7 @@ inline Grid Canny(const Grid & g, double sigma, double sensitivity, double low, 
             double ang = std::atan2(gy.At(r,c),gx.At(r,c)) * 180.0 / PI;
             if(ang < 0) ang += 180.0;
             float a, b;
-            //(rows go south: a gradient to the north points to the row above)
+            // rows go south: a gradient to the north points to the row above
             if(ang < 22.5 || ang >= 157.5) { a = mag.At(r,c-1); b = mag.At(r,c+1); }
             else if(ang < 67.5) { a = mag.At(r+1,c-1); b = mag.At(r-1,c+1); }
             else if(ang < 112.5) { a = mag.At(r-1,c); b = mag.At(r+1,c); }
@@ -694,7 +694,7 @@ inline std::vector<std::vector<Pt>> TraceEdges(const Grid & edges, int min_cells
             chain.push_back({cur % w + 0.5,cur / w + 0.5});
             nbrs(cur,nb);
             int next = -1;
-            //(the 4 neighbours before the diagonal ones: no corners cut)
+            // the 4 neighbours before the diagonal ones: no corners cut
             for(int pass = 0; pass < 2 && next < 0; pass++) for(int j : nb)
             {
                 if(seen[(size_t)(j)]) continue;
@@ -770,7 +770,7 @@ inline std::vector<Segment> HoughLines(const Grid & edges, int min_votes, double
         for(size_t k = 1; k <= on.size(); k++)
         {
             if(k < on.size() && on[k].first - on[k-1].first <= max_gap + 1.0) continue;
-            //(the run from s to k-1)
+            // the run from s to k-1
             if(k > s && on[k-1].first - on[s].first + 1.0 >= min_length)
             {
                 double a = on[s].first, b = on[k-1].first;
@@ -827,7 +827,7 @@ inline std::vector<Circle> HoughCircles(const Grid & edges, const Grid & gx, con
     {
         if((int)(out.size()) >= max_circles) break;
         double cy0 = cd.second / w + 0.5, cx0 = cd.second % w + 0.5;
-        //(not the centre of another circle, nor inside one found already)
+        // not the centre of another circle, nor inside one found already
         bool taken = false;
         for(const Circle & o : out) if(std::hypot(o.x - cx0,o.y - cy0) < std::max(min_dist,o.r)) { taken = true; break; }
         if(taken) continue;
@@ -841,7 +841,7 @@ inline std::vector<Circle> HoughCircles(const Grid & edges, const Grid & gx, con
             if(d < rmin - 1.5 || d > rmax + 1.5 || d <= 0) continue;
             double ax = gx.At(p.first,p.second), ay = gy.At(p.first,p.second), l = std::hypot(ax,ay);
             if(!(l > 0)) continue;
-            //(gx: to the east, gy: to the north; the rows go south)
+            // gx: to the east, gy: to the north; the rows go south
             double cosang = (ax * dx - ay * dy) / (l * d);
             if(std::fabs(cosang) < 0.85) continue;
             rad.push_back({d,std::atan2(dy,dx)});
@@ -947,7 +947,7 @@ inline std::vector<Box> DetectBoxes(const Grid & fg, int min_cells, int max_cell
                 bx.corners = {{s0 * ux - t0 * uy,s0 * uy + t0 * ux},{s1 * ux - t0 * uy,s1 * uy + t0 * ux},{s1 * ux - t1 * uy,s1 * uy + t1 * ux},{s0 * ux - t1 * uy,s0 * uy + t1 * ux}};
                 bx.c = {0.5 * (s0 + s1) * ux - 0.5 * (t0 + t1) * uy,0.5 * (s0 + s1) * uy + 0.5 * (t0 + t1) * ux};
                 bx.len = std::max(L,W); bx.wid = std::min(L,W);
-                double ang = std::atan2(-(L >= W? uy : ux),(L >= W? ux : -uy)) * 180.0 / PI;   //(map angle: rows go south)
+                double ang = std::atan2(-(L >= W? uy : ux),(L >= W? ux : -uy)) * 180.0 / PI;   // map angle: rows go south
                 while(ang < 0) ang += 180.0;
                 while(ang >= 180.0) ang -= 180.0;
                 bx.angle = ang;
@@ -1051,7 +1051,7 @@ inline void Relax(Grid & u, const std::vector<char> & gap, int order, int iterat
                     size_t i = (size_t)(r) * w + c;
                     if(!gap[i]) continue;
                     auto z = [&](int dr, int dc) {
-                        //(outside: mirrored)
+                        // outside: mirrored
                         int rr = r + dr, cc = c + dc;
                         if(rr < 0) rr = -rr; if(rr >= h) rr = 2 * h - 2 - rr;
                         if(cc < 0) cc = -cc; if(cc >= w) cc = 2 * w - 2 - cc;
@@ -1062,7 +1062,7 @@ inline void Relax(Grid & u, const std::vector<char> & gap, int order, int iterat
                     if(order > 1) nv = (8.0 * (z(-1,0) + z(1,0) + z(0,-1) + z(0,1)) - 2.0 * (z(-1,-1) + z(-1,1) + z(1,-1) + z(1,1)) - (z(-2,0) + z(2,0) + z(0,-2) + z(0,2))) / 20.0;
                     if(std::isnan(nv))
                     {
-                        //(harmonic, or next to cells that stay missing: the mean of the neighbours with a value)
+                        // harmonic, or next to cells that stay missing: the mean of the neighbours with a value
                         double s = 0;
                         int n = 0;
                         for(double x : {z(-1,0),z(1,0),z(0,-1),z(0,1)}) if(!std::isnan(x)) { s += x; n++; }
@@ -1131,7 +1131,7 @@ inline void FillLevels(Grid & u, const std::vector<char> & gap, int order, int i
             }
             if(n > 0) cu.At(r,c) = (float)(s / n); else { cg[(size_t)(r) * cw + c] = 1; cu.At(r,c) = 0; }
         }
-        //(the start values of the coarse gaps: from the sweeps)
+        // the start values of the coarse gaps: from the sweeps
         Grid tmp = cu;
         for(size_t i = 0; i < tmp.N(); i++) if(cg[i]) tmp.v[i] = NaNf;
         Grid st = SweepFill(tmp,1e30,0.0);
@@ -1171,7 +1171,7 @@ inline Grid Telea(const Grid & g, double radius)
     }
     auto solve = [&](int r1, int c1, int r2, int c2) -> float
     {
-        //(the eikonal equation from two neighbours)
+        // the eikonal equation from two neighbours
         float sol = INF;
         if(r1 < 0 || r1 >= h || c1 < 0 || c1 >= w || r2 < 0 || r2 >= h || c2 < 0 || c2 >= w) return sol;
         size_t a = (size_t)(r1) * w + c1, b = (size_t)(r2) * w + c2;
@@ -1220,7 +1220,7 @@ inline Grid Telea(const Grid & g, double radius)
             double dst = 1.0 / len2;
             double lev = 1.0 / (1.0 + std::fabs(T[j] - T[i]));
             double wgt = dir * dst * lev;
-            //(the gradient of the image at the known cell, from known neighbours)
+            // the gradient of the image at the known cell, from known neighbours
             auto known = [&](int a, int b) { return a >= 0 && b >= 0 && a < h && b < w && state[(size_t)(a) * w + b] == 0 && !std::isnan(I.v[(size_t)(a) * w + b]); };
             double gx = 0, gy = 0;
             if(known(rr,cc+1) && known(rr,cc-1)) gx = (I.At(rr,cc+1) - I.At(rr,cc-1)) / 2;
@@ -1276,7 +1276,7 @@ inline void Integrate(const Grid & p, const Grid & q, double cx, double cy, Grid
     Grid div(w,h,0.0f);
     for(int r = 0; r < h; r++) for(int c = 0; c < w; c++)
     {
-        //(rows go south: d/dy = -d/drow)
+        // rows go south: d/dy = -d/drow
         double dp = (p.Clamped(r,c+1) - p.Clamped(r,c-1)) / (2 * cx);
         double dq = -(q.Clamped(r+1,c) - q.Clamped(r-1,c)) / (2 * cy);
         div.At(r,c) = (float)(dp + dq);
@@ -1433,14 +1433,14 @@ inline std::vector<int> SLIC(const std::vector<const Grid *> & bands, int n, dou
     }
     std::vector<int> label(b[0].N(),-1);
     std::vector<double> best(b[0].N());
-    //(compactness on the scale of OpenCV and scikit-image for colours of 0 to 100, of which a standard deviation is about
-    // 20: compactness 10 weighs a superpixel width as half a standard deviation)
+    // compactness on the scale of OpenCV and scikit-image for colours of 0 to 100, of which a standard deviation is about
+    // 20: compactness 10 weighs a superpixel width as half a standard deviation
     double m2 = (compactness / 20.0) * (compactness / 20.0) / (S * S);
     for(int it = 0; it < iterations && fhgis::Tick((double)(it) / iterations); it++)
     {
         std::fill(best.begin(),best.end(),1e300);
         std::fill(label.begin(),label.end(),-1);
-        //(every row on its own core: a cell looks at the centres within 2 S)
+        // every row on its own core: a cell looks at the centres within 2 S
         Rows(h,[&](int r)
         {
             for(size_t k = 0; k < cs.size(); k++)
@@ -1514,8 +1514,8 @@ inline std::vector<int> Watershed(const Grid & img, const std::vector<int> & mar
     if(!markers_in.empty()) label = markers_in;
     else
     {
-        //(h-minima: a minimum with a basin of at least depth below its spill level: flood every local minimum up to
-        // depth above it; the minima that are still separate are the markers)
+        // h-minima: a minimum with a basin of at least depth below its spill level: flood every local minimum up to
+        // depth above it; the minima that are still separate are the markers
         Grid f = img;
         for(float & x : f.v) if(!std::isnan(x)) x += (float)(depth);
         //reconstruction by erosion of f over img: every cell as low as a path to a lower cell allows, but not below
@@ -1576,7 +1576,7 @@ inline std::vector<int> Watershed(const Grid & img, const std::vector<int> & mar
         int r = i / w, c = i % w;
         if(label[(size_t)(i)] == 0)
         {
-            //(the label of the labelled neighbours; two different: a line)
+            // the label of the labelled neighbours; two different: a line
             int l = 0;
             bool two = false;
             for(int dr = -1; dr <= 1; dr++) for(int dc = -1; dc <= 1; dc++)
@@ -1825,7 +1825,7 @@ inline GeoMapf * KernelBilateral(const GeoMapf * m, double ss, double sr, int r,
 }
 inline GeoMapf * KernelDiffusion(const GeoMapf * m, int iterations, double kappa, double lambda, bool exponential, const std::string & gpu, std::string & err)
 {
-    //(Perona-Malik with 4 neighbours; a missing neighbour has no flux)
+    // Perona-Malik with 4 neighbours; a missing neighbour has no flux
     std::string k = KernelNum(std::max(1e-12,kappa));
     const char * nb[4] = {"a[1,0]","a[-1,0]","a[0,1]","a[0,-1]"};
     std::string sum;

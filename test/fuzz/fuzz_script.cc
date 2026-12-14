@@ -18,7 +18,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t * data, size_t size)
         return 0;
     }
     std::string code(reinterpret_cast<const char *>(data), size);
-    //(no #include of files: the fuzzer must not read the disk)
+    // no #include of files: the fuzzer must not read the disk
     if(code.find("#include") != std::string::npos)
     {
         return 0;

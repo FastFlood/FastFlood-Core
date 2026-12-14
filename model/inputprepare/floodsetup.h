@@ -12,7 +12,7 @@
  *  - boundary conditions: automatic, points with discharge and drainage area (-bcond, the area estimated from the global
  *    rivers when 0), the rivers for a return period (-autoriver), or dam breaks (the peak discharge from the height of a
  *    dam, as -bcond)
- *  - coastal: automatic or a design event (-d_ocean)
+ *  - coastal: automatic, a design event (-d_ocean) or a single sea level (-ocean)
  *  - climate change: scenario, epoch, quantile and duration (-climate)
  *  - multipliers (-mult_man, -mult_rain, -mult_chan, -mult_inf) and other switches (-noarf, -d_culverts, -precalib)
  * The parameters are in the groups "Setup/..." (a section of the form, closed by default); FloodSetupArgs makes the
@@ -99,15 +99,16 @@ inline std::vector<ToolParam> FloodSetupParams(bool live)
     dams.label = "Dams";
     add(dams,"Boundary conditions","bc_mode=dam break");
 
-    add(choice("coast_mode","Coastal","Automatic (with the coastal process) or a design event of a return period",{"automatic","design event"},"automatic"),"Coastal");
+    add(choice("coast_mode","Coastal","Automatic (with the coastal process), a design event of a return period, or a single sea level: the height of the sea at the coast, surge and tide included",{"automatic","design event","single value"},"automatic"),"Coastal");
     add(num("coast_rp","Coastal return period","The return period of the storm surge",100.0,2.0,1000.0,"years"),"Coastal","coast_mode=design event");
+    add(num("coast_level","Sea level","The height of the sea at the coast (m, in the heights of the elevation model): mean sea level plus storm surge and tide",1.0,-20.0,30.0,"m"),"Coastal","coast_mode=single value");
 
     if(!live)
     {
         add(choice("cc_scenario","Climate scenario","The climate change scenario (none: the current climate)",{"none","ssp124","ssp245","ssp460","ssp585"},"none"),"Climate change");
-        add(num("cc_epoch","Epoch","The year of the climate",2050.0,2020.0,2100.0,""),"Climate change","cc_scenario!=none");
-        add(choice("cc_quantile","Quantile","The quantile of the climate models (15, 50 or 85)",{"15","50","85"},"50"),"Climate change","cc_scenario!=none");
-        add(choice("cc_duration","Event duration","The duration of the event for the climate change factors (days)",{"1","3","7"},"1"),"Climate change","cc_scenario!=none");
+        add(num("cc_epoch","Year","The year of the future climate (2020 to 2100)",2050.0,2020.0,2100.0,""),"Climate change","cc_scenario!=none");
+        add(choice("cc_quantile","Strength of the change","The percentile of the climate models: 15 a mild change, 50 the median, 85 a strong change",{"15","50","85"},"50"),"Climate change","cc_scenario!=none");
+        add(choice("cc_duration","Event duration (days)","The duration of the event for the climate change factors, in days",{"1","3","7"},"1"),"Climate change","cc_scenario!=none");
     }
 
     add(num("mult_man","Roughness","Multiplier of the Manning roughness",1.0,0.0,100.0,""),"Multipliers");
@@ -329,6 +330,7 @@ inline bool FloodSetupArgsOf(const ToolArgs & a, const std::string & rp, const s
         args.insert(args.end(),{"-autoriver",number("river_rp",100.0)});
     }
     if(text("coast_mode","automatic") == "design event") args.insert(args.end(),{"-d_ocean",number("coast_rp",100.0)});
+    if(text("coast_mode","automatic") == "single value") args.insert(args.end(),{"-ocean",number("coast_level",1.0)});
     std::string sc = text("cc_scenario","none");
     if(sc != "none")
     {

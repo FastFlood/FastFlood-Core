@@ -130,7 +130,7 @@ inline bool Matches(const Cron & c, const std::tm & t)
 {
     if(!c.minute[(size_t)(t.tm_min)] || !c.hour[(size_t)(t.tm_hour)] || !c.month[(size_t)(t.tm_mon + 1)]) return false;
     bool md = c.mday[(size_t)(t.tm_mday)], wd = c.wday[(size_t)(t.tm_wday)];
-    //(as cron: when both are restricted, either day matches)
+    // as cron: when both are restricted, either day matches
     if(!c.any_mday && !c.any_wday) return md || wd;
     return md && wd;
 }
@@ -187,7 +187,7 @@ inline bool ParsePart(const std::string & text, Rule & r, std::string & err)
     auto cron = [&](const std::string & c){ r.kind = 0; return ParseCron(c,r.cron,err); };
     auto times = [&](const std::string & clocks, const std::string & dom, const std::string & dow)
     {
-        //(several times of a day: a rule per time, joined in the minutes and hours only when they share the minute)
+        // several times of a day: a rule per time, joined in the minutes and hours only when they share the minute
         std::vector<std::pair<int,int>> hm;
         std::stringstream ss(clocks);
         std::string c;
@@ -217,7 +217,7 @@ inline bool ParsePart(const std::string & text, Rule & r, std::string & err)
         double s = unit[0] == 's'? 1 : (unit.rfind("min",0) == 0 || unit == "m"? 60 : (unit[0] == 'h'? 3600 : (unit[0] == 'd'? 86400 : (unit[0] == 'w'? 604800 : 0))));
         if(s == 0) { err = "The unit is s, min, hours, days or weeks: " + unit; return false; }
         double sec = n * s;
-        //(whole minutes that divide an hour, and hours that divide a day: on the clock, as cron)
+        // whole minutes that divide an hour, and hours that divide a day: on the clock, as cron
         if(s == 60 && n == std::floor(n) && 60 % (int)(n) == 0) return cron("*/" + std::to_string((int)(n)) + " * * * *");
         if(s == 3600 && n == std::floor(n) && 24 % (int)(n) == 0) return cron("0 */" + std::to_string((int)(n)) + " * * *");
         if(s == 86400 && n == 1) return cron("0 0 * * *");
@@ -601,7 +601,7 @@ inline bool Triggers(const When & w, std::string & xml, std::string & err)
             sched += "</DaysOfMonth><Months><January/><February/><March/><April/><May/><June/><July/><August/><September/><October/><November/><December/></Months></ScheduleByMonth>";
         }else if(c.any_mday && c.any_wday) sched = "<ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>";
         else { err = "Tasks of the computer can not limit both days of the month and weekdays (" + c.text + ")"; return false; }
-        //(every n minutes: one trigger at midnight repeated every n minutes for a day)
+        // every n minutes: one trigger at midnight repeated every n minutes for a day
         if(hrs.size() == 24 && mins.size() > 1)
         {
             int step = mins.size() > 1? mins[1] - mins[0] : 60;
@@ -672,7 +672,7 @@ inline bool ScheduleSystemTask(const std::string & name, const std::string & whe
     for(const Rule & r : w.rules)
     {
         if(r.kind != 0) { ScriptSetException("cron runs tasks at times of the clock: give times or cron rules (not intervals or a single date) for a task of the computer"); return false; }
-        //(cron runs the line with the shell: the program and the script as single words, nothing in them a command)
+        // cron runs the line with the shell: the program and the script as single words, nothing in them a command
         std::string qexe, qfile;
         if(!CronWord(exe,qexe) || !CronWord(file,qfile))
         {

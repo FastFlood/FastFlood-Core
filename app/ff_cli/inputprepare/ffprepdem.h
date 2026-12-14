@@ -142,7 +142,7 @@ inline int FFPrepDEMFilters(FFPrepContext &ctx)
     //elevation model filters to potentially apply
     if(g_parser.IsArgSet("dfdtm"))
     {
-        //(model/inputprepare/elevationbuild.h, shared with fastdem and the interface)
+        // model/inputprepare/elevationbuild.h, shared with fastdem and the interface
         double sens = g_parser.GetValueD("dfdtm",0);
         double iters = g_parser.GetValueD("dfdtm",1);
         if(!FFElevationDTMFilter(g_input.DEM,sens,(int)(iters),g_input.ff_input_token,customurl))
@@ -183,7 +183,7 @@ inline int FFPrepNationalDEM(FFPrepContext &ctx)
 
     if(g_parser.IsArgSet("d_demfillnational"))
     {
-        //(model/inputprepare/elevationbuild.h, shared with fastdem and the interface)
+        // model/inputprepare/elevationbuild.h, shared with fastdem and the interface
         FFElevationBlendNational(g_input.DEM,g_input.ff_input_token,customurl,nullptr,!g_parser.IsArgSet("nogem15"));
     }
     return FF_PREP_CONTINUE;
@@ -509,7 +509,7 @@ inline int FFBurnWaterwayLines(GeoMapf * chdem, GeoMapf * dem, GeoMapf * dem_nos
             lower(r,c,target);
             if(pr >= 0 && std::abs(pr - r) == 1 && std::abs(pc - c) == 1)
             {
-                //(diagonal step: also the lower of the two cells beside it, for the four-direction routing)
+                // diagonal step: also the lower of the two cells beside it, for the four-direction routing
                 float a = chdem->data[pr][c];
                 float b = chdem->data[r][pc];
                 if(pcr::isMV(a)) a = 1e30f;
@@ -625,7 +625,7 @@ inline int FFPrepRiverFilter(FFPrepContext &ctx)
         }
         demptr = g_input.CHDEM;
         //writeRaster(*g_input.CHDEM,"DEM_prechanb.tif");
-        //(the water bodies are no longer burned in with a fixed depth: see FFPrepBathymetry)
+        // the water bodies are no longer burned in with a fixed depth: see FFPrepBathymetry
 
         //writeRaster(*g_input.CHDEM,"DEM_prechanbr.tif");
 
@@ -649,7 +649,7 @@ inline int FFPrepRiverFilter(FFPrepContext &ctx)
             {
                 float z1 = demptr->data[r][c];
                 float z0 = dem_preriver->data[r][c];
-                //(a cell the user changed keeps the user's elevation: no obstacle removal there)
+                // a cell the user changed keeps the user's elevation: no obstacle removal there
                 const bool user_cell = g_input.DEMNOSHAPES && g_input.DEMNOSHAPES->nrRows() == demptr->nrRows() && g_input.DEMNOSHAPES->nrCols() == demptr->nrCols() &&
                                        !pcr::isMV(g_input.DEM->data[r][c]) && !pcr::isMV(g_input.DEMNOSHAPES->data[r][c]) &&
                                        std::fabs(g_input.DEM->data[r][c] - g_input.DEMNOSHAPES->data[r][c]) > 1e-3f;
@@ -692,7 +692,7 @@ inline int FFPrepDetailPolicy(FFPrepContext &ctx)
         return FF_PREP_CONTINUE;
     }
     double area = (double)(g_input.DEM->nrRows()) * g_input.DEM->nrCols() * cell * cell/1.0e6;
-    //(fine: culverts and storm drains in the streets; medium: urban stream routes and water areas; coarse: neither)
+    // fine: culverts and storm drains in the streets; medium: urban stream routes and water areas; coarse: neither
     bool fine = cell <= 12.0 && area <= 400.0;
     bool medium = cell <= 35.0 && area <= 2500.0;
     std::vector<std::string> left;
@@ -757,12 +757,12 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
         o.below_surface_frac = std::clamp(g_parser.GetValueD("bath_surf",0),0.05,1.0);
     }
     o.log = [](const std::string & s){ FF_INFO(s); };
-    //(the centre lines of the rivers: the OpenStreetMap waterways burned into the routing, the global rivers for the
-    //drainage area that matches the SWOT attributes to them)
+    // the centre lines of the rivers: the OpenStreetMap waterways burned into the routing, the global rivers for the
+    //drainage area that matches the SWOT attributes to them
     o.guide_osm = ctx.data_globalriver_osm;
     o.guide_rivers = ctx.data_globalriver;
 #ifdef FF_HAS_SLOPE_USED
-    //(the minimum slope of the large rivers for -reachout; the flood model only, see FFLargeRiverSlope)
+    // the minimum slope of the large rivers for -reachout; the flood model only, see FFLargeRiverSlope
     o.slope_min_da = g_ff_slopemin_da; o.slope_min_c = g_ff_slopemin_c; o.slope_min_e = g_ff_slopemin_e;
 #endif
     if(g_parser.IsArgSet("reachout")) o.reach_out = g_input.ff_input_out_dir + g_parser.GetValue("reachout",0);
@@ -775,8 +775,8 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
     {
         also.push_back(g_input.CHDEM.get());
     }
-    //(the cells the user changed: elevation shapes and building heights differ from the elevation without them; the
-    //estimated bed is never cut into them)
+    // the cells the user changed: elevation shapes and building heights differ from the elevation without them; the
+    //estimated bed is never cut into them
     std::unique_ptr<GeoMapf> user_edits;
     if(g_input.DEMNOSHAPES && g_input.DEMNOSHAPES->nrRows() == g_input.DEM->nrRows() && g_input.DEMNOSHAPES->nrCols() == g_input.DEM->nrCols())
     {
@@ -1102,7 +1102,7 @@ inline int FFPrepBarriers(FFPrepContext &ctx)
             }
         }
 
-        //(the elevation before the barriers, to find the barrier cells below)
+        // the elevation before the barriers, to find the barrier cells below
         std::unique_ptr<GeoMapf> before(g_input.DEM->GetCopy());
         if (has_height) {
             Rasterize(g_input.DEM.get(), s, "height", false, 0.0, false, false, true);
@@ -1123,9 +1123,9 @@ inline int FFPrepBarriers(FFPrepContext &ctx)
                 Rasterize(g_input.CHDEM.get(), s, "", true, 10.0f, false, false, true);
             }
         }
-        //(a barrier is no water: the permanent water maps (bathymetry, waterways) lose the barrier cells, so no river
+        // a barrier is no water: the permanent water maps (bathymetry, waterways) lose the barrier cells, so no river
         //split, inflow or river level is placed across a barrier of the user; and the river profile filter, applied to
-        //the dynamic elevation when the model starts, does not lower the barrier again)
+        //the dynamic elevation when the model starts, does not lower the barrier again
         size_t n_barrier = 0;
         for(int r = 0; r < g_input.DEM->nrRows(); r++)
         {

@@ -109,7 +109,7 @@ void FHShell::DrawStructureTree(const DSNode & n, int depth)
     std::string label = std::string(KindIcon(n.kind)) + "  " + (n.kind == "file"? std::filesystem::path(n.name).filename().string() : n.name);
     bool open = ImGui::TreeNodeEx(id.c_str(),fl,"%s",label.c_str());
     if(ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen()) m_StructSel = id;
-    //(the dimensions and type after the name, dimmed)
+    // the dimensions and type after the name, dimmed
     std::string extra = DimsText(n);
     if(!n.type.empty()) extra += (extra.empty()? "" : "  ") + n.type;
     if(!extra.empty())

@@ -2,7 +2,7 @@
 #include "test_helpers.h"
 #include "app/fc_cli/fc_mainclifunc.h"
 
-// the fastcoast command line program (fcmainclifunc, the same function as fastcoast.exe): the options, the licence check,
+// the fastcoast command line program (fcmainclifunc, the same function as fastcoast.exe): the options, runs without a key,
 // and a run offline on synthetic data (a storm surge)
 
 namespace
@@ -48,15 +48,11 @@ TEST(FastcoastCLISuite, Help)
     EXPECT_EQ(RunProgram({"-help"}),0);
 }
 
-TEST(FastcoastCLISuite, UnknownOptionFails)
+// an option the program does not know is reported and skipped (as the programs always did with a key: scripts that
+// pass an option of another program keep working)
+TEST(FastcoastCLISuite, UnknownOptionIsSkipped)
 {
-    EXPECT_LT(RunProgram({"-this_option_does_not_exist"}),0);
-}
-
-TEST(FastcoastCLISuite, LicenceIsRequired)
-{
-    std::string dir = FHTestDir("fastcoast_licence");
-    EXPECT_LT(RunProgram(Args(dir,Inputs(dir))),0);
+    EXPECT_EQ(RunProgram({"-this_option_does_not_exist","-help"}),0);
 }
 
 TEST(FastcoastCLISuite, OfflineRun)

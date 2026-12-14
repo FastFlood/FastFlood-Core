@@ -83,9 +83,9 @@ TEST(GLSLPortable, TheShadersOfTheMapForWebGL2)
         std::string out = PortableShaderSource(s.src,s.stage,Dialect::WebGL2);
         SCOPED_TRACE(s.name);
         EXPECT_EQ(out.rfind("#version 300 es\n",0),0u);
-        //(what GLSL ES 3.00 refuses: extensions, initialized uniforms, interface blocks, double, binding)
+        // what GLSL ES 3.00 refuses: extensions, initialized uniforms, interface blocks, double, binding
         EXPECT_FALSE(Has(out,R"(#extension|\buniform\s+\w+\s+\w+\s*=|\b(in|out)\s+\w+\s*\{|\bdouble\b|\bdvec\d|binding\s*=)"));
-        //(and the implicit conversions of int and float of desktop GLSL: whole numbers compared with floats)
+        // and the implicit conversions of int and float of desktop GLSL: whole numbers compared with floats
         EXPECT_FALSE(Has(out,R"(floor\([^)]*\)\s*==\s*\d+\b(?!\.))"));
     }
 }

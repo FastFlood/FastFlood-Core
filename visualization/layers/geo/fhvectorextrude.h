@@ -5,7 +5,9 @@
  * Shapes of a vector layer standing up in the 3D view (FHExtrusion): polygons as blocks, lines as walls and points as
  * columns, as high as an attribute (times a scale) or one height for all. The height is above the ground (the blocks
  * stand on the terrain), or an elevation above sea level (the top at that height, the bottom on the ground). The colors
- * are those of the layer: the fill (by attribute when the style colors by one), lines in their line color.
+ * are those of the layer: the fill (by attribute when the style colors by one), lines in their line color. A shape with
+ * an attribute base_height (m above the ground) floats: its bottom is at that height, with an underside (bridge decks,
+ * the faces of structures).
  * The mesh is in web mercator relative to an origin (so it stays exact far from the origin of the projection), made
  * again when the shapes or the settings change, and drawn with the camera and terrain of the 3D view (MapWidget).
  */
@@ -56,6 +58,7 @@ class FHExtrusion
     unsigned int m_VAO = 0, m_VBO = 0;
     int m_Count = 0;
     double m_OX = 0.0, m_OY = 0.0;
+    float m_Base = 0.0f;               // the base above the ground of the shape being added (0: on the ground)
     bool m_Uploaded = false;
     static inline unsigned int s_Prog = 0;
 
@@ -90,7 +93,7 @@ public:
             const ColorF & c = st.m_FillStyle.m_ColorGradient1.m_Gradient_Colors[i];
             k += "|" + std::to_string(st.m_FillStyle.m_ColorGradient1.m_Gradient_Stops[i]) + "," + std::to_string(c.r + 2 * c.g + 4 * c.b);
         }
-        //(the shapes: their number and vertices, so an edit makes it again)
+        // the shapes: their number and vertices, so an edit makes it again
         size_t nf = 0, nv = 0;
         if(sf != nullptr)
         {
@@ -143,6 +146,7 @@ public:
             ShapeLayer * sl = sf->GetLayer(li);
             int ha = st.m_ExtrudeAttribute.empty()? -1 : sl->GetAttributeIndex(st.m_ExtrudeAttribute);
             int ca = st.m_FillStyle.m_AttributeName.empty()? -1 : sl->GetAttributeIndex(st.m_FillStyle.m_AttributeName);
+            int ba = sl->GetAttributeIndex("base_height");
             std::vector<double> cvals;
             if(ca >= 0)
             {
@@ -166,7 +170,7 @@ public:
                 {
                     h = Number(sl->GetAttributeValue(ha,fi)) * st.m_ExtrudeScale;
                 }
-                //(no height, or nothing to stand up above the ground: not drawn)
+                // no height, or nothing to stand up above the ground: not drawn
                 if(!std::isfinite(h) || (!st.m_ExtrudeAbsolute && h <= 0.0))
                 {
                     continue;
@@ -177,6 +181,12 @@ public:
                     fc = grad.ColorAt((float)(std::clamp((cvals[(size_t)(fi)] - vmin)/(vmax - vmin),0.0,1.0)));
                 }
                 ColorF lc = st.m_LineStyle.m_Color1;
+                m_Base = 0.0f;
+                if(ba >= 0 && !st.m_ExtrudeAbsolute)
+                {
+                    double b = Number(sl->GetAttributeValue(ba,fi));
+                    if(std::isfinite(b) && b > 0.0 && b < h) m_Base = (float)(b);
+                }
                 Feature * f = sl->GetFeature(fi);
                 if(f == nullptr) continue;
                 for(int k = 0; k < f->GetShapeCount(); k++)
@@ -211,7 +221,7 @@ public:
         }
         glad_glUseProgram(s_Prog);
         glad_glUniformMatrix4fv(glad_glGetUniformLocation(s_Prog,"mvp"),1,GL_FALSE,mvp);
-        //(the origin of the mesh from the center of the view, in double precision)
+        // the origin of the mesh from the center of the view, in double precision
         glad_glUniform2f(glad_glGetUniformLocation(s_Prog,"origin"),(float)(m_OX - cx),(float)(m_OY - cy));
         glad_glUniform2f(glad_glGetUniformLocation(s_Prog,"htrans"),(float)(m_OX - terrain.ext[0]),(float)(terrain.ext[3] - m_OY));
         glad_glUniform2f(glad_glGetUniformLocation(s_Prog,"hsize"),(float)(terrain.ext[2] - terrain.ext[0]),(float)(terrain.ext[3] - terrain.ext[1]));
@@ -277,12 +287,14 @@ private:
         float len = std::sqrt(dx * dx + dy * dy);
         if(len <= 0.0f) return;
         float nx = dy/len, ny = -dx/len;
-        //(walls a little darker than the roofs)
+        // walls a little darker than the roofs
         float r = c.r * 0.85f, g = c.g * 0.85f, b = c.b * 0.85f;
-        m_V.push_back({ax,ay,h,0.0f,nx,ny,0.0f,r,g,b});
-        m_V.push_back({bx,by,h,0.0f,nx,ny,0.0f,r,g,b});
+        // the bottom: the ground, or the base above it
+        float bh = m_Base > 0.0f? m_Base : h, bw = m_Base > 0.0f? 0.5f : 0.0f;
+        m_V.push_back({ax,ay,bh,bw,nx,ny,0.0f,r,g,b});
+        m_V.push_back({bx,by,bh,bw,nx,ny,0.0f,r,g,b});
         m_V.push_back({bx,by,h,1.0f,nx,ny,0.0f,r,g,b});
-        m_V.push_back({ax,ay,h,0.0f,nx,ny,0.0f,r,g,b});
+        m_V.push_back({ax,ay,bh,bw,nx,ny,0.0f,r,g,b});
         m_V.push_back({bx,by,h,1.0f,nx,ny,0.0f,r,g,b});
         m_V.push_back({ax,ay,h,1.0f,nx,ny,0.0f,r,g,b});
     }
@@ -323,6 +335,16 @@ private:
                 float x = 0.0f, y = 0.0f;
                 to_merc(tv[2 * k],tv[2 * k + 1],x,y);
                 m_V.push_back({x,y,h,1.0f,0.0f,0.0f,1.0f,c.r,c.g,c.b});
+            }
+            // a floating shape: its underside
+            if(m_Base > 0.0f)
+            {
+                for(int k = 2; k >= 0; k--)
+                {
+                    float x = 0.0f, y = 0.0f;
+                    to_merc(tv[2 * k],tv[2 * k + 1],x,y);
+                    m_V.push_back({x,y,m_Base,0.5f,0.0f,0.0f,-1.0f,c.r * 0.7f,c.g * 0.7f,c.b * 0.7f});
+                }
             }
         }
         mp->Destroy();
@@ -409,7 +431,7 @@ private:
     static const char * VS()
     {
         return R"(#version 330 core
-layout(location = 0) in vec4 pos;     // x, y (from the origin, web mercator), height, top (1) or ground (0)
+layout(location = 0) in vec4 pos;     // x, y (from the origin, web mercator), height, top (1), ground (0) or the height above the ground (0.5)
 layout(location = 1) in vec3 nrm;
 layout(location = 2) in vec3 col;
 uniform mat4 mvp;
@@ -435,7 +457,7 @@ void main()
     }
     float ex = hon > 0.5? max(1.0,hexag) : 1.0;
     float top = absolute > 0.5? (pos.z - hc) * ex : ground + pos.z * ex;
-    float z = pos.w > 0.5? top : ground;
+    float z = pos.w > 0.75? top : (pos.w > 0.25? ground + pos.z * ex : ground);
     vec3 p = vec3((pos.x + origin.x) * kscale,(pos.y + origin.y) * kscale,z/R);
     vNrm = nrm;
     vCol = col;

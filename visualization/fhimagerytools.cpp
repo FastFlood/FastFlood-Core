@@ -64,7 +64,7 @@ void FHRegisterImageryTools()
             if(!fhimg::MaxLikelihood(p,lab,cls,post,codes,err)) { ctx.error = err; return false; }
             ctx.Output(fhimg::ToMap(b[0],p,cls),"classes","Maximum likelihood classes","MaximumLikelihood");
             ctx.Output(fhimg::ToMapF(b[0],p,post),"probability","Posterior probability of the class","MaximumLikelihood");
-            //(the agreement with the training cells)
+            // the agreement with the training cells
             size_t ok = 0, n = 0;
             for(size_t i = 0; i < lab.size(); i++) if(lab[i] > 0) { n++; if(cls[i] == lab[i]) ok++; }
             ctx.result_text = "training cells classified as their class: " + std::to_string(n? 100.0 * ok / n : 0.0) + "%";

@@ -237,7 +237,7 @@ inline bool GridOfMap(const GeoMapf * m, Grid & g, std::string & err)
     OGRSpatialReference s;
     std::string wkt = m->projectionstring();
     if(wkt.empty() || s.importFromWkt(wkt.c_str()) != OGRERR_NONE) { err = "The map has no coordinate system"; return false; }
-    //(the code of the system, or of a system GDAL recognises as the same)
+    // the code of the system, or of a system GDAL recognises as the same
     const char * code = s.GetAuthorityCode(nullptr);
     if(code == nullptr && s.AutoIdentifyEPSG() == OGRERR_NONE) code = s.GetAuthorityCode(nullptr);
     if(code == nullptr) { err = "The coordinate system of the map has no EPSG code (needed by Copernicus): warp the map to one first"; return false; }
@@ -428,7 +428,7 @@ inline bool Sentinel2Model(const Grid & g, const std::string & dates, const std:
     if(s.band_names.empty()) { err = "The model does not name its bands (red, green, blue or B02 ...): give bands= in its description or the options"; return false; }
     std::vector<std::string> want;
     for(const std::string & b : s.band_names) want.push_back(S2Band(b));
-    //(the source: the quarterly mosaic when it has the bands and the dates are a quarter, else the least cloudy L2A)
+    // the source: the quarterly mosaic when it has the bands and the dates are a quarter, else the least cloudy L2A
     std::string source = o.count("source")? o.at("source") : "";
     if(source.empty())
     {
@@ -444,7 +444,7 @@ inline bool Sentinel2Model(const Grid & g, const std::string & dates, const std:
     std::vector<std::string> names;
     if(!Load(source,g,dates,lo,run.bands,names,err,[&](double f){ return progress? progress(0.5 * f) : true; })) { for(GeoMapf * m : run.bands) delete m; run.bands.clear(); return false; }
     if(!err.empty()) { for(GeoMapf * m : run.bands) delete m; run.bands.clear(); return false; }
-    //(reflectance x 10000 to what the model expects: 8-bit colour by a stretch, 0 to 1, or as it is)
+    // reflectance x 10000 to what the model expects: 8-bit colour by a stretch, 0 to 1, or as it is
     std::string conv = "reflectance x 10000 as it is";
     if(std::isfinite(s.range_hi))
     {
@@ -549,7 +549,7 @@ inline CScriptArray * Sentinel2ModelFor(const GeoMapf * domain, const std::strin
     Grid g;
     std::string err;
     if(!GridOfMap(domain,g,err)) { ScriptSetException("Sentinel2Model: " + err); return nullptr; }
-    //(the bands at 10 m over the extent of the domain, unless res= is given: the model works at its own cell size)
+    // the bands at 10 m over the extent of the domain, unless res= is given: the model works at its own cell size
     double res = o.count("res")? std::atof(o["res"].c_str()) : 10.0;
     if(std::fabs(std::fabs(g.dx) - res) > 1e-6 && !(g.epsg == 4326))
     {

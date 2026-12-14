@@ -89,7 +89,7 @@ inline void NearestSite(const std::vector<char> & site, int rows, int cols, doub
         int j = 0;
         for(int c = 0; c < cols; c++)
         {
-            //(the breakpoints are in column units)
+            // the breakpoints are in column units
             while(j < k && z[j + 1] < c) j++;
             int q = v[j];
             int sr = col_row[(size_t)(r) * cols + q];
