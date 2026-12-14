@@ -63,6 +63,8 @@ jobs:
       - name: Libraries (Linux)
         if: runner.os == 'Linux'
         run: |
+          # (the runner's own Microsoft package source is not needed here, and when it fails apt-get update fails)
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update
           sudo apt-get install -y ninja-build ccache libgdal-dev libproj-dev libcurl4-openssl-dev libssl-dev \
             libopencv-dev zlib1g-dev xorg-dev libgl1-mesa-dev nlohmann-json3-dev xvfb gdb ${{ matrix.cxx == 'clang++' && 'clang libomp-dev' || '' }} \

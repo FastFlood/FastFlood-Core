@@ -55,6 +55,8 @@ jobs:
 
       - name: Tools
         run: |
+          # (the runner's own Microsoft package source is not needed here, and when it fails apt-get update fails)
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
           sudo apt-get update
           sudo apt-get install -y ninja-build sqlite3
 
