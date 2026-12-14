@@ -145,9 +145,10 @@ void FHRegisterTileTools()
                 int usage = 0;
                 GDALDatasetH r = GDALTranslate(to.c_str(),in,o,&usage);
                 GDALTranslateOptionsFree(o);
-                GDALClose(in);
-                if(r == nullptr) { err = ctx.Cancelled()? std::string("Cancelled") : std::string("Writing failed: ") + CPLGetLastErrorMsg(); return false; }
+                // the output first: a VRT that is written reads from the input until it is closed
+                if(r == nullptr) { GDALClose(in); err = ctx.Cancelled()? std::string("Cancelled") : std::string("Writing failed: ") + CPLGetLastErrorMsg(); return false; }
                 GDALClose(r);
+                GDALClose(in);
                 return true;
             };
             bool ok = false;
@@ -319,9 +320,10 @@ void FHRegisterTileTools()
                     int usage = 0;
                     GDALDatasetH r = GDALVectorTranslate(gpkg.c_str(),nullptr,1,&in,o,&usage);
                     GDALVectorTranslateOptionsFree(o);
-                    GDALClose(in);
-                    if(r == nullptr) { ctx.error = std::string("Could not read ") + files[k] + ": " + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
+                    // the output first: a VRT that is written reads from the input until it is closed
+                    if(r == nullptr) { GDALClose(in); ctx.error = std::string("Could not read ") + files[k] + ": " + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
                     GDALClose(r);
+                    GDALClose(in);
                     conf[lname] = {{"target_name",target},{"minzoom",lz},{"maxzoom",hz}};
                     ctx.Log(files[k] + " -> layer " + target + ", zoom " + std::to_string(lz) + " to " + std::to_string(hz));
                 }
@@ -355,9 +357,10 @@ void FHRegisterTileTools()
             int usage = 0;
             GDALDatasetH r = in? GDALVectorTranslate(target.c_str(),nullptr,1,&in,o,&usage) : nullptr;
             GDALVectorTranslateOptionsFree(o);
-            if(in) GDALClose(in);
-            if(r == nullptr) { ctx.error = ctx.Cancelled()? std::string("Cancelled") : std::string("Making the tiles failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
+            // the output first: a VRT that is written reads from the input until it is closed
+            if(r == nullptr) { if(in) GDALClose(in); ctx.error = ctx.Cancelled()? std::string("Cancelled") : std::string("Making the tiles failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
             GDALClose(r);
+            if(in) GDALClose(in);
             if(!pm)
             {
                 FHPMTilesWriter w;
@@ -490,9 +493,10 @@ void FHRegisterTileTools()
                     colored = tag + ".grey.vrt";
                     GDALDatasetH r = GDALTranslate(colored.c_str(),in,o,&usage);
                     GDALTranslateOptionsFree(o);
-                    GDALClose(in);
-                    if(r == nullptr) { ctx.error = std::string("Scaling failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
+                    // the output first: a VRT that is written reads from the input until it is closed
+                    if(r == nullptr) { GDALClose(in); ctx.error = std::string("Scaling failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
                     GDALClose(r);
+                    GDALClose(in);
                     temps.push_back(colored);
                 }else if(render == "colors")
                 {
@@ -523,9 +527,10 @@ void FHRegisterTileTools()
                     colored = tag + ".colors.vrt";
                     GDALDatasetH r = GDALDEMProcessing(colored.c_str(),in,"color-relief",cfile.c_str(),o,&usage);
                     GDALDEMProcessingOptionsFree(o);
-                    GDALClose(in);
-                    if(r == nullptr) { ctx.error = std::string("Colors failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
+                    // the output first: a VRT that is written reads from the input until it is closed
+                    if(r == nullptr) { GDALClose(in); ctx.error = std::string("Colors failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
                     GDALClose(r);
+                    GDALClose(in);
                     temps.push_back(colored);
                 }else if(render == "terrarium")
                 {
@@ -615,9 +620,10 @@ void FHRegisterTileTools()
                     int usage = 0;
                     GDALDatasetH r = in? GDALWarp(vrt.c_str(),nullptr,1,&in,o,&usage) : nullptr;
                     GDALWarpAppOptionsFree(o);
-                    if(in) GDALClose(in);
-                    if(r == nullptr) { err = std::string("Warping failed: ") + CPLGetLastErrorMsg(); return false; }
+                    // the output first: a VRT that is written reads from the input until it is closed
+                    if(r == nullptr) { if(in) GDALClose(in); err = std::string("Warping failed: ") + CPLGetLastErrorMsg(); return false; }
                     GDALClose(r);
+                    if(in) GDALClose(in);
                     return true;
                 };
                 int top = maxz;
@@ -661,9 +667,10 @@ void FHRegisterTileTools()
                     int usage = 0;
                     GDALDatasetH r = in? GDALTranslate(mb.c_str(),in,o,&usage) : nullptr;
                     GDALTranslateOptionsFree(o);
-                    if(in) GDALClose(in);
-                    if(r == nullptr) { ctx.error = ctx.Cancelled()? std::string("Cancelled") : std::string("The tiles failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
+                    // the output first: a VRT that is written reads from the input until it is closed
+                    if(r == nullptr) { if(in) GDALClose(in); ctx.error = ctx.Cancelled()? std::string("Cancelled") : std::string("The tiles failed: ") + CPLGetLastErrorMsg(); RemoveFiles(temps); return false; }
                     GDALClose(r);
+                    if(in) GDALClose(in);
                     if(!FHMBTilesAddTo(mb,z,z,w,err,[&ctx,f0,f1](double f){ ctx.Progress(f0 + (f1 - f0) * (0.9 + 0.1 * f),"Packing"); return !ctx.Cancelled(); }))
                     {
                         ctx.error = err;

@@ -182,10 +182,11 @@ inline bool OpenInputs(const std::vector<std::string> & specs, const std::string
                     int usage = 0;
                     GDALDatasetH w = GDALWarp(vrt.c_str(),nullptr,1,&src,wo,&usage);
                     GDALWarpAppOptionsFree(wo);
+                    // the warped VRT first: it reads from its input until it is closed
+                    if(w != nullptr) GDALClose(w);
                     GDALClose(ds);
                     ds = nullptr;
                     if(w == nullptr) { err = "Could not bring " + file + " to the grid of the first input"; return false; }
-                    GDALClose(w);
                     temps.push_back(vrt);
                     path = vrt;
                     ds = (GDALDataset *)(GDALOpen(path.c_str(),GA_ReadOnly));
