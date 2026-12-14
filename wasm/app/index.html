@@ -123,7 +123,25 @@ if (!self.crossOriginIsolated) {
 <script>
 // the program (not on an Android WebView that can not run its threads, see above)
 if (window.fhAndroid) document.querySelector('.start a').remove();
-if (!window.fhStop) { const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p); }
+// (Android: the threads are made from copies of the scripts that the page fetched itself. The WebView hands the
+// requests of the page to the app, which serves its files, but a thread that loads its own script there is not
+// served, and the program waits for its threads without an error)
+async function fhLoad() {
+  if (!window.fhAndroid) {
+    const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
+    return;
+  }
+  const [main, worker] = await Promise.all(['fasthazard_app.js', 'fasthazard_app.worker.js'].map(async (f) => {
+    const r = await fetch(f);
+    if (!r.ok) throw new Error(f + ': ' + r.status);
+    return new Blob([await r.arrayBuffer()], { type: 'text/javascript' });
+  }));
+  const workerUrl = URL.createObjectURL(worker);
+  Module.locateFile = (path, prefix) => path.endsWith('.worker.js') ? workerUrl : prefix + path;
+  Module.mainScriptUrlOrBlob = main;
+  const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
+}
+if (!window.fhStop) fhLoad().catch((e) => showFailure(String(e.message || e)));
 </script>
 </body>
 </html>

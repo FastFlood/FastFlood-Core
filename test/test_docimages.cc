@@ -94,6 +94,9 @@ const std::map<std::string,Input> & Inputs()
         {"slides",{"slides","Map",{"Map slides = (Slope(steep) > 0.3) * (landuse == 2.0);   // landslides on steep grassland"},{"steep","landuse"}}},
         {"segments",{"segments","Map",{"Map segments = WatershedSegmentation(Slope(dem));   // regions of the terrain"},{"dem"}}},
         {"depth",{"depth","Map",{"Map depth = max(dem * 0.0, 58.0 - dem);   // a flood: water up to 58 m (m)"},{"dem"}}},
+        // (on the valley; the examples that use these are on the island, see LidarInputs)
+        {"release",{"release","Map",{"Map release = (dem > 90.0) * 3.0;   // 3 m of debris high up (m)"},{"dem"}}},
+        {"sea_dem",{"sea_dem","Map",{"Map sea_dem = dem - 52.0;   // the valley floor below the sea"},{"dem"}}},
         {"dem_gaps",{"dem_gaps","Map",{"Map dem_gaps = ClipToPolygons(dem, Erase(districts, Buffer(gauges, 250.0)));   // the elevation with holes of 250 m around the gauges (two on the river)"},{"dem","districts","gauges"}}},
         {"dem_moved",{"dem_moved","Map",{"Map dem_moved = dem + 1.5;   // the elevation of another survey: 1.5 m higher, moved 2 cells west and 1 cell south","for(int r = 0; r < dem.Rows(); r++) for(int c = 0; c < dem.Cols(); c++) { int rr = r - 1 < 0? 0 : r - 1; int cc = c + 2 >= dem.Cols()? dem.Cols() - 1 : c + 2; dem_moved[r, c] = dem[rr, cc] + 1.5; }"},{"dem"}}},
         {"air",{"air","Map",{"Map air = 34.0 - (dem - 50.0) * 0.0065 + (landuse == 3.0) * 2.0 - (landuse == 1.0) * 1.5;   // the air temperature: warmer in the town, cooler in the forest (°C)"},{"dem","landuse"}}},
@@ -147,7 +150,7 @@ std::string InputFor(const ToolParam & p, const ToolInfo & t, int index_of_type)
 // for the tools whose inputs all come from the elevation alone (the derived inputs follow the same way)
 const std::set<std::string> & LidarKeys()
 {
-    static const std::set<std::string> k = {"dem","ldd","accu","streams","tmax","rain","steep","coarse","blank","patches","shade","slope","segments","noisy_shade","spiky_shade","depth"};
+    static const std::set<std::string> k = {"dem","ldd","accu","streams","tmax","rain","steep","coarse","blank","patches","shade","slope","segments","noisy_shade","spiky_shade","depth","release","sea_dem"};
     return k;
 }
 
@@ -163,6 +166,8 @@ const std::map<std::string,Input> & LidarInputs()
         x["streams"] = {"streams","Map",{"Map streams = Accuflux(ldd, dem * 0.0 + 1.0) > 2000.0;"},{"ldd"}};
         x["patches"] = {"patches","Map",{"Map patches = Slope(dem) > 0.6;   // steeper than 60 %: many patches"},{"dem"}};
         x["depth"] = {"depth","Map",{"Map depth = max(dem * 0.0, 6.0 - dem);   // a storm surge: water up to 6 m along the coast (m)"},{"dem"}};
+        x["release"] = {"release","Map",{"Map release = (dem > 850.0) * 3.0;   // 3 m of debris on the summits (m)"},{"dem"}};
+        x["sea_dem"] = {"sea_dem","Map",{"Map sea_dem = FillMissingConstant(ResampleNearest(dem, 0.25), -20.0);   // cells of 80 m, the sea 20 m deep where the lidar has none"},{"dem"}};
         return x;
     }();
     return m;
@@ -304,6 +309,10 @@ const std::map<std::string,Override> & Overrides()
         {"AnimatedShading",O({},{{"frames","8"},{"folder","\"animation_shading\""}})},
         // (the RANS wind: 4000 iterations on every cell of the island take more than 10 minutes on a CPU; columns of 4 by 4
         // cells and a few hundred iterations draw the same picture in seconds)
+        // (the dynamic models: a short run without frames)
+        {"SimulateDebrisFlow",O({{"release","release"}},{{"duration","150"},{"frames","0"}})},
+        {"SimulateCoastalWaves",O({{"dem","sea_dem"}},{{"duration","600"},{"frames","0"},{"dispersive","false"},{"wave_height","3"},{"wave_period","30"},{"surge","2"}})},
+        {"ExperimentalWindGusts",O({},{{"length","4000"},{"width","3000"},{"resolution","50"},{"spinup","60"},{"sample","120"},{"rans","false"}})},
         {"SimulateWindRANS",O({},{{"coarsen","4"},{"iterations","300"},{"gpu","\"off\""}})},
         {"Union",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"SymmetricDifference",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},

@@ -1,6 +1,7 @@
 // The files of the settings folder the program writes from its own copies (the catalog of models, the color scales),
 // and the translations of the interface.
 
+#include <algorithm>
 #include <gtest/gtest.h>
 #include "common/registry/defaultfiles_models.h"
 #include "visualization/ui/fhgradients.h"
@@ -16,7 +17,9 @@ TEST(DefaultFiles, ModelCatalogIsTheDataFile)
     ASSERT_TRUE(f.good());
     std::stringstream ss;
     ss << f.rdbuf();
-    EXPECT_EQ(ss.str(),std::string(FHDefaultModelCatalog()));
+    // (the same text, whatever the line ends of the checkout: git on Windows can check the file out with CRLF)
+    auto lf = [](std::string t) { t.erase(std::remove(t.begin(),t.end(),'\r'),t.end()); return t; };
+    EXPECT_EQ(lf(ss.str()),lf(FHDefaultModelCatalog()));
     nlohmann::json j = nlohmann::json::parse(FHDefaultModelCatalog(),nullptr,false);
     ASSERT_FALSE(j.is_discarded());
     EXPECT_GT(j["models"].size(),5u);
