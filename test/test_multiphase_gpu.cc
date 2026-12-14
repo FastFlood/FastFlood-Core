@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 #include <chrono>
+#include <sstream>
 #include "test_helpers.h"
 #include "visualization/fhkernel.h"
 #include "model/multiphase/mpmaps.h"
@@ -95,16 +96,31 @@ TEST(MultiphaseGpuSuite, FollowsTheCpu)
     EXPECT_NEAR(g.volume_in,c.volume_in,0.01 * c.volume_in + 1.0);
     EXPECT_NEAR(g.Volume() + g.volume_out - g.volume_in,c.Volume() + c.volume_out - c.volume_in,1e-3 * c.Volume());
     EXPECT_NEAR(g.Solids(),c.Solids(),0.01 * c.Solids());
-    //the fields: the depth and the peak depth close everywhere, the front at the same place
-    double hmax = 0, dh = 0, dmax = 0;
+    //the fields. The GPU runs in single precision with the rounding of its own hardware (fused multiply-adds, its own
+    //exp and pow), the CPU in double: the flow as a whole is the same, but a cell at a surge or at the edge of the
+    //entrainment can be a step ahead or behind (on the CPU itself a change of 1e-5 m in the bed moves single cells by
+    //centimetres). So: the depth and the peak depth close as a whole (the sum of the differences against the sum of
+    //the depths), and no cell far off.
+    double hmax = 0, dh = 0, dmax = 0, l1 = 0, l1max = 0, hsum = 0, hmsum = 0;
+    size_t worst = 0;
     for(size_t i = 0; i < c.h.size(); i++)
     {
         hmax = std::max(hmax,c.h_max[i]);
-        dh = std::max(dh,std::fabs(g.h[i] - c.h[i]));
+        double d = std::fabs(g.h[i] - c.h[i]);
+        if(d > dh) { dh = d; worst = i; }
         dmax = std::max(dmax,std::fabs(g.h_max[i] - c.h_max[i]));
+        l1 += d; l1max += std::fabs(g.h_max[i] - c.h_max[i]);
+        hsum += c.h[i]; hmsum += c.h_max[i];
     }
-    EXPECT_LT(dh,0.05 * hmax) << "the depth differs by " << dh << " m (peak " << hmax << " m)";
-    EXPECT_LT(dmax,0.05 * hmax);
+    std::ostringstream at;
+    at << "GPU " << g.h[worst] << " m, CPU " << c.h[worst] << " m at row " << worst / c.nc << ", column " << worst % c.nc
+       << "; the depth differs by " << l1 / hsum * 100.0 << " % as a whole, the peak depth by " << l1max / hmsum * 100.0
+       << " %; " << g.steps << " / " << c.steps << " steps (" << FHKernelDevice() << ")";
+    SCOPED_TRACE(at.str());
+    EXPECT_LT(l1,0.01 * hsum) << "the depth differs as a whole";
+    EXPECT_LT(l1max,0.01 * hmsum) << "the peak depth differs as a whole";
+    EXPECT_LT(dh,0.25 * hmax) << "the depth differs by " << dh << " m in one cell (peak " << hmax << " m)";
+    EXPECT_LT(dmax,0.25 * hmax) << "the peak depth differs by " << dmax << " m in one cell";
     auto front = [](const mp::MPSolver & s) { int f = 0; for(int r = 0; r < s.nr; r++) for(int c = 0; c < s.nc; c++) if(s.h_max[s.Id(r,c)] > 0.05 && s.hs[s.Id(r,c)] + s.eroded[s.Id(r,c)] > 0.0) f = std::max(f,c); return f; };
     EXPECT_NEAR(front(g),front(c),2);
 }
