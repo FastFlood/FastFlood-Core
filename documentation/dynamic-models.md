@@ -22,6 +22,13 @@ the *Dynamic* menu has all of them. The form of a dynamic model shows *Dynamic, 
 experimental ones carry an *Experimental* badge. In the FastWind form, the category *Dynamic mode* switches the model to
 the RANS solver (`-dynamic`).
 
+The debris flow, the landslide runout and the coastal waves run **live** from their forms, like *Flood live*: the flow is
+on the map while the model runs, with play, pause, a step, a slower speed, the velocity as arrows, the time slider over
+what has been computed, and the results as layers when it is done or stopped. The maps to show are chips in the
+simulation panel: the flow depth (the water depth and the surface elevation for the coast), the velocity, the peak
+depth and the solid fraction. In a script, the tools run to the end as before (`SimulationStart("SimulateDebrisFlow",
+...)` runs one live).
+
 Every one has an example script that runs with the example data alone: **Script > Examples > Dynamic models**
 (`data/examples/scripts/Dynamic models/`).
 
@@ -86,10 +93,35 @@ pressure hr (r is the pore pressure relative to the bed-normal load).
 | landslide (saturated soil) | 0.58 | 28 | 0.002 | 1.3 |
 | water | 0 | | | |
 
+### Source areas
+
+Besides a map of released material and an inflow hydrograph at a point, a debris flow starts from **source areas**:
+polygons, drawn on the map in the form (*Draw a source area*) or from a vector file, each with the depth of its fluid
+(`fluid_depth`, m), of its solids (`solid_depth`, m) and its basal friction angle (`friction_angle`, degrees; 0: that of
+the material). The two depths give the depth and the solid fraction of the released mixture. A friction angle of a
+source moves with its material: the solver carries the friction with the mass, from the cell the material comes from,
+and the friction of a cell is that of the material in it (a mixture of sources gets the mean, weighted with their
+depths). Material from the inflow, the entrained bed and sources without an angle has the friction of the material
+chosen. Runs with friction angles per source are on the CPU.
+
 ## Coastal waves and run-up
 
-The sea is filled from the edges up to the still-water level of tide plus surge. Waves come in at one edge through a
-relaxation zone that also absorbs the waves coming back. For wind waves, the shallow-water solver is extended to a
+The sea is filled from the edges up to the still-water level of tide plus surge (only the water connected to an edge:
+lakes behind the coast stay dry). The boundaries:
+
+- **The wave edge** (`edge`; auto: the edge with the most sea). In a zone along it, a wavelength wide (`zone_width`),
+  the water is made to follow the waves of the height, period and direction given, on the level with the tide: the
+  waves enter there, and what comes back from the coast is taken up in the same zone.
+- **The other edges with sea** take up the waves that reach them (`absorbing_edges`, on by default): a zone at the still
+  level, at most a quarter of the map wide across from the waves, and at the sides only when the map is at least eight
+  zones wide (a narrow strip would lose its waves to them). Off: they are walls, and waves reflect from them.
+- **The land and the edges without sea** are walls; the water runs up and floods the land, and nothing leaves the map.
+
+**Missing sea bed.** An elevation model often has no data over the sea (a lidar of the land). With `fill_bathymetry`
+(*Fill missing elevation with an assumed sea bed*), the cells without data get a bed that falls away from the nearest
+cell with data at `bathymetry_slope` (0.02: 2 m every 100 m), from the height of that cell (or the sea level, if lower),
+down to `bathymetry_depth` below the sea level. Without it, such a map has no sea, and the error says so.
+ For wind waves, the shallow-water solver is extended to a
 one-layer non-hydrostatic model in hyperbolic (relaxed) form (Escalante, Dumbser and Castro 2019). It adds two
 advected fields and needs no pressure solve. The dispersive terms are on only in a band of water deep enough and not
 breaking (Kennedy's criterion); breaking cells and the swash are plain shallow water.

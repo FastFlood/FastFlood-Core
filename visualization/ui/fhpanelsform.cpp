@@ -136,6 +136,16 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
     }
     ImGui::PushID(p.name.c_str());
 
+    // the source areas of a debris flow: polygons drawn on the map, each with its depths and friction
+    // (ui/fhdebrissources.cpp)
+    if(p.type == ParamType::Data && p.name == "sources" && p.data_type == "Shapes")
+    {
+        FHFieldLabel(label,p.description,required);
+        changed = DrawSourceAreasField(p,f);
+        ImGui::PopID();
+        return changed;
+    }
+
     //an output file: on or off, with its name
     if(p.toggle)
     {

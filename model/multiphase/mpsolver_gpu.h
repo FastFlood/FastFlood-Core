@@ -521,6 +521,7 @@ public:
     {
         if(s.p.dispersive) { why = "the dispersive waves run on the CPU"; return false; }
         if(!s.wavemakers.empty()) { why = "the wave makers run on the CPU"; return false; }
+        if(!s.hmu.empty()) { why = "sources with a friction of their own run on the CPU"; return false; }
         return true;
     }
 

@@ -3684,13 +3684,14 @@ void FHShell::DrawLayerTools()
 {
     DrawAdaptationTool();
     DrawStructureTool();
+    DrawSourceTool();
     if(!m_LT)
     {
         return;
     }
     FHLayerTools & t = *m_LT;
     //a tool that was stopped from outside (Esc): the left button moves the map again
-    if(m_MapTool != MapTool::Profile && m_MapTool != MapTool::EditRaster && m_MapTool != MapTool::EditVector && m_MapTool != MapTool::DrawMeasure && m_MapTool != MapTool::DrawStructure &&
+    if(m_MapTool != MapTool::Profile && m_MapTool != MapTool::EditRaster && m_MapTool != MapTool::EditVector && m_MapTool != MapTool::DrawMeasure && m_MapTool != MapTool::DrawStructure && m_MapTool != MapTool::DrawSource &&
        m_MapTool != MapTool::Measure && m_MapTool != MapTool::Select)
     {
         m_Window->GetMapWidget()->SetLeftDragBlocked(false);

@@ -53,6 +53,8 @@ public:
 
     // maps that can be shown while the simulation runs
     virtual std::vector<SimulationMap> LiveMaps() = 0;
+    // the live maps that are kept over time for the time slider (empty: the first live map), known once Init is done
+    virtual std::vector<std::string> HistoryMaps() { return {}; }
     // statistics shown in the panel (name, value)
     virtual std::vector<std::pair<std::string,std::string>> Statistics() { return {}; }
     // the water balance now (name with its unit, value), drawn over time in the interface
@@ -384,6 +386,11 @@ public:
                 m_State = (int)(State::Failed);
                 return;
             }
+            {
+                // the maps the interface did not choose: those of the simulation
+                std::lock_guard<std::mutex> lock(m_HistMutex);
+                if(m_HistoryNames.empty()) m_HistoryNames = m_Sim->HistoryMaps();
+            }
             TakeSnapshot();
             RecordHistory(true);
             {
@@ -592,11 +599,12 @@ inline const char * SimulationStateName(SimulationRunner::State s)
     return "";
 }
 
-// registers a simulation type, also as a tool that runs the simulation to the end
+// registers a simulation type, also as a tool that runs the simulation to the end (a tool that has its own run keeps
+// it: the simulation is then only its live form)
 inline void RegisterSimulationType(ToolInfo tool, std::function<std::unique_ptr<Simulation>()> create)
 {
     auto create_c = create;
-    tool.run = [create_c](ToolContext & ctx) -> bool
+    if(!tool.run) tool.run = [create_c](ToolContext & ctx) -> bool
     {
         std::unique_ptr<Simulation> sim = create_c();
         if(!sim->Init(ctx))

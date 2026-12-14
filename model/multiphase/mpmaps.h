@@ -77,6 +77,8 @@ struct MPMapInputs
 {
     const GeoMapf * dem = nullptr;
     const GeoMapf * release = nullptr;     // depth of the released material (m)
+    const GeoMapf * release_alpha = nullptr;     // its solid fraction per cell (missing values: alpha)
+    const GeoMapf * release_friction = nullptr;  // its basal friction angle per cell, degrees (missing: of the material)
     const GeoMapf * erodible = nullptr;    // depth of the bed that can be entrained (m)
     double erodible_value = 0.0;           // a uniform depth instead of the map
     MPParams params;
@@ -132,7 +134,7 @@ inline bool MPSetup(const MPMapInputs & in, MPSolver & s, std::string & err)
     const GeoMapf * dem = in.dem;
     if(dem == nullptr) { err = "No elevation model"; return false; }
     int R = dem->nrRows(), C = dem->nrCols();
-    for(const GeoMapf * m : {in.release,in.erodible})
+    for(const GeoMapf * m : {in.release,in.erodible,in.release_alpha,in.release_friction})
     {
         if(m != nullptr && (m->nrRows() != R || m->nrCols() != C)) { err = "A map is not on the grid of the elevation model (" + std::to_string(m->nrRows()) + " x " + std::to_string(m->nrCols()) + ")"; return false; }
     }
@@ -155,7 +157,12 @@ inline bool MPSetup(const MPMapInputs & in, MPSolver & s, std::string & err)
         if(in.release != nullptr)
         {
             float d = in.release->data[r][c];
-            if(!pcr::isMV(d) && std::isfinite(d) && d > 0.0f) s.SetMaterial(r,c,d,in.alpha,in.r_rel);
+            if(!pcr::isMV(d) && std::isfinite(d) && d > 0.0f)
+            {
+                double a = in.alpha;
+                if(in.release_alpha != nullptr) { float v = in.release_alpha->data[r][c]; if(!pcr::isMV(v) && std::isfinite(v)) a = v; }
+                s.SetMaterial(r,c,d,a,in.r_rel);
+            }
         }
         double e = in.erodible_value;
         if(in.erodible != nullptr)
@@ -169,7 +176,40 @@ inline bool MPSetup(const MPMapInputs & in, MPSolver & s, std::string & err)
     {
         if(f.r < 0 || f.c < 0 || f.r >= R || f.c >= C || !s.active[s.Id(f.r,f.c)]) { err = "An inflow is outside the model"; return false; }
     }
+    // the released material with a friction of its own (after the depths: the friction field is the depth times it)
+    if(in.release_friction != nullptr)
+    {
+        for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
+        {
+            float f = in.release_friction->data[r][c];
+            size_t i = s.Id(r,c);
+            if(!s.active[i] || s.h[i] <= 0.0 || pcr::isMV(f) || !std::isfinite(f)) continue;
+            s.SetFriction(r,c,std::tan(std::clamp((double)(f),0.0,80.0) * M_PI / 180.0));
+        }
+    }
     return true;
+}
+
+// the result maps and totals of the state of a solver (at the end of a run, or of a live run when it stops)
+inline void MPResultsOf(const MPSolver & s, const GeoMapf * dem, MPMapResults & res)
+{
+    std::vector<double> speed = MPSpeed(s);
+    res.h_max = MPFieldMap(s,dem,s.h_max,true,&s.h_max);
+    res.v_max = MPFieldMap(s,dem,s.v_max,true,&s.h_max);
+    res.deposit = MPFieldMap(s,dem,s.h,true,&s.h);
+    res.eroded = MPFieldMap(s,dem,s.eroded);
+    res.arrival = MPFieldMap(s,dem,s.t_arrival,true,&s.h_max);
+    res.final_velocity = MPFieldMap(s,dem,speed,true,&s.h);
+    std::vector<double> lev(s.h.size(),0.0);
+    for(size_t i = 0; i < lev.size(); i++) lev[i] = s.z[i] + s.h_max[i];
+    res.level_max = MPFieldMap(s,dem,lev,true,&s.h_max);
+    // arrival: no data where the flow never came
+    for(int r = 0; r < s.nr; r++) for(int c = 0; c < s.nc; c++) if(s.t_arrival[s.Id(r,c)] < 0.0) pcr::setMV(res.arrival->data[r][c]);
+    res.volume_end = s.Volume();
+    res.volume_in = s.volume_in;
+    res.volume_out = s.volume_out;
+    res.steps = s.steps;
+    res.time = s.time;
 }
 
 // a run; frame(t, solver) is called at the frame times (and at the end); progress(fraction) after every step, return
@@ -235,23 +275,7 @@ inline MPMapResults MPRun(const MPMapInputs & in, const std::function<void(doubl
         if(frame && in.frames > 1) { frame(s.time,s); next_frame += frame_dt; }
     }
     if(frame && in.frames == 1) frame(s.time,s);
-    std::vector<double> speed = MPSpeed(s);
-    res.h_max = MPFieldMap(s,in.dem,s.h_max,true,&s.h_max);
-    res.v_max = MPFieldMap(s,in.dem,s.v_max,true,&s.h_max);
-    res.deposit = MPFieldMap(s,in.dem,s.h,true,&s.h);
-    res.eroded = MPFieldMap(s,in.dem,s.eroded);
-    res.arrival = MPFieldMap(s,in.dem,s.t_arrival,true,&s.h_max);
-    res.final_velocity = MPFieldMap(s,in.dem,speed,true,&s.h);
-    std::vector<double> lev(s.h.size(),0.0);
-    for(size_t i = 0; i < lev.size(); i++) lev[i] = s.z[i] + s.h_max[i];
-    res.level_max = MPFieldMap(s,in.dem,lev,true,&s.h_max);
-    // arrival: no data where the flow never came
-    for(int r = 0; r < s.nr; r++) for(int c = 0; c < s.nc; c++) if(s.t_arrival[s.Id(r,c)] < 0.0) pcr::setMV(res.arrival->data[r][c]);
-    res.volume_end = s.Volume();
-    res.volume_in = s.volume_in;
-    res.volume_out = s.volume_out;
-    res.steps = s.steps;
-    res.time = s.time;
+    MPResultsOf(s,in.dem,res);
     if(stopped) res.error = "Cancelled";
     return res;
 }

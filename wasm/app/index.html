@@ -43,6 +43,23 @@ if (window.fhAndroid) window.coi = { shouldRegister: () => false };
 // database of PROJ in /proj (packed in fasthazard_app.data); its window is the canvas (wasm/glfw_web.cpp)
 const what = document.getElementById('what'), fill = document.getElementById('fill'), start = document.getElementById('start');
 let total = 0;
+// the steps of the start, for the log of the Android app (its own panel, MainActivity.kt) or the console
+function alog(t) {
+  try { if (window.FastHazardAndroid) { FastHazardAndroid.log(t); return; } } catch (e) { }
+  console.log('[start] ' + t);
+}
+// the threads of the program are workers: how many are made (a program that waits for more threads than were made at
+// the start hangs, as a new one needs this page to be free)
+let nWorkers = 0;
+{
+  const W = window.Worker;
+  window.Worker = function (u, o) {
+    nWorkers++;
+    if (nWorkers <= 2 || nWorkers % 4 === 0) alog('thread workers made: ' + nWorkers);
+    return new W(u, o);
+  };
+  window.Worker.prototype = W.prototype;
+}
 // (what goes wrong before the program runs is shown on this screen, not only in the console: the download of the data
 // throws outside the module, so its onAbort never comes, and on the Android app there is no console to look at)
 let lastErr = '';
@@ -76,6 +93,7 @@ const fhMemory = (() => {
     try {
       const m = new WebAssembly.Memory({ initial: 4096, maximum: gb * 16384, shared: true });
       fhMemoryMax = gb * 2 ** 30;
+      alog('memory: up to ' + gb + ' GB; ' + (navigator.hardwareConcurrency || 0) + ' cores; isolated ' + (self.crossOriginIsolated === true));
       return m;
     } catch (e) { }
   }
@@ -91,6 +109,7 @@ var Module = {
   printErr: (t) => { console.warn(t); lastErr = String(t).slice(0, 300); },
   // (the download of the module and its data, then the start)
   monitorRunDependencies: (left) => {
+    alog('start-up tasks left: ' + left);
     total = Math.max(total, left);
     fill.style.width = total ? (100 * (total - left) / total).toFixed(0) + '%' : '100%';
   },
@@ -98,14 +117,20 @@ var Module = {
     if (!t) return;
     const m = t.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
     if (m) fill.style.width = (100 * m[1] / m[3]).toFixed(0) + '%';
-    if (m && Number(m[1]) >= Number(m[3])) dataDone = true;
+    if (m && Number(m[1]) >= Number(m[3]) && !dataDone) { dataDone = true; alog('data downloaded (' + m[3] + ' bytes)'); }
     what.textContent = dataDone && /^Downloading/.test(t) ? 'Preparing the program (compiling it, starting its threads)'
                                                          : t.replace(/\(.*\)/, '').trim() || 'Loading the program';
   },
   onRuntimeInitialized: () => {
     what.textContent = 'Starting';
-    // (the program runs from here on: the window takes the size of the page, see wasm/glfw_web.cpp)
-    setTimeout(() => { start.remove(); window.dispatchEvent(new Event('resize')); Module.canvas.focus(); }, 300);
+    alog('program initialized, ' + nWorkers + ' thread workers; its main function runs');
+    // (the program runs from here on: the window takes the size of the page, see wasm/glfw_web.cpp; the page is free
+    // again once the main function hands over to its frames, then the Android app hides its start log)
+    setTimeout(() => {
+      start.remove(); window.dispatchEvent(new Event('resize')); Module.canvas.focus();
+      alog('running');
+      try { if (window.FastHazardAndroid) FastHazardAndroid.started(); } catch (e) { }
+    }, 300);
   },
   onAbort: (why) => { start.classList.add('failed'); what.textContent = 'The program stopped: ' + why; },
 };
@@ -136,6 +161,7 @@ async function fhLoad() {
     if (!r.ok) throw new Error(f + ': ' + r.status);
     return new Blob([await r.arrayBuffer()], { type: 'text/javascript' });
   }));
+  alog('scripts fetched (' + main.size + ' and ' + worker.size + ' bytes)');
   const workerUrl = URL.createObjectURL(worker);
   Module.locateFile = (path, prefix) => path.endsWith('.worker.js') ? workerUrl : prefix + path;
   Module.mainScriptUrlOrBlob = main;

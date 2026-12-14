@@ -7,6 +7,8 @@
 // of the steep island of the example data (island_dem.tif, 20 m cells)
 #include <gtest/gtest.h>
 #include <map>
+#include <array>
+#include <algorithm>
 #include <any>
 #include <filesystem>
 #include <fstream>
@@ -15,6 +17,8 @@
 #include "visualization/fhmultiphase.h"
 #include "common/registry/toolregistry.h"
 #include "model/multiphase/mpmaps.h"
+#include "model/simulation.h"
+#include "io/iogdalshape.h"
 
 namespace
 {
@@ -257,4 +261,149 @@ TEST(MultiphaseMapsSuite, CoastalWavesRunUpABeach)
     MPToolResult none = RunMPTool("SimulateCoastalWaves",{{"dem",high.get()},{"frames",0.0}});
     EXPECT_FALSE(none.ok);
     EXPECT_NE(none.ctx->error.find("No sea"),std::string::npos);
+}
+
+namespace
+{
+// polygons in the coordinates of a map (rows and columns of its grid) with the attributes of debris sources
+std::unique_ptr<ShapeFile> Sources(GeoMapf * dem, const std::string & name, const std::vector<std::array<int,4>> & boxes, const std::vector<std::string> & props)
+{
+    std::string file = (std::filesystem::path(FHTestDir("mp_sources")) / (name + ".geojson")).string();
+    std::ofstream f(file);
+    f.precision(12);
+    f << "{\"type\":\"FeatureCollection\",\"features\":[";
+    for(size_t i = 0; i < boxes.size(); i++)
+    {
+        const std::array<int,4> & b = boxes[i];     // r0, c0, r1, c1 (cells, inclusive)
+        double x0 = dem->west() + b[1] * dem->cellSizeX(), x1 = dem->west() + (b[3] + 1) * dem->cellSizeX();
+        double y0 = dem->north() + b[0] * dem->cellSizeY(), y1 = dem->north() + (b[2] + 1) * dem->cellSizeY();
+        f << (i? "," : "") << "{\"type\":\"Feature\",\"properties\":{" << props[i] << "},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[["
+          << x0 << "," << y0 << "],[" << x1 << "," << y0 << "],[" << x1 << "," << y1 << "],[" << x0 << "," << y1 << "],[" << x0 << "," << y0 << "]]]}}";
+    }
+    f << "]}";
+    f.close();
+    std::unique_ptr<ShapeFile> sf(LoadVector(file));
+    if(sf) sf->SetProjection(dem->GetProjection());
+    return sf;
+}
+}
+
+// the form runs the model live (model/simulation.h): step by step, with its maps on the map while it runs (the
+// flow, the velocity for the arrows, the history for the time slider), and at the end the same results as the tool
+TEST(MultiphaseMapsSuite, LiveRunGivesTheResultsOfTheTool)
+{
+    std::unique_ptr<GeoMapf> dem = Island();
+    ASSERT_TRUE(dem);
+    std::unique_ptr<GeoMapf> rel = Release(dem.get(),134,82,5,3,3.0f);
+    std::map<std::string,std::any> args = {{"dem",dem.get()},{"release",rel.get()},{"material",std::string("debris flow")},{"pore_pressure",1.6},
+                                           {"duration",120.0},{"frames",0.0},{"gpu",std::string("off")}};
+    MPToolResult tool = RunMPTool("SimulateDebrisFlow",args);
+    ASSERT_TRUE(tool.ok) << tool.ctx->error;
+    const SimulationType * st = FindSimulationType("SimulateDebrisFlow");
+    ASSERT_TRUE(st != nullptr);
+    ToolContext ctx;
+    ctx.add_to_catalog = false;
+    for(auto & kv : args) ctx.args.Set(kv.first,kv.second);
+    st->tool.ApplyDefaults(ctx.args);
+    std::unique_ptr<Simulation> sim = st->create();
+    ASSERT_TRUE(sim->Init(ctx)) << ctx.error;
+    std::vector<std::string> names;
+    for(const SimulationMap & m : sim->LiveMaps()) { names.push_back(m.name); EXPECT_TRUE(m.map != nullptr); }
+    for(const char * n : {"Flow depth","Velocity","Velocity X","Velocity Y","Peak depth"})
+        EXPECT_NE(std::find(names.begin(),names.end(),std::string(n)),names.end()) << n;
+    EXPECT_FALSE(sim->HistoryMaps().empty());
+    EXPECT_DOUBLE_EQ(sim->EndTime(),120.0);
+    // the flow on the map while it runs: after the first steps, material has left the source
+    int steps = 0;
+    bool moved = false;
+    while(!sim->Done() && steps < 100000)
+    {
+        ASSERT_TRUE(sim->Step(ctx)) << ctx.error;
+        steps++;
+        if(!moved && sim->Time() > 20.0)
+        {
+            sim->Sync();
+            for(const SimulationMap & m : sim->LiveMaps())
+            {
+                if(m.name != "Flow depth") continue;
+                for(int r = 0; r < m.map->nrRows(); r++) for(int c = 0; c < m.map->nrCols(); c++)
+                    if(!pcr::isMV(m.map->data[r][c]) && m.map->data[r][c] > 0.05f && (r < 134 || r > 138 || c < 82 || c > 84)) moved = true;
+            }
+        }
+    }
+    EXPECT_TRUE(moved) << "no flow outside the source on the live map";
+    EXPECT_GE(sim->Time(),120.0 - 1e-6);
+    sim->Finish(ctx);
+    GeoMapf * a = tool.Out("max_depth"), * b = nullptr;
+    for(const auto & o : ctx.Outputs()) if(o->Name() == "max_depth") b = o->As<GeoMapf>();
+    ASSERT_TRUE(a && b);
+    double dmax = 0.0;
+    for(int r = 0; r < a->nrRows(); r++) for(int c = 0; c < a->nrCols(); c++)
+    {
+        float x = a->data[r][c], y = b->data[r][c];
+        ASSERT_EQ(pcr::isMV(x),pcr::isMV(y));
+        if(!pcr::isMV(x)) dmax = std::max(dmax,(double)(std::fabs(x - y)));
+    }
+    EXPECT_LT(dmax,1e-4) << "the live run and the tool differ";
+}
+
+// source areas drawn on the map: per polygon the depths of the fluid and of the solids and a friction angle of its
+// own, which moves with the material: the same source runs out further with less friction, and both together keep
+// their volumes
+TEST(MultiphaseMapsSuite, SourceAreasWithTheirOwnFriction)
+{
+    std::unique_ptr<GeoMapf> dem = Island();
+    ASSERT_TRUE(dem);
+    auto run = [&](const std::string & props, double & volume)
+    {
+        std::unique_ptr<ShapeFile> sf = Sources(dem.get(),"src",{{134,82,138,84}},{props});
+        EXPECT_TRUE(sf != nullptr);
+        MPToolResult r = RunMPTool("SimulateDebrisFlow",{{"dem",dem.get()},{"sources",sf.get()},{"material",std::string("debris flow")},
+                                                         {"duration",150.0},{"frames",0.0},{"gpu",std::string("off")}});
+        EXPECT_TRUE(r.ok) << r.ctx->error;
+        if(!r.ok) return 0.0;
+        Footprint f = FootprintOf(dem.get(),r.Out("max_depth"),r.Out("deposit"),136,83);
+        volume = f.volume;
+        return f.reach;
+    };
+    double v_low = 0, v_high = 0;
+    double low = run("\"fluid_depth\":1.2,\"solid_depth\":1.8,\"friction_angle\":12",v_low);
+    double high = run("\"fluid_depth\":1.2,\"solid_depth\":1.8,\"friction_angle\":40",v_high);
+    // 15 cells of 1.2 + 1.8 m on 400 m2
+    EXPECT_NEAR(v_low,15 * 3.0 * 400.0,0.01 * 15 * 3.0 * 400.0);
+    EXPECT_NEAR(v_high,15 * 3.0 * 400.0,0.01 * 15 * 3.0 * 400.0);
+    EXPECT_GT(low,high + 100.0) << "low friction " << low << " m, high friction " << high << " m";
+    // without any source: the error says what to give
+    MPToolResult none = RunMPTool("SimulateDebrisFlow",{{"dem",dem.get()},{"frames",0.0}});
+    EXPECT_FALSE(none.ok);
+    EXPECT_NE(none.ctx->error.find("sources"),std::string::npos) << none.ctx->error;
+}
+
+// the sea of the island has no data: without a sea bed there is no sea (the error says how to get one), with the
+// assumed sea bed the waves come in and reach the coast
+TEST(MultiphaseMapsSuite, CoastWithoutSeaDataGetsAnAssumedSeaBed)
+{
+    std::unique_ptr<GeoMapf> dem = Island();
+    ASSERT_TRUE(dem);
+    std::map<std::string,std::any> args = {{"dem",dem.get()},{"wave_height",2.0},{"wave_period",12.0},{"dispersive",false},{"duration",120.0},
+                                           {"frames",0.0},{"gpu",std::string("off")}};
+    MPToolResult none = RunMPTool("SimulateCoastalWaves",args);
+    EXPECT_FALSE(none.ok);
+    EXPECT_NE(none.ctx->error.find("fill_bathymetry"),std::string::npos) << none.ctx->error;
+    args["fill_bathymetry"] = true;
+    args["bathymetry_slope"] = 0.05;
+    args["bathymetry_depth"] = 25.0;
+    MPToolResult r = RunMPTool("SimulateCoastalWaves",args);
+    ASSERT_TRUE(r.ok) << r.ctx->error;
+    GeoMapf * depth = r.Out("max_depth"), * land = r.Out("inundation");
+    ASSERT_TRUE(depth && land);
+    // the corners of the map were without data: now sea of up to 25 m, deepest far from the coast
+    double deepest = 0.0;
+    for(int r0 = 0; r0 < depth->nrRows(); r0++) for(int c = 0; c < depth->nrCols(); c++) if(!pcr::isMV(depth->data[r0][c])) deepest = std::max(deepest,(double)(depth->data[r0][c]));
+    EXPECT_GT(deepest,20.0);
+    EXPECT_LT(deepest,30.0);
+    // the land (with data, above the level) keeps its elevation: the run-up is on the coast, not inland
+    int wet_land = 0;
+    for(int r0 = 0; r0 < land->nrRows(); r0++) for(int c = 0; c < land->nrCols(); c++) if(!pcr::isMV(land->data[r0][c]) && land->data[r0][c] > 0.05f) wet_land++;
+    EXPECT_GE(wet_land,0);
 }

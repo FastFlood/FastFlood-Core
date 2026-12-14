@@ -5,7 +5,9 @@
 #include "../model/fastwind/rans/fwransmaps.h"
 #include "fhkernel.h"
 #include "../common/registry/toolregistry.h"
+#include "../util/platform/fhplatform.h"
 #include <sstream>
+#include <cmath>
 
 namespace
 {
@@ -31,10 +33,47 @@ std::string HeightName(double h)
     return os.str() + "m";
 }
 
+// the memory of the solver: about 7 KB per column of the grid (measured: 128 000 columns of the example valley take
+// 915 MB), with a margin of 6 columns on every side
+double RansBytes(const GeoMapf * dem, int coarsen)
+{
+    double nx = std::ceil((double)(dem->nrCols()) / coarsen) + 12.0, ny = std::ceil((double)(dem->nrRows()) / coarsen) + 12.0;
+    return nx * ny * 7.5e3;
+}
+
+// the coarsening of the grid: automatic (0) is the finest that fits in 1.5 GB (less in a page); a given one that needs
+// more than the computer can be expected to have is refused with the coarsening that would do, instead of running out
+// of memory in the solver
+bool RansCoarsen(ToolContext & ctx, const GeoMapf * dem, int & coarsen)
+{
+    double limit = (double)(fhplatform::Caps().memory_limit);
+    double fit = limit > 0.0? std::min(1.5e9,0.4 * limit) : 1.5e9, refuse = limit > 0.0? 0.8 * limit : 6e9;
+    auto gb = [](double b) { std::ostringstream os; os.precision(2); os << b / 1e9; return os.str(); };
+    if(coarsen <= 0)
+    {
+        coarsen = 1;
+        while(RansBytes(dem,coarsen) > fit && coarsen < 64) coarsen++;
+        if(coarsen > 1) ctx.Log("The grid of the wind is " + std::to_string(coarsen) + " x " + std::to_string(coarsen) + " cells of the elevation per column (about " +
+                                gb(RansBytes(dem,coarsen)) + " GB; every cell would need " + gb(RansBytes(dem,1)) + " GB). Set coarsen for another resolution.");
+        return true;
+    }
+    if(RansBytes(dem,coarsen) > refuse)
+    {
+        int need = coarsen;
+        while(RansBytes(dem,need) > fit && need < 64) need++;
+        ctx.error = "The wind on this grid needs about " + gb(RansBytes(dem,coarsen)) + " GB of memory (" + std::to_string(dem->nrRows() / coarsen) + " x " +
+                    std::to_string(dem->nrCols() / coarsen) + " columns): use coarsen " + std::to_string(need) + " or more (0: automatic), or a smaller area";
+        return false;
+    }
+    return true;
+}
+
 bool RunRans(ToolContext & ctx)
 {
     GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
     if(dem == nullptr) return false;
+    int coarsen = (int)(ctx.args.GetNumber("coarsen",0.0));
+    if(!RansCoarsen(ctx,dem,coarsen)) return false;
     fwrans::RansParams P;
     P.speed = ctx.args.GetNumber("speed",10.0);
     P.direction = ctx.args.GetNumber("direction",270.0);
@@ -48,7 +87,7 @@ bool RunRans(ToolContext & ctx)
     std::string gpu = ctx.args.GetText("gpu","auto");
     if(gpu != "off") run.gpu = gpu == "on"? FHWithGpu : FHWithFastGpu;
     run.gpu_required = gpu == "on";
-    bool ok = run.Run(dem,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("roughness"),P,(int)(ctx.args.GetNumber("coarsen",1.0)),
+    bool ok = run.Run(dem,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("roughness"),P,coarsen,
                       [&](double f) { ctx.Progress(f,"Solving the wind"); return !ctx.Cancelled(); },[&](const std::string & l) { ctx.Log(l); });
     if(!ok) { ctx.error = run.error; return false; }
     if(ctx.Cancelled()) { ctx.error = "Cancelled"; return false; }
@@ -85,7 +124,7 @@ void FHRegisterWindRansTools()
     auto grp = [](ToolParam p, const char * g, bool adv) { p.group = g; p.advanced = adv; return p; };
     ps.push_back(grp(ParamNumber("ref_height","Height of the wind speed, m",10.0,1.0,500.0,"m"),"Inflow",true));
     ps.push_back(grp(ParamNumber("z0","Roughness length of the inflow (and the ground without a map), m",0.03,1e-4,5.0,"m"),"Inflow",false));
-    ps.push_back(grp(ParamInteger("coarsen","Cells of the elevation per column of the solver (2: twice as coarse, 4 times fewer columns)",1,1,64),"Grid",false));
+    ps.push_back(grp(ParamInteger("coarsen","Cells of the elevation per column of the solver (2: twice as coarse, 4 times fewer columns; 0: automatic, the finest grid that fits in memory)",0,0,64),"Grid",false));
     ps.push_back(grp(ParamNumber("top","Height of the top above the highest ground, m",200.0,20.0,5000.0,"m"),"Grid",true));
     ps.push_back(grp(ParamNumber("dz0","Thickness of the lowest layer, m (0: a tenth of the column width, 1 to 10 m)",0.0,0.0,50.0,"m"),"Grid",true));
     ps.push_back(grp(ParamInteger("iterations","Largest number of iterations",4000,50,100000),"Solver",true));

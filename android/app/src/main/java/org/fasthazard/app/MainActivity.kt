@@ -2,10 +2,23 @@ package org.fasthazard.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceError
+import android.widget.FrameLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -38,6 +51,44 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private var filePick: ValueCallback<Array<Uri>>? = null
 
+    // the start of the program, shown by the app itself: what the page said, what failed, and whether the page still
+    // answers. A page whose program hangs can not show anything (its thread is busy), the app can. Hidden once the
+    // program runs (the page calls FastHazardAndroid.started()).
+    private lateinit var logText: TextView
+    private lateinit var logPanel: ScrollView
+    private val log = ArrayDeque<String>()
+    private val ui = Handler(Looper.getMainLooper())
+    private val t0 = SystemClock.elapsedRealtime()
+    @Volatile private var started = false
+    private var lastAnswer = SystemClock.elapsedRealtime()
+
+    private fun note(line: String) {
+        Log.i("FastHazard", line)
+        ui.post {
+            val s = (SystemClock.elapsedRealtime() - t0) / 1000.0
+            log.addLast(String.format("%6.1f s  %s", s, line))
+            while (log.size > 200) log.removeFirst()
+            logText.text = log.joinToString("\n")
+            logPanel.post { logPanel.fullScroll(View.FOCUS_DOWN) }
+        }
+    }
+
+    // every 5 s: does the page answer? (a question to its main thread; no answer: that thread is stuck)
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            if (started) return
+            val asked = SystemClock.elapsedRealtime()
+            web.evaluateJavascript("(function(){var s=document.getElementById('what');return (s?s.textContent:'')+' | isolated '+(self.crossOriginIsolated===true)+' | threads '+(navigator.hardwareConcurrency||0);})()") { v ->
+                lastAnswer = SystemClock.elapsedRealtime()
+                note("page: ${v.trim('"')} (answered in ${lastAnswer - asked} ms)")
+            }
+            ui.postDelayed({
+                if (!started && SystemClock.elapsedRealtime() - lastAnswer > 9000) note("the page does not answer: its main thread is stuck (in the program or the browser)")
+            }, 4500)
+            ui.postDelayed(this, 5000)
+        }
+    }
+
     // <input type="file"> of the page: the documents picker of Android
     private val pickFiles = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         filePick?.onReceiveValue(uris.toTypedArray())
@@ -48,12 +99,43 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        setContentView(web)
+        logText = TextView(this).apply {
+            setTextColor(0xFFE8EEF5.toInt())
+            textSize = 10f
+            typeface = Typeface.MONOSPACE
+            setPadding(24, 16, 24, 16)
+            setTextIsSelectable(true)
+        }
+        logPanel = ScrollView(this).apply {
+            setBackgroundColor(0xE6081830.toInt())
+            addView(logText)
+            visibility = View.GONE
+        }
+        val root = FrameLayout(this)
+        root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(logPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels * 0.4).toInt(), Gravity.BOTTOM))
+        setContentView(root)
+        note("FastHazard ${packageManager.getPackageInfo(packageName, 0).versionName}; WebView " +
+             (WebViewCompat.getCurrentWebViewPackage(this)?.let { "${it.packageName} ${it.versionName}" } ?: "unknown") +
+             "; Android ${android.os.Build.VERSION.RELEASE}; ${Runtime.getRuntime().availableProcessors()} cores")
+        // the panel comes up when the program has not started after 20 s
+        ui.postDelayed({ if (!started) logPanel.visibility = View.VISIBLE }, 20000)
+        ui.postDelayed(heartbeat, 5000)
+        web.addJavascriptInterface(object {
+            @JavascriptInterface fun started() {
+                started = true
+                ui.post { logPanel.visibility = View.GONE }
+            }
+            @JavascriptInterface fun log(line: String) = note(line)
+        }, "FastHazardAndroid")
 
         // the page may use SharedArrayBuffer (only this origin: the page of the APK itself)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.CROSS_ORIGIN_ISOLATED_ALLOWLIST)) {
             WebViewCompat.getProfile(web).setCrossOriginIsolatedAllowlist(setOf(ORIGIN))
+            note("cross-origin isolated allowlist: set")
+        } else {
+            note("cross-origin isolated allowlist: not supported by this WebView")
         }
 
         val loader = WebViewAssetLoader.Builder()
@@ -76,6 +158,21 @@ class MainActivity : ComponentActivity() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
 
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                note("failed: ${request.url} (${error.description})")
+            }
+
+            override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                note("HTTP ${response.statusCode}: ${request.url}")
+            }
+
+            // the process of the page stopped (a crash, or Android took its memory): say so, and start again
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                note(if (detail.didCrash()) "the page's process crashed" else "Android stopped the page's process (memory)")
+                ui.post { logPanel.visibility = View.VISIBLE }
+                return true
+            }
+
             // links to other sites (documentation, the account website) open in the browser
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == HOST) return false
@@ -88,11 +185,12 @@ class MainActivity : ComponentActivity() {
             // the console of the page in the log of Android (adb logcat -s FastHazard); a debug build can also be
             // inspected from Chrome on a computer (chrome://inspect, with USB debugging on)
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
-                val text = "${m.message()} (${m.sourceId()}:${m.lineNumber()})"
+                val src = m.sourceId().substringAfterLast('/')
+                val text = "${m.message()}" + (if (src.isNotEmpty()) " ($src:${m.lineNumber()})" else "")
                 when (m.messageLevel()) {
-                    ConsoleMessage.MessageLevel.ERROR -> Log.e("FastHazard", text)
-                    ConsoleMessage.MessageLevel.WARNING -> Log.w("FastHazard", text)
-                    else -> Log.i("FastHazard", text)
+                    ConsoleMessage.MessageLevel.ERROR -> note("error: $text")
+                    ConsoleMessage.MessageLevel.WARNING -> note("warning: $text")
+                    else -> if (!started) note(text) else Log.i("FastHazard", text)
                 }
                 return true
             }
@@ -130,6 +228,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        ui.removeCallbacksAndMessages(null)
         web.destroy()
         super.onDestroy()
     }

@@ -141,13 +141,19 @@ endif()
 # the unit tests: one ctest test per googletest test; the suites of the programs and simulations are feature tests
 include(GoogleTest)
 set(FH_FEATURE_SUITES "*CLISuite.*:FullFloodSimulationSuite.*:MainCliFuncSuite.*")
+# ctest runs several tests at once, each with a thread per core: the threads of OpenMP that wait sleep instead of
+# spinning (GCC's runtime spins), else they take the cores from the threads that work (4 tests at once on 2 cores:
+# 244 s instead of 26 s for MultiphaseSuite.LiquefiedDebrisRunsThenStopsAsPorePressureDissipates)
+set(FH_TEST_ENV "OMP_WAIT_POLICY=passive")
 if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.22)
   gtest_discover_tests(test_suite TEST_FILTER "-${FH_FEATURE_SUITES}"
-    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "unit" DISCOVERY_TIMEOUT 120)
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "unit" ENVIRONMENT "${FH_TEST_ENV}" DISCOVERY_TIMEOUT 120)
   gtest_discover_tests(test_suite TEST_FILTER "${FH_FEATURE_SUITES}"
-    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "feature" TIMEOUT 900 DISCOVERY_TIMEOUT 120)
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "feature" TIMEOUT 900 ENVIRONMENT "${FH_TEST_ENV}"
+    DISCOVERY_TIMEOUT 120)
 else()
-  gtest_discover_tests(test_suite WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" PROPERTIES LABELS "unit" DISCOVERY_TIMEOUT 120)
+  gtest_discover_tests(test_suite WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+    PROPERTIES LABELS "unit" ENVIRONMENT "${FH_TEST_ENV}" DISCOVERY_TIMEOUT 120)
 endif()
 
 # ------------------------------------------------------------------------------

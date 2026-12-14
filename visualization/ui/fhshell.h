@@ -246,7 +246,7 @@ private:
     size_t m_ConsoleSeen = 0;
 
     // map interaction
-    enum class MapTool { Navigate, DrawArea, Probe, PickPoint, Profile, EditRaster, EditVector, DrawMeasure, Measure, Select, DrawStructure };
+    enum class MapTool { Navigate, DrawArea, Probe, PickPoint, Profile, EditRaster, EditVector, DrawMeasure, Measure, Select, DrawStructure, DrawSource };
     MapTool m_MapTool = MapTool::Navigate;
     bool m_Dragging = false;
     ImVec2 m_DragStart = ImVec2(0,0);
@@ -813,6 +813,14 @@ private:
     // structures: drawn or placed on the map, given to the runs as barriers, their loads from the results
     std::shared_ptr<struct FHStructState> m_ST;
     FHStructState & ST();
+    // the source areas of a debris flow drawn on the map (ui/fhdebrissources.cpp)
+    std::shared_ptr<struct FHSourceState> m_SRC;
+    bool m_SourcesDirty = false;
+    FHSourceState & SRC();
+    void SourcesChanged();
+    void AddSource(const std::vector<std::pair<double,double>> & pts);
+    void DrawSourceTool();
+    bool DrawSourceAreasField(const ToolParam & p, FormField & f);
     void DrawStructures();
     void DrawStructureTool();
     void AddStructure(const std::vector<std::pair<double,double>> & pts);

@@ -171,6 +171,11 @@ public:
     std::vector<uint8_t> breaking;
     std::vector<double> eta_prev;
     double still_level = 0.0;        // the still-water level of the wave makers before their series
+    // friction that moves with the material: the depth times tan of its basal friction angle (empty: p.mu_s
+    // everywhere). Sources of their own friction set it (SetFriction); it is carried by the mass fluxes from the cell
+    // the material comes from, and the friction of a cell is hmu / h (within the frictions given)
+    std::vector<double> hmu;
+    double mu_lo = 0.0, mu_hi = 0.0;
 
     // results
     std::vector<double> h_max, v_max, eroded, t_arrival;
@@ -188,6 +193,7 @@ public:
         active.assign(n,1);
         erodible.assign(n,0.0);
         hw.assign(n,0.0); hq.assign(n,0.0); breaking.assign(n,0); eta_prev.clear();
+        hmu.clear(); hmu1.clear(); hmu2.clear();
         h_max.assign(n,0.0); v_max.assign(n,0.0); eroded.assign(n,0.0); t_arrival.assign(n,-1.0);
         time = 0.0; steps = 0;
         volume_in = solids_in = volume_out = solids_out = 0.0;
@@ -196,6 +202,27 @@ public:
         tile_on.clear();
     }
     size_t Id(int r, int c) const { return (size_t)(r) * nc + c; }
+
+    // the friction of a cell's material: tan of a basal friction angle (after SetMaterial, which sets its depth)
+    void SetFriction(int r, int c, double mu)
+    {
+        if(hmu.size() != h.size())
+        {
+            hmu.resize(h.size());
+            for(size_t i = 0; i < h.size(); i++) hmu[i] = h[i] * p.mu_s;
+            mu_lo = mu_hi = p.mu_s;
+        }
+        size_t i = Id(r,c);
+        hmu[i] = h[i] * mu;
+        mu_lo = std::min(mu_lo,mu); mu_hi = std::max(mu_hi,mu);
+        stage_dirty = true;
+    }
+    // tan of the basal friction angle of the material of a cell
+    double MuAt(const std::vector<double> & H, const std::vector<double> & M, size_t i) const
+    {
+        if(M.empty() || H[i] <= p.h_dry) return p.mu_s;
+        return std::clamp(M[i] / H[i],mu_lo,mu_hi);
+    }
 
     // --- active tiles: only blocks of 16 x 16 cells with material (and a ring of blocks around them) are computed;
     // every cell outside them is dry. A change of the state from outside the solver (SetMaterial does it) calls
@@ -271,6 +298,7 @@ public:
         h[i] = std::max(0.0,depth);
         hs[i] = alpha * h[i];
         hr[i] = h[i] * std::clamp(r_rel * Hydrostatic(alpha),0.0,1.0);
+        if(!hmu.empty()) hmu[i] = h[i] * p.mu_s;
         hu[i] = hv[i] = 0.0;
         tiles_dirty = true;
         stage_dirty = true;
@@ -321,27 +349,30 @@ public:
         // the faces held by friction, from the state at the start of the step: the same for both stages, whose
         // intermediate velocities have not had their friction yet
         RestFaces();
+        bool fr = !hmu.empty();
         if(!p.second_order)
         {
-            Advance(dt,h,hu,hv,hs,hr,h,hu,hv,hs,hr,1.0);
+            Advance(dt,h,hu,hv,hs,hr,h,hu,hv,hs,hr,1.0,fr? &hmu : nullptr,fr? &hmu : nullptr);
         }else
         {
             //two-stage Runge-Kutta (Heun, strong stability preserving): U1 = U + dt L(U); U = (U + U1 + dt L(U1)) / 2
             // the stage copies hold the state everywhere: outside the active tiles it does not change
             size_t n = h.size();
-            if(h1.size() != n || stage_dirty)
+            if(h1.size() != n || stage_dirty || (fr && hmu1.size() != n))
             {
                 stage_dirty = false;
                 h1 = h; hu1 = hu; hv1 = hv; hs1 = hs; hr1 = hr;
                 h2 = h; hu2 = hu; hv2 = hv; hs2 = hs; hr2 = hr;
+                if(fr) { hmu1 = hmu; hmu2 = hmu; }
             }
-            Advance(dt,h,hu,hv,hs,hr,h1,hu1,hv1,hs1,hr1,0.5);
-            Advance(dt,h1,hu1,hv1,hs1,hr1,h2,hu2,hv2,hs2,hr2,0.5);
+            Advance(dt,h,hu,hv,hs,hr,h1,hu1,hv1,hs1,hr1,0.5,fr? &hmu : nullptr,fr? &hmu1 : nullptr);
+            Advance(dt,h1,hu1,hv1,hs1,hr1,h2,hu2,hv2,hs2,hr2,0.5,fr? &hmu1 : nullptr,fr? &hmu2 : nullptr);
             ForActive([&](int r, int c)
             {
                 size_t k = Id(r,c);
                 h[k] = 0.5 * (h[k] + h2[k]); hu[k] = 0.5 * (hu[k] + hu2[k]); hv[k] = 0.5 * (hv[k] + hv2[k]);
                 hs[k] = 0.5 * (hs[k] + hs2[k]); hr[k] = 0.5 * (hr[k] + hr2[k]);
+                if(fr) hmu[k] = 0.5 * (hmu[k] + hmu2[k]);
             });
         }
         if(p.dispersive) Dispersive(dt);
@@ -360,6 +391,7 @@ public:
                 size_t k = Id(r,c);
                 h1[k] = h2[k] = h[k]; hu1[k] = hu2[k] = hu[k]; hv1[k] = hv2[k] = hv[k];
                 hs1[k] = hs2[k] = hs[k]; hr1[k] = hr2[k] = hr[k];
+                if(!hmu.empty()) hmu1[k] = hmu2[k] = hmu[k];
             });
         }
         return dt;
@@ -379,6 +411,7 @@ public:
     // --- internals ---------------------------------------------------------------------------------------------
 
     std::vector<double> h1, hu1, hv1, hs1, hr1, h2, hu2, hv2, hs2, hr2;   // the stages of a step
+    std::vector<double> hmu1, hmu2;
 
     static double Minmod(double a, double b)
     {
@@ -537,12 +570,13 @@ public:
         double rho = alpha * p.rho_s + (1.0 - alpha) * p.rho_f;
         //driving acceleration: g times the surface slope; resistance: mu_s (1 - r) g + c / (rho h)
         double drive = MP_G * std::fabs(ea - eb) / dist;
-        double resist = p.mu_s * (1.0 - rr) * MP_G + p.cohesion / (rho * hu_);
+        double mus = hmu.empty()? p.mu_s : std::clamp(hmu[up] / hu_,mu_lo,mu_hi);
+        double resist = mus * (1.0 - rr) * MP_G + p.cohesion / (rho * hu_);
         return drive <= resist;
     }
 
     // per stage: the reconstructed face values of every cell, and the fluxes of every face
-    struct FaceFlux { double f[5]; double pa, pb; };
+    struct FaceFlux { double f[5]; double pa, pb; double m; };   // m: the flux of hmu (friction moving with the mass)
     std::vector<Face> rec_lo_x, rec_hi_x, rec_lo_y, rec_hi_y;
     std::vector<FaceFlux> flux_x, flux_y;
     std::vector<double> theta_;
@@ -552,7 +586,7 @@ public:
     void FaceFluxOf(const std::vector<double> & H, const std::vector<double> & HU, const std::vector<double> & HV,
                     const std::vector<double> & HS, const std::vector<double> & HR, int dir, int fr, int fc, FaceFlux & out) const
     {
-        out = FaceFlux{{0,0,0,0,0},0,0};
+        out = FaceFlux{{0,0,0,0,0},0,0,0};
         int ra = dir == 0? fr : fr - 1, ca = dir == 0? fc - 1 : fc;
         int rb = fr, cb = fc;
         bool ina = ra >= 0 && ca >= 0 && ra < nr && ca < nc && active[Id(ra,ca)];
@@ -611,7 +645,8 @@ public:
     void Advance(double dt, const std::vector<double> & H, const std::vector<double> & HU, const std::vector<double> & HV,
                  const std::vector<double> & HS, const std::vector<double> & HR,
                  std::vector<double> & Ho, std::vector<double> & HUo, std::vector<double> & HVo,
-                 std::vector<double> & HSo, std::vector<double> & HRo, double wout)
+                 std::vector<double> & HSo, std::vector<double> & HRo, double wout,
+                 const std::vector<double> * MU = nullptr, std::vector<double> * MUo = nullptr)
     {
         size_t n = H.size();
         if(rec_lo_x.size() != n) { rec_lo_x.resize(n); rec_hi_x.resize(n); rec_lo_y.resize(n); rec_hi_y.resize(n); theta_.assign(n,1.0); }
@@ -648,9 +683,12 @@ public:
             int ra = dir == 0? fr : fr - 1, ca = dir == 0? fc - 1 : fc;
             // the donor is the cell the mass leaves; a cell of an inactive tile is dry and gives nothing
             int rd = f.f[0] >= 0.0? ra : fr, cd = f.f[0] >= 0.0? ca : fc;
-            if(rd < 0 || cd < 0 || rd >= nr || cd >= nc) return;
+            if(rd < 0 || cd < 0 || rd >= nr || cd >= nc) { f.m = MU? f.f[0] * p.mu_s : 0.0; return; }
             double t = TileOn(rd,cd)? theta[Id(rd,cd)] : 0.0;
             if(t < 1.0) for(double & x : f.f) x *= t;
+            // the friction moves with the mass, from the donor (read here, before any cell changes: the first-order
+            // step writes in place)
+            f.m = MU? f.f[0] * MuAt(H,*MU,Id(rd,cd)) : 0.0;
         });
         // what left through the open edges, after the scaling
         if(p.open_boundaries)
@@ -690,6 +728,7 @@ public:
                 dHV += -0.5 * MP_G * (ly.h + hy.h) * (hy.z - ly.z) * ky;
             }
             double hn = H[k] + dH;
+            if(MU) (*MUo)[k] = std::clamp((*MU)[k] - kx * (E.m - W.m) - ky * (N.m - S.m),mu_lo * std::max(0.0,hn),mu_hi * std::max(0.0,hn));
             if(hn <= p.h_dry)
             {
                 // a cell that runs dry keeps its tiny remainder of mass, without momentum
@@ -722,6 +761,7 @@ public:
             h[i] += dh;
             hs[i] += dh * std::clamp(in.alpha,0.0,p.alpha_max);
             hr[i] += dh * Hydrostatic(in.alpha);
+            if(!hmu.empty()) hmu[i] += dh * p.mu_s;
             volume_in += dv;
             solids_in += dv * in.alpha;
         }
@@ -756,6 +796,7 @@ public:
                     h[i] += dz;
                     hs[i] += dz * p.bed_alpha;
                     hr[i] += dz * std::clamp(p.bed_r * Hydrostatic(p.bed_alpha),0.0,1.0);
+                    if(!hmu.empty()) hmu[i] += dz * p.mu_s;
                     vin_t[(size_t)(kt)] += dz * dx * dy;
                     sin_t[(size_t)(kt)] += dz * p.bed_alpha * dx * dy;
                     hc = h[i];
@@ -786,11 +827,11 @@ public:
                 //the solids: Coulomb mu(I) on the effective stress, plus cohesion: stop or slow down
                 double rho = alpha * p.rho_s + (1.0 - alpha) * p.rho_f;
                 double sigma_eff = std::max(0.0,(1.0 - rr) * rho * MP_G * hc * cosb);     // Pa
-                double mu = p.mu_s;
+                double mus = MuAt(h,hmu,i), mu = mus;
                 if(p.use_mu_I && sigma_eff > 0.0 && alpha > 0.0)
                 {
                     double I = 2.5 * s1 / hc * p.grain_size / std::sqrt(sigma_eff / p.rho_s);
-                    mu = p.mu_s + (p.mu_2 - p.mu_s) / (p.I0 / std::max(I,1e-12) + 1.0);
+                    mu = mus + (p.mu_2 - p.mu_s) / (p.I0 / std::max(I,1e-12) + 1.0);
                 }
                 double decel = (alpha > 0.0? mu * sigma_eff : 0.0) / (rho * hc) + (alpha > 0.0? p.cohesion / (rho * hc) : 0.0);
                 double s2 = s1 - decel * dt;
@@ -970,6 +1011,7 @@ public:
                     hu[i] += wgt * (ht * ux - hu[i]);
                     hv[i] += wgt * (ht * uy - hv[i]);
                     hs[i] *= h[i] > 0? hn / h[i] : 0.0;
+                    if(!hmu.empty()) hmu[i] *= h[i] > 0? hn / h[i] : 0.0;
                     hr[i] += wgt * (ht - hr[i]);
                     hw[i] *= 1.0 - wgt; hq[i] *= 1.0 - wgt;
                     #pragma omp atomic

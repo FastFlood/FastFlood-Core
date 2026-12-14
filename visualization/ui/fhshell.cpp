@@ -2582,6 +2582,7 @@ void FHShell::DrawMapControls()
         if(m_MapTool == MapTool::EditRaster) hint = ICON_LC_BRUSH "   Left button: brush    right button and wheel: move the map    Esc to stop";
         if(m_MapTool == MapTool::DrawMeasure) hint = ICON_LC_SHIELD "   Click the points of the measure, double click ends it    Esc to stop";
         if(m_MapTool == MapTool::DrawStructure) hint = ICON_LC_BRIDGE "   Click the points of the structure, double click ends it    Esc to stop";
+        if(m_MapTool == MapTool::DrawSource) hint = ICON_LC_MOUNTAIN "   Click the corners of the source area, double click closes it    Esc to stop";
         if(m_MapTool == MapTool::EditVector) hint = ICON_LC_PENCIL "   Editing shapes    right button and wheel: move the map    Esc to stop";
         //a bar with the hint and a button that stops the tool (a window, so a click on it does not go to the map)
         float cx = (m_MapMin.x + right) * 0.5f;
@@ -3464,6 +3465,9 @@ bool FHShell::StartSimulation(const std::string & type, std::shared_ptr<ToolCont
     m_SimSeekShown = -2.0;
     m_ShowSeries = false;
     m_SeriesCount = 0;
+    // the flood model has its own maps and runs; the other live models (debris flows, the coast, ...) show and keep
+    // the maps they have (their first one at the start)
+    bool flood = type == "SimulateFullFlood";
     if(ctx)
     {
         static int sim_run_index = 0;
@@ -3503,13 +3507,19 @@ bool FHShell::StartSimulation(const std::string & type, std::shared_ptr<ToolCont
                 {"resolution", det}
             }}
         };
-        GetSimulationHistory().RecordRun(type, "Live run " + std::to_string(sim_run_index), args.str(), reg, jb);
+        if(flood) GetSimulationHistory().RecordRun(type, "Live run " + std::to_string(sim_run_index), args.str(), reg, jb);
     }
-    if(m_SimShow.empty())
+    if(!flood)
     {
-        m_SimShow = "Water height";
+        m_SimShow.clear();
+    }else
+    {
+        if(m_SimShow.empty())
+        {
+            m_SimShow = "Water height";
+        }
+        m_Sim->SetHistoryMaps({"Water height","Velocity","Velocity X","Velocity Y"});
     }
-    m_Sim->SetHistoryMaps({"Water height","Velocity","Velocity X","Velocity Y"});
     bool ok = m_Sim->Start(type,ctx,true);
     if(!ok)
     {
@@ -3646,6 +3656,12 @@ void FHShell::UpdateSimulation()
     {
         m_SimSnapVersion = v;
         m_SimSnap = m_Sim->Snapshot();
+        // a map this simulation does not have (another model before it): its first map
+        if(!m_SimSnap.names.empty() && std::find(m_SimSnap.names.begin(),m_SimSnap.names.end(),m_SimShow) == m_SimSnap.names.end())
+        {
+            m_SimShow = m_SimSnap.names[0];
+            m_SimNewLayer = true;
+        }
     }
     if(m_SimSeek >= 0.0)
     {
