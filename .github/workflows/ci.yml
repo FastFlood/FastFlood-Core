@@ -1,13 +1,15 @@
-# Every pull request and every push to main, release/** and docs/**: the repository checks, then the build matrix with
-# the unit and smoke tests (build.yml), then the documentation site (docs.yml: built for a pull request, published as a
-# version of the site for a push: main, a release, a preview of new documentation).
+# Every pull request and every push to any branch: the repository checks, then the build matrix with the unit and smoke
+# tests (build.yml), then the documentation site (docs.yml: built for every run; published as a version of the site
+# only for a push to main, a release branch (release/**, release_*) or docs/**).
+# A newer push to the same branch (other than main and the release branches) cancels the run still going, so a series
+# of quick pushes builds only the last one.
 # Make the jobs of this workflow required checks of the branch rules of main.
 name: ci
 
 on:
   pull_request:
   push:
-    branches: [main, "release/**", "docs/**"]
+    branches: ["**"]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +17,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref_name != 'main' && !startsWith(github.ref_name, 'release')) }}
 
 jobs:
   checks:
@@ -52,4 +54,5 @@ jobs:
     with:
       # (published only when the repository variable DOCS_PUBLISH is true: Settings > Secrets and variables > Actions >
       # Variables; set it once GitHub Pages is on. Without it the site is built and kept as the artifact docs-site.)
-      deploy: ${{ github.event_name == 'push' && vars.DOCS_PUBLISH == 'true' }}
+      # (only main, the release branches and docs/** are versions of the site: other branches are built, not published)
+      deploy: ${{ github.event_name == 'push' && vars.DOCS_PUBLISH == 'true' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release') || startsWith(github.ref_name, 'docs/')) }}

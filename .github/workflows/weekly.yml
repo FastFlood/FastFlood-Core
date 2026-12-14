@@ -1,5 +1,9 @@
-# Every Monday (and by hand): the weekly build of main on all platforms with all tests that need no network or key,
-# the community packages (artifacts for 30 days, named <version>-weekly-<date>-<commit>), and a warnings report.
+# Every Monday (and by hand): the weekly build on all platforms with all tests that need no network or key, the
+# community packages (artifacts for 30 days, named <version>-weekly-<date>-<commit>), and a warnings report.
+# GitHub runs a schedule on the default branch (main) only, so the scheduled run also starts this workflow on the other
+# active branches (job branches): the ones whose names match the repository variable WEEKLY_BRANCHES (a regular
+# expression, default ^(dev|release) ) with a commit in the last 14 days. Each runs with its own code and its own copy
+# of this file. By hand: Actions > weekly > Run workflow, and choose the branch.
 name: weekly
 
 on:
@@ -11,6 +15,33 @@ permissions:
   contents: read
 
 jobs:
+  # the scheduled run: the same weekly build on the other active branches (a run of their own, on that branch)
+  branches:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write     # (to start this workflow on a branch)
+      contents: read
+    steps:
+      - name: Start the weekly build on the other active branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATTERN: ${{ vars.WEEKLY_BRANCHES || '^(dev|release)' }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          since=$(date -u -d '14 days ago' +%s)
+          gh api "repos/$GITHUB_REPOSITORY/branches" --paginate --jq '.[].name' | while read -r b; do
+            [ "$b" = "$DEFAULT" ] && continue
+            echo "$b" | grep -Eq "$PATTERN" || continue
+            when=$(gh api "repos/$GITHUB_REPOSITORY/commits/$b" --jq '.commit.committer.date')
+            [ "$(date -u -d "$when" +%s)" -ge "$since" ] || { echo "skipped (no commit in 14 days): $b"; continue; }
+            if gh workflow run weekly.yml --repo "$GITHUB_REPOSITORY" --ref "$b"; then
+              echo "- $b" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::could not start the weekly build on $b (does the branch have .github/workflows/weekly.yml?)"
+            fi
+          done
+
   label:
     runs-on: ubuntu-24.04
     outputs:
