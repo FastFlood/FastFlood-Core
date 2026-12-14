@@ -302,6 +302,9 @@ const std::map<std::string,Override> & Overrides()
         {"LandscapeEvolution",O({},{{"years","200"},{"years_per_step","20"}})},
         {"Groundwater",O({{"top","dem"}},{{"layers","2"},{"conductivity","0.2"}})},
         {"AnimatedShading",O({},{{"frames","8"},{"folder","\"animation_shading\""}})},
+        // (the RANS wind: 4000 iterations on every cell of the island take more than 10 minutes on a CPU; columns of 4 by 4
+        // cells and a few hundred iterations draw the same picture in seconds)
+        {"SimulateWindRANS",O({},{{"coarsen","4"},{"iterations","300"},{"gpu","\"off\""}})},
         {"Union",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"SymmetricDifference",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"Identity",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},

@@ -1416,31 +1416,39 @@ enum class ff_errc { ok = 0, invalid_argument = 22, result_out_of_range = 34 };
 
 // --- min_val (replaces std::min, avoids Windows min/max macro conflicts) ---
 template <typename T>
-inline T min_val(T a, T b) { return (b < a) ? b : a; }
+inline constexpr T min_val(T a, T b) { return (b < a) ? b : a; }
+
+// (FastHazard: the helpers below are constexpr, as std's are: fast_float calls them from its constexpr functions in
+// C++20, which GCC 12 refuses for a function that is not constexpr; the loops need C++14 constexpr)
+#if defined(__cpp_constexpr) && __cpp_constexpr >= 201304L
+#define TINYOBJ_FF_CONSTEXPR14 constexpr
+#else
+#define TINYOBJ_FF_CONSTEXPR14
+#endif
 
 // --- copy_n ---
 template <typename InputIt, typename Size, typename OutputIt>
-inline OutputIt copy_n(InputIt first, Size count, OutputIt result) {
+inline TINYOBJ_FF_CONSTEXPR14 OutputIt copy_n(InputIt first, Size count, OutputIt result) {
   for (Size i = 0; i < count; ++i) *result++ = *first++;
   return result;
 }
 
 // --- copy_backward ---
 template <typename BidirIt1, typename BidirIt2>
-inline BidirIt2 copy_backward(BidirIt1 first, BidirIt1 last, BidirIt2 d_last) {
+inline TINYOBJ_FF_CONSTEXPR14 BidirIt2 copy_backward(BidirIt1 first, BidirIt1 last, BidirIt2 d_last) {
   while (first != last) *(--d_last) = *(--last);
   return d_last;
 }
 
 // --- fill ---
 template <typename ForwardIt, typename T>
-inline void fill(ForwardIt first, ForwardIt last, const T &value) {
+inline TINYOBJ_FF_CONSTEXPR14 void fill(ForwardIt first, ForwardIt last, const T &value) {
   for (; first != last; ++first) *first = value;
 }
 
 // --- distance ---
 template <typename It>
-inline typename conditional<true, long long, It>::type
+inline constexpr typename conditional<true, long long, It>::type
 distance(It first, It last) {
   return last - first;
 }

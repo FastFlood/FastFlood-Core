@@ -20,10 +20,12 @@
 
 namespace
 {
+// (the folder is shared by the tests, which ctest runs at the same time: made, never emptied, unlike FHTestDir)
 std::string OutDir()
 {
+    FHTestInit();
     const char * e = std::getenv("FH_DOC_DYNAMIC");
-    std::string d = (e != nullptr && std::string(e) != "1")? std::string(e) : FHTestDir("doc_dynamic");
+    std::string d = (e != nullptr && std::string(e) != "1")? std::string(e) : (std::filesystem::path(FH_TEST_OUTPUT_DIR) / "doc_dynamic").generic_string();
     std::filesystem::create_directories(d);
     return d;
 }

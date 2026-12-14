@@ -36,11 +36,13 @@ void WriteBands(const std::string & file, int bands, const std::function<float(i
     GDALClose(ds);
 }
 
+// a folder of its own for every test: ctest runs the tests at the same time, each in a process of its own, and
+// FHTestDir empties the folder it is given (a shared folder was emptied and written again under the other test)
 std::string Bucket()
 {
     static std::string dir;
     if(!dir.empty()) return dir;
-    dir = FHTestDir("forecast_bucket");
+    dir = FHTestDir(std::string("forecast_bucket_") + ::testing::UnitTest::GetInstance()->current_test_info()->name());
     std::string run = "/2026_11_23/1/";
     WriteBands(dir + "/wind" + run + "ecmwf_wind_10u_cog.tif",13,[](int b, double lon, double){ return (float)(b + 0.01 * lon); });
     WriteBands(dir + "/wind" + run + "ecmwf_wind_10v_cog.tif",13,[](int, double, double){ return -2.0f; });
@@ -66,6 +68,7 @@ std::unique_ptr<GeoMapf> Grid()
 
 double Mean(const std::shared_ptr<GeoMapf> & m)
 {
+    if(!m) return NAN;      // (no field: the check fails, with the error, instead of the test crashing)
     double s = 0;
     int n = 0;
     for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) if(!pcr::isMV(m->data[r][c])) { s += m->data[r][c]; n++; }
@@ -121,13 +124,13 @@ TEST(ForecastSuite, FieldsOfALocalBucket)
     double u0 = 0.01 * mid.x;
     EXPECT_NEAR(Mean(d),360.0 - std::atan2(u0,2.0) * 180.0 / 3.14159265358979,0.5);    // from the north (a bit west)
     std::shared_ptr<GeoMapf> sp = FFForecast::Field(g.get(),run,"speed",72.0,reader,err);
-    EXPECT_NEAR(Mean(sp),std::hypot(12.0 + u0,2.0),0.05);
+    EXPECT_NEAR(Mean(sp),std::hypot(12.0 + u0,2.0),0.05) << err;
     std::shared_ptr<GeoMapf> t = FFForecast::Field(g.get(),run,"t2m",100.0,reader,err);       // after the last step: the last
-    EXPECT_NEAR(Mean(t),22.0 - 0.1 * mid.y,0.2);
+    EXPECT_NEAR(Mean(t),22.0 - 0.1 * mid.y,0.2) << err;
     // the rain: the median accumulates 1 mm per hour
-    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain",10.0,reader,err)),1.0,1e-3);
-    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_24h",30.0,reader,err)),24.0,1e-3);
-    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_acc",150.0,reader,err)),150.0,1e-2);
+    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain",10.0,reader,err)),1.0,1e-3) << err;
+    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_24h",30.0,reader,err)),24.0,1e-3) << err;
+    EXPECT_NEAR(Mean(FFForecast::Field(g.get(),run,"rain_acc",150.0,reader,err)),150.0,1e-2) << err;
     // the newest run of the copy, from a day later; a run that is not there
     FFForecast::Run latest;
     ASSERT_TRUE(FFForecast::LatestRun(reader,latest,err,run.BaseUtc() + 30 * 3600,mid.x,mid.y)) << err;

@@ -119,7 +119,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # (the action installs "tools platform-tools" by default, and the SDK no longer has a package "tools": name what the
+      # app needs, compileSdk 36 and the build tools of AGP 8.13)
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
