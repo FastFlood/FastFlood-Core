@@ -121,7 +121,7 @@ inline void QuakeDisplacement(const Quake & q_in, const Grid & g, std::vector<fl
     double ox = cx - 0.5 * L * sx - (0.5 * W * cd - shift * cd) * yx;
     double oy = cy - 0.5 * L * sy - (0.5 * W * cd - shift * cd) * yy;
     double U1 = q.slip_m * std::cos(q.rake * TS_DEG), U2 = q.slip_m * std::sin(q.rake * TS_DEG);
-    #pragma omp parallel for schedule(dynamic,8)
+    #pragma omp parallel for schedule(monotonic:dynamic,8)
     for(int r = 0; r < g.nr; r++)
     {
         for(int c = 0; c < g.nc; c++)

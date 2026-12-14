@@ -214,7 +214,7 @@ public:
         size_t nt = (size_t)(ntr) * ntc;
         bool full = tiles_dirty || tile_on.size() != nt;
         std::vector<uint8_t> wet(nt,0);
-        #pragma omp parallel for schedule(dynamic,4)
+        #pragma omp parallel for schedule(monotonic:dynamic,4)
         for(int t = 0; t < (int)(nt); t++)
         {
             if(!full && !tile_on[(size_t)(t)]) continue;
@@ -253,7 +253,7 @@ public:
     // f(r, c) for every cell of the active tiles (in parallel)
     template<class F> void ForActive(F f) const
     {
-        #pragma omp parallel for schedule(dynamic,2)
+        #pragma omp parallel for schedule(monotonic:dynamic,2)
         for(int k = 0; k < (int)(tile_list.size()); k++)
         {
             int t = tile_list[(size_t)(k)];
@@ -290,7 +290,7 @@ public:
     {
         UpdateTiles();
         std::vector<double> rates(tile_list.size(),0.0);
-        #pragma omp parallel for schedule(dynamic,2)
+        #pragma omp parallel for schedule(monotonic:dynamic,2)
         for(int k = 0; k < (int)(tile_list.size()); k++)
         {
             int t = tile_list[(size_t)(k)];
@@ -726,7 +726,7 @@ public:
             solids_in += dv * in.alpha;
         }
         std::vector<double> vin_t(tile_list.size(),0.0), sin_t(tile_list.size(),0.0);
-        #pragma omp parallel for schedule(dynamic,2)
+        #pragma omp parallel for schedule(monotonic:dynamic,2)
         for(int kt = 0; kt < (int)(tile_list.size()); kt++)
         {
             int t = tile_list[(size_t)(kt)];
@@ -819,7 +819,7 @@ public:
         band.assign(n,0);
         double hmax = 0.0;
         std::vector<double> hm_t(tile_list.size(),0.0);
-        #pragma omp parallel for schedule(dynamic,2)
+        #pragma omp parallel for schedule(monotonic:dynamic,2)
         for(int kt = 0; kt < (int)(tile_list.size()); kt++)
         {
             int t = tile_list[(size_t)(kt)];

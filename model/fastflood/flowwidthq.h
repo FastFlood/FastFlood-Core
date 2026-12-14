@@ -1891,7 +1891,7 @@ inline GeoMapf * FFReachSlope(GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoM
         }
         return DEMR->data[r][c];
     };
-    #pragma omp parallel for schedule(dynamic,4)
+    #pragma omp parallel for schedule(monotonic:dynamic,4)
     for(int r = 0; r < rows; r++)
     {
         for(int c = 0; c < cols; c++)
@@ -2136,7 +2136,7 @@ inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAk
         vf.swap(t);
     }
     std::vector<float> snew(N,-1.0f);
-    #pragma omp parallel for schedule(dynamic,64)
+    #pragma omp parallel for schedule(monotonic:dynamic,64)
     for(int ii = 0; ii < (int)N; ii++)
     {
         const size_t i = (size_t)ii;

@@ -883,7 +883,7 @@ FHScriptField3D * F3Idw(const GeoMapf * grid, const CScriptArray * levels, const
     nearest = std::max(1,std::min(nearest,(int)(x.size())));
     double md2 = max_distance > 0.0? max_distance * max_distance : 1e300;
     size_t ncell = (size_t)(f->nx) * f->ny * f->nz;
-#pragma omp parallel for schedule(dynamic,64)
+#pragma omp parallel for schedule(monotonic:dynamic,64)
     for(long long i = 0; i < (long long)(ncell); i++)
     {
         int c = (int)(i % f->nx), r = (int)((i / f->nx) % f->ny), k = (int)(i / ((long long)(f->nx) * f->ny));

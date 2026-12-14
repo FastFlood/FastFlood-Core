@@ -1135,7 +1135,7 @@ inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const
         {
             int n = (int)(data->size());
             std::vector<ShapeFile *> parsed((size_t)(n),nullptr);
-            #pragma omp parallel for schedule(dynamic,1)
+            #pragma omp parallel for schedule(monotonic:dynamic,1)
             for(int i = 0; i < n; i++)
             {
                 if((*done)[(size_t)(i)] && !(*data)[(size_t)(i)].empty())

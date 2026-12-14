@@ -130,7 +130,7 @@ inline GeoMapf * PerCell(const std::string & name, const CScriptArray * maxima, 
     int R = o->nrRows(), C = o->nrCols();
     std::string nm = L(name);
     std::atomic<bool> bad{false};
-    #pragma omp parallel for schedule(dynamic,8)
+    #pragma omp parallel for schedule(monotonic:dynamic,8)
     for(int r = 0; r < R; r++)
     {
         std::vector<double> v;
@@ -244,7 +244,7 @@ inline CScriptArray * EnKFUpdateMaps(const CScriptArray * members, const CScript
     fhassim::Mat W = Pinv * D2;          // (k x N): per member the weights of the innovations
     std::vector<GeoMapf *> out;
     for(int j = 0; j < N; j++) out.push_back(m[(size_t)(j)]->GetCopy());
-    #pragma omp parallel for schedule(dynamic,16)
+    #pragma omp parallel for schedule(monotonic:dynamic,16)
     for(int r = 0; r < R; r++)
     {
         std::vector<double> a((size_t)(N));

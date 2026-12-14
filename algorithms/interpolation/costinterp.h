@@ -63,7 +63,7 @@ inline Grid CostWeightedInterpolation(const Grid & cost, const std::vector<CostP
     size_t N = (size_t)(R) * C;
     if(max_cost <= 0) max_cost = std::numeric_limits<double>::infinity();
     std::vector<std::vector<float>> all(pts.size());
-    #pragma omp parallel for schedule(dynamic,1)
+    #pragma omp parallel for schedule(monotonic:dynamic,1)
     for(long long p = 0; p < (long long)(pts.size()); p++) CostDistance(cost,pts[(size_t)p].r,pts[(size_t)p].c,max_cost,all[(size_t)p]);
     Grid out = cost.like();
     #pragma omp parallel for

@@ -62,7 +62,7 @@ inline std::vector<SightPair> VisibilityNetwork(const Grid & dem, const std::vec
     size_t n = pts.size();
     seen.assign(n,0);
     std::vector<std::vector<SightPair>> per(n);
-    #pragma omp parallel for schedule(dynamic,4)
+    #pragma omp parallel for schedule(monotonic:dynamic,4)
     for(long long i = 0; i < (long long)(n); i++)
     {
         for(size_t j = (size_t)(i) + 1; j < n; j++)

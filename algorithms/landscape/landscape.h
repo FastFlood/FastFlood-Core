@@ -153,7 +153,7 @@ inline Grid LandscapeWindow(const Grid & g, const std::vector<int> & label, int 
     Grid out = g.like();
     int R = g.rows, C = g.cols;
     radius = std::max(1,radius);
-    #pragma omp parallel for schedule(dynamic,4)
+    #pragma omp parallel for schedule(monotonic:dynamic,4)
     for(int r = 0; r < R; r++)
     {
         std::unordered_map<int,int> count, patches;

@@ -368,7 +368,7 @@ inline void KrigeMany(const Points & p, const Variogram & vg, const std::vector<
     {
         std::vector<int> nb;
         KrigingCache kc;
-        #pragma omp for schedule(dynamic,256)
+        #pragma omp for schedule(monotonic:dynamic,256)
         for(long long i = 0; i < (long long)(x.size()); i++)
         {
             double e, v;
@@ -414,7 +414,7 @@ inline void CoKrigeMany(const Points & p, const CoKrigingModel & cm, const std::
     #pragma omp parallel
     {
         std::vector<int> nb;
-        #pragma omp for schedule(dynamic,256)
+        #pragma omp for schedule(monotonic:dynamic,256)
         for(long long i = 0; i < (long long)(x.size()); i++)
         {
             double e, v;

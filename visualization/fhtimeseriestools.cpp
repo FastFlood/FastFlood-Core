@@ -295,7 +295,7 @@ void FHRegisterTimeSeriesTools()
             std::vector<GeoMapf *> lev, par;
             for(size_t k = 0; k < T.size(); k++) lev.push_back(NewMV(m[0]));
             if(params) for(int k = 0; k < np; k++) par.push_back(NewMV(m[0]));
-            #pragma omp parallel for schedule(dynamic,8)
+            #pragma omp parallel for schedule(monotonic:dynamic,8)
             for(int r = 0; r < R; r++)
             {
                 std::vector<double> v;

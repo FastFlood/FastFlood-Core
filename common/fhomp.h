@@ -12,4 +12,9 @@
 #define FH_OMP_MASKED _Pragma("omp master")
 #endif
 
+// Dynamic schedules are written "schedule(monotonic:dynamic, n)" (OpenMP 4.5). OpenMP 5 makes a plain "dynamic" non-
+// monotonic, and the runtime of LLVM (libomp, Clang 18 at least) then steals work between threads and can stop the
+// program on small loops ("OMP: Error #13: Assertion failure at kmp_dispatch.cpp(1617)"; with 8 threads, half the
+// runs of MultiphaseSuite.DispersiveWavesTravelAtTheirPhaseSpeed). GCC's runtime schedules both the same way.
+
 #endif // FHOMP_H

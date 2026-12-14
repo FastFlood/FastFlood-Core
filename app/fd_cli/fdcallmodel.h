@@ -253,7 +253,7 @@ inline int FDCallModel(FDInputs &input)
     }
 
     // 2a. Multi-threaded evaluation of coarse meteorological grid nodes
-    #pragma omp parallel for schedule(dynamic, 8)
+    #pragma omp parallel for schedule(monotonic:dynamic, 8)
     for (int si = 0; si < n_srows; ++si)
     {
         int r = sample_rows[si];
@@ -696,7 +696,7 @@ inline int FDCallModel(FDInputs &input)
     }
 
     // 2b. Bilinear upsampling to full DEM resolution with fine-scale soil moisture & adaptation overlay
-    #pragma omp parallel for schedule(dynamic, 16)
+    #pragma omp parallel for schedule(monotonic:dynamic, 16)
     for (int r = 0; r < rows; ++r)
     {
         int si = std::min(r / stride, n_srows - 2);

@@ -256,7 +256,7 @@ namespace FastNoiseModel
         int radiusC = static_cast<int>(std::ceil(maxDist / dx));
 
         // Parallel stamp of kruispunt boost directly onto nearby road cells
-        #pragma omp parallel for schedule(dynamic, 8)
+        #pragma omp parallel for schedule(monotonic:dynamic, 8)
         for (size_t j = 0; j < junctionNodes.size(); ++j)
         {
             int jR = junctionNodes[j].first;
@@ -323,7 +323,7 @@ namespace FastNoiseModel
         // Street canyon detection: check if buildings flank roads within ~25m
         int searchRadiusCells = std::max(1, static_cast<int>(std::round(25.0 / std::max(dx, dy))));
 
-        #pragma omp parallel for schedule(dynamic, 16)
+        #pragma omp parallel for schedule(monotonic:dynamic, 16)
         for (int r = 0; r < rows; ++r)
         {
             for (int c = 0; c < cols; ++c)

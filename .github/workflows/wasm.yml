@@ -149,7 +149,10 @@ jobs:
           FH_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           FH_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle -p android "$FH_APK_TASK" -PfhWebDir="$PWD/web/app" -PfhVersionCode="${{ github.run_number }}"
+          # (once more after a minute when the downloads of the libraries were refused; once they are cached by
+          # setup-gradle, later runs do not download them)
+          build() { gradle -p android "$FH_APK_TASK" -PfhWebDir="$PWD/web/app" -PfhVersionCode="${{ github.run_number }}"; }
+          build || { echo "::warning::the APK build failed, trying once more in a minute"; sleep 60; build; }
           find android/app/build/outputs/apk -name '*.apk' -exec ls -la {} \;
 
       - name: Keep the APK

@@ -576,7 +576,7 @@ CScriptArray * ParamMapsS(const std::string & name, const CScriptArray * maxima)
     int np = fhdist::NParams(nm), R = m[0]->nrRows(), C = m[0]->nrCols();
     std::vector<GeoMapf *> out;
     for(int k = 0; k < np; k++) out.push_back(fhgis::NewMV(m[0]));
-    #pragma omp parallel for schedule(dynamic,8)
+    #pragma omp parallel for schedule(monotonic:dynamic,8)
     for(int r = 0; r < R; r++)
     {
         std::vector<double> v;

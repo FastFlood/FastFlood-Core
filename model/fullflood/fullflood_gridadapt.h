@@ -250,7 +250,7 @@ inline void ReconstructCoarseLeafDepth(std::vector<std::vector<GeoMapf *>> &flow
             mOUT->data[r][c] = -1.0f;
         }
     }
-    #pragma omp parallel for schedule(dynamic,1)
+    #pragma omp parallel for schedule(monotonic:dynamic,1)
     for(int r = 0; r < flowstates[0][0]->Rows(); r++)
     {
         std::vector<float> zbuf;

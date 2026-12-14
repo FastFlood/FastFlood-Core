@@ -385,7 +385,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         const FireWeather & w = ws[k];
         std::vector<HeadFire> & hv = heads[k];
         hv.assign(N,HeadFire());
-        #pragma omp parallel for schedule(dynamic,16)
+        #pragma omp parallel for schedule(monotonic:dynamic,16)
         for(long long ii = 0; ii < (long long)(N); ii++)
         {
             size_t i = (size_t)(ii);

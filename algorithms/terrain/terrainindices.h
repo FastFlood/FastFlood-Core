@@ -77,7 +77,7 @@ inline Grid ConvergenceIndex(const Grid & dem, int radius = 1, bool slope_weight
 inline Grid Lowness(const Grid & g, int radius)
 {
     Grid out = g.like();
-    #pragma omp parallel for schedule(dynamic,8)
+    #pragma omp parallel for schedule(monotonic:dynamic,8)
     for(int r = 0; r < g.rows; r++) for(int c = 0; c < g.cols; c++)
     {
         if(!g.ok(r,c)) continue;
