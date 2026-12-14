@@ -29,11 +29,13 @@ function(fh_wasm_module target folder name)
     FH::math FH::io FH::web FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS})
   set_target_properties(${target} PROPERTIES OUTPUT_NAME ${name} SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${FH_WASM_OUT}/${folder}")
   target_link_options(${target} PRIVATE
-    # memory: it grows with the data, up to 2 GB (shared memory reserves its maximum: phones refuse more); threads:
+    # memory: 256 MB at the start, growing with the data up to 4 GB, the most 32-bit WebAssembly can address (only
+    # what is used is taken; a shared memory reserves the address space of its maximum, and a device that refuses
+    # 4 GB is given 2 or 1 GB by the page: the module is then told its limit, see wasm/README.md); threads:
     # the cores and a few more made at the start, others when they are needed (the thread of the page stays free for
     # that); 8 MB of stack for every thread, as on Linux (the recursion of the hydrology: a smaller stack overruns the
     # memory below it)
-    "-sALLOW_MEMORY_GROWTH=1" "-sINITIAL_MEMORY=268435456" "-sMAXIMUM_MEMORY=2147483648"
+    "-sALLOW_MEMORY_GROWTH=1" "-sINITIAL_MEMORY=268435456" "-sMAXIMUM_MEMORY=4GB"
     "-sPTHREAD_POOL_SIZE=Math.max(8,(navigator.hardwareConcurrency||2)+4)" "-sPTHREAD_POOL_SIZE_STRICT=0"
     "-sSTACK_SIZE=8388608" "-sDEFAULT_PTHREAD_STACK_SIZE=8388608"
     "-sEXIT_RUNTIME=0" "-sFORCE_FILESYSTEM=1"

@@ -102,9 +102,12 @@ calls `ctx.Progress` (tools) and is shown and stopped by the page without anythi
 
 ## Memory
 
-A page gives the module at most 2 GB (`-sMAXIMUM_MEMORY`: shared memory reserves its maximum, and phones refuse
-more), and the files added to the toolbox are kept in the page besides. So the toolbox refuses files over 1.2 GB with a
-message (a cloud optimized GeoTIFF from the web is the way for large rasters), shows the memory the module has taken on
+A page gives the module at most 4 GB (`-sMAXIMUM_MEMORY=4GB`, the most 32-bit WebAssembly addresses). It starts
+with 256 MB and grows with what it needs: only that is taken. A shared memory reserves the address space of its
+maximum, which some devices refuse (a 32-bit Android WebView, an older Safari), so the page makes the memory itself
+(`Module.wasmMemory`): 4 GB, else 2 GB, else 1 GB, and tells the module its limit (`FH_MEMORY_LIMIT` in the app, the
+memory request of the toolbox). The files added to the toolbox are kept in the page besides. So the toolbox refuses
+files over 1.2 GB (2 GB with 4 GB of memory) with a message (a cloud optimized GeoTIFF from the web is the way for large rasters), shows the memory the module has taken on
 the status (its tooltip), warns when it is above 85 %, and turns "out of memory" into what to do (a smaller area, a
 coarser resolution, the program on the computer). The program in the page knows its limit too
 (`fhplatform::Caps().memory_limit`). Later: 64-bit WebAssembly (`-sMEMORY64`, in Chrome and Firefox since 2025) lifts

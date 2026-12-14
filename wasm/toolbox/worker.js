@@ -8,7 +8,19 @@
 importScripts('fasthazard.js', 'fhclient.js');
 
 let fh = null;         // the client of the module (fhclient.js)
-const MAX_MEMORY = 2048 * 1024 * 1024;   // -sMAXIMUM_MEMORY of wasm/CMakeLists.txt
+// the memory of the module, made here: 4 GB at most (-sMAXIMUM_MEMORY of wasm/CMakeLists.txt) where the device reserves
+// that, else 2 or 1 GB; it starts with 256 MB and grows with what the module needs
+let MAX_MEMORY = 1024 * 1024 * 1024;
+const memory = (() => {
+    for (const gb of [4, 2, 1]) {
+        try {
+            const m = new WebAssembly.Memory({ initial: 4096, maximum: gb * 16384, shared: true });
+            MAX_MEMORY = gb * 1024 * 1024 * 1024;
+            return m;
+        } catch (e) { }
+    }
+    return undefined;
+})();
 const queue = [];
 let busy = false;
 
@@ -26,6 +38,7 @@ async function start() {
         // (the threads of the module load fasthazard.js again, from here)
         mainScriptUrlOrBlob: new URL('fasthazard.js', self.location.href).href,
         locateFile: (f) => new URL(f, self.location.href).href,
+        wasmMemory: memory,
         print: (t) => postMessage({ type: 'log', text: t }),
         printErr: (t) => postMessage({ type: 'log', text: t }),
         // (while a command runs: the lines a script prints, the progress of tools and exports)

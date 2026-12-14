@@ -757,6 +757,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('insp
 // --- adding data: example data, open, drop, the web ----------------------------------------------------------------
 function onReady(m) {
     ready = true;
+    memoryNote();      // (the limit of this device: the largest file that can be added)
     setStatus(`Ready · ${m.threads} threads`);
     $('run').disabled = false;
     const pick = $('example-pick');
@@ -882,11 +883,15 @@ function prepare(code) {
 }
 
 let running = false;
-// --- memory: a page has at most 2 GB for the module (wasm/CMakeLists.txt) and files are kept in the page ------------
-const MAX_FILE = 1.2e9;
+// --- memory: a page has at most 4 GB for the module (wasm/CMakeLists.txt; less where the device refuses that) and
+// files are kept in the page besides: files up to half of it, at most 2 GB (what the browser reads into the page)
+let MAX_FILE = 1.2e9, MAX_MEMORY = 2 ** 31;
+function memoryText() { return (MAX_MEMORY / 2 ** 30).toFixed(0) + ' GB'; }
 async function memoryNote() {
     try {
         const m = await request('memory');
+        MAX_MEMORY = m.max;
+        MAX_FILE = Math.min(2e9, Math.max(1.2e9, 0.5 * m.max));
         const share = m.used / m.max;
         if (share > 0.85) {
             log(`The memory of the page is nearly full (${(m.used / 1e9).toFixed(2)} of ${(m.max / 1e9).toFixed(1)} GB): ` +
@@ -909,7 +914,7 @@ async function runScript(code, label = 'Script') {
         if (r.log) log(r.log.trim());
         if (r.errors) log(r.errors.trim(), 'err');
         if (!r.ok && /bad_alloc|out of memory|Cannot enlarge memory/i.test((r.errors || '') + (r.log || ''))) {
-            log(`${label} needed more memory than a page has (2 GB): try a smaller area or a coarser resolution, or FastHazard on your computer.`, 'err');
+            log(`${label} needed more memory than a page has (${memoryText()}): try a smaller area or a coarser resolution, or FastHazard on your computer.`, 'err');
         }
         entry.ok = r.ok; entry.seconds = r.seconds;
         setStatus(`${label}: ${r.ok ? 'done' : 'failed'} in ${r.seconds.toFixed(2)} s`);
@@ -923,7 +928,7 @@ async function runScript(code, label = 'Script') {
         const msg = String(e.message || e);
         // (out of memory: say so, with what helps, instead of the message of the module)
         if (/memory|bad_alloc|Cannot enlarge|OOM/i.test(msg)) {
-            log(`${label} needed more memory than a page has (2 GB). Try a smaller area or a coarser resolution, or ` +
+            log(`${label} needed more memory than a page has (${memoryText()}). Try a smaller area or a coarser resolution, or ` +
                 'FastHazard on your computer. Reload the page if it does not answer any more.', 'err');
         } else log(msg, 'err');
         setStatus(label + ' failed');

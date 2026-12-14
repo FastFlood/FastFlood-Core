@@ -98,7 +98,14 @@ inline const Capabilities & Caps()
         k.gpu_compute = false;         // WebGL 2 has no compute shaders (see documentation/rendering-and-gpu.md)
         k.background_tasks = false;
         k.local_server = false;
-        k.memory_limit = (size_t)2048 * 1024 * 1024;   // -sMAXIMUM_MEMORY of wasm/CMakeLists.txt
+        // -sMAXIMUM_MEMORY of wasm/CMakeLists.txt: 4 GB (the last page less, size_t has 32 bits here), or what the page
+        // could reserve on this device (FH_MEMORY_LIMIT, bytes, set by wasm/app/index.html)
+        k.memory_limit = (size_t)0xFFFF0000u;
+        if(const char * e = std::getenv("FH_MEMORY_LIMIT"))
+        {
+            unsigned long long v = std::strtoull(e,nullptr,10);
+            if(v >= ((unsigned long long)256 << 20) && v < k.memory_limit) k.memory_limit = (size_t)v;
+        }
 #elif defined(__APPLE__)
         k.link_handler = false;        // declared by the bundle (Info.plist), not registered at run time
         k.gpu_compute = false;         // OpenGL 4.1: no compute shaders

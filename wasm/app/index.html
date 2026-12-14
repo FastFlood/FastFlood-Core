@@ -43,6 +43,23 @@ if (window.fhAndroid) window.coi = { shouldRegister: () => false };
 // database of PROJ in /proj (packed in fasthazard_app.data); its window is the canvas (wasm/glfw_web.cpp)
 const what = document.getElementById('what'), fill = document.getElementById('fill'), start = document.getElementById('start');
 let total = 0;
+// (what goes wrong before the program runs is shown on this screen, not only in the console: the download of the data
+// throws outside the module, so its onAbort never comes, and on the Android app there is no console to look at)
+let lastErr = '';
+function showFailure(why) {
+  if (!document.getElementById('start')) return;
+  start.classList.add('failed');
+  what.textContent = 'The program did not start: ' + why;
+}
+window.addEventListener('error', (e) => showFailure(e.message || String(e.error || 'an error')));
+window.addEventListener('unhandledrejection', (e) => showFailure(String((e.reason && e.reason.message) || e.reason || 'an error')));
+// (after the download the module compiles and starts its threads, which shows nothing: say so, and after two
+// minutes, the last thing the module said)
+let dataDone = false;
+setTimeout(() => {
+  if (document.getElementById('start') && !start.classList.contains('failed'))
+    what.textContent = 'Still starting after two minutes' + (lastErr ? ': ' + lastErr : ' (nothing went wrong that the program could see)');
+}, 120000);
 // (a scenario of fastflood.org to open: ?modelid=AbC123, or ?open=<link>; the program shows it before anything runs,
 // see common/registry/scenariolink.h)
 const args = ['-nosplash'];
@@ -51,13 +68,27 @@ const args = ['-nosplash'];
   const open = q.get('open') || (q.get('modelid') ? 'https://global.fastflood.org/?modelid=' + encodeURIComponent(q.get('modelid')) : '');
   if (open && open.length < 4000) args.push('-open', open);
 }
+// (the memory of the module, made here: 4 GB at most where the device reserves that, else 2 or 1 GB; it starts with
+// 256 MB and grows with what the program needs, wasm/CMakeLists.txt)
+let fhMemoryMax = 0;
+const fhMemory = (() => {
+  for (const gb of [4, 2, 1]) {
+    try {
+      const m = new WebAssembly.Memory({ initial: 4096, maximum: gb * 16384, shared: true });
+      fhMemoryMax = gb * 2 ** 30;
+      return m;
+    } catch (e) { }
+  }
+  return undefined;
+})();
 var Module = {
   canvas: document.getElementById('canvas'),
+  wasmMemory: fhMemory,
   arguments: args,
   // (a touch screen: the program is larger and gives fingers room, fhui.cpp; touch.js turns touches into the mouse)
-  preRun: [() => { ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj'; if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1'; }],
+  preRun: [() => { ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj'; if (fhMemoryMax) ENV.FH_MEMORY_LIMIT = String(fhMemoryMax); if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1'; }],
   print: (t) => console.log(t),
-  printErr: (t) => console.warn(t),
+  printErr: (t) => { console.warn(t); lastErr = String(t).slice(0, 300); },
   // (the download of the module and its data, then the start)
   monitorRunDependencies: (left) => {
     total = Math.max(total, left);
@@ -67,7 +98,9 @@ var Module = {
     if (!t) return;
     const m = t.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
     if (m) fill.style.width = (100 * m[1] / m[3]).toFixed(0) + '%';
-    what.textContent = t.replace(/\(.*\)/, '').trim() || 'Loading the program';
+    if (m && Number(m[1]) >= Number(m[3])) dataDone = true;
+    what.textContent = dataDone && /^Downloading/.test(t) ? 'Preparing the program (compiling it, starting its threads)'
+                                                         : t.replace(/\(.*\)/, '').trim() || 'Loading the program';
   },
   onRuntimeInitialized: () => {
     what.textContent = 'Starting';

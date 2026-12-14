@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -83,6 +85,18 @@ class MainActivity : ComponentActivity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
+            // the console of the page in the log of Android (adb logcat -s FastHazard); a debug build can also be
+            // inspected from Chrome on a computer (chrome://inspect, with USB debugging on)
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                val text = "${m.message()} (${m.sourceId()}:${m.lineNumber()})"
+                when (m.messageLevel()) {
+                    ConsoleMessage.MessageLevel.ERROR -> Log.e("FastHazard", text)
+                    ConsoleMessage.MessageLevel.WARNING -> Log.w("FastHazard", text)
+                    else -> Log.i("FastHazard", text)
+                }
+                return true
+            }
+
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 filePick?.onReceiveValue(null)
                 filePick = callback
