@@ -70,7 +70,11 @@ function showFailure(why) {
   start.classList.add('failed');
   what.textContent = 'The program did not start: ' + why;
 }
-window.addEventListener('error', (e) => showFailure(e.message || String(e.error || 'an error')));
+window.addEventListener('error', (e) => {
+    // (the stack too, in the start log: the functions of the program keep their names, --profiling-funcs)
+    if (e.error && e.error.stack) alog('where: ' + String(e.error.stack).split('\n').slice(0, 12).join(' | '));
+    showFailure(e.message || String(e.error || 'an error'));
+});
 window.addEventListener('unhandledrejection', (e) => showFailure(String((e.reason && e.reason.message) || e.reason || 'an error')));
 // (after the download the module compiles and starts its threads, which shows nothing: say so, and after two
 // minutes, the last thing the module said)

@@ -113,8 +113,9 @@ if(FF_HAS_VISUAL)
     target_include_directories(fh PUBLIC "${FH_BUNDLED_INCLUDE}")
     target_link_libraries(fh  PUBLIC FH::app FH::visualization FH::scripting FH::common FH::util FH::external FH::geospatial FH::model FH::algorithms FH::math FH::io FH::web FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
         ${FH_PLATFORM_LIBS} )
-    # the GPU solver of the dynamic flood model (OpenGL 4.3 compute shaders, not available on macOS)
-    if(NOT APPLE)
+    # the GPU solver of the dynamic flood model (OpenGL 4.3 compute shaders, not available on macOS, nor in the browser:
+    # WebGL 2 has no compute shaders)
+    if(NOT APPLE AND NOT EMSCRIPTEN)
         target_compile_definitions(fh PRIVATE FF_HAS_FULLFLOOD_GPU=1)
         if(TARGET fh_webgpu)
             target_link_libraries(fh PRIVATE fh_webgpu)

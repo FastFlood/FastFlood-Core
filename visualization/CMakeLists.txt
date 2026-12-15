@@ -27,8 +27,9 @@ if(FH_PCH)
                               PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif()
 
-# the GPU solver of the dynamic flood model (the window manager makes its contexts), not on macOS
-if(NOT APPLE)
+# the GPU solver of the dynamic flood model (the window manager makes its contexts): OpenGL 4.3 compute shaders, not on
+# macOS and not in the browser (WebGL 2 has no compute shaders)
+if(NOT APPLE AND NOT EMSCRIPTEN)
     target_compile_definitions(FH_visualization PRIVATE FF_HAS_FULLFLOOD_GPU=1)
     if(TARGET fh_webgpu)
         target_link_libraries(FH_visualization PUBLIC fh_webgpu)
