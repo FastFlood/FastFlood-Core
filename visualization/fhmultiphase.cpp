@@ -748,7 +748,7 @@ void RegisterLive(const char * id)
     if(t == nullptr) return;
     ToolInfo copy = *t;
     std::string kind = id;
-    RegisterSimulationType(copy,[kind]() { return std::unique_ptr<Simulation>(new MPLiveSimulation(kind)); });
+    RegisterLiveForm(copy,[kind]() { return std::unique_ptr<Simulation>(new MPLiveSimulation(kind)); });
 }
 }
 

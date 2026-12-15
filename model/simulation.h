@@ -599,12 +599,28 @@ inline const char * SimulationStateName(SimulationRunner::State s)
     return "";
 }
 
-// registers a simulation type, also as a tool that runs the simulation to the end (a tool that has its own run keeps
-// it: the simulation is then only its live form)
+// the live form of a tool that is already registered (and runs to the end on its own): only the simulation type, the
+// tool (and its script function) is not registered again
+inline void RegisterLiveForm(const ToolInfo & tool, std::function<std::unique_ptr<Simulation>()> create)
+{
+    std::vector<SimulationType> & types = GetSimulationTypes();
+    for(SimulationType & t : types)
+    {
+        if(t.tool.id == tool.id)
+        {
+            t.tool = tool;
+            t.create = create;
+            return;
+        }
+    }
+    types.push_back(SimulationType{tool,create});
+}
+
+// registers a simulation type, also as a tool that runs the simulation to the end
 inline void RegisterSimulationType(ToolInfo tool, std::function<std::unique_ptr<Simulation>()> create)
 {
     auto create_c = create;
-    if(!tool.run) tool.run = [create_c](ToolContext & ctx) -> bool
+    tool.run = [create_c](ToolContext & ctx) -> bool
     {
         std::unique_ptr<Simulation> sim = create_c();
         if(!sim->Init(ctx))
