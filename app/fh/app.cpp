@@ -60,12 +60,27 @@ bool FFApp::Frame()
     {
         return false;
     }
+#if defined(__EMSCRIPTEN__)
+    // the steps of the first frame in a page, for the start log of the Android app (where it stops, if it does)
+    static bool first = true;
+    auto step = [](const char * what) { if(first) FF::coutI << "Frame 1: " << what << std::endl; };
+#else
+    auto step = [](const char *) {};
+#endif
+    step("the lock of the graphics");
     std::lock_guard<std::mutex> lock(m_FFVGLMutex);
     glfwMakeContextCurrent(m_Graphics->GetMainWindow());
+    step("prepare");
     m_Graphics->PrepareAndUpdate();
+    step("draw the windows");
     m_FFWindow->drawAll();
+    step("events");
     UpdateEvents();
+    step("graphics resources");
     m_GraphicsResourceManager->Process();
+#if defined(__EMSCRIPTEN__)
+    first = false;
+#endif
 #if !defined(__EMSCRIPTEN__)
     // the context is released: the thread of the input takes it between two frames
     glfwMakeContextCurrent(nullptr);
@@ -87,7 +102,13 @@ int FFApp::MainLoop()
     //on the thread of the page (the threads of tools and scripts are given back to the pool there)
     emscripten_set_main_loop_arg([](void * app)
     {
+        // (the first frames say that they start and end, for the start log of the Android app: a frame that does not
+        // end shows where the program stops)
+        static int frames = 0;
+        if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": starts" << std::endl;
         static_cast<FFApp *>(app)->Frame();
+        if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": drawn" << std::endl;
+        frames++;
         // a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js
         static int last = -1;
         int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;

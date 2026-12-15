@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
     // the start of the program, shown by the app itself: what the page said, what failed, and whether the page still
     // answers. A page whose program hangs can not show anything (its thread is busy), the app can. Hidden once the
-    // program runs (the page calls FastHazardAndroid.started()).
+    // program runs (the page calls FastHazardAndroid.started()), and shown again when the page stops answering later.
     private lateinit var logText: TextView
     private lateinit var logPanel: ScrollView
     private val log = ArrayDeque<String>()
@@ -76,14 +76,17 @@ class MainActivity : ComponentActivity() {
     // every 5 s: does the page answer? (a question to its main thread; no answer: that thread is stuck)
     private val heartbeat = object : Runnable {
         override fun run() {
-            if (started) return
             val asked = SystemClock.elapsedRealtime()
             web.evaluateJavascript("(function(){var s=document.getElementById('what');return (s?s.textContent:'')+' | isolated '+(self.crossOriginIsolated===true)+' | threads '+(navigator.hardwareConcurrency||0);})()") { v ->
                 lastAnswer = SystemClock.elapsedRealtime()
-                note("page: ${v.trim('"')} (answered in ${lastAnswer - asked} ms)")
+                // (while the program runs the answers are only counted, not written)
+                if (!started) note("page: ${v.trim('"')} (answered in ${lastAnswer - asked} ms)")
             }
             ui.postDelayed({
-                if (!started && SystemClock.elapsedRealtime() - lastAnswer > 9000) note("the page does not answer: its main thread is stuck (in the program or the browser)")
+                if (SystemClock.elapsedRealtime() - lastAnswer > 9000) {
+                    note("the page does not answer: its main thread is stuck (in the program or the browser)")
+                    logPanel.visibility = View.VISIBLE
+                }
             }, 4500)
             ui.postDelayed(this, 5000)
         }
@@ -190,7 +193,8 @@ class MainActivity : ComponentActivity() {
                 when (m.messageLevel()) {
                     ConsoleMessage.MessageLevel.ERROR -> note("error: $text")
                     ConsoleMessage.MessageLevel.WARNING -> note("warning: $text")
-                    else -> if (!started) note(text) else Log.i("FastHazard", text)
+                    // (also once the program runs: the panel shows them when the page stops answering)
+                    else -> note(text)
                 }
                 return true
             }

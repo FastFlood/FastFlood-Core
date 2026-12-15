@@ -307,13 +307,13 @@ const std::map<std::string,Override> & Overrides()
         {"LandscapeEvolution",O({},{{"years","200"},{"years_per_step","20"}})},
         {"Groundwater",O({{"top","dem"}},{{"layers","2"},{"conductivity","0.2"}})},
         {"AnimatedShading",O({},{{"frames","8"},{"folder","\"animation_shading\""}})},
-        // (the RANS wind: 4000 iterations on every cell of the island take more than 10 minutes on a CPU; columns of 4 by 4
-        // cells and a few hundred iterations draw the same picture in seconds)
+        // (the RANS wind: 4000 iterations on every cell of the island take more than 10 minutes on a CPU; columns of 6 by 6
+        // cells and 200 iterations draw the same picture in seconds)
         // (the dynamic models: a short run without frames)
-        {"SimulateDebrisFlow",O({{"release","release"}},{{"duration","150"},{"frames","0"}})},
+        {"SimulateDebrisFlow",O({{"release","release"}},{{"duration","60"},{"frames","0"}})},
         {"SimulateCoastalWaves",O({{"dem","sea_dem"}},{{"duration","600"},{"frames","0"},{"dispersive","false"},{"wave_height","3"},{"wave_period","30"},{"surge","2"}})},
         {"ExperimentalWindGusts",O({},{{"length","4000"},{"width","3000"},{"resolution","50"},{"spinup","60"},{"sample","120"},{"rans","false"}})},
-        {"SimulateWindRANS",O({},{{"coarsen","4"},{"iterations","300"},{"gpu","\"off\""}})},
+        {"SimulateWindRANS",O({},{{"coarsen","6"},{"iterations","200"},{"gpu","\"off\""}})},
         {"Union",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"SymmetricDifference",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"Identity",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},

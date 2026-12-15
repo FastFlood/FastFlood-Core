@@ -51,11 +51,13 @@ function alog(t) {
 // the threads of the program are workers: how many are made (a program that waits for more threads than were made at
 // the start hangs, as a new one needs this page to be free)
 let nWorkers = 0;
+let running = false;
 {
   const W = window.Worker;
   window.Worker = function (u, o) {
     nWorkers++;
-    if (nWorkers <= 2 || nWorkers % 4 === 0) alog('thread workers made: ' + nWorkers);
+    if (running) alog('a thread worker is made while the program runs (' + nWorkers + ' now): all workers made at the start are in use; a new one can start only when the page is free');
+    else if (nWorkers <= 2 || nWorkers % 4 === 0) alog('thread workers made: ' + nWorkers);
     return new W(u, o);
   };
   window.Worker.prototype = W.prototype;
@@ -128,7 +130,7 @@ var Module = {
     // again once the main function hands over to its frames, then the Android app hides its start log)
     setTimeout(() => {
       start.remove(); window.dispatchEvent(new Event('resize')); Module.canvas.focus();
-      alog('running');
+      alog('running'); running = true;
       try { if (window.FastHazardAndroid) FastHazardAndroid.started(); } catch (e) { }
     }, 300);
   },
