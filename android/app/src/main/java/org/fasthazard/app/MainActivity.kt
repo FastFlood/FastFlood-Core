@@ -248,6 +248,15 @@ class MainActivity : ComponentActivity() {
         web.destroy()
         super.onDestroy()
     }
+
+    // the start log at any time: the volume-down key shows and hides it
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            logPanel.visibility = if (logPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
 }
 
 /**
@@ -273,14 +282,5 @@ class IsolatedAssets(activity: ComponentActivity) : WebViewAssetLoader.PathHandl
             "Cache-Control" to "no-cache",
         )
         return r
-    }
-
-    // the start log at any time: the volume-down key shows and hides it
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            logPanel.visibility = if (logPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
     }
 }
