@@ -163,6 +163,11 @@ int main(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores",0));
         FF::cout << "try setting threads to"<< g_parser.GetValueI("cores",0)<<std::endl;
     }
+#ifdef __EMSCRIPTEN__
+    // (in a page this is the thread of the page itself: the threads of OpenMP start with the first parallel loop of the
+    // program, not here; the line says how many there will be, for the start log of the Android app)
+    FF::coutI << "Threads: " << omp_get_max_threads() << " (" << std::thread::hardware_concurrency() << " cores)" << std::endl;
+#else
     #pragma omp parallel
     {
         #pragma omp single
@@ -175,6 +180,7 @@ int main(int argc, const char ** argv)
         }
 
     }
+#endif
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -240,6 +246,10 @@ int main(int argc, const char ** argv)
 
     auto t1 = std::chrono::high_resolution_clock::now();
 
+#ifdef __EMSCRIPTEN__
+    // (the steps of the start in a page, for the start log of the Android app: where it is if it stops)
+    FF::coutI << "Start: GDAL" << std::endl;
+#endif
     CLIInitGDAL();
 
 #if FF_HAS_VISUAL
@@ -256,7 +266,13 @@ int main(int argc, const char ** argv)
         {
             FHSplashShow();
         }
+#ifdef __EMSCRIPTEN__
+        FF::coutI << "Start: the interface" << std::endl;
+#endif
         int init = InitializeApp();
+#ifdef __EMSCRIPTEN__
+        FF::coutI << "Start: the interface is ready" << std::endl;
+#endif
         if(splash)
         {
             FHSplashClose(0.8);

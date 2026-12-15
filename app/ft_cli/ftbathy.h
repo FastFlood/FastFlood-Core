@@ -10,6 +10,9 @@
 #include "../../model/tsunami/tsbathy.h"
 #include "gdal_utils.h"
 #include "gdal_priv.h"
+#include "gdal_version.h"
+#include "cpl_conv.h"
+#include "cpl_vsi_error.h"
 #include <string>
 #include <vector>
 
@@ -17,14 +20,35 @@
 // them); false with err when none could be read
 inline bool FTWarpFiles(GeoMapf & target, const std::vector<std::string> & paths, std::string & err, const char * method = "bilinear")
 {
+    // tiles on the web (/vsicurl/): GDAL opens only the file itself (by default it first reads the listing of the folder
+    // on the server, and takes a file that is not in it, or a listing it can not read, as missing: the open then fails
+    // without a message), names the program to the server, and tries again after a refused or failed request. Only for
+    // this thread and these opens.
+    CPLConfigOptionSetter readdir("GDAL_DISABLE_READDIR_ON_OPEN","EMPTY_DIR",true);
+    CPLConfigOptionSetter agent("GDAL_HTTP_USERAGENT","FastHazard (GDAL " GDAL_RELEASE_NAME ")",true);
+    CPLConfigOptionSetter retry("GDAL_HTTP_MAX_RETRY","3",true);
+    CPLConfigOptionSetter delay("GDAL_HTTP_RETRY_DELAY","2",true);
+    CPLConfigOptionSetter timeout("GDAL_HTTP_TIMEOUT","120",true);
     std::vector<GDALDatasetH> src;
+    std::string why;
     for(const std::string & p : paths)
     {
+        CPLErrorReset();
+        VSIErrorReset();
         GDALDatasetH h = GDALOpenEx(p.c_str(),GDAL_OF_RASTER | GDAL_OF_READONLY,nullptr,nullptr,nullptr);
-        if(h != nullptr) src.push_back(h);
-        else FF::coutI << "[FastTsunami] Could not open " << p << std::endl;
+        if(h != nullptr) { src.push_back(h); continue; }
+        // why: the answer of the server or of curl (a certificate, a refused request), else what GDAL says
+        std::string w = VSIGetLastErrorMsg();
+        if(w.empty()) w = CPLGetLastErrorMsg();
+        if(w.empty() && p.rfind("/vsicurl/",0) == 0) w = "no answer, or not a raster (check the address in a browser, and the connection)";
+        FF::coutI << "[FastTsunami] Could not open " << p << (w.empty()? "" : ": " + w) << std::endl;
+        if(why.empty()) why = w;
     }
-    if(src.empty()) { err = "none of the bathymetry could be read (" + std::to_string(paths.size()) + " files)"; return false; }
+    if(src.empty())
+    {
+        err = "none of the bathymetry could be read (" + std::to_string(paths.size()) + " files)" + (why.empty()? "" : ": " + why);
+        return false;
+    }
     GDALDriver * mem = GetGDALDriverManager()->GetDriverByName("MEM");
     if(mem == nullptr) { err = "no MEM driver"; for(auto h : src) GDALClose(h); return false; }
     int nr = target.nrRows(), nc = target.nrCols();
