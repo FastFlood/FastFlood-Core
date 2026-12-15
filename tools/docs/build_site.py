@@ -61,6 +61,8 @@ REPO_PAGES = {
     "documentation/adding-a-tool.md": "develop/adding-a-tool.md",
     "documentation/rendering-and-gpu.md": "develop/rendering-and-gpu.md",
     "documentation/dynamic-models.md": "develop/dynamic-models.md",
+    "documentation/tsunami.md": "develop/tsunami.md",
+    "documentation/structures.md": "develop/structures.md",
     "SECURITY.md": "develop/security.md",
     "CODE_OF_CONDUCT.md": "develop/code-of-conduct.md",
     "CONTRIBUTORS.md": "develop/contributors.md",
@@ -74,6 +76,8 @@ DEV_TITLES = {
     "develop/adding-a-tool.md": "Adding a tool",
     "develop/rendering-and-gpu.md": "Rendering and the GPU",
     "develop/dynamic-models.md": "Dynamic models",
+    "develop/tsunami.md": "Tsunami",
+    "develop/structures.md": "Structures and their loads",
     "develop/api.md": "API reference",
     "develop/styleguide.md": "Style guide",
     "develop/contributing.md": "Contributing",
@@ -434,6 +438,8 @@ class Builder:
             # (the house icon of the model: a small picture beside the title)
             text = re.sub(r"^!\[([^\]]*?) Logo\]\(([^)]+)\)\s*$", r"![\1](\2){ .fh-icon }", text, flags=re.M)
             text = re.sub(r"^# (.*) CLI Documentation\s*$", r"# \1", text, count=1, flags=re.M)
+            # (links to the documents of the repository: to their pages, else to GitHub)
+            text = self.fix_links(text, f"cli/{f.name}", f"documentation/cli/{f.name}")
             write(self.src / "cli" / f.name, github_lists(text))
             self.cli[f.stem] = f"cli/{f.name}"
             names[f.stem] = f.stem
@@ -472,6 +478,8 @@ class Builder:
             target = os.path.normpath(base / path).replace("\\", "/")
             if target in REPO_PAGES:
                 return f"[{label}]({rel(REPO_PAGES[target], page)}{'#' + frag if frag else ''})"
+            if re.match(r"^documentation/cli/[^/]+\.md$", target):     # another command line program: its page
+                return f"[{label}]({rel('cli/' + Path(target).name, page)}{'#' + frag if frag else ''})"
             kind = "tree" if (ROOT / target).is_dir() else "blob"
             return f"[{label}]({REPO_URL}/{kind}/{REF}/{target}{'#' + frag if frag else ''})"
         return re.sub(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)", repl, text)
@@ -514,7 +522,8 @@ class Builder:
         idx += ["</div>", ""]
         write(self.src / "develop" / "index.md", "\n".join(idx))
         order = ["develop/overview.md", "develop/build.md", "develop/architecture.md", "develop/code-map.md",
-                 "develop/api.md", "develop/adding-a-tool.md", "develop/rendering-and-gpu.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
+                 "develop/api.md", "develop/adding-a-tool.md", "develop/rendering-and-gpu.md", "develop/dynamic-models.md",
+                 "develop/tsunami.md", "develop/structures.md", "develop/styleguide.md", "develop/contributing.md", "develop/security.md",
                  "develop/code-of-conduct.md", "develop/contributors.md", "develop/third-party.md"]
         return ["develop/index.md"] + [{DEV_TITLES[p]: p} for p in order if (self.src / p).exists()]
 

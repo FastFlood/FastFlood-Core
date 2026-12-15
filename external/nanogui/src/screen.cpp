@@ -50,6 +50,21 @@ std::map<GLFWwindow *, Screen *> __nanogui_screens;
 
 #if defined(NANOGUI_GLAD)
 static bool gladInitialized = false;
+
+/* FastHazard: in the browser (WebGL 2) the program puts its own glShaderSource and glLinkProgram in the function
+   pointers of glad, which rewrite its desktop shaders (and those of NanoVG, #version 150 core) for GLSL ES 3.00
+   (InstallPortableShaders, visualization/gl/glutil.cpp). Loading glad again here would put those of the driver back,
+   and NanoVG's shaders would not compile: the program's own are kept. */
+struct FHKeepPortableShaders {
+#if defined(__EMSCRIPTEN__)
+    PFNGLSHADERSOURCEPROC shaderSource = glad_glShaderSource;
+    PFNGLLINKPROGRAMPROC linkProgram = glad_glLinkProgram;
+    ~FHKeepPortableShaders() {
+        if (shaderSource != nullptr) glad_glShaderSource = shaderSource;
+        if (linkProgram != nullptr) glad_glLinkProgram = linkProgram;
+    }
+#endif
+};
 #endif
 
 /* Calculate pixel ratio for hi-dpi devices. */
@@ -178,7 +193,8 @@ Screen::Screen(const Vector2i &size, const std::string &caption, bool resizable,
 #if defined(NANOGUI_GLAD)
     if (!gladInitialized) {
         gladInitialized = true;
-        if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress))
+        [[maybe_unused]] FHKeepPortableShaders keep;
+        if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
             throw std::runtime_error("Could not initialize GLAD!");
         glGetError(); // pull and ignore unhandled errors like GL_INVALID_ENUM
     }
@@ -345,6 +361,7 @@ void Screen::initialize(GLFWwindow *window, bool shutdownGLFWOnDestruct) {
 #if defined(NANOGUI_GLAD)
     if (!gladInitialized) {
         gladInitialized = true;
+        [[maybe_unused]] FHKeepPortableShaders keep;
         if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
             throw std::runtime_error("Could not initialize GLAD!");
         glGetError(); // pull and ignore unhandled errors like GL_INVALID_ENUM
