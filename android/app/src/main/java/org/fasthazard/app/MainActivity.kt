@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -60,10 +61,13 @@ class MainActivity : ComponentActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private val t0 = SystemClock.elapsedRealtime()
     @Volatile private var started = false
+    // the program drew its first frame (it prints "Frame 1: drawn", app/fh/app.cpp)
+    @Volatile private var drawn = false
     private var lastAnswer = SystemClock.elapsedRealtime()
 
     private fun note(line: String) {
         Log.i("FastHazard", line)
+        if (line.contains("Frame 1: drawn")) drawn = true
         ui.post {
             val s = (SystemClock.elapsedRealtime() - t0) / 1000.0
             log.addLast(String.format("%6.1f s  %s", s, line))
@@ -128,6 +132,14 @@ class MainActivity : ComponentActivity() {
             @JavascriptInterface fun started() {
                 started = true
                 ui.post { logPanel.visibility = View.GONE }
+                // a page that answers but whose program draws nothing: the panel comes back when the first frame is
+                // not drawn 15 s after the start
+                ui.postDelayed({
+                    if (!drawn) {
+                        note("the first frame is not drawn 15 s after the start")
+                        logPanel.visibility = View.VISIBLE
+                    }
+                }, 15000)
             }
             @JavascriptInterface fun log(line: String) = note(line)
         }, "FastHazardAndroid")
@@ -261,5 +273,14 @@ class IsolatedAssets(activity: ComponentActivity) : WebViewAssetLoader.PathHandl
             "Cache-Control" to "no-cache",
         )
         return r
+    }
+
+    // the start log at any time: the volume-down key shows and hides it
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            logPanel.visibility = if (logPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 }

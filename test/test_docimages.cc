@@ -314,6 +314,9 @@ const std::map<std::string,Override> & Overrides()
         {"SimulateCoastalWaves",O({{"dem","sea_dem"}},{{"duration","600"},{"frames","0"},{"dispersive","false"},{"wave_height","3"},{"wave_period","30"},{"surge","2"}})},
         {"ExperimentalWindGusts",O({},{{"length","4000"},{"width","3000"},{"resolution","50"},{"spinup","60"},{"sample","120"},{"rans","false"}})},
         {"SimulateWindRANS",O({},{{"coarsen","6"},{"iterations","200"},{"gpu","\"off\""}})},
+        // (the multi-hazard model: an hour of storm and rain, with the wind field every 10 minutes, takes hours on a small
+        // computer; the debris released high up for a minute, with the landslides and boulders, without the storm)
+        {"ExperimentalMultiHazard",O({{"release","release"}},{{"processes","\"landslides,bodies\""},{"duration","60"},{"wind_speed","0"},{"frames","0"},{"gpu","\"off\""}})},
         {"Union",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"SymmetricDifference",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
         {"Identity",O({{"shapes","districts"},{"overlay","zone"}},{},{},"source")},
