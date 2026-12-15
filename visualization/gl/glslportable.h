@@ -147,15 +147,18 @@ inline std::string PortableShaderSource(const std::string & src, int stage, Dial
     }else
     {
         re(R"(\bvarying\b)","in");
-        if(std::regex_search(s,std::regex(R"(\bgl_FragColor\b)")))
+        // gl_FragColor and gl_FragData[0] become the output of the shader: its own if it declares one (NanoVG has
+        // out vec4 outColor, and gl_FragColor in a branch of the preprocessor that is not compiled: a second output
+        // would need explicit locations in GLSL ES), else fh_FragColor
+        std::smatch own;
+        const bool has_own = std::regex_search(s,own,std::regex(R"(\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\s+(\w+)\s*;)"));
+        const std::string color = has_own? own[1].str() : std::string("fh_FragColor");
+        const bool uses = std::regex_search(s,std::regex(R"(\bgl_FragColor\b|\bgl_FragData\s*\[\s*0\s*\])"));
+        if(uses)
         {
-            re(R"(\bgl_FragColor\b)","fh_FragColor");
-            outs = "out vec4 fh_FragColor;\n";
-        }
-        if(std::regex_search(s,std::regex(R"(\bgl_FragData\s*\[\s*0\s*\])")))
-        {
-            re(R"(\bgl_FragData\s*\[\s*0\s*\])","fh_FragColor");
-            if(outs.empty()) outs = "out vec4 fh_FragColor;\n";
+            re(R"(\bgl_FragColor\b)",color.c_str());
+            re(R"(\bgl_FragData\s*\[\s*0\s*\])",color.c_str());
+            if(!has_own) outs = "out vec4 fh_FragColor;\n";
         }
     }
     // a precision for everything that has one: what desktop GLSL does by default

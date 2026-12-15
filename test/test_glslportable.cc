@@ -62,6 +62,21 @@ TEST(GLSLPortable, VertexAndFragmentForWebGL2)
     EXPECT_EQ(inits[1].value,"vec3(1.0, 0.5, 0.0)");
 }
 
+// a fragment shader with its own output and gl_FragColor in a branch that is not compiled (the shader of NanoVG, the
+// interface): one output, its own; a second one would need explicit locations in GLSL ES
+TEST(GLSLPortable, OwnFragmentOutputIsKept)
+{
+    std::string fs = PortableShaderSource(
+        "#version 150 core\n#define NANOVG_GL3 1\n#ifdef NANOVG_GL3\n\tout vec4 outColor;\n#endif\n"
+        "void main() {\n\tvec4 result = vec4(1.0);\n#ifdef NANOVG_GL3\n\toutColor = result;\n#else\n"
+        "\tgl_FragColor = result;\n#endif\n}\n",1,Dialect::WebGL2);
+    EXPECT_EQ(fs.rfind("#version 300 es\n",0),0u);
+    const std::regex out(R"(\bout\s+vec4\b)");
+    EXPECT_EQ(std::distance(std::sregex_iterator(fs.begin(),fs.end(),out),std::sregex_iterator()),1);
+    EXPECT_FALSE(Has(fs,R"(fh_FragColor|gl_FragColor)"));
+    EXPECT_TRUE(Has(fs,R"(outColor = result;)"));
+}
+
 TEST(GLSLPortable, MacOSIsGLSL410)
 {
     std::string s = PortableShaderSource("#version 430\n#extension GL_ARB_explicit_uniform_location : require\nvoid main(){}\n",2,Dialect::MacOS);
