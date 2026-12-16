@@ -98,4 +98,9 @@ target_link_options(fasthazard_app PRIVATE
   "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain"
   # (SHELL: each option with its file stays a pair: CMake would merge two plain "--preload-file" into one)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/examples/data@/examples\""
-  "SHELL:--preload-file \"${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db\"")
+  "SHELL:--preload-file \"${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db\""
+  # the fonts of the interface (Inter and the icons of Lucide: without them the icons are question marks) and the small
+  # files it reads: /data, where DataFolder() finds them from the current folder (visualization/ui/fhui.cpp)
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/fonts@/data/fonts\""
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/models@/data/models\""
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/adaptation@/data/adaptation\"")

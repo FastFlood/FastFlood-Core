@@ -29,6 +29,9 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -122,6 +125,16 @@ class MainActivity : ComponentActivity() {
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(logPanel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels * 0.4).toInt(), Gravity.BOTTOM))
         setContentView(root)
+        // Android 15 and later draw the app behind the status bar, the navigation bar and the camera (edge to edge):
+        // the page gets the room between them, and above the keyboard when it is open (else it covers what is typed)
+        root.setBackgroundColor(0xFFF1F5F9.toInt())     // (the background of the light theme, visualization/ui/fhui.cpp)
+        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = true
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
         note("FastHazard ${packageManager.getPackageInfo(packageName, 0).versionName}; WebView " +
              (WebViewCompat.getCurrentWebViewPackage(this)?.let { "${it.packageName} ${it.versionName}" } ?: "unknown") +
              "; Android ${android.os.Build.VERSION.RELEASE}; ${Runtime.getRuntime().availableProcessors()} cores")

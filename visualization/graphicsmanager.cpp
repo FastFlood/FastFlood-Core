@@ -78,6 +78,15 @@ int GraphicsManager::CreateWindowAndContext()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 4);
 #endif
+#if defined(__EMSCRIPTEN__)
+    // in a page: the canvas gets the pixels of the screen (devicePixelRatio, 3.5 on a phone) and the window stays in the
+    // pixels of the page, as a window on a Retina screen; else every pixel is drawn 3.5 times as large, and the text is
+    // blurred (Dear ImGui draws its fonts at the density of the framebuffer)
+#ifndef GLFW_SCALE_TO_MONITOR
+#define GLFW_SCALE_TO_MONITOR 0x0002200C   // (GLFW 3.3, as Emscripten has it)
+#endif
+    glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+#endif
 
     m_Window = glfwCreateWindow(m_width, m_height,FHGetAppConfig().name.c_str(),NULL,NULL);
 
