@@ -436,7 +436,16 @@ inline int FDCallModel(FDInputs &input)
                     }
                 }
 
-                auto m_b = FastDrought::AnalyzeDroughtRuns(months_base);
+                //only the months of the season (cropping window) count in the metrics; the water
+                //balance and soil storage above still run over all months
+                auto analyze_season = [&input](const std::vector<FastDrought::MonthlyWaterBalance>& v) {
+                    if (!input.season_active) return FastDrought::AnalyzeDroughtRuns(v);
+                    std::vector<FastDrought::MonthlyWaterBalance> seasonal = v;
+                    for (int mm = 0; mm < (int)seasonal.size(); ++mm)
+                        if (!input.InSeason(mm)) seasonal[mm].is_valid = false;
+                    return FastDrought::AnalyzeDroughtRuns(seasonal);
+                };
+                auto m_b = analyze_season(months_base);
                 FastDrought::CellRunHazardMetrics m_s = m_b;
                 FastDrought::CellRunHazardMetrics m_u = m_b;
 
@@ -448,7 +457,7 @@ inline int FDCallModel(FDInputs &input)
                     {
                         months_scen[m] = FastDrought::ApplyScenarioAndAdaptation(months_base[m], dist, mod_adapt, &scen_soil_storage);
                     }
-                    m_s = FastDrought::AnalyzeDroughtRuns(months_scen);
+                    m_s = analyze_season(months_scen);
 
                     if (has_adaptation_forcing)
                     {
@@ -458,7 +467,7 @@ inline int FDCallModel(FDInputs &input)
                         {
                             months_unadapt[m] = FastDrought::ApplyScenarioAndAdaptation(months_base[m], dist, mod_unadapt, &unadapt_soil_storage);
                         }
-                        m_u = FastDrought::AnalyzeDroughtRuns(months_unadapt);
+                        m_u = analyze_season(months_unadapt);
                     }
                     else
                     {

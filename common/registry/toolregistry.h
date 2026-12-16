@@ -20,6 +20,7 @@
  * ToolResultHandler, both can be specialized for new types).
  */
 
+#include <algorithm>
 #include <string>
 #include <cstdio>
 #include <vector>
@@ -385,14 +386,16 @@ public:
     bool Cancelled() const { return cancel || GetToolObserver().cancel_all; }
 
     std::string Status() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Status; }
-    std::vector<std::string> LogLines(size_t from = 0) const
+    // the lines of the log from from on, at most count of them
+    std::vector<std::string> LogLines(size_t from = 0, size_t count = std::string::npos) const
     {
         std::lock_guard<std::mutex> lock(m_Mutex);
         if(from >= m_Log.size())
         {
             return {};
         }
-        return std::vector<std::string>(m_Log.begin() + from,m_Log.end());
+        size_t to = from + std::min(count,m_Log.size() - from);
+        return std::vector<std::string>(m_Log.begin() + from,m_Log.begin() + to);
     }
     size_t LogSize() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Log.size(); }
     std::vector<std::shared_ptr<DataItem>> Outputs() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Outputs; }

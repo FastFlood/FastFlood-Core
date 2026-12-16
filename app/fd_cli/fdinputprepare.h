@@ -730,6 +730,24 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
     // 6. Parallel Fetching & Setup of Top 20 Drought Events
     // -------------------------------------------------------------------------
     int num_events = g_drought_num_events; // default 20
+    if (parser.IsArgSet("season"))
+    {
+        const int s = parser.GetValueI("season", 0);
+        const int e = parser.GetValueI("season", 1);
+        if (s >= 1 && s <= 12 && e >= 1 && e <= 12)
+        {
+            input.season_start = s;
+            input.season_end = e;
+            //the whole year is the same as no season
+            input.season_active = !((s == 1 && e == 12) || (e == s - 1) || (s == 1 && e == 0));
+            if (input.season_active)
+                FF::coutI << "[-] Drought metrics for the season of month " << s << " to month " << e << std::endl;
+        }
+        else
+        {
+            FF::coutE << "    [!] -season needs two months between 1 and 12, using the whole year" << std::endl;
+        }
+    }
     if (parser.IsArgSet("events"))
     {
         num_events = std::clamp(parser.GetValueI("events", 0), 1, g_drought_num_events);

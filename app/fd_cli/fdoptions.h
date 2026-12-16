@@ -40,6 +40,7 @@ inline void AddCLDroughtOptions(ArgParser &g_parser)
 
     // Drought Data & Top Events
     g_parser.AddOption("events", "Number of top historical multi-month drought events to process (1 to 20, default 20)", 1, {"INT"}, {"Event count (1..20)"}, false);
+    g_parser.AddOption("season", "Only count drought in these calendar months, e.g. a cropping season (wraps over the year end, e.g. 10 3 is October to March). The water balance still runs over all months", 2, {"INT","INT"}, {"First month (1..12)","Last month (1..12)"}, false);
     g_parser.AddOption("spei", "Provide baseline SPEI as a value or geotiff", 1, {"DOUBLE|STRING"}, {"Value or geotiff path"}, false);
     g_parser.AddOption("d_spei", "Download SPEI distribution and events automatically", 0, {}, {}, false);
     g_parser.AddOption("precip", "Provide baseline precipitation value or geotiff", 1, {"DOUBLE|STRING"}, {"Value in mm/month or geotiff path"}, false);

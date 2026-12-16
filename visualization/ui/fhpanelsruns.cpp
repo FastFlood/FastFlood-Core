@@ -9,6 +9,41 @@
 
 // --- runs ---------------------------------------------------------------------------------------------------------------
 
+// the command of a run of a command line program (as its log shows it, the key as <KEY>), to paste in a terminal: it
+// goes to the run folder first, where the program writes its files (PowerShell on Windows, a POSIX shell elsewhere)
+static std::string FHRunCommandForTerminal(const std::string & run_dir, const std::string & command)
+{
+    std::string dir;
+#ifdef _WIN32
+    for(char ch : run_dir) dir += ch == '\''? std::string("''") : std::string(1,ch);
+    return "Set-Location -LiteralPath '" + dir + "'\n& " + command;
+#else
+    for(char ch : run_dir) dir += ch == '\''? std::string("'\\''") : std::string(1,ch);
+    return "cd '" + dir + "' && " + command;
+#endif
+}
+
+// copies the command of a run to the clipboard, and says so
+static void FHCopyRunCommand(FHShell & shell, const std::string & run_dir, const std::string & command)
+{
+    ImGui::SetClipboardText(FHRunCommandForTerminal(run_dir,command).c_str());
+    shell.Message("Command copied",command.find("<KEY>") != std::string::npos? "Put your API key in place of <KEY> before you run it" : command,1);
+}
+
+// the run folder and the command of a running or finished run, from the first lines of its log (CLIRunProgram writes
+// them there); false for a run that is not of a command line program
+static bool FHRunCommandOfLog(const ToolContext & ctx, std::string & run_dir, std::string & command)
+{
+    run_dir.clear();
+    command.clear();
+    for(const std::string & l : ctx.LogLines(0,20))
+    {
+        if(run_dir.empty() && l.rfind("Run folder: ",0) == 0) run_dir = l.substr(12);
+        else if(command.empty() && l.rfind("> ",0) == 0) command = l.substr(2);
+    }
+    return !run_dir.empty() && !command.empty();
+}
+
 void FHShell::DrawRuns()
 {
     const FHUI::Palette & c = FHUI::Colors();
@@ -279,6 +314,22 @@ void FHShell::DrawRuns()
                     }
                 }
                 if(ImGui::IsItemHovered()) FHUI::ShowTooltip(e.run_dir);
+                // the command of the run (command.txt in its folder, written by CLIRunProgram)
+                std::string cp = (std::filesystem::path(e.run_dir) / "command.txt").string();
+                if(std::filesystem::exists(cp,ec))
+                {
+                    ImGui::SameLine();
+                    if(ImGui::SmallButton(ICON_LC_TERMINAL " Command"))
+                    {
+                        std::ifstream cf(cp);
+                        std::string command;
+                        if(std::getline(cf,command) && !command.empty())
+                        {
+                            FHCopyRunCommand(*this,e.run_dir,command);
+                        }
+                    }
+                    if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Copies the command of this run, to run it again in a terminal");
+                }
             }
             //the settings of the run (settings.json in its folder): view them, or load them in the form
             static std::string settings_open;
@@ -437,21 +488,38 @@ void FHShell::DrawRuns()
             {
                 m_Window->Command("RunCancel(" + std::to_string(sel->id) + ")");
             }
+            ImGui::SameLine();
         }else
         {
             std::vector<std::shared_ptr<DataItem>> outs = sel->ctx->Outputs();
-            if(!outs.empty() && ImGui::SmallButton(ICON_LC_MAP_PIN " Show results"))
+            if(!outs.empty())
             {
-                bool first = true;
-                for(const auto & o : outs)
+                if(ImGui::SmallButton(ICON_LC_MAP_PIN " Show results"))
                 {
-                    if(o->Kind() == DataKind::Raster || o->Kind() == DataKind::Vector)
+                    bool first = true;
+                    for(const auto & o : outs)
                     {
-                        m_Window->ShowData(o,first);
-                        first = false;
+                        if(o->Kind() == DataKind::Raster || o->Kind() == DataKind::Vector)
+                        {
+                            m_Window->ShowData(o,first);
+                            first = false;
+                        }
                     }
                 }
+                ImGui::SameLine();
             }
+        }
+        std::string run_dir, command;
+        if(FHRunCommandOfLog(*sel->ctx,run_dir,command))
+        {
+            if(ImGui::SmallButton(ICON_LC_TERMINAL " Copy command"))
+            {
+                FHCopyRunCommand(*this,run_dir,command);
+            }
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Copies the command of this run, to run it again in a terminal");
+        }else
+        {
+            ImGui::NewLine();
         }
         if(!sel->ctx->error.empty())
         {

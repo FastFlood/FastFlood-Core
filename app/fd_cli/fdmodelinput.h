@@ -65,6 +65,18 @@ struct FDInputs
     std::shared_ptr<GeoMapf> clim_rain_map = nullptr;    // Spatially distributed rainfall multiplier
     std::shared_ptr<GeoMapf> clim_wind_map = nullptr;    // Spatially distributed wind scaling factor
 
+    // Season (cropping window): only these calendar months count in the drought metrics.
+    // The water balance (soil storage) still runs over all 12 months of an event.
+    bool season_active = false;
+    int season_start = 1;                                // 1..12
+    int season_end = 12;                                 // 1..12, may be before season_start (wraps over the year end)
+    bool InSeason(int month0) const                      // month0: 0..11
+    {
+        if (!season_active) return true;
+        const int s = season_start - 1, e = season_end - 1;
+        return (s <= e) ? (month0 >= s && month0 <= e) : (month0 >= s || month0 <= e);
+    }
+
     // Physical Adaptation Options
     bool has_adaptations = false;
     float adapt_irrigation_supply = 0.0f;               // Uniform agricultural irrigation supply [mm/month]

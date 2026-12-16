@@ -69,6 +69,7 @@ inline void AddCLSlideOptions(ArgParser &g_parser)
     g_parser.AddOption("pga","Provide Peak Ground Acceleration (PGA) as a value or geotiff",1,{"DOUBLE|STRING"},{"Value or path to geotiff file"},false);
     g_parser.AddOption("theta","Provide soil moisture (theta) as a value or geotiff",1,{"DOUBLE|STRING"},{"Value or path to geotiff file"},false);
     g_parser.AddOption("sd","Provide soil depth as a value or geotiff",1,{"DOUBLE|STRING"},{"Value or path to geotiff file"},false);
+    g_parser.AddOption("flood","Provide flood water heights (meter) as a geotiff, e.g. the maximum water height of a FastFlood run; the runout flows into this water. Resampled to the elevation model when it has another grid",1,{"STRING"},{"Path or url of the geotiff file"},false);
     g_parser.AddOption("d_pga","Download PGA map automatically",0,{},{},false);
     g_parser.AddOption("d_sd","Download Soil Depth map automatically",0,{},{},false);
     g_parser.AddOption("d_sus","Download Landslide Susceptibility map automatically",1,{"INT"},{"return period, in years, between 2 and 1000"},false);

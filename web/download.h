@@ -8,214 +8,212 @@
 #include <optional>
 #include <future>
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 #include <memory>
 #include "../geospatial/map/map.h"
 #include "../geospatial/shape/shapefile.h"
-inline std::size_t DownloadFilesStringAndWait_InternalDatacallback(
-            const char* in,
-            std::size_t size,
-            std::size_t num,
-            std::string* out)
-    {
-        const std::size_t totalBytes(size * num);
-        out->append(in, totalBytes);
-        return totalBytes;
-    }
+#include "../common/threading/background.h"
 
-
-
-template<typename T>
-inline std::vector<std::optional<std::string>> DownloadFileStringAndWait(const std::vector<std::string> furls,const std::vector<std::string> json_post,T f)
+// downloads of many files at once (the curl multi interface), shared by the functions below
+//  - a dead or stalled connection fails after a while instead of holding the run forever: no connection within
+//    CONNECT_S, or not a byte for STALL_S, ends that transfer, and it is tried again (ATTEMPTS in all, with a pause that
+//    grows in between); the log says so
+//  - a busy server (408, 429, 5xx) is tried again too; any other answer, also 4xx, is the answer (the callers read it)
+//  - every attempt starts with empty data: a partial answer is never glued to the next one
+//  - the program closing ends the downloads
+namespace fhdownload
 {
-    //first attempt
+    constexpr int  ATTEMPTS  = 4;
+    constexpr long CONNECT_S = 20;
+    constexpr long STALL_S   = 45;
 
-    std::vector<std::optional<std::string>> ret = {};
-
-    int n_urls = furls.size();
-    if(n_urls == 0)
+    struct Options
     {
-        return{};
+        long timeout_s = 1000;                  // the whole transfer at most (a large file on a slow connection)
+        const char * user_agent = nullptr;
+    };
+
+    inline std::size_t Append(char * in, std::size_t size, std::size_t num, void * out)
+    {
+        static_cast<std::string *>(out)->append(in,size * num);
+        return size * num;
     }
 
-
-    std::vector<std::string> httpData;
-    std::vector<bool> is_done;
-
-    for(int i = 0; i< n_urls; i++)
+    // whether a transfer that ended like this is worth another attempt
+    inline bool TryAgain(CURLcode rc, long status)
     {
-
-        httpData.push_back(std::string());
-        is_done.push_back(false);
-    }
-
-    //multiple attempts for downloads
-    int attempts = 0;
-    bool to_do = true;
-    while(to_do == true && attempts < 5)
-    {
-        attempts +=1;
-        to_do = false;
-        CURLMsg *msg; /* for picking up messages with the transfer status */
-        int msgs_left; /* how many messages are left */
-
-        std::vector<CURL *>handles;
-        std::vector<long> httpcodes;
-        CURLM *multi_handle;
-
-        bool do_clean_error = false;
-        /* Allocate one CURL handle per transfer */
-        for(int i = 0; i< n_urls; i++)
+        if(rc != CURLE_OK)
         {
-            if(is_done[i])
+            return rc != CURLE_UNSUPPORTED_PROTOCOL && rc != CURLE_URL_MALFORMAT && rc != CURLE_WRITE_ERROR;
+        }
+        return status == 408 || status == 429 || status >= 500;
+    }
+
+    // waits seconds, or less when the program closes
+    inline void Pause(int seconds)
+    {
+        for(int i = 0; i < seconds * 10 && !FHBackgroundStopping(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+    }
+
+    // the answers to urls[first, last) (with the body posts[i] as a POST when there is one), in their order; nullopt
+    // for the ones that failed every attempt
+    inline std::vector<std::optional<std::string>> Range(const std::vector<std::string> & urls, const std::vector<std::string> & posts, size_t first, size_t last, const Options & o = {})
+    {
+        enum State : char { PENDING, OK, FAILED };
+        const size_t n = last - first;
+        std::vector<std::string> data(n);
+        std::vector<State> state(n,PENDING);
+        std::vector<std::string> why(n);            // what went wrong with each one, the last time
+        for(int attempt = 1; attempt <= ATTEMPTS && !FHBackgroundStopping(); attempt++)
+        {
+            CURLM * multi = curl_multi_init();
+            if(multi == nullptr)
             {
-                handles.push_back(nullptr);
-                continue;
-            }
-            CURL * curl = curl_easy_init();
-            if(curl == nullptr)
-            {
-                do_clean_error =true;
                 break;
             }
-            FF::cout << "Download url: " << furls[i].data() << std::endl;
-            curl_easy_setopt(curl, CURLOPT_URL, furls[i].data());
-            curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10);
-            curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-            curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, false);
-            if(json_post[i].size() > 0)
+            std::vector<CURL *> handles;
+            for(size_t i = 0; i < n; i++)
             {
-                curl_easy_setopt(curl, CURLOPT_POSTFIELDS,json_post[i].data());
-                curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,json_post[i].size());
-            }else
-            {
-                curl_easy_setopt(curl, CURLOPT_POST,0);
-            }
-
-
-            curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, DownloadFilesStringAndWait_InternalDatacallback);
-            httpcodes.push_back(0);
-            curl_easy_setopt(curl, CURLOPT_WRITEDATA, &httpData[i]);
-
-            //curl_easy_perform(curl);
-            //curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
-            //curl_easy_cleanup(curl);
-
-            handles.push_back(curl);
-
-        }
-
-        if(do_clean_error)
-        {
-            for(int i = 0; i < handles.size(); i++)
-            {
-                if(handles[i] != nullptr)
+                if(state[i] != PENDING)
                 {
-                    curl_easy_cleanup(handles[i]);
+                    continue;
                 }
-            }
-            return {};
-        }
-
-        /* init a multi stack */
-        multi_handle = curl_multi_init();
-
-        /* add the individual transfers */
-        for(int i = 0; i< n_urls; i++)
-        {
-            if(handles[i] != nullptr)
-            {
-                curl_multi_add_handle(multi_handle, handles[i]);
-            }
-        }
-
-        int still_running = 1; /* keep number of running handles */
-
-        while(still_running) {
-            CURLMcode mc = curl_multi_perform(multi_handle, &still_running);
-
-            if(still_running)
-            {
-              /* wait for activity, timeout or "nothing" */
-              mc = curl_multi_poll(multi_handle, NULL, 0, 1000, NULL);
-            }
-
-            if(mc)
-            {
-              break;
-            }
-        }
-
-        /* See how the transfers went */
-        /* !checksrc! disable EQUALSNULL 1 */
-        while((msg = curl_multi_info_read(multi_handle, &msgs_left)) != NULL) {
-            if(msg->msg == CURLMSG_DONE) {
-              int idx;
-
-              /* Find out which handle this message is about */
-              for(idx = 0; idx<n_urls; idx++) {
-                int found = (msg->easy_handle == handles[idx]);
-                if(msg->data.result == 0)
+                CURL * c = curl_easy_init();
+                if(c == nullptr)
                 {
-                    is_done[idx] = true;
-
+                    continue;
                 }
-                if(found)
-                  break;
-              }
-              //printf("HTTP transfer completed with status %d\n", msg->data.result);
-              //FF::cout << " data: "  << httpData[idx].size() <<std::endl;
-            }else
-            {
-                int idx;
+                const std::string & url = urls[first + i];
+                const std::string * body = first + i < posts.size() && !posts[first + i].empty()? &posts[first + i] : nullptr;
+                data[i].clear();
+                FF::cout << "Download url: " << url << std::endl;
+                curl_easy_setopt(c,CURLOPT_URL,url.c_str());
+                curl_easy_setopt(c,CURLOPT_PRIVATE,reinterpret_cast<void *>(static_cast<std::uintptr_t>(i)));
+                curl_easy_setopt(c,CURLOPT_FOLLOWLOCATION,1L);
+                curl_easy_setopt(c,CURLOPT_SSL_VERIFYPEER,0L);
+                curl_easy_setopt(c,CURLOPT_TIMEOUT,o.timeout_s);
+                curl_easy_setopt(c,CURLOPT_CONNECTTIMEOUT,CONNECT_S);
+                curl_easy_setopt(c,CURLOPT_LOW_SPEED_LIMIT,1L);
+                curl_easy_setopt(c,CURLOPT_LOW_SPEED_TIME,STALL_S);
+                if(o.user_agent != nullptr)
+                {
+                    curl_easy_setopt(c,CURLOPT_USERAGENT,o.user_agent);
+                }
+                if(body != nullptr)
+                {
+                    curl_easy_setopt(c,CURLOPT_POSTFIELDS,body->data());
+                    curl_easy_setopt(c,CURLOPT_POSTFIELDSIZE,(long)(body->size()));
+                }
+                curl_easy_setopt(c,CURLOPT_WRITEFUNCTION,Append);
+                curl_easy_setopt(c,CURLOPT_WRITEDATA,&data[i]);
+                curl_multi_add_handle(multi,c);
+                handles.push_back(c);
+            }
 
-                /* Find out which handle this message is about */
-                for(idx = 0; idx<n_urls; idx++) {
-                  int found = (msg->easy_handle == handles[idx]);
-                  if(found)
+            int running = 1;
+            while(running > 0 && !FHBackgroundStopping())
+            {
+                if(curl_multi_perform(multi,&running) != CURLM_OK)
+                {
                     break;
                 }
-                //FF::cout << "Message for download " << idx << " " << msg->msg << std::endl;
+                if(running > 0 && curl_multi_poll(multi,nullptr,0,500,nullptr) != CURLM_OK)
+                {
+                    break;
+                }
             }
-        }
 
-        /* remove the transfers and cleanup the handles */
-        for(int i = 0; i < n_urls; i++) {
-            if(handles[i] != nullptr)
+            int left = 0;
+            while(CURLMsg * m = curl_multi_info_read(multi,&left))
             {
-                curl_multi_remove_handle(multi_handle, handles[i]);
-                curl_easy_cleanup(handles[i]);
+                if(m->msg != CURLMSG_DONE)
+                {
+                    continue;
+                }
+                void * p = nullptr;
+                long status = 0;
+                curl_easy_getinfo(m->easy_handle,CURLINFO_PRIVATE,&p);
+                curl_easy_getinfo(m->easy_handle,CURLINFO_RESPONSE_CODE,&status);
+                const size_t i = static_cast<size_t>(reinterpret_cast<std::uintptr_t>(p));
+                const CURLcode rc = m->data.result;
+                if(!TryAgain(rc,status))
+                {
+                    state[i] = rc == CURLE_OK? OK : FAILED;
+                }
+                if(state[i] != OK)
+                {
+                    why[i] = rc != CURLE_OK? std::string(curl_easy_strerror(rc)) : "HTTP " + std::to_string(status);
+                }
             }
-        }
-
-        curl_multi_cleanup(multi_handle);
-
-        for(int i = 0; i< n_urls; i++)
-        {
-            if(!(is_done[i]))
+            for(CURL * c : handles)
             {
-                to_do = true;
+                curl_multi_remove_handle(multi,c);
+                curl_easy_cleanup(c);
+            }
+            curl_multi_cleanup(multi);
+
+            size_t pending = 0;
+            std::string reason;
+            for(size_t i = 0; i < n; i++)
+            {
+                if(state[i] == PENDING && pending++ == 0) reason = why[i];
+            }
+            if(pending == 0)
+            {
                 break;
             }
+            if(attempt < ATTEMPTS)
+            {
+                FF::coutI << "Download: " << pending << " of " << n << " not received (" << reason << "), again in " << 2 * attempt << " s" << std::endl;
+                Pause(2 * attempt);
+            }
         }
+
+        std::vector<std::optional<std::string>> out(n);
+        size_t failed = 0;
+        std::string reason;
+        for(size_t i = 0; i < n; i++)
+        {
+            if(state[i] == OK)
+            {
+                out[i] = std::move(data[i]);
+            }else if(failed++ == 0)
+            {
+                reason = why[i].empty()? std::string("stopped") : why[i];
+            }
+        }
+        if(failed > 0)
+        {
+            FF::coutI << "Download: " << failed << " of " << n << " failed (" << reason << ")" << std::endl;
+        }
+        return out;
     }
 
-
-    //parse all of the geotiff files that came in
-    for(int i = 0; i< n_urls; i++)
+    // all of urls, chunk at a time; each chunk is given to done(index of its first url, its answers) as it comes in
+    template<typename Done>
+    inline void Chunks(const std::vector<std::string> & urls, const std::vector<std::string> & posts, size_t chunk, const Options & o, Done done)
     {
-        if(!(is_done[i]))
+        chunk = std::max<size_t>(1,chunk);
+        for(size_t first = 0; first < urls.size(); first += chunk)
         {
-            ret.push_back( std::nullopt);
-        }else
-        {
-            ret.push_back(httpData[i]);
+            size_t last = std::min(urls.size(),first + chunk);
+            done(first,Range(urls,posts,first,last,o));
         }
     }
+}
 
-    return ret;
-
+// the answers as text, in the order of the urls; nullopt for a failed one
+template<typename T>
+inline std::vector<std::optional<std::string>> DownloadFileStringAndWait(const std::vector<std::string> furls,const std::vector<std::string> json_post,T)
+{
+    return fhdownload::Range(furls,json_post,0,furls.size());
 }
 
 inline std::vector<GeoMapf*> GetRasterListFromByteArray(const std::string &ba, std::string format= "GTiff", std::string ext = ".tif")
@@ -437,710 +435,81 @@ inline std::vector<std::shared_ptr<GeoMapf>> GetRasterListFromByteArray(const st
 
 }
 
-inline std::size_t DownloadFilesGTIFFAndWait_InternalDatacallback(
-            const char* in,
-            std::size_t size,
-            std::size_t num,
-            std::string* out)
-    {
-        const std::size_t totalBytes(size * num);
-        out->append(in, totalBytes);
-        return totalBytes;
-    }
-
-
+// the rasters of the answers (GeoTIFF), in the order of the urls; nullopt for a failed download or an answer that is
+// not a raster
 template<typename T>
-inline std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesGTIFFAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
+inline std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesGTIFFAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T)
 {
-    //first attempt
-
-    std::vector<std::optional<std::vector<GeoMapf*>>> ret = {};
-
-    int CHUNK_SIZE = 50;
-    int length_all = furls.size();
-    int chunks = std::max(1,(length_all/CHUNK_SIZE)+1);
-
-    for(int r = 0; r < chunks; r++)
+    std::vector<std::optional<std::vector<GeoMapf*>>> ret;
+    ret.reserve(furls.size());
+    fhdownload::Chunks(furls,json_post,50,{},[&ret](size_t, std::vector<std::optional<std::string>> answers)
     {
-        std::vector<std::string> furls_i;
-        std::vector<std::string> json_i;
-        for(int j = r * CHUNK_SIZE; j < std::min(length_all,(r+1)*CHUNK_SIZE);j++)
+        for(std::optional<std::string> & a : answers)
         {
-            furls_i.push_back(furls[j]);
-            json_i.push_back(json_post[j]);
-        }
-
-
-
-        int n_urls = furls_i.size();
-        if(n_urls == 0)
-        {
-            continue;
-        }
-
-
-        std::vector<std::string> httpData;
-        std::vector<bool> is_done;
-
-        for(int i = 0; i< n_urls; i++)
-        {
-
-            httpData.push_back(std::string());
-            is_done.push_back(false);
-        }
-
-        //multiple attempts for downloads
-        int attempts = 0;
-        bool to_do = true;
-        while(to_do == true && attempts < 5)
-        {
-            attempts +=1;
-            to_do = false;
-            CURLMsg *msg; /* for picking up messages with the transfer status */
-            int msgs_left; /* how many messages are left */
-
-            std::vector<CURL *>handles;
-            std::vector<long> httpcodes;
-            CURLM *multi_handle;
-
-            bool do_clean_error = false;
-            /* Allocate one CURL handle per transfer */
-            for(int i = 0; i< n_urls; i++)
+            std::vector<GeoMapf *> bands;
+            if(a)
             {
-                if(is_done[i])
-                {
-                    handles.push_back(nullptr);
-                    continue;
-                }
-                CURL * curl = curl_easy_init();
-                if(curl == nullptr)
-                {
-                    do_clean_error =true;
-                    break;
-                }
-                FF::cout << "Download url: " << furls_i[i].data() << std::endl;
-                curl_easy_setopt(curl, CURLOPT_URL, furls_i[i].data());
-                curl_easy_setopt(curl, CURLOPT_TIMEOUT, 1000);
-                curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-                curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, false);
-                if(json_post[i].size() > 0)
-                {
-                    curl_easy_setopt(curl, CURLOPT_POSTFIELDS,json_i[i].data());
-                    curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,json_i[i].size());
-                }else
-                {
-                    curl_easy_setopt(curl, CURLOPT_POST,0);
-                }
-
-                curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, DownloadFilesGTIFFAndWait_InternalDatacallback);
-                httpcodes.push_back(0);
-                curl_easy_setopt(curl, CURLOPT_WRITEDATA, &httpData[i]);
-
-                //curl_easy_perform(curl);
-                //curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
-                //curl_easy_cleanup(curl);
-
-                handles.push_back(curl);
-
+                bands = GetRasterListFromByteArray(*a);
             }
-
-            if(do_clean_error)
+            if(bands.empty())
             {
-                for(int i = 0; i < handles.size(); i++)
-                {
-                    if(handles[i] != nullptr)
-                    {
-                        curl_easy_cleanup(handles[i]);
-                    }
-                }
-                return {};
-            }
-
-            /* init a multi stack */
-            multi_handle = curl_multi_init();
-
-            /* add the individual transfers */
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_add_handle(multi_handle, handles[i]);
-                }
-            }
-
-            int still_running = 1; /* keep number of running handles */
-
-            while(still_running) {
-                CURLMcode mc = curl_multi_perform(multi_handle, &still_running);
-
-                if(still_running)
-                {
-                  /* wait for activity, timeout or "nothing" */
-                  mc = curl_multi_poll(multi_handle, NULL, 0, 60000, NULL);
-                }
-
-                if(mc)
-                {
-                  break;
-                }
-            }
-
-            /* See how the transfers went */
-            /* !checksrc! disable EQUALSNULL 1 */
-            while((msg = curl_multi_info_read(multi_handle, &msgs_left)) != NULL) {
-                if(msg->msg == CURLMSG_DONE) {
-                  int idx;
-
-                  /* Find out which handle this message is about */
-                  for(idx = 0; idx<n_urls; idx++) {
-                    int found = (msg->easy_handle == handles[idx]);
-                    if(msg->data.result == 0)
-                    {
-                        is_done[idx] = true;
-
-                    }
-                    if(found)
-                      break;
-                  }
-                  FF::cout << "HTTP transfer completed with status " <<  msg->data.result << std::endl;
-                  //FF::cout << " data: "  << httpData[idx].size() <<std::endl;
-                }else
-                {
-                    int idx;
-
-                    /* Find out which handle this message is about */
-                    for(idx = 0; idx<n_urls; idx++) {
-                      int found = (msg->easy_handle == handles[idx]);
-                      if(found)
-                        break;
-                    }
-                    FF::cout << "Message for download " << idx << " " << msg->msg << std::endl;
-                }
-            }
-
-            /* remove the transfers and cleanup the handles */
-            for(int i = 0; i < n_urls; i++) {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_remove_handle(multi_handle, handles[i]);
-                    curl_easy_cleanup(handles[i]);
-                }
-            }
-
-            curl_multi_cleanup(multi_handle);
-
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(!(is_done[i]))
-                {
-                    to_do = true;
-                    break;
-                }
-            }
-        }
-
-
-        //parse all of the geotiff files that came in
-        for(int i = 0; i< n_urls; i++)
-        {
-            if(!(is_done[i]))
-            {
-                ret.push_back( std::nullopt);
-            }
-
-            //get a byte pointer to the data
-            std::vector<GeoMapf *> bands = GetRasterListFromByteArray(httpData[i]);
-
-            if(bands.size() == 0)
-            {
-                ret.push_back( std::nullopt);
+                ret.push_back(std::nullopt);
             }else
             {
-
-                std::vector<GeoMapf*> append_data = {};
-
-                for(int k = 0; k < bands.size(); k++)
-                {
-                    append_data.push_back(bands[k]);
-                }
-                ret.push_back(append_data);
+                ret.push_back(std::move(bands));
             }
         }
-    }
-
-
-
+    });
     return ret;
-
 }
 
-template<typename T>
-std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesGTIFFAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
-{
-
-    return DownloadFilesGTIFFAndWait(furls,json_post,f);
-
-}
-
-
-
-
-inline std::size_t DownloadFileBytesAndWait_InternalDatacallback(
-            const char* in,
-            std::size_t size,
-            std::size_t num,
-            std::vector<unsigned char>* out)
-    {
-        const std::size_t totalBytes(size * num);
-        for(int i = 0; i < totalBytes; i++)
-        {
-            //reinterpret cast from char to unsigned char
-            out->push_back(*((unsigned char*)(&(in[i]))));
-        }
-        return totalBytes;
-    }
+// the files, multi at a time: every one that came in goes to f(its index, its bytes) right away; the result has nullopt
+// for the ones that failed (and an empty entry for the others, whose bytes went to f)
 template<typename T>
 inline std::vector<std::optional<std::vector<unsigned char>>> DownloadFileBytesAndWait(const std::vector<std::string> & furls, int multi, const std::vector<std::string> &json_post,T f)
 {
-    //first attempt
-
-    std::vector<std::optional<std::vector<unsigned char>>> ret = {};
-
-    int CHUNK_SIZE = multi;
-    int length_all = furls.size();
-    int chunks = std::max(1,(length_all/CHUNK_SIZE)+1);
-
-    int i_total = 0;
-
-    for(int r = 0; r < chunks; r++)
+    std::vector<std::optional<std::vector<unsigned char>>> ret;
+    ret.reserve(furls.size());
+    fhdownload::Options o;
+    o.user_agent = "FastFloodApp";
+    fhdownload::Chunks(furls,json_post,(size_t)(std::max(1,multi)),o,[&ret,&f](size_t first, std::vector<std::optional<std::string>> answers)
     {
-        std::vector<std::string> furls_i;
-        std::vector<std::string> json_i;
-        for(int j = r * CHUNK_SIZE; j < std::min(length_all,(r+1)*CHUNK_SIZE);j++)
+        for(size_t i = 0; i < answers.size(); i++)
         {
-            furls_i.push_back(furls[j]);
-            if(json_post.size() > 0)
+            if(!answers[i])
             {
-                json_i.push_back(json_post[j]);
+                ret.push_back(std::nullopt);
+                continue;
             }
+            std::vector<unsigned char> data(answers[i]->begin(),answers[i]->end());
+            f((int)(first + i),data);
+            ret.push_back(std::vector<unsigned char>());
         }
-
-        int n_urls = furls_i.size();
-        if(n_urls == 0)
-        {
-            continue;
-        }
-
-        std::vector<std::vector<unsigned char>> httpData;
-        std::vector<bool> is_done;
-
-        for(int i = 0; i< n_urls; i++)
-        {
-
-            httpData.push_back(std::vector<unsigned char>());
-            is_done.push_back(false);
-        }
-
-        //multiple attempts for downloads
-        int attempts = 0;
-        bool to_do = true;
-        while(to_do == true && attempts < 5)
-        {
-            attempts +=1;
-            to_do = false;
-            CURLMsg *msg; /* for picking up messages with the transfer status */
-            int msgs_left; /* how many messages are left */
-
-            std::vector<CURL *>handles;
-            std::vector<long> httpcodes;
-            CURLM *multi_handle;
-
-            bool do_clean_error = false;
-            /* Allocate one CURL handle per transfer */
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(is_done[i])
-                {
-                    handles.push_back(nullptr);
-                    continue;
-                }
-                CURL * curl = curl_easy_init();
-                if(curl == nullptr)
-                {
-                    do_clean_error =true;
-                    break;
-                }
-                FF::cout << "Download url: " << furls_i[i].data() << std::endl;
-                curl_easy_setopt(curl, CURLOPT_URL, furls_i[i].data());
-                curl_easy_setopt(curl, CURLOPT_TIMEOUT, 1000);
-                curl_easy_setopt(curl, CURLOPT_USERAGENT, "FastFloodApp");
-                curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-                curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, false);
-                if(json_post.size() > 0)
-                {
-                    if(json_post[i].size() > 0)
-                    {
-                        curl_easy_setopt(curl, CURLOPT_POSTFIELDS,json_i[i].data());
-                        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,json_i[i].size());
-                    }else
-                    {
-                        curl_easy_setopt(curl, CURLOPT_POST,0);
-                    }
-                }else
-                {
-                    curl_easy_setopt(curl, CURLOPT_POST,0);
-                }
-
-                curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, DownloadFileBytesAndWait_InternalDatacallback);
-                httpcodes.push_back(0);
-                curl_easy_setopt(curl, CURLOPT_WRITEDATA, &httpData[i]);
-
-                //curl_easy_perform(curl);
-                //curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
-                //curl_easy_cleanup(curl);
-
-                handles.push_back(curl);
-
-            }
-
-            if(do_clean_error)
-            {
-                for(int i = 0; i < handles.size(); i++)
-                {
-                    if(handles[i] != nullptr)
-                    {
-                        curl_easy_cleanup(handles[i]);
-                    }
-                }
-                return {};
-            }
-
-            /* init a multi stack */
-            multi_handle = curl_multi_init();
-
-            /* add the individual transfers */
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_add_handle(multi_handle, handles[i]);
-                }
-            }
-
-            int still_running = 1; /* keep number of running handles */
-
-            while(still_running) {
-                CURLMcode mc = curl_multi_perform(multi_handle, &still_running);
-
-                if(still_running)
-                {
-                  /* wait for activity, timeout or "nothing" */
-                  mc = curl_multi_poll(multi_handle, NULL, 0, 60000, NULL);
-                }
-
-                if(mc)
-                {
-                  break;
-                }
-            }
-
-            /* See how the transfers went */
-            /* !checksrc! disable EQUALSNULL 1 */
-            while((msg = curl_multi_info_read(multi_handle, &msgs_left)) != NULL) {
-                if(msg->msg == CURLMSG_DONE) {
-                  int idx;
-
-                  /* Find out which handle this message is about */
-                  for(idx = 0; idx<n_urls; idx++) {
-                    int found = (msg->easy_handle == handles[idx]);
-                    if(msg->data.result == 0)
-                    {
-                        is_done[idx] = true;
-
-                    }
-                    if(found)
-                      break;
-                  }
-                  FF::cout << "HTTP transfer completed with status " <<  msg->data.result << std::endl;
-                  //FF::cout << " data: "  << httpData[idx].size() <<std::endl;
-                }else
-                {
-                    int idx;
-
-                    /* Find out which handle this message is about */
-                    for(idx = 0; idx<n_urls; idx++) {
-                      int found = (msg->easy_handle == handles[idx]);
-                      if(found)
-                        break;
-                    }
-                    FF::cout << "Message for download " << idx << " " << msg->msg << std::endl;
-                }
-            }
-
-            /* remove the transfers and cleanup the handles */
-            for(int i = 0; i < n_urls; i++) {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_remove_handle(multi_handle, handles[i]);
-                    curl_easy_cleanup(handles[i]);
-                }
-            }
-
-            curl_multi_cleanup(multi_handle);
-
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(!(is_done[i]))
-                {
-                    to_do = true;
-                    break;
-                }
-            }
-        }
-
-
-        //parse all of the geotiff files that came in
-        for(int i = 0; i< n_urls; i++)
-        {
-            if(!(is_done[i]))
-            {
-                ret.push_back( std::nullopt);
-            }else
-            {
-
-                //get a byte pointer to the data
-                std::vector<unsigned char> &data = (httpData[i]);
-                f(i_total,data);
-
-            }
-            i_total++;
-
-        }
-    }
-
-
-
+    });
     return ret;
-
 }
 
-
-
-inline std::size_t DownloadFilesPMShapesAndWait_InternalDatacallback(
-            const char* in,
-            std::size_t size,
-            std::size_t num,
-            std::string* out)
-    {
-        const std::size_t totalBytes(size * num);
-        out->append(in, totalBytes);
-        return totalBytes;
-    }
-
-
+// the vector tiles (PMTiles, Mapbox vector tiles), in the order of the urls; nullopt for a failed download or an empty
+// tile (no features, for example the sea)
 template<typename T>
-inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
+inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const std::vector<std::string> & furls,const std::vector<std::string> &,T)
 {
-    //first attempt
-
-    std::vector<std::optional<ShapeFile*>> ret = {};
+    //the tiles of a chunk are parsed in the background, on all cores, while the next chunk downloads
     std::vector<std::future<std::vector<std::optional<ShapeFile*>>>> parsing;
-
-    int CHUNK_SIZE = 50;
-    int length_all = furls.size();
-    int chunks = std::max(1,(length_all/CHUNK_SIZE)+1);
-
-    for(int r = 0; r < chunks; r++)
+    fhdownload::Chunks(furls,{},50,{},[&parsing](size_t, std::vector<std::optional<std::string>> answers)
     {
-        std::vector<std::string> furls_i;
-        std::vector<std::string> json_i;
-        for(int j = r * CHUNK_SIZE; j < std::min(length_all,(r+1)*CHUNK_SIZE);j++)
-        {
-            furls_i.push_back(furls[j]);
-            json_i.push_back(json_post[j]);
-        }
-
-
-
-        int n_urls = furls_i.size();
-        if(n_urls == 0)
-        {
-            continue;
-        }
-
-
-        std::vector<std::string> httpData;
-        std::vector<bool> is_done;
-
-        for(int i = 0; i< n_urls; i++)
-        {
-
-            httpData.push_back(std::string());
-            is_done.push_back(false);
-        }
-
-        //multiple attempts for downloads
-        int attempts = 0;
-        bool to_do = true;
-        while(to_do == true && attempts < 5)
-        {
-            attempts +=1;
-            to_do = false;
-            CURLMsg *msg; /* for picking up messages with the transfer status */
-            int msgs_left; /* how many messages are left */
-
-            std::vector<CURL *>handles;
-            std::vector<long> httpcodes;
-            CURLM *multi_handle;
-
-            bool do_clean_error = false;
-            /* Allocate one CURL handle per transfer */
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(is_done[i])
-                {
-                    handles.push_back(nullptr);
-                    continue;
-                }
-                CURL * curl = curl_easy_init();
-                if(curl == nullptr)
-                {
-                    do_clean_error =true;
-                    break;
-                }
-                FF::cout << "Download url: " << furls_i[i].data() << std::endl;
-                curl_easy_setopt(curl, CURLOPT_URL, furls_i[i].data());
-                curl_easy_setopt(curl, CURLOPT_POST, 0);
-                curl_easy_setopt(curl, CURLOPT_TIMEOUT, 1000);
-                curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-                curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, false);
-
-                //curl_easy_setopt(curl, CURLOPT_POSTFIELDS,json_i[i].data());
-                //curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,json_i[i].size());
-
-                curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, DownloadFilesPMShapesAndWait_InternalDatacallback);
-                httpcodes.push_back(0);
-                curl_easy_setopt(curl, CURLOPT_WRITEDATA, &httpData[i]);
-
-                //curl_easy_perform(curl);
-                //curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &httpCode);
-                //curl_easy_cleanup(curl);
-
-                handles.push_back(curl);
-
-            }
-
-            if(do_clean_error)
-            {
-                for(int i = 0; i < handles.size(); i++)
-                {
-                    if(handles[i] != nullptr)
-                    {
-                        curl_easy_cleanup(handles[i]);
-                    }
-                }
-                return {};
-            }
-
-            /* init a multi stack */
-            multi_handle = curl_multi_init();
-
-            /* add the individual transfers */
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_add_handle(multi_handle, handles[i]);
-                }
-            }
-
-            int still_running = 1; /* keep number of running handles */
-
-            while(still_running) {
-                CURLMcode mc = curl_multi_perform(multi_handle, &still_running);
-
-                if(still_running)
-                {
-                  /* wait for activity, timeout or "nothing" */
-                  mc = curl_multi_poll(multi_handle, NULL, 0, 60000, NULL);
-                }
-
-                if(mc)
-                {
-                  break;
-                }
-            }
-
-            /* See how the transfers went */
-            /* !checksrc! disable EQUALSNULL 1 */
-            while((msg = curl_multi_info_read(multi_handle, &msgs_left)) != NULL) {
-                if(msg->msg == CURLMSG_DONE) {
-                  int idx;
-
-                  /* Find out which handle this message is about */
-                  for(idx = 0; idx<n_urls; idx++) {
-                    int found = (msg->easy_handle == handles[idx]);
-                    if(msg->data.result == 0)
-                    {
-                        is_done[idx] = true;
-
-                    }
-                    if(found)
-                      break;
-                  }
-                  FF::cout << "HTTP transfer completed with status " <<  msg->data.result << std::endl;
-                  //FF::cout << " data: "  << httpData[idx].size() <<std::endl;
-                }else
-                {
-                    int idx;
-
-                    /* Find out which handle this message is about */
-                    for(idx = 0; idx<n_urls; idx++) {
-                      int found = (msg->easy_handle == handles[idx]);
-                      if(found)
-                        break;
-                    }
-                    FF::cout << "Message for download " << idx << " " << msg->msg << std::endl;
-                }
-            }
-
-            /* remove the transfers and cleanup the handles */
-            for(int i = 0; i < n_urls; i++) {
-                if(handles[i] != nullptr)
-                {
-                    curl_multi_remove_handle(multi_handle, handles[i]);
-                    curl_easy_cleanup(handles[i]);
-                }
-            }
-
-            curl_multi_cleanup(multi_handle);
-
-            for(int i = 0; i< n_urls; i++)
-            {
-                if(!(is_done[i]))
-                {
-                    to_do = true;
-                    break;
-                }
-            }
-        }
-
-
-        //parse the vector tiles of this chunk in the background, on all cores, while the next chunk downloads: one
-        //entry per tile, in the order of the urls (the caller places the tiles by their index); a failed download or an
-        //empty tile (no features, for example the sea) has none
-        auto data = std::make_shared<std::vector<std::string>>(std::move(httpData));
-        auto done = std::make_shared<std::vector<bool>>(is_done);
-        parsing.push_back(std::async(std::launch::async,[data, done]()
+        auto data = std::make_shared<std::vector<std::optional<std::string>>>(std::move(answers));
+        parsing.push_back(std::async(std::launch::async,[data]()
         {
             int n = (int)(data->size());
             std::vector<ShapeFile *> parsed((size_t)(n),nullptr);
             #pragma omp parallel for schedule(monotonic:dynamic,1)
             for(int i = 0; i < n; i++)
             {
-                if((*done)[(size_t)(i)] && !(*data)[(size_t)(i)].empty())
+                std::optional<std::string> & a = (*data)[(size_t)(i)];
+                if(a && !a->empty())
                 {
-                    parsed[(size_t)(i)] = GetPMShapeFileFromByteArray((*data)[(size_t)(i)]);
+                    parsed[(size_t)(i)] = GetPMShapeFileFromByteArray(*a);
                 }
             }
             std::vector<std::optional<ShapeFile*>> out;
@@ -1151,27 +520,17 @@ inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const
             }
             return out;
         }));
-    }
+    });
 
     //the chunks in their order
-    for(auto & f : parsing)
+    std::vector<std::optional<ShapeFile*>> ret;
+    ret.reserve(furls.size());
+    for(auto & p : parsing)
     {
-        std::vector<std::optional<ShapeFile*>> part = f.get();
+        std::vector<std::optional<ShapeFile*>> part = p.get();
         ret.insert(ret.end(),part.begin(),part.end());
     }
-
     return ret;
-
 }
-
-template<typename T>
-std::vector<std::optional<std::vector<GeoMapf*>>> DownloadFilesPMShapesAndWaitSplit(const std::vector<std::string> & furls,const std::vector<std::string> &json_post,T f)
-{
-
-    return DownloadFilesPMShapesAndWait(furls,json_post,f);
-
-}
-
-
 
 #endif // DOWNLOAD_H

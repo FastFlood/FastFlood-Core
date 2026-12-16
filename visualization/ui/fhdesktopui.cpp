@@ -23,6 +23,7 @@
 #include "../../util/platform/filedialog.h"
 #include "../../util/media/fhffmpeg.h"
 #include "../../common/registry/toolregistry.h"
+#include "../../common/assets.h"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include <GLFW/glfw3.h>
@@ -38,7 +39,8 @@
 extern "C" HWND glfwGetWin32Window(GLFWwindow * window);
 #endif
 
-// the window asks for attention (fhdesktopattention.cpp: on its own, as X11 defines names such as None)
+// the window in front, and asking for attention (fhdesktopattention.cpp: on its own, as X11 defines names such as None)
+bool FHWindowInFront(GLFWwindow * win);
 void FHRequestWindowAttention(GLFWwindow * win);
 
 namespace
@@ -77,6 +79,7 @@ void FHDesktopFrame(GLFWwindow * win, bool sim_running)
 #else
         d.SetWindow((void *)(win));
 #endif
+        d.SetIcon(ff_core_logo_image_data.data(),64,64);
     }
     //the runs: the progress of those that run (the mean; unknown when one of them has none), and the ones that ended
     static std::map<size_t,ToolRunState> seen;
@@ -122,7 +125,7 @@ void FHDesktopFrame(GLFWwindow * win, bool sim_running)
     //the runs that ended: a notification when FastHazard is not in front (or always), and attention for the window
     if(!ended.empty())
     {
-        bool focused = win != nullptr && glfwGetWindowAttrib(win,GLFW_FOCUSED) != 0;
+        bool focused = FHWindowInFront(win);
         bool notify = Setting("DesktopNotify",true) && (!focused || Setting("DesktopNotifyAlways",false));
         for(const auto & r : ended)
         {

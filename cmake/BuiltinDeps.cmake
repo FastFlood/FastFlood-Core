@@ -57,7 +57,6 @@ if(WIN32)
       "${FH_MINGW_LIB}/libintl.a"
       "${FH_MINGW_LIB}/libunistring.a"
       "${FH_MINGW_LIB}/libbrotlicommon.a"
-      "${FH_MINGW_LIB}/libomp.a"
       "${FH_MINGW_LIB}/libminizip.a"
       "${FH_MINGW_LIB}/libsqlite3.a"
       "${FH_BUNDLED_DIR}/lib/libdeflate.a"

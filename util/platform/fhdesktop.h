@@ -15,7 +15,10 @@
  *  - keeping awake: Windows SetThreadExecutionState; macOS caffeinate -i -w <pid>; Linux systemd-inhibit (idle and
  *    sleep) while a process waits; ended when the models are done
  *
- * Calls come from the interface thread. Progress: fraction in 0..1, or < 0 for a run without a known progress.
+ * Calls come from the interface thread. That is not the thread of the window (on the desktop the window and its
+ * messages belong to the main thread, which waits for the interface thread between two frames), so nothing here sends
+ * a message to the window: that would wait forever. Progress: fraction in 0..1, or < 0 for a run without a known
+ * progress.
  */
 
 #include <string>
@@ -90,6 +93,56 @@ public:
     // the window of the program (HWND on Windows, NSWindow * on macOS, unused on Linux)
     void SetWindow(void * native) { native_ = native; }
 
+    // the icon of the notifications (Windows: the tray icon; other desktops show the icon of the program), from RGBA
+    //pixels. Made here and not asked of the window: the window belongs to another thread (see the top of this file)
+    void SetIcon(const unsigned char * rgba, int width, int height)
+    {
+#if defined(_WIN32)
+        if(rgba == nullptr || width <= 0 || height <= 0) return;
+        BITMAPV5HEADER bi = {};
+        bi.bV5Size = sizeof(bi);
+        bi.bV5Width = width;
+        bi.bV5Height = -height;
+        bi.bV5Planes = 1;
+        bi.bV5BitCount = 32;
+        bi.bV5Compression = BI_BITFIELDS;
+        bi.bV5RedMask = 0x00ff0000;
+        bi.bV5GreenMask = 0x0000ff00;
+        bi.bV5BlueMask = 0x000000ff;
+        bi.bV5AlphaMask = 0xff000000;
+        unsigned char * bgra = nullptr;
+        HDC dc = GetDC(nullptr);
+        HBITMAP color = CreateDIBSection(dc,(BITMAPINFO *)(&bi),DIB_RGB_COLORS,(void **)(&bgra),nullptr,0);
+        ReleaseDC(nullptr,dc);
+        HBITMAP mask = CreateBitmap(width,height,1,1,nullptr);
+        if(color != nullptr && mask != nullptr && bgra != nullptr)
+        {
+            for(int i = 0; i < width * height; i++)
+            {
+                bgra[4 * i + 0] = rgba[4 * i + 2];
+                bgra[4 * i + 1] = rgba[4 * i + 1];
+                bgra[4 * i + 2] = rgba[4 * i + 0];
+                bgra[4 * i + 3] = rgba[4 * i + 3];
+            }
+            ICONINFO ii = {};
+            ii.fIcon = TRUE;
+            ii.hbmMask = mask;
+            ii.hbmColor = color;
+            if(HICON made = CreateIconIndirect(&ii))
+            {
+                if(icon_ != nullptr) DestroyIcon(icon_);
+                icon_ = made;
+            }
+        }
+        if(color != nullptr) DeleteObject(color);
+        if(mask != nullptr) DeleteObject(mask);
+#else
+        (void)(rgba);
+        (void)(width);
+        (void)(height);
+#endif
+    }
+
     // progress on the icon of the program (throttled: the desktop is told at most a few times a second)
     void Progress(FHDesktopState state, double fraction)
     {
@@ -152,8 +205,7 @@ public:
         nid.hWnd = (HWND)(native_);
         nid.uID = 0x4648;
         nid.uFlags = NIF_ICON | NIF_TIP | NIF_INFO;
-        nid.hIcon = (HICON)(SendMessageW((HWND)(native_),WM_GETICON,ICON_SMALL,0));
-        if(nid.hIcon == nullptr) nid.hIcon = LoadIcon(nullptr,IDI_APPLICATION);
+        nid.hIcon = icon_ != nullptr? icon_ : LoadIcon(nullptr,IDI_APPLICATION);
         Copy(nid.szTip,sizeof(nid.szTip) / sizeof(wchar_t),app_name);
         Copy(nid.szInfoTitle,sizeof(nid.szInfoTitle) / sizeof(wchar_t),title);
         Copy(nid.szInfo,sizeof(nid.szInfo) / sizeof(wchar_t),text);
@@ -216,6 +268,7 @@ public:
             Shell_NotifyIconW(NIM_DELETE,&nid);
         }
         if(taskbar_) taskbar_->Release();
+        if(icon_ != nullptr) DestroyIcon(icon_);
 #endif
     }
 
@@ -227,6 +280,7 @@ private:
     bool awake_ = false;
 #if defined(_WIN32)
     ITaskbarList3 * taskbar_ = nullptr;
+    HICON icon_ = nullptr;
     bool tray_ = false;
     static void Copy(wchar_t * dst, size_t n, const std::string & s)
     {

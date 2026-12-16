@@ -7,6 +7,49 @@
 #include "../geospatial/shape/shapefile.h"
 #include "ffinputprepare.h"
 
+//Water heights of a flood (-flood) on the grid of the elevation model: the same grid is copied,
+//any other grid or projection is sampled bilinearly at the centres of the elevation model cells.
+//Missing, negative or non-finite heights become 0 (dry).
+inline std::shared_ptr<GeoMapf> FSAlignFloodToDEM(std::shared_ptr<GeoMapf> src, std::shared_ptr<GeoMapf> ref)
+{
+    if(!src || !ref) return nullptr;
+    std::shared_ptr<GeoMapf> ret = ref->GetCopySP0();
+    const bool same = src->nrRows() == ref->nrRows() && src->nrCols() == ref->nrCols()
+            && std::fabs(src->west() - ref->west()) < 0.5 * std::fabs(ref->cellSizeX())
+            && std::fabs(src->north() - ref->north()) < 0.5 * std::fabs(ref->cellSizeY());
+    GeoCoordTransformer * tr = nullptr;
+    if(!same) {
+        GeoProjection pr = GeoProjection::GetFromWKT(ref->projectionstring());
+        GeoProjection ps = GeoProjection::GetFromWKT(src->projectionstring());
+        if(pr.IsValid() && ps.IsValid()) {
+            tr = GeoCoordTransformer::GetCoordTransformer(pr, ps);
+        } else {
+            FF::cout << "Warning: flood map or elevation model has no valid projection, assuming the same coordinates" << std::endl;
+        }
+    }
+    for(int r = 0; r < ref->nrRows(); r++) {
+        for(int c = 0; c < ref->nrCols(); c++) {
+            float v;
+            if(same) {
+                v = src->data[r][c];
+            } else {
+                double x = ref->west() + (((double)c) + 0.5) * ref->cellSizeX();
+                double y = ref->north() + (((double)r) + 0.5) * ref->cellSizeY();
+                if(tr) {
+                    LSMVector2 p = tr->Transform(LSMVector2(x, y));
+                    x = p.x;
+                    y = p.y;
+                }
+                v = src->SampleLinear(x, y);
+            }
+            if(pcr::isMV(v) || !std::isfinite(v) || v < 0.0f) v = 0.0f;
+            ret->data[r][c] = v;
+        }
+    }
+    if(tr) delete tr;
+    return ret;
+}
+
 inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 {
 
@@ -565,6 +608,17 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     if(parser.IsArgSet("sd")) {
         if(parser.IsNumber("sd", 0)) input.val_sd = parser.GetValueD("sd", 0);
         else input.SD = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("sd", 0)));
+    }
+    if(parser.IsArgSet("flood")) {
+        std::shared_ptr<GeoMapf> flood_src;
+        try { flood_src = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("flood", 0))); }
+        catch (...) { flood_src = nullptr; }
+        if(flood_src && input.DEM) {
+            input.FLOOD_WH = FSAlignFloodToDEM(flood_src, input.DEM);
+            FF::cout << "Using flood water heights from " << parser.GetValue("flood", 0) << std::endl;
+        } else {
+            FF::cout << "Warning: could not read the flood map " << parser.GetValue("flood", 0) << ", continuing without it" << std::endl;
+        }
     }
     if(parser.IsArgSet("forced_sd")) {
         input.FORCED_SD = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("forced_sd", 0)));

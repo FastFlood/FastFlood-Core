@@ -249,12 +249,25 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH OFF)
 # ------------------------------------------------------------------------------
 # Platform / tool-chain tweaks
 # ------------------------------------------------------------------------------
-if(NOT FF_BUILD_STATIC AND NOT EMSCRIPTEN)
+# OpenMP: the threads of the models and tools (without it every loop runs on one core), with the runtime of the
+# compiler: GCC's libgomp. A static build (the bundled libraries) links it statically: on Windows -fopenmp with -static
+# does; on Linux the static libgomp.a is among the bundled libraries (BuiltinDeps.cmake), and -fopenmp when linking
+# would add the shared one besides. The libraries FindOpenMP names are the shared ones. The browser:
+# cmake/Emscripten.cmake.
+if(NOT EMSCRIPTEN)
     find_package(OpenMP)                             # optional
     if(OpenMP_CXX_FOUND)
       add_compile_definitions(FF_HAS_OPENMP=1)
-      set(CMAKE_THREAD_LIBS_INIT    ${OpenMP_CXX_LIBRARIES})
-      set(CMAKE_CXX_FLAGS           "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
+      if(FF_BUILD_STATIC)
+        separate_arguments(_fh_omp_flags NATIVE_COMMAND "${OpenMP_CXX_FLAGS}")
+        add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${_fh_omp_flags}>")
+        if(WIN32)
+          add_link_options(${_fh_omp_flags})
+        endif()
+      else()
+        set(CMAKE_THREAD_LIBS_INIT  ${OpenMP_CXX_LIBRARIES})
+        set(CMAKE_CXX_FLAGS         "${CMAKE_CXX_FLAGS} ${OpenMP_CXX_FLAGS}")
+      endif()
       # (the flags above are for every target, so is omp.h: with Apple Clang it comes from Homebrew's libomp, which is
       # not on the default include path)
       if(OpenMP_CXX_INCLUDE_DIRS)

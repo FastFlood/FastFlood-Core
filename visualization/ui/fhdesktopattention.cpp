@@ -36,6 +36,18 @@
     #include <GLFW/glfw3.h>
 #endif
 
+// whether the window is the one in front. Asked from the interface thread: on Windows GLFW compares with the active
+//window of the calling thread, which is never this one (the window belongs to the main thread), so it asks the system
+bool FHWindowInFront(GLFWwindow * win)
+{
+    if(win == nullptr) return false;
+#if defined(_WIN32)
+    return GetForegroundWindow() == glfwGetWin32Window(win);
+#else
+    return glfwGetWindowAttrib(win,GLFW_FOCUSED) != 0;
+#endif
+}
+
 void FHRequestWindowAttention(GLFWwindow * win)
 {
     if(win == nullptr) return;
