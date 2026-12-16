@@ -9,19 +9,30 @@ CI builds it with every web build (`.github/workflows/wasm.yml`, job *android ap
 `fasthazard-android` holds the APK. Install it with `adb install -r app-debug.apk`, or copy it to the phone and open
 it (allow installing from that app once). With the signing secrets set (see below), CI makes a signed release APK.
 
-## Build it yourself
+## Build and run it on this computer
 
-You need the Android SDK (Android Studio, or the command line tools with `ANDROID_HOME` set), JDK 17 and Gradle 8.14
-or newer, and the web build:
+With Android Studio installed (it brings the Android SDK and Java) and Emscripten for the page of the app (see
+[wasm/README.md](../wasm/README.md); the scripts find it in `EMSDK`, `~/emsdk`, `C:\emsdk` or next to this repository):
 
 ```bash
-wasm/build_wasm.sh            # the web build, in build-wasm/wasm
-android/build_apk.sh          # the APK, in android/app/build/outputs/apk/debug/
+android/run.sh            # Linux and macOS
+android\run.bat           # Windows (or a double click)
 ```
 
-`android/build_apk.sh <folder>` takes the folder `app/` of another web build (for example the CI artifact
-`wasm-web`). Android Studio opens the folder `android/` as a project; give the web build with
-`-PfhWebDir=<folder>` in the Gradle settings, or put it in `../build-wasm/wasm/app`.
+builds the page of the app (`wasm/run.py --build-only app`: what changed), the APK, and runs it: on the phone that
+is connected with USB debugging, or on the emulator of Android Studio, which it starts when none runs (the first
+emulator of the Device Manager, or `-PfhAvd=<name>`). The log of the app follows (the start log of `MainActivity`
+and the console of its page) until Ctrl+C. Other forms:
+
+```bash
+android/run.sh build                                  # only the APK: android/app/build/outputs/apk/debug/
+FH_WEB_DIR=<folder app/ of a web build> android/run.sh # a page built elsewhere (the CI artifact wasm-web), as it is
+```
+
+The first run downloads Gradle 8.14.3 once and adds the Gradle wrapper (`gradlew`, `gradlew.bat`, `gradle/`): commit
+it; Android Studio then opens the folder `android/` as a project, with the page in `../build-wasm/wasm/app` (or
+`-PfhWebDir=<folder>` in the Gradle settings). The emulator: a **Google Play** system image (API 36), with Android
+System WebView updated in the Play Store of the emulator (the app needs WebView 153 or newer, see below).
 
 ## How it works
 

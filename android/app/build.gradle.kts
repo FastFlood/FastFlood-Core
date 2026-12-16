@@ -1,6 +1,6 @@
 // The app: MainActivity shows the web build of FastHazard (the folder app/ of the web build) from the assets of the
 // APK. The web build is not made here: give its folder with -PfhWebDir=<folder> (default: ../build-wasm/wasm/app,
-// what wasm/build_wasm.sh makes).
+// what android/run.bat and run.sh build first, as wasm/run.py --build-only app does).
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -66,7 +66,58 @@ dependencies {
 tasks.named("preBuild") {
     doFirst {
         if (!file("$fhWebDir/index.html").exists() || !file("$fhWebDir/fasthazard_app.wasm").exists()) {
-            throw GradleException("No web build in $fhWebDir: build it first (wasm/build_wasm.sh) or give -PfhWebDir=<folder app/ of the web build>")
+            throw GradleException("No web build in $fhWebDir: build it first (android/run.bat or run.sh do, or wasm/run.py --build-only app) or give -PfhWebDir=<folder app/ of the web build>")
         }
+    }
+}
+
+// --- on this computer: android/run.bat and run.sh (README.md) ---------------------------------------------------------
+// fhDevice: a phone that is connected (USB debugging) or an emulator that runs, else the emulator of Android Studio is
+// started (-PfhAvd=<name>, else the first; Device Manager makes one) and the task waits until it has started.
+// fhRun: the app on it (installDebug), started, and its log (the start log of the app: MainActivity, and the console
+// of its page) until Ctrl+C.
+
+fun sdkTool(path: String): String =
+    android.sdkDirectory.resolve(path + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "").path
+
+fun output(vararg command: String): String {
+    val p = ProcessBuilder(*command).redirectErrorStream(true).start()
+    return p.inputStream.bufferedReader().readText().also { p.waitFor() }
+}
+
+val fhDevice = tasks.register("fhDevice") {
+    doLast {
+        val adb = sdkTool("platform-tools/adb")
+        val running = output(adb, "devices").lines().drop(1).filter { it.endsWith("\tdevice") }
+        if (running.isNotEmpty()) {
+            logger.lifecycle("On ${running.first().substringBefore('\t')}")
+            return@doLast
+        }
+        val emulator = sdkTool("emulator/emulator")
+        val avd = (project.findProperty("fhAvd") as String?)
+            ?: output(emulator, "-list-avds").lines().map { it.trim() }.firstOrNull { it.isNotEmpty() && !it.contains('|') }
+            ?: throw GradleException("No phone connected and no emulator: make one in Android Studio (Device Manager, a Google Play image of API 36), or connect a phone with USB debugging")
+        val log = layout.buildDirectory.file("emulator.log").get().asFile.apply { parentFile.mkdirs() }
+        logger.lifecycle("Starting the emulator $avd (its log: $log)")
+        ProcessBuilder(emulator, "-avd", avd, "-gpu", "host").redirectErrorStream(true).redirectOutput(log).start()
+        output(adb, "wait-for-device")
+        val until = System.currentTimeMillis() + 5 * 60_000
+        while (output(adb, "shell", "getprop", "sys.boot_completed").trim() != "1") {
+            if (System.currentTimeMillis() > until) throw GradleException("The emulator has not started in 5 minutes: $log")
+            Thread.sleep(2000)
+        }
+    }
+}
+
+tasks.matching { it.name == "installDebug" }.configureEach { mustRunAfter(fhDevice) }
+
+tasks.register("fhRun") {
+    dependsOn(fhDevice, "installDebug")
+    doLast {
+        val adb = sdkTool("platform-tools/adb")
+        output(adb, "logcat", "-c")
+        output(adb, "shell", "am", "start", "-n", "org.fasthazard.app/.MainActivity")
+        logger.lifecycle("FastHazard runs; its log follows (Ctrl+C ends the log, not the app)")
+        ProcessBuilder(adb, "logcat", "-v", "time", "-s", "FastHazard:I", "chromium:I").inheritIO().start().waitFor()
     }
 }

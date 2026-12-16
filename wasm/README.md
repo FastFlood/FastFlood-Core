@@ -26,9 +26,12 @@ wasm/run.command       # macOS        (also a double click in Finder)
 wasm\run.bat           # Windows      (also a double click)
 ```
 
-They build what is not built yet (Emscripten on the PATH: the first time takes a while), serve `build-wasm/wasm` on
-http://localhost:8000 with the headers threads need, and open the browser (`run.py --help`: port, build folder). Any
-static server works too: the pages make themselves cross-origin isolated (`coi-serviceworker.js`).
+They build what changed (the first time takes a while), serve `build-wasm/wasm` on http://localhost:8000 with the
+headers threads need, and open the browser (`run.py --help`: port, build folder, `--no-build` to serve the build as it
+is, `--build-only`). Emscripten is activated when it is not yet (`tools/wasm/activate_emsdk`: the emsdk in `EMSDK`,
+`~/emsdk`, `C:\emsdk` or next to this repository); CMake and Ninja must be on the PATH (`python -m pip install cmake
+ninja`). Any static server works too: the pages make themselves cross-origin isolated (`coi-serviceworker.js`). The
+Android app is built and run the same way: `android/run.sh` or `android\run.bat` (android/README.md).
 
 ## Build
 

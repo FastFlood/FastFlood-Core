@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""FastHazard in the browser, on this computer: builds it when it is not built yet (with Emscripten, emcmake on the
-PATH), serves it cross-origin isolated (the headers threads need) and opens it in the browser.
+"""FastHazard in the browser, on this computer: builds it (with Emscripten: what changed since the last build), serves
+it cross-origin isolated (the headers threads need) and opens it in the browser.
 
-    python3 wasm/run.py [toolbox | app | all] [--port 8000] [--build build-wasm] [--no-open]
+    python3 wasm/run.py [toolbox | app | all] [--port 8000] [--build build-wasm] [--no-open] [--no-build | --build-only]
 
     toolbox   the algorithms on a map (wasm/toolbox)
     app       the FastHazard program itself in the page (app/fh)
     all       a page to choose (the default)
 
-run.sh (Linux), run.command (macOS, a double click) and run.bat (Windows) call this. Any static server works too (the
-pages make themselves cross-origin isolated with coi-serviceworker.js); this one also sends the headers itself.
+run.sh (Linux), run.command (macOS, a double click) and run.bat (Windows) call this, with Emscripten activated when it
+is installed in the usual places (tools/wasm/activate_emsdk); android/run builds the page of the app with --build-only.
+Any static server works too (the pages make themselves cross-origin isolated with coi-serviceworker.js); this one also
+sends the headers itself.
 """
 import argparse
 import gzip
@@ -93,17 +95,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def build(build_dir, targets):
-    """Configures and builds what is missing, with emcmake (the libraries are prebuilt in external/wasm-deps)."""
+    """Configures (once) and builds, with emcmake (the libraries are prebuilt in external/wasm-deps): what changed."""
     emcmake = shutil.which("emcmake")
     if not emcmake:
-        sys.exit("FastHazard for the browser is not built in %s, and Emscripten is not on the PATH.\n"
-                 "Install it (https://emscripten.org/docs/getting_started/downloads.html), activate it (emsdk_env),\n"
-                 "and run this again; the first build takes a while." % build_dir)
+        sys.exit("Emscripten is not active, and FastHazard for the browser has to be built (in %s).\n"
+                 "Install it (https://emscripten.org/docs/getting_started/downloads.html) in %s, or set EMSDK to\n"
+                 "where it is, and run this again; the first build takes a while." % (build_dir, os.path.join(os.path.expanduser("~"), "emsdk")))
+    for tool in ("cmake", "ninja"):
+        if not shutil.which(tool):
+            sys.exit("%s is not on the PATH: install it (python -m pip install cmake ninja), and run this again." % tool)
     if not os.path.exists(os.path.join(build_dir, "CMakeCache.txt")):
-        gen = ["-G", "Ninja"] if shutil.which("ninja") else []
-        subprocess.check_call([emcmake, "cmake", "-S", ROOT, "-B", build_dir, "-DCMAKE_BUILD_TYPE=Release"] + gen)
-    for t in targets:
-        subprocess.check_call(["cmake", "--build", build_dir, "--target", TARGETS[t][0], "--parallel"])
+        subprocess.check_call([emcmake, "cmake", "-S", ROOT, "-B", build_dir, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"])
+    subprocess.check_call(["cmake", "--build", build_dir, "--target"] + [TARGETS[t][0] for t in targets])
 
 
 def main():
@@ -112,13 +115,23 @@ def main():
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--build", default=os.path.join(ROOT, "build-wasm"), help="the build folder (default build-wasm)")
     ap.add_argument("--no-open", action="store_true", help="do not open the browser")
+    how = ap.add_mutually_exclusive_group()
+    how.add_argument("--no-build", action="store_true", help="serve what is built, as it is")
+    how.add_argument("--build-only", action="store_true", help="build, and do not serve (android/run does this)")
     a = ap.parse_args()
 
     out = os.path.join(os.path.abspath(a.build), "wasm")
     wanted = list(TARGETS) if a.page == "all" else [a.page]
-    missing = [t for t in wanted if not os.path.exists(os.path.join(out, TARGETS[t][1]))]
-    if missing:
-        build(os.path.abspath(a.build), missing)
+    built = all(os.path.exists(os.path.join(out, TARGETS[t][1])) for t in wanted)
+    if a.no_build and not built:
+        sys.exit("Not built yet in %s: run this without --no-build" % out)
+    if not a.no_build:
+        if shutil.which("emcmake") or not built or a.build_only:
+            build(os.path.abspath(a.build), wanted)
+        else:
+            print("Emscripten is not active: the build in %s is served as it is" % out)
+    if a.build_only:
+        return
 
     os.chdir(out)
     url = "http://localhost:%d/%s" % (a.port, "" if a.page == "all" else a.page + "/")
