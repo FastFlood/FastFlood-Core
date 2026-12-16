@@ -110,7 +110,12 @@ var Module = {
   wasmMemory: fhMemory,
   arguments: args,
   // (a touch screen: the program is larger and gives fingers room, fhui.cpp; touch.js turns touches into the mouse)
-  preRun: [() => { ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj'; if (fhMemoryMax) ENV.FH_MEMORY_LIMIT = String(fhMemoryMax); if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1'; }],
+  preRun: [() => {
+    ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj';
+    if (fhMemoryMax) ENV.FH_MEMORY_LIMIT = String(fhMemoryMax);
+    if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1';
+    Object.assign(ENV, fhWebRoute());
+  }],
   print: (t) => console.log(t),
   printErr: (t) => { console.warn(t); lastErr = String(t).slice(0, 300); },
   // (the download of the module and its data, then the start)
@@ -168,6 +173,55 @@ if (window.fhAndroid) document.querySelector('.start a').remove();
 // (Android: the threads are made from copies of the scripts that the page fetched itself. The WebView hands the
 // requests of the page to the app, which serves its files, but a thread that loads its own script there is not
 // served, and the program waits for its threads without an error)
+// a file the program wrote to the path of a save dialog (util/platform/filedialog.h): to the person. In a browser a
+// download; in the Android app (no downloads of a page there) the bytes go to the app in pieces, which asks where to
+// save it ("save as" of Android, MainActivity.kt)
+const MIME = { tif: 'image/tiff', tiff: 'image/tiff', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+  json: 'application/json', geojson: 'application/geo+json', csv: 'text/csv', txt: 'text/plain', as: 'text/plain',
+  gpkg: 'application/geopackage+sqlite3', zip: 'application/zip', pdf: 'application/pdf', html: 'text/html',
+  mp4: 'video/mp4', glb: 'model/gltf-binary', gltf: 'model/gltf+json', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+window.fhDownload = (path, name) => {
+  try {
+    const data = Module.FS.readFile(path);
+    const mime = MIME[(name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+    const android = window.FastHazardAndroid;
+    if (android && android.saveBegin) {
+      const id = android.saveBegin(name, mime);
+      const PIECE = 1 << 20;   // (1 MB a piece: the bridge of Android takes strings)
+      for (let i = 0; i < data.length; i += PIECE) {
+        const part = data.subarray(i, Math.min(i + PIECE, data.length));
+        let bin = '';
+        for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
+        android.saveChunk(id, btoa(bin));
+      }
+      android.saveEnd(id);
+      alog('saving ' + name + ' (' + data.length + ' bytes)');
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { console.error('could not hand over ' + path + ': ' + e); }
+};
+
+// where the requests of the program to other sites go (wasm/fhwebnet.cpp reads it). A page may only read the answers
+// of servers that allow pages (CORS), and many do not (tile servers, WMS, data). In the Android app the app makes them
+// itself (MainActivity.kt, /__fhproxy); Android does not show the app the body of a request, so a body goes along in a
+// header. A website can name a proxy of its own that adds CORS (<meta name="fh-web-proxy" content="https://...?url=">:
+// the address of the request, escaped, is put after it); else the requests go to the servers themselves.
+function fhWebRoute() {
+  const route = { FH_WEB_ORIGIN: location.origin };
+  if (window.fhAndroid) return Object.assign(route, { FH_WEB_PROXY: location.origin + '/__fhproxy?u=', FH_WEB_PROXY_BODY: 'header' });
+  const meta = document.querySelector('meta[name="fh-web-proxy"]');
+  if (meta && meta.content) route.FH_WEB_PROXY = meta.content;
+  return route;
+}
+
+// the Back key of the Android app (MainActivity.kt): to the program, which closes what is open
+window.fhBack = () => { if (Module._fhBack) Module._fhBack(); };
+
 async function fhLoad() {
   if (!window.fhAndroid) {
     const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);

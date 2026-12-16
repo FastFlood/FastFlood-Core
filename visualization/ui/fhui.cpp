@@ -145,6 +145,10 @@ static void LoadFonts(float scale)
                               "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc","/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
                               "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf","/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf"}) candidates.push_back(f);
 #endif
+        // the Chinese and Japanese of the interface, with the program (data/fonts, tools/fonts/make_cjk_subset.py): for
+        // where no font of the system has them (a page, the Android app, a Linux without CJK fonts); last, the fonts of
+        // the system come first
+        if(!data.empty()) candidates.push_back((std::filesystem::path(data) / "fonts" / "NotoSansCJK-FastHazard.ttf").string());
         for(const std::string & c : candidates)
         {
             std::error_code fe;

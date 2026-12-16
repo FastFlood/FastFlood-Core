@@ -156,7 +156,18 @@ link, double as float, the functions of old GLSL. The shaders compile and link i
 GL ES 3 backend (`IMGUI_IMPL_OPENGL_ES3`).
 
 **Network.** libcurl is linked with `-Wl,--wrap` of its transfer functions to `fhwebnet.cpp`, which does them with
-synchronous XMLHttpRequest (allowed in workers). Only servers that allow other pages (CORS) can be read.
+synchronous XMLHttpRequest (allowed in workers). Only servers that allow other pages (CORS) can be read, unless the
+requests go through a proxy that makes them itself (`fhWebRoute` in `app/index.html`, `RouteOf` in `fhwebnet.cpp`):
+
+- the Android app does: its page asks `/__fhproxy?u=<address>` on its own site and the app makes the request
+  (`MainActivity.kt`), the body of a POST along in the header `X-FH-Body` (Android does not show the app bodies);
+- a website can name a proxy of its own, which takes the escaped address after its own address and answers with CORS:
+  `<meta name="fh-web-proxy" content="https://proxy.example.com/?url=">` in `app/index.html`.
+
+**Files.** A page can not wait for the file picker: `openFileDialog` opens the picker of the browser and returns at
+once; the chosen files are copied to `/uploads` and come in a later frame, to the function of `openFileDialogThen`
+or else opened as data. A save dialog returns a path in `/downloads`, and the file is handed over once written: a
+download, or the "save as" of Android (`util/platform/filedialog.h`, `window.fhDownload` in `app/index.html`).
 
 ## The flood model for fastflood.org (`fastflood_wasm.cpp`)
 

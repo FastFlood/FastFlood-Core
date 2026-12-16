@@ -8,7 +8,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Base64
 import android.util.Log
+import android.widget.Toast
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -50,6 +52,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val HOST = "appassets.androidplatform.net"
         const val ORIGIN = "https://$HOST"
+        // the requests of the program to other sites come here (wasm/app/index.html, fhWebRoute)
+        const val RELAY = "/__fhproxy"
     }
 
     private lateinit var web: WebView
@@ -98,6 +102,42 @@ class MainActivity : ComponentActivity() {
             ui.postDelayed(this, 5000)
         }
     }
+
+    // files the program saves (window.fhDownload of the page sends them in pieces): kept in the cache until Android's
+    // "save as" says where; one at a time, the others wait
+    private class Saving(val name: String, val mime: String, val file: java.io.File)
+    private val savings = java.util.concurrent.ConcurrentHashMap<Int, Saving>()
+    private val saveQueue = java.util.ArrayDeque<Saving>()
+    private var saveNow: Saving? = null
+    private var saveIds = 0
+    private val saveAs = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val s = saveNow
+        saveNow = null
+        if (s != null) {
+            if (uri != null) {
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out -> s.file.inputStream().use { it.copyTo(out) } }
+                    Toast.makeText(this, "Saved ${s.name}", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    note("could not save ${s.name}: ${e.message}")
+                    Toast.makeText(this, "Could not save ${s.name}", Toast.LENGTH_LONG).show()
+                }
+            }
+            s.file.delete()
+        }
+        nextSave()
+    }
+
+    private fun nextSave() {
+        if (saveNow != null) return
+        val s = saveQueue.pollFirst() ?: return
+        saveNow = s
+        saveAs.launch(s.name)
+    }
+
+    // the Back key: first to the program (it closes what is open, as Escape does), the app closes on a second press
+    // within 2 seconds
+    private var backAt = 0L
 
     // <input type="file"> of the page: the documents picker of Android
     private val pickFiles = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -155,6 +195,21 @@ class MainActivity : ComponentActivity() {
                 }, 15000)
             }
             @JavascriptInterface fun log(line: String) = note(line)
+            @JavascriptInterface fun saveBegin(name: String, mime: String): Int {
+                val id = synchronized(savings) { ++saveIds }
+                val dir = java.io.File(cacheDir, "saving").apply { mkdirs() }
+                val safe = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").ifEmpty { "fasthazard" }
+                savings[id] = Saving(safe, mime, java.io.File(dir, "$id-$safe").apply { delete() })
+                return id
+            }
+            @JavascriptInterface fun saveChunk(id: Int, base64: String) {
+                val s = savings[id] ?: return
+                java.io.FileOutputStream(s.file, true).use { it.write(Base64.decode(base64, Base64.DEFAULT)) }
+            }
+            @JavascriptInterface fun saveEnd(id: Int) {
+                val s = savings.remove(id) ?: return
+                ui.post { saveQueue.addLast(s); nextSave() }
+            }
         }, "FastHazardAndroid")
 
         // the page may use SharedArrayBuffer (only this origin: the page of the APK itself)
@@ -184,7 +239,11 @@ class MainActivity : ComponentActivity() {
 
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(request.url)
+                when {
+                    request.url.host != HOST -> null
+                    request.url.path == RELAY -> relay(request)
+                    else -> loader.shouldInterceptRequest(request.url)
+                }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 note("failed: ${request.url} (${error.description})")
@@ -234,11 +293,76 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (web.canGoBack()) web.goBack() else finish()
+                val now = SystemClock.elapsedRealtime()
+                if (!started || now - backAt < 2000) { finish(); return }
+                backAt = now
+                // (Escape to the program: it closes a dialog, a menu or a panel)
+                web.evaluateJavascript("window.fhBack && window.fhBack()", null)
+                Toast.makeText(this@MainActivity, "Press back again to close FastHazard", Toast.LENGTH_SHORT).show()
             }
         })
 
         if (savedInstanceState == null) web.loadUrl("$ORIGIN/index.html") else web.restoreState(savedInstanceState)
+    }
+
+    // The requests of the program to other sites (map tiles, data, services, signing in): the page asks them on its own
+    // site, $RELAY?u=<address> (wasm/fhwebnet.cpp, as wasm/app/index.html says), and the app makes them itself. A page
+    // may only read the answers of servers that allow pages (CORS), many do not; the app is no page. The body of a
+    // request (a POST) comes in the header X-FH-Body, in base64: Android does not show the app bodies. The answer goes
+    // back as it came, with the address after the redirects in X-FH-URL; a server that can not be reached, as a 502.
+    private val failedHosts = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    private fun relay(request: WebResourceRequest): WebResourceResponse {
+        fun answer(status: Int, reason: String, text: String) =
+            WebResourceResponse("text/plain", "utf-8", status, reason, emptyMap(), text.byteInputStream())
+        val target = request.url.getQueryParameter("u")
+            ?: return answer(400, "Bad Request", "$RELAY needs u=<address>")
+        if (!target.startsWith("https://") && !target.startsWith("http://"))
+            return answer(400, "Bad Request", "only http and https: $target")
+        val host = Uri.parse(target).host ?: ""
+        return try {
+            val c = java.net.URL(target).openConnection() as java.net.HttpURLConnection
+            c.requestMethod = request.method
+            c.instanceFollowRedirects = true
+            c.connectTimeout = 15000
+            c.readTimeout = 60000
+            var body: ByteArray? = null
+            for ((k, v) in request.requestHeaders) {
+                when {
+                    k.equals("X-FH-Body", true) -> body = Base64.decode(v, Base64.DEFAULT)
+                    // (not passed on: those of the page itself; Accept-Encoding, as HttpURLConnection asks for gzip and
+                    // unpacks it only when it is not set; If-..., as a 304 can not be given to WebView)
+                    k.equals("Origin", true) || k.equals("Referer", true) || k.startsWith("Sec-", true) ||
+                        k.equals("Accept-Encoding", true) || k.equals("Content-Length", true) || k.startsWith("If-", true) -> {}
+                    else -> c.setRequestProperty(k, v)
+                }
+            }
+            body?.let { b ->
+                c.doOutput = true
+                c.setFixedLengthStreamingMode(b.size)
+                c.outputStream.use { it.write(b) }
+            }
+            val code = c.responseCode
+            // (the redirects were followed: a 3xx left is one WebView can not take)
+            if (code in 300..399) return answer(502, "Bad Gateway", "$target answered $code")
+            if (code >= 400 && failedHosts.add("$host $code")) note("HTTP $code: $target")
+            val headers = HashMap<String, String>()
+            for ((k, v) in c.headerFields) {
+                // (the body comes unpacked when HttpURLConnection asked for gzip itself: its length and encoding no more)
+                if (k == null || v.isNullOrEmpty() || k.equals("Content-Encoding", true) ||
+                    k.equals("Content-Length", true) || k.equals("Transfer-Encoding", true)) continue
+                headers[k] = v.joinToString(", ")
+            }
+            headers["X-FH-URL"] = c.url.toString()
+            val type = c.contentType ?: "application/octet-stream"
+            val stream = (if (code >= 400) c.errorStream else c.inputStream) ?: java.io.ByteArrayInputStream(ByteArray(0))
+            WebResourceResponse(type.substringBefore(';').trim(), type.substringAfter("charset=", "").trim().ifEmpty { null },
+                code, c.responseMessage?.ifEmpty { null } ?: "Status $code", headers, stream)
+        } catch (e: Exception) {
+            // (no network, a name that does not resolve, a timeout)
+            if (failedHosts.add(host)) note("could not reach $host: ${e.javaClass.simpleName} ${e.message ?: ""}")
+            answer(502, "Bad Gateway", "could not reach $host: ${e.message ?: e.javaClass.simpleName}")
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

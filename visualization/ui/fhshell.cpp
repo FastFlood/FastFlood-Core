@@ -34,6 +34,10 @@ std::vector<std::string> FHOpenDataFiles();
 #include "fhchartspanel.h"
 #include "../../util/session.h"
 #include "../../util/platform/filedialog.h"
+#include <atomic>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
 #include "../../common/registry/clitools.h"
 std::string FHHazardOfTool(const std::string & tool_id);
 #include "../../common/registry/simhistory.h"
@@ -694,6 +698,15 @@ void FHShell::Message(const std::string & title, const std::string & text, int k
 
 // --- the frame ----------------------------------------------------------------------------------------------------------
 
+#if defined(__EMSCRIPTEN__)
+// the Back key of a phone: the page calls fhBack (wasm/app/index.html, the Android app), the shell acts in its next frame
+static std::atomic<bool> g_FHBack{false};
+extern "C" EMSCRIPTEN_KEEPALIVE void fhBack()
+{
+    g_FHBack = true;
+}
+#endif
+
 void FHShell::Frame()
 {
     if(!m_Initialized)
@@ -726,6 +739,40 @@ void FHShell::Frame()
         m_LayersWidth *= f;
         GeneralSettingsManager::getInstance().setSetting<std::string>("InterfaceSize",std::to_string(m_UserScale));
     }
+#if defined(__EMSCRIPTEN__)
+    // the files chosen in the picker of the browser (it hands them over later, util/platform/filedialog.h): to the
+    // function of the dialog that asked for them, else opened as data
+    // the Back key of a phone (fhBack, from the page): an open menu or dialog closes (Escape), else the open panel, else
+    // Escape (the welcome, a tool of the map)
+    if(g_FHBack.exchange(false))
+    {
+        ImGuiIO & bio = ImGui::GetIO();
+        if(!ImGui::IsPopupOpen("",ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && m_Drawer != Drawer::None)
+        {
+            m_Drawer = Drawer::None;
+        }else
+        {
+            bio.AddKeyEvent(ImGuiKey_Escape,true);
+            bio.AddKeyEvent(ImGuiKey_Escape,false);
+        }
+    }
+    // the files written to the paths of save dialogs: handed to the person once written (a download, or the "save as"
+    // of Android)
+    FHFileDialogDownloads();
+    for(FHFileDialogPick & pick : FHFileDialogTake())
+    {
+        if(pick.then)
+        {
+            pick.then(pick.files);
+        }else
+        {
+            for(const std::string & f : pick.files)
+            {
+                m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
+            }
+        }
+    }
+#endif
     // every 30 seconds the files that are open, which the trims keep; every 5 minutes a trim of the caches
     {
         static auto last_open = std::chrono::steady_clock::now();
@@ -1565,11 +1612,10 @@ void FHShell::DrawRibbonHome()
         }
         if(cfg.simulation && FHUI::RibbonButton(ICON_LC_HISTORY,"History",m_ArchiveOpen,"Play back a saved simulation history (Save history in the panel of a simulation)"))
         {
-            std::vector<std::string> f = openFileDialog({{"json","Simulation history (history.json)"},{"*","All files"}},false,false);
-            if(!f.empty())
+            openFileDialogThen({{"json","Simulation history (history.json)"},{"*","All files"}},false,[this](const std::vector<std::string> & f)
             {
                 m_Window->Command("SimulationHistoryOpen(" + ScriptQuote(f[0]) + ")");
-            }
+            });
         }
         if(FHUI::RibbonButton(ICON_LC_BRIEFCASE,"Portfolio",m_PortfolioOpen,"Hazard and damage for a list of addresses or assets, kept as portfolio projects to return to"))
         {
@@ -1978,11 +2024,10 @@ void FHShell::DrawRibbonScript()
     }
     if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open"))
     {
-        std::vector<std::string> res = openFileDialog({{"as","AngelScript"},{"txt","Text"},{"*","All files"}},false,false);
-        if(!res.empty())
+        openFileDialogThen({{"as","AngelScript"},{"txt","Text"},{"*","All files"}},false,[this](const std::vector<std::string> & res)
         {
             OpenScript(res[0]);
-        }
+        });
     }
     //the example scripts (data/examples/scripts/<category>/*.as, with example data in data/examples/data): a submenu per
     //category, each script opened in the editor with the working folder set to its folder so its file names work; the
@@ -2904,18 +2949,67 @@ void FHShell::LayoutForScreen()
     m_Sheet = small && w < 760.0f && h > w * 0.9f;
 }
 
-// on a touch screen a drag over a list or a panel scrolls it (not over a field, a slider or a button, which take the
-// drag themselves, and not over the map)
+// on a touch screen a swipe over a list or a panel scrolls it, as on a phone: a drag that goes mostly up or down, also
+// when it starts on a button, a row, a checkbox or a slider (sliders are dragged sideways; the press is let go, so it
+// does not click), not on a text field that is being edited, not over the map; let go fast, it runs on and slows down
 void FHShell::TouchScroll()
 {
     if(!FHUI::Touch()) return;
     ImGuiContext & g = *GImGui;
     ImGuiIO & io = ImGui::GetIO();
-    if(!ImGui::IsMouseDown(ImGuiMouseButton_Left) || g.ActiveId != 0 || std::fabs(io.MouseDelta.y) < 0.01f) return;
-    ImGuiWindow * w = g.HoveredWindow;
-    while(w != nullptr && w->ScrollMax.y <= 0.0f && (w->Flags & ImGuiWindowFlags_ChildWindow)) w = w->ParentWindow;
-    if(w == nullptr || w->ScrollMax.y <= 0.0f) return;
-    ImGui::SetScrollY(w,std::clamp(w->Scroll.y - io.MouseDelta.y,0.0f,w->ScrollMax.y));
+    static ImGuiID target = 0;          // the window that scrolls
+    static bool scrolling = false;
+    static ImVec2 moved(0.0f,0.0f);     // since the press
+    static float speed = 0.0f;          // pixels a frame, of the last frames (the run after letting go)
+    auto scroll = [&](ImGuiWindow * w, float dy) -> bool
+    {
+        if(w == nullptr || w->ScrollMax.y <= 0.0f) return false;
+        float y = std::clamp(w->Scroll.y - dy,0.0f,w->ScrollMax.y);
+        ImGui::SetScrollY(w,y);
+        return y > 0.0f && y < w->ScrollMax.y;
+    };
+    if(ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    {
+        // the window the finger is on that can scroll (a list inside a panel, else the panel)
+        ImGuiWindow * w = g.HoveredWindow;
+        while(w != nullptr && w->ScrollMax.y <= 0.0f && (w->Flags & ImGuiWindowFlags_ChildWindow)) w = w->ParentWindow;
+        target = (w != nullptr && w->ScrollMax.y > 0.0f)? w->ID : 0;
+        scrolling = false;
+        moved = ImVec2(0.0f,0.0f);
+        speed = 0.0f;
+        return;
+    }
+    if(ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    {
+        if(target == 0) return;
+        moved.x += io.MouseDelta.x;
+        moved.y += io.MouseDelta.y;
+        if(!scrolling)
+        {
+            // (a text field being edited keeps the drag: it selects)
+            bool editing = g.ActiveId != 0 && g.InputTextState.ID == g.ActiveId;
+            if(editing || std::fabs(moved.y) < 10.0f * FHUI::Scale() || std::fabs(moved.y) < 1.5f * std::fabs(moved.x)) return;
+            scrolling = true;
+            if(g.ActiveId != 0) ImGui::ClearActiveID();
+            // (the part of the swipe before it was seen as one)
+            scroll(ImGui::FindWindowByID(target),moved.y - io.MouseDelta.y);
+        }
+        if(g.ActiveId != 0) ImGui::ClearActiveID();
+        scroll(ImGui::FindWindowByID(target),io.MouseDelta.y);
+        speed = 0.6f * speed + 0.4f * io.MouseDelta.y;
+        return;
+    }
+    // let go: the swipe runs on and slows down
+    if(scrolling)
+    {
+        scrolling = false;
+        if(std::fabs(speed) < 2.0f) speed = 0.0f;
+    }
+    if(target != 0 && speed != 0.0f)
+    {
+        if(!scroll(ImGui::FindWindowByID(target),speed) || std::fabs(speed) < 0.5f) speed = 0.0f;
+        speed *= 0.93f;
+    }
 }
 
 void FHShell::DrawStart()

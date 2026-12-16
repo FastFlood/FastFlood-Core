@@ -30,3 +30,13 @@ struct FollowThePage
 } g_follow;
 
 } // namespace
+
+// the files the person chose in the file picker of the browser: the page has copied them into /uploads and calls this
+// (util/platform/filedialog.h); the shell takes them in its next frame
+#include "../util/platform/filedialog.h"
+#include <emscripten/emscripten.h>
+
+extern "C" EMSCRIPTEN_KEEPALIVE void fhFileDialogChosen()
+{
+    FHFileDialogDeliver();
+}

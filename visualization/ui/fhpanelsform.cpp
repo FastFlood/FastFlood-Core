@@ -65,6 +65,28 @@ static std::vector<std::pair<std::string,std::string>> FHDataFileFilter(const st
 
 bool FHShell::DrawField(const ToolParam & p, FormField & f)
 {
+    // the field again when a file dialog answers: at once on a desktop (this field), in a later frame in a page (the
+    // browser hands the files over later, util/platform/filedialog.h): then found by its tool and name in the open
+    // form, nothing when that form is closed
+#if defined(__EMSCRIPTEN__)
+    auto field_later = [&]() -> std::function<FormField *()>
+    {
+        if(!m_Form) return [](){ return (FormField *)nullptr; };
+        bool custom = m_Form->custom_form && m_Form->custom_form->fields.count(p.name) > 0 && &m_Form->custom_form->fields[p.name] == &f;
+        if(!custom && (m_Form->fields.count(p.name) == 0 || &m_Form->fields[p.name] != &f)) return [](){ return (FormField *)nullptr; };
+        std::string tool = m_Form->tool.id, name = p.name;
+        return [this,tool,name,custom]() -> FormField *
+        {
+            if(!m_Form || m_Form->tool.id != tool) return nullptr;
+            ToolForm * tf = custom? m_Form->custom_form.get() : m_Form.get();
+            if(tf == nullptr) return nullptr;
+            auto it = tf->fields.find(name);
+            return it == tf->fields.end()? nullptr : &it->second;
+        };
+    };
+#else
+    auto field_later = [&]() -> std::function<FormField *()> { FormField * fp = &f; return [fp](){ return fp; }; };
+#endif
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     bool changed = false;
@@ -302,20 +324,23 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         ImGui::SameLine(0,6.0f * s);
         if(FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Open vector file",false,bs))
         {
-            std::vector<std::string> res = openFileDialog(FHDataFileFilter("ShapeFile"),false,false);
-            if(!res.empty())
+            auto picked = std::make_shared<bool>(false);   // (set by the dialog only when it answers at once)
+            openFileDialogThen(FHDataFileFilter("ShapeFile"),false,[this,ff = field_later(),shape_spec,picked](const std::vector<std::string> & res)
             {
+                FormField * fp = ff();
+                if(fp == nullptr) return;
                 std::string name = FHFreeDataName(res[0]);
                 m_Window->Command("DataLoad(" + ScriptQuote(res[0]) + ", " + ScriptQuote(name) + ")");
-                f.shape_source = name;
-                f.text.clear();
-                f.shape_attr_map.clear();
+                fp->shape_source = name;
+                fp->text.clear();
+                fp->shape_attr_map.clear();
                 if(std::shared_ptr<DataItem> di = GetDataCatalog().Find(name))
                 {
-                    FHAutoMatchShapeAttributes(di->As<ShapeFile>(),shape_spec,f.shape_attr_map);
+                    FHAutoMatchShapeAttributes(di->As<ShapeFile>(),shape_spec,fp->shape_attr_map);
                 }
-                changed = true;
-            }
+                *picked = true;
+            });
+            if(*picked) changed = true;
         }
         if(has_clear)
         {
@@ -675,16 +700,19 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             }
             if(open_file)
             {
-                std::vector<std::string> res = openFileDialog(FHDataFileFilter(p.data_type),false,false);
-                if(!res.empty())
+                auto picked = std::make_shared<bool>(false);   // (set by the dialog only when it answers at once)
+                openFileDialogThen(FHDataFileFilter(p.data_type),false,[this,ff = field_later(),picked](const std::vector<std::string> & res)
                 {
+                    FormField * fp = ff();
+                    if(fp == nullptr) return;
                     // a name no data has: the field gets this file, not other data of the same name
                     std::string name = FHFreeDataName(res[0]);
                     m_Window->Command("DataLoad(" + ScriptQuote(res[0]) + ", " + ScriptQuote(name) + ")");
-                    f.text = name;
-                    f.set = true;
-                    changed = true;
-                }
+                    fp->text = name;
+                    fp->set = true;
+                    *picked = true;
+                });
+                if(*picked) changed = true;
             }
             break;
         }
@@ -703,9 +731,18 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             if(FHUI::IconButton(p.type == ParamType::Folder? ICON_LC_FOLDER : ICON_LC_FOLDER_OPEN,"Browse",false,bs))
             {
                 std::vector<std::string> res;
+                auto picked = std::make_shared<bool>(false);   // (set by the dialog only when it answers at once)
+                auto set_field = [ff = field_later(),picked](const std::string & path)
+                {
+                    FormField * fp = ff();
+                    if(fp == nullptr) return;
+                    fp->text = path;
+                    fp->set = true;
+                    *picked = true;
+                };
                 if(p.type == ParamType::Folder)
                 {
-                    res = openFolderDialog(false,false);
+                    openFolderDialogThen(set_field);
                 }else
                 {
                     std::vector<std::pair<std::string,std::string>> filter;
@@ -719,14 +756,17 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                         }
                     }
                     filter.push_back({"*","All files"});
-                    res = openFileDialog(filter,p.type == ParamType::SaveFile,false);
+                    if(p.type == ParamType::SaveFile)
+                    {
+                        // (a save dialog answers at once, in a page too: a path in /downloads, see filedialog.h)
+                        res = openFileDialog(filter,true,false);
+                        if(!res.empty()) set_field(res[0]);
+                    }else
+                    {
+                        openFileDialogThen(filter,false,[set_field](const std::vector<std::string> & r) { set_field(r[0]); });
+                    }
                 }
-                if(!res.empty())
-                {
-                    f.text = res[0];
-                    f.set = true;
-                    changed = true;
-                }
+                if(*picked) changed = true;
             }
             break;
         }

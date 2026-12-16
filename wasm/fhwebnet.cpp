@@ -9,10 +9,13 @@
 // What the browser allows: only servers that allow it (CORS: open data such as AWS open data, STAC catalogs and many
 // tile servers do; servers without it fail, as a page can not read their answers), only http and https, and some
 // headers are set by the browser itself (User-Agent, Cookie, ...). FTP, uploads of forms (mime) and websockets fail.
+// The page can route the requests to other sites through a proxy that makes them itself, so no server has to allow
+// pages (RouteOf below): the Android app does (MainActivity.kt), and a website can name one (wasm/app/index.html).
 
 #include <emscripten/emscripten.h>
 #include <curl/curl.h>
 
+#include <cctype>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -59,6 +62,75 @@ FHWebTransfer & Of(CURL * h)
     return g_transfers[h];
 }
 
+// Where a request goes, as the page says (wasm/app/index.html, fhWebRoute): to the server itself, or through a proxy
+// (FH_WEB_PROXY) that takes the address, escaped, after its own: the Android app, or a proxy of the website, either of
+// which makes the request itself, so the server does not have to allow pages (CORS). The page's own site
+// (FH_WEB_ORIGIN) is asked directly. A proxy that can not see the body of a request (FH_WEB_PROXY_BODY=header: the
+// app, Android does not show bodies) gets it in the header X-FH-Body, in base64; a body too large for a header goes
+// to the server itself.
+struct FHWebRoute
+{
+    std::string url;        // the address asked
+    std::string headers;    // headers of the route, lines
+    bool proxied = false;
+};
+
+constexpr size_t kMaxBodyInHeader = 192 * 1024;
+
+std::string EnvText(const char * name)
+{
+    const char * v = std::getenv(name);
+    return v? v : "";
+}
+
+// an address as a value of a query (RFC 3986: all but the unreserved characters escaped)
+std::string Escaped(const std::string & s)
+{
+    static const char * hex = "0123456789ABCDEF";
+    std::string e;
+    for(unsigned char c : s)
+    {
+        if(std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') e += (char)(c);
+        else { e += '%'; e += hex[c >> 4]; e += hex[c & 15]; }
+    }
+    return e;
+}
+
+std::string Base64(const std::string & s)
+{
+    static const char * abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string e;
+    e.reserve((s.size() + 2) / 3 * 4);
+    for(size_t i = 0; i < s.size(); i += 3)
+    {
+        unsigned int n = (unsigned char)(s[i]) << 16;
+        if(i + 1 < s.size()) n |= (unsigned char)(s[i + 1]) << 8;
+        if(i + 2 < s.size()) n |= (unsigned char)(s[i + 2]);
+        e += abc[(n >> 18) & 63];
+        e += abc[(n >> 12) & 63];
+        e += i + 1 < s.size()? abc[(n >> 6) & 63] : '=';
+        e += i + 2 < s.size()? abc[n & 63] : '=';
+    }
+    return e;
+}
+
+FHWebRoute RouteOf(const std::string & url, const std::string & body)
+{
+    static const std::string proxy = EnvText("FH_WEB_PROXY"), origin = EnvText("FH_WEB_ORIGIN");
+    static const bool body_in_header = EnvText("FH_WEB_PROXY_BODY") == "header";
+    FHWebRoute r{url,"",false};
+    const bool own_site = !origin.empty() && (url == origin || url.rfind(origin + "/",0) == 0);
+    if(proxy.empty() || own_site) return r;
+    if(body_in_header && !body.empty())
+    {
+        if(body.size() > kMaxBodyInHeader) return r;
+        r.headers = "X-FH-Body: " + Base64(body) + "\n";
+    }
+    r.url = proxy + Escaped(url);
+    r.proxied = true;
+    return r;
+}
+
 } // namespace
 
 // the request in the browser: synchronous, binary; the answer in memory of the module (freed by the caller)
@@ -102,6 +174,16 @@ EM_JS(int, fh_web_request, (const char * method, const char * url, const char * 
         HEAP32[out_url >> 2] = up;
         return xhr.status;
     } catch (e) {
+        // (once per server: a server that does not allow pages (CORS) or no network; in the console of the page, and
+        // in the start log of the Android app)
+        try {
+            var host = new URL(UTF8ToString(url)).host;
+            self.fhFailedHosts = self.fhFailedHosts || {};
+            if (!self.fhFailedHosts[host]) {
+                self.fhFailedHosts[host] = 1;
+                console.warn('network: could not read ' + UTF8ToString(url) + ' (' + (e && e.name || e) + '): no network, or the server does not allow pages (CORS)');
+            }
+        } catch (e2) { }
         return -1;
     }
 });
@@ -195,10 +277,12 @@ CURLcode __wrap_curl_easy_perform(CURL * h)
     std::string headers;
     for(const std::string & s : t.headers) headers += s + "\n";
     if(!t.range.empty()) headers += "Range: bytes=" + t.range + "\n";
+    const FHWebRoute route = RouteOf(t.url,t.body);
+    headers += route.headers;
     double t0 = emscripten_get_now();
     char * out_headers = nullptr, * out_body = nullptr, * out_url = nullptr;
     int out_len = 0;
-    int status = fh_web_request(method.c_str(),t.url.c_str(),headers.c_str(),t.body.data(),(int)(t.body.size()),(int)(t.timeout_ms),
+    int status = fh_web_request(method.c_str(),route.url.c_str(),headers.c_str(),t.body.data(),(int)(t.body.size()),(int)(t.timeout_ms),
                                 &out_headers,&out_body,&out_len,&out_url);
     t.seconds = (emscripten_get_now() - t0)/1000.0;
     CURLcode result = CURLE_OK;
@@ -210,7 +294,8 @@ CURLcode __wrap_curl_easy_perform(CURL * h)
     }else
     {
         t.code = status;
-        t.effective_url = out_url? out_url : t.url;
+        // (through a proxy: the address after the redirects is what the proxy says in X-FH-URL, else the one asked)
+        t.effective_url = route.proxied? t.url : (out_url? out_url : t.url);
         // the headers, as lines, to the header callback (a status line first, as libcurl gives it)
         std::string hs = out_headers? out_headers : "";
         std::vector<std::string> lines = {"HTTP/1.1 " + std::to_string(status) + "\r\n"};
@@ -224,6 +309,7 @@ CURLcode __wrap_curl_easy_perform(CURL * h)
             std::string low = line;
             for(char & c : low) c = (char)(std::tolower((unsigned char)(c)));
             if(low.rfind("content-type:",0) == 0) { t.content_type = line.substr(13); while(!t.content_type.empty() && t.content_type[0] == ' ') t.content_type.erase(0,1); }
+            if(route.proxied && low.rfind("x-fh-url:",0) == 0) { t.effective_url = line.substr(9); while(!t.effective_url.empty() && t.effective_url[0] == ' ') t.effective_url.erase(0,1); }
             a = b + 2;
         }
         lines.push_back("\r\n");

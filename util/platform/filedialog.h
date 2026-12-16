@@ -290,76 +290,221 @@ inline std::vector<std::string> openFolderDialog(bool /*save*/, bool multiple)
 
 #include <emscripten.h>
 #include <emscripten/html5.h>
-#include <thread>
 #include <chrono>
-#include <atomic>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <map>
+#include <mutex>
 
-// (one state for the whole program: inline variables, not one copy in every file that includes this header)
+// A page can not wait for the file picker of the browser: it hands the files over later, when the person has chosen
+// them (and the thread of the page, which draws the interface, may not block). So in a page:
+// - openFileDialog opens the picker and returns no files at once;
+// - the page copies the chosen files into the file system of the program, /uploads/<name> (a folder: its files with
+//   their folders), and calls fhFileDialogChosen (wasm/glfw_web.cpp);
+// - the program takes them in its next frame (FHFileDialogTake): to the function given to openFileDialogThen, else
+//   opened as data (the shell, visualization/ui/fhshell.cpp).
+// Saving: a page has no save dialog, so a save dialog returns a path in /downloads (a name of the time, with the first
+// extension of the dialog) at once; when the program has written it, and it no longer changes for 2 seconds, the page
+// hands it to the person (FHFileDialogDownloads, every frame): a download in a browser, the "save as" of Android in the
+// app (window.fhDownload, wasm/app/index.html). A folder: every file written in it, each once.
+struct FHFileDialogPick
+{
+    std::vector<std::string> files;
+    std::function<void(const std::vector<std::string> &)> then;   // empty: opened as data
+};
+
 inline std::mutex emsMutex;
-inline std::condition_variable emsCV;
-inline std::vector<std::string> emsResult;
-inline bool emsDone = false;
+inline std::function<void(const std::vector<std::string> &)> emsThen;   // of the picker that is open
+inline std::vector<FHFileDialogPick> emsReady;
 
-extern "C" {
-    // Called from JavaScript when file/folder selection is complete (inline: this header is in many files).
-    inline void fileDialogCallback(const char* result) {
-        std::unique_lock<std::mutex> lock(emsMutex);
-        emsResult.clear();
-        if (result && result[0] != '\0') {
-            std::istringstream iss(result);
-            std::string token;
-            while (std::getline(iss, token, '\n')) {
-                if (!token.empty())
-                    emsResult.push_back(token);
+// files and folders to hand over once written: per path its size and time of the last change seen, and when it was
+// first watched (given up after 3 hours: a dialog whose file is never written)
+struct FHDownloadWatch
+{
+    std::uintmax_t size = 0;
+    long long mtime = 0;
+    double changed = 0.0;   // seconds (steady clock) of the last change seen
+    bool seen = false;
+};
+inline std::map<std::string, double> emsSaveTargets;                 // path, the time it was given (seconds)
+inline std::map<std::string, FHDownloadWatch> emsWatch;              // a file to hand over, by path
+inline std::map<std::string, bool> emsHanded;                        // files handed over (of a folder: once each)
+
+inline double emsNow()
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// a path in /downloads for a save dialog: "fasthazard-20261216-081902.tif" (the first extension of the dialog), or a
+// folder of that name
+inline std::string emsSavePath(const std::vector<std::pair<std::string, std::string>> & filetypes, bool folder)
+{
+    std::string ext;
+    for (const auto & p : filetypes)
+    {
+        std::string e = p.first.substr(0, p.first.find(';'));
+        if (!e.empty() && e != "*") { ext = e; break; }
+    }
+    std::time_t t = std::time(nullptr);
+    char stamp[32];
+    std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&t));
+    std::error_code ec;
+    std::filesystem::create_directories("/downloads", ec);
+    std::string path = std::string("/downloads/fasthazard-") + stamp + (folder || ext.empty() ? "" : "." + ext);
+    // (two saves in one second: a number)
+    for (int i = 2; std::filesystem::exists(path, ec) || emsSaveTargets.count(path); i++)
+        path = std::string("/downloads/fasthazard-") + stamp + "-" + std::to_string(i) + (folder || ext.empty() ? "" : "." + ext);
+    if (folder) std::filesystem::create_directories(path, ec);
+    std::lock_guard<std::mutex> lock(emsMutex);
+    emsSaveTargets[path] = emsNow();
+    return path;
+}
+
+// the files written to the paths of the save dialogs, handed over when they no longer change (every frame; cheap: a
+// few stats)
+inline void FHFileDialogDownloads()
+{
+    std::vector<std::pair<std::string, std::string>> hand;   // path, name
+    {
+        std::lock_guard<std::mutex> lock(emsMutex);
+        if (emsSaveTargets.empty()) return;
+        const double now = emsNow();
+        std::error_code ec;
+        // the files of each target: the file itself (a caller may add an extension: the same name with any extension),
+        // or the files in a folder
+        std::vector<std::string> files;
+        for (auto it = emsSaveTargets.begin(); it != emsSaveTargets.end();)
+        {
+            std::filesystem::path t(it->first);
+            if (std::filesystem::is_directory(t, ec))
+            {
+                for (auto d = std::filesystem::recursive_directory_iterator(t, ec); !ec && d != std::filesystem::recursive_directory_iterator(); d.increment(ec))
+                    if (d->is_regular_file(ec)) files.push_back(d->path().string());
+            }
+            else
+            {
+                for (auto d = std::filesystem::directory_iterator(t.parent_path(), ec); !ec && d != std::filesystem::directory_iterator(); d.increment(ec))
+                {
+                    std::filesystem::path f = d->path();
+                    if (d->is_regular_file(ec) && (f == t || f.parent_path() / f.stem() == t || f.parent_path() / f.stem() == t.parent_path() / t.stem()))
+                        files.push_back(f.string());
+                }
+            }
+            // (3 hours without a file: the dialog was left)
+            if (now - it->second > 3 * 3600.0) it = emsSaveTargets.erase(it); else ++it;
+        }
+        for (const std::string & f : files)
+        {
+            if (emsHanded.count(f)) continue;
+            FHDownloadWatch & w = emsWatch[f];
+            std::uintmax_t size = std::filesystem::file_size(f, ec);
+            long long mt = (long long)std::filesystem::last_write_time(f, ec).time_since_epoch().count();
+            if (!w.seen || size != w.size || mt != w.mtime) { w.seen = true; w.size = size; w.mtime = mt; w.changed = now; continue; }
+            if (size > 0 && now - w.changed >= 2.0)
+            {
+                hand.push_back({f, std::filesystem::path(f).filename().string()});
+                emsHanded[f] = true;
+                emsWatch.erase(f);
+                // (a file target is done; a folder keeps being watched for more files)
+                if (emsSaveTargets.count(f)) emsSaveTargets.erase(f);
             }
         }
-        emsDone = true;
-        emsCV.notify_one();
+    }
+    for (const auto & h : hand)
+    {
+        MAIN_THREAD_EM_ASM({
+            if (window.fhDownload) window.fhDownload(UTF8ToString($0), UTF8ToString($1));
+            else console.error('no window.fhDownload: ' + UTF8ToString($0) + ' is not handed over');
+        }, h.first.c_str(), h.second.c_str());
     }
 }
 
-// This helper creates and clicks an invisible file input element. It accepts
-// parameters to enable folder selection (via webkitdirectory), multiple selection,
-// and a file filter (a comma–separated list).
-// (Browsers do not support a “save–file” dialog so the save flag is ignored.)
-inline std::vector<std::string> runEmscriptenFileDialog(bool folder, bool multiple, const std::string &accept) {
+// the files the page wrote (/uploads/.chosen, one path a line): for the next frame (called by fhFileDialogChosen)
+inline void FHFileDialogDeliver()
+{
+    FHFileDialogPick pick;
+    std::ifstream in("/uploads/.chosen");
+    std::string line;
+    while(std::getline(in,line))
     {
-        std::unique_lock<std::mutex> lock(emsMutex);
-        emsDone = false;
+        if(!line.empty()) pick.files.push_back(line);
     }
-    EM_ASM_({
+    std::lock_guard<std::mutex> lock(emsMutex);
+    pick.then = std::move(emsThen);
+    emsThen = nullptr;
+    if(!pick.files.empty()) emsReady.push_back(std::move(pick));
+}
+
+// the files chosen since the last call (the shell takes them every frame)
+inline std::vector<FHFileDialogPick> FHFileDialogTake()
+{
+    std::lock_guard<std::mutex> lock(emsMutex);
+    std::vector<FHFileDialogPick> r;
+    r.swap(emsReady);
+    return r;
+}
+
+// opens the picker of the browser (an invisible file input): folder (webkitdirectory), several files, the extensions
+// it offers (accept: ".tif,.gpkg")
+inline void runEmscriptenFileDialog(bool folder, bool multiple, const std::string & accept,
+                                    std::function<void(const std::vector<std::string> &)> then)
+{
+    {
+        std::lock_guard<std::mutex> lock(emsMutex);
+        emsThen = std::move(then);
+    }
+    MAIN_THREAD_EM_ASM({
         var multiple = $0;
         var folder = $1;
         var accept = UTF8ToString($2);
         var input = document.createElement('input');
         input.type = 'file';
-        if (multiple)
-            input.multiple = true;
-        if (folder)
-            input.webkitdirectory = true;
-        if (accept && accept.length > 0)
-            input.accept = accept;
+        if (multiple) input.multiple = true;
+        if (folder) input.webkitdirectory = true;
+        if (accept.length > 0) input.accept = accept;
         input.style.display = 'none';
         document.body.appendChild(input);
-        input.onchange = function(e) {
-            var files = input.files;
-            var result = "";
-            for (var i = 0; i < files.length; i++) {
-                result += files[i].name;
-                if (i < files.length - 1)
-                    result += "\n";
-            }
-            Module.ccall('fileDialogCallback', 'void', ['string'], [result]);
-            document.body.removeChild(input);
+        var done = function(paths) {
+            if (input.parentNode) input.parentNode.removeChild(input);
+            try { FS.mkdirTree('/uploads'); } catch (e) { }
+            FS.writeFile('/uploads/.chosen', paths.join('\n'));
+            _fhFileDialogChosen();
         };
+        input.onchange = async function() {
+            var paths = [];
+            for (const f of Array.from(input.files)) {
+                var p = '/uploads/' + (f.webkitRelativePath || f.name);
+                try {
+                    FS.mkdirTree(p.substring(0, p.lastIndexOf('/')));
+                    FS.writeFile(p, new Uint8Array(await f.arrayBuffer()));
+                    paths.push(p);
+                } catch (e) { console.error('could not copy ' + f.name + ' into the program: ' + e); }
+            }
+            done(paths);
+        };
+        input.addEventListener('cancel', function() { done([]); });
         input.click();
     }, multiple ? 1 : 0, folder ? 1 : 0, accept.c_str());
+}
 
-    std::unique_lock<std::mutex> lock(emsMutex);
-    // Wait for the JS callback. (This requires compiling with Asyncify enabled.)
-    while (!emsDone)
-        emscripten_sleep(10);
-    return emsResult;
+inline std::string emsAccept(const std::vector<std::pair<std::string, std::string>> & filetypes)
+{
+    // ".tif,.tiff,.gpkg" (a type of several extensions has them as "tif;tiff"; "*" is any file: no filter)
+    std::string accept;
+    for (const auto & p : filetypes)
+    {
+        std::stringstream ss(p.first);
+        std::string e;
+        while (std::getline(ss, e, ';'))
+        {
+            if (e.empty() || e == "*") continue;
+            if (!accept.empty()) accept += ",";
+            accept += "." + e;
+        }
+    }
+    return accept;
 }
 
 inline std::vector<std::string> openFileDialog(
@@ -367,22 +512,42 @@ inline std::vector<std::string> openFileDialog(
     bool save,
     bool multiple)
 {
-    (void)save; // "save" is ignored in browsers.
-    std::string accept;
-    for (const auto &p : filetypes) {
-        if (!accept.empty())
-            accept += ",";
-        accept += "." + p.first;
+    if (save)
+    {
+        return {emsSavePath(filetypes, false)};
     }
-    return runEmscriptenFileDialog(false, multiple, accept);
+    runEmscriptenFileDialog(false, multiple, emsAccept(filetypes), nullptr);
+    return {};
 }
 
-inline std::vector<std::string> openFolderDialog(bool /*save*/, bool multiple)
+inline std::vector<std::string> openFolderDialog(bool save, bool /*multiple*/)
 {
-    if (multiple)
-        throw std::invalid_argument("Multiple folder selection is not supported in browsers.");
-    // The save flag is ignored for folder dialogs in browsers.
-    return runEmscriptenFileDialog(true, false, "");
+    if (save)
+    {
+        return {emsSavePath({}, true)};
+    }
+    runEmscriptenFileDialog(true, false, "", nullptr);
+    return {};
+}
+
+// a folder to a function, when it is chosen: in a page its files are copied into /uploads/<folder>, and the function
+// gets that folder
+inline void openFolderDialogThen(std::function<void(const std::string &)> then)
+{
+    runEmscriptenFileDialog(true, false, "", [then](const std::vector<std::string> & files)
+    {
+        // (/uploads/<folder>/...: the first folder below /uploads)
+        std::string f = files.empty() ? std::string() : files[0];
+        size_t a = f.find('/', std::string("/uploads/").size());
+        if (then && !f.empty()) then(a == std::string::npos ? f.substr(0, f.rfind('/')) : f.substr(0, a));
+    });
+}
+
+// the files to a function, when they are chosen (in a page: in a later frame; elsewhere: at once)
+inline void openFileDialogThen(const std::vector<std::pair<std::string, std::string>> & filetypes, bool multiple,
+                               std::function<void(const std::vector<std::string> &)> then)
+{
+    runEmscriptenFileDialog(false, multiple, emsAccept(filetypes), std::move(then));
 }
 
 //
@@ -478,6 +643,24 @@ inline std::vector<std::string> openFolderDialog(bool save, bool multiple)
 }
 
 #endif // OS-specific implementations
+
+#if !defined(__EMSCRIPTEN__)
+#include <functional>
+// the files to a function, when they are chosen (at once here; in a page in a later frame, see above)
+inline void openFileDialogThen(const std::vector<std::pair<std::string, std::string>> & filetypes, bool multiple,
+                               std::function<void(const std::vector<std::string> &)> then)
+{
+    std::vector<std::string> files = openFileDialog(filetypes, false, multiple);
+    if (!files.empty() && then) then(files);
+}
+
+// a folder to a function, when it is chosen (at once here)
+inline void openFolderDialogThen(std::function<void(const std::string &)> then)
+{
+    std::vector<std::string> res = openFolderDialog(false, false);
+    if (!res.empty() && then) then(res[0]);
+}
+#endif
 
 
 #endif // PORTABLE_FILE_DIALOG_H

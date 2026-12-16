@@ -170,6 +170,7 @@ dynamically is the simple way to meet this.
 |-----------|-----|---------|
 | Inter (Rasmus Andersson) | font | SIL Open Font License 1.1 (`data/fonts/Inter-LICENSE.txt`) |
 | Lucide icons | icons of the interface | ISC (`data/fonts/Lucide-LICENSE.txt`) |
+| Noto Sans CJK (Adobe, Google) | the Chinese and Japanese characters of the interface, a subset (`data/fonts/NotoSansCJK-FastHazard.ttf`) | SIL Open Font License 1.1 (`data/fonts/NotoSansCJK-LICENSE.txt`) |
 | Built-in point icons (`visualization/layers/geo/fhsvgicons.cpp`) | icons of points | made for FastHazard |
 
 Data from online services (elevation, land use, OpenStreetMap, satellite images, web map services) is subject to the

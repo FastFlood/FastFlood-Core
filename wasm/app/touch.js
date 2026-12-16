@@ -95,8 +95,12 @@
         }
         if (start) {
             clearTimeout(start.timer);
-            // (let go without moving: a click)
-            if (!start.pressed) { mouse('mousedown', start.x, start.y, 0); start.pressed = true; }
+            // (let go without moving: a click; on a text field the keyboard opens now, during the touch: a phone opens
+            // it for a page only then, not when the program asks a frame later)
+            if (!start.pressed) {
+                if (window.fhTextTap) window.fhTextTap();
+                mouse('mousedown', start.x, start.y, 0); start.pressed = true;
+            }
             release();
         }
     };
@@ -104,7 +108,7 @@
     window.addEventListener('touchcancel', end, { capture: true, passive: false });
 
     // --- the keyboard of a phone -----------------------------------------------------------------------------------
-    if (!matchMedia('(pointer: coarse)').matches) { window.fhTextInput = () => {}; return; }
+    if (!matchMedia('(pointer: coarse)').matches) { window.fhTextInput = () => {}; window.fhTextTap = () => {}; return; }
     const field = document.createElement('input');
     field.type = 'text';
     field.autocomplete = 'off';
@@ -136,6 +140,14 @@
         }
         reset();
     });
+    // a tap on a text field of the program (it says so for the last frame, app/fh/app.cpp): the field gets the focus
+    // during the touch, so the keyboard opens
+    window.fhTextTap = () => {
+        const m = window.Module;
+        if (m && m._fhTextUnderPointer && m._fhTextUnderPointer()) {
+            field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1);
+        }
+    };
     window.fhTextInput = (on) => {
         if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); }
         else { field.blur(); canvas.focus({ preventScroll: true }); }
