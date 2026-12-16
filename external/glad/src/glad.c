@@ -2500,6 +2500,58 @@ static void find_coreGL(void) {
 	}
 }
 
+#if defined(__EMSCRIPTEN__)
+/* FastHazard: WebGL 2 says it is "OpenGL ES 3.0", so the functions above are loaded up to OpenGL 3.0. WebGL 2 has these
+   of later versions of OpenGL too (uniform blocks, instancing, syncs, samplers, transform feedback, texture storage,
+   invalidation; NanoVG needs glUniformBlockBinding): by their names, when the browser has them. */
+static void load_webgl2_functions(GLADloadproc load) {
+	void * f;
+	f = load("glDrawArraysInstanced"); if(f != NULL) glad_glDrawArraysInstanced = (PFNGLDRAWARRAYSINSTANCEDPROC)f;
+	f = load("glDrawElementsInstanced"); if(f != NULL) glad_glDrawElementsInstanced = (PFNGLDRAWELEMENTSINSTANCEDPROC)f;
+	f = load("glCopyBufferSubData"); if(f != NULL) glad_glCopyBufferSubData = (PFNGLCOPYBUFFERSUBDATAPROC)f;
+	f = load("glGetUniformIndices"); if(f != NULL) glad_glGetUniformIndices = (PFNGLGETUNIFORMINDICESPROC)f;
+	f = load("glGetActiveUniformsiv"); if(f != NULL) glad_glGetActiveUniformsiv = (PFNGLGETACTIVEUNIFORMSIVPROC)f;
+	f = load("glGetUniformBlockIndex"); if(f != NULL) glad_glGetUniformBlockIndex = (PFNGLGETUNIFORMBLOCKINDEXPROC)f;
+	f = load("glGetActiveUniformBlockiv"); if(f != NULL) glad_glGetActiveUniformBlockiv = (PFNGLGETACTIVEUNIFORMBLOCKIVPROC)f;
+	f = load("glGetActiveUniformBlockName"); if(f != NULL) glad_glGetActiveUniformBlockName = (PFNGLGETACTIVEUNIFORMBLOCKNAMEPROC)f;
+	f = load("glUniformBlockBinding"); if(f != NULL) glad_glUniformBlockBinding = (PFNGLUNIFORMBLOCKBINDINGPROC)f;
+	f = load("glFenceSync"); if(f != NULL) glad_glFenceSync = (PFNGLFENCESYNCPROC)f;
+	f = load("glIsSync"); if(f != NULL) glad_glIsSync = (PFNGLISSYNCPROC)f;
+	f = load("glDeleteSync"); if(f != NULL) glad_glDeleteSync = (PFNGLDELETESYNCPROC)f;
+	f = load("glClientWaitSync"); if(f != NULL) glad_glClientWaitSync = (PFNGLCLIENTWAITSYNCPROC)f;
+	f = load("glWaitSync"); if(f != NULL) glad_glWaitSync = (PFNGLWAITSYNCPROC)f;
+	f = load("glGetInteger64v"); if(f != NULL) glad_glGetInteger64v = (PFNGLGETINTEGER64VPROC)f;
+	f = load("glGetSynciv"); if(f != NULL) glad_glGetSynciv = (PFNGLGETSYNCIVPROC)f;
+	f = load("glGetInteger64i_v"); if(f != NULL) glad_glGetInteger64i_v = (PFNGLGETINTEGER64I_VPROC)f;
+	f = load("glGetBufferParameteri64v"); if(f != NULL) glad_glGetBufferParameteri64v = (PFNGLGETBUFFERPARAMETERI64VPROC)f;
+	f = load("glGenSamplers"); if(f != NULL) glad_glGenSamplers = (PFNGLGENSAMPLERSPROC)f;
+	f = load("glDeleteSamplers"); if(f != NULL) glad_glDeleteSamplers = (PFNGLDELETESAMPLERSPROC)f;
+	f = load("glIsSampler"); if(f != NULL) glad_glIsSampler = (PFNGLISSAMPLERPROC)f;
+	f = load("glBindSampler"); if(f != NULL) glad_glBindSampler = (PFNGLBINDSAMPLERPROC)f;
+	f = load("glSamplerParameteri"); if(f != NULL) glad_glSamplerParameteri = (PFNGLSAMPLERPARAMETERIPROC)f;
+	f = load("glSamplerParameteriv"); if(f != NULL) glad_glSamplerParameteriv = (PFNGLSAMPLERPARAMETERIVPROC)f;
+	f = load("glSamplerParameterf"); if(f != NULL) glad_glSamplerParameterf = (PFNGLSAMPLERPARAMETERFPROC)f;
+	f = load("glSamplerParameterfv"); if(f != NULL) glad_glSamplerParameterfv = (PFNGLSAMPLERPARAMETERFVPROC)f;
+	f = load("glGetSamplerParameteriv"); if(f != NULL) glad_glGetSamplerParameteriv = (PFNGLGETSAMPLERPARAMETERIVPROC)f;
+	f = load("glGetSamplerParameterfv"); if(f != NULL) glad_glGetSamplerParameterfv = (PFNGLGETSAMPLERPARAMETERFVPROC)f;
+	f = load("glVertexAttribDivisor"); if(f != NULL) glad_glVertexAttribDivisor = (PFNGLVERTEXATTRIBDIVISORPROC)f;
+	f = load("glBindTransformFeedback"); if(f != NULL) glad_glBindTransformFeedback = (PFNGLBINDTRANSFORMFEEDBACKPROC)f;
+	f = load("glDeleteTransformFeedbacks"); if(f != NULL) glad_glDeleteTransformFeedbacks = (PFNGLDELETETRANSFORMFEEDBACKSPROC)f;
+	f = load("glGenTransformFeedbacks"); if(f != NULL) glad_glGenTransformFeedbacks = (PFNGLGENTRANSFORMFEEDBACKSPROC)f;
+	f = load("glIsTransformFeedback"); if(f != NULL) glad_glIsTransformFeedback = (PFNGLISTRANSFORMFEEDBACKPROC)f;
+	f = load("glPauseTransformFeedback"); if(f != NULL) glad_glPauseTransformFeedback = (PFNGLPAUSETRANSFORMFEEDBACKPROC)f;
+	f = load("glResumeTransformFeedback"); if(f != NULL) glad_glResumeTransformFeedback = (PFNGLRESUMETRANSFORMFEEDBACKPROC)f;
+	f = load("glGetShaderPrecisionFormat"); if(f != NULL) glad_glGetShaderPrecisionFormat = (PFNGLGETSHADERPRECISIONFORMATPROC)f;
+	f = load("glDepthRangef"); if(f != NULL) glad_glDepthRangef = (PFNGLDEPTHRANGEFPROC)f;
+	f = load("glClearDepthf"); if(f != NULL) glad_glClearDepthf = (PFNGLCLEARDEPTHFPROC)f;
+	f = load("glReleaseShaderCompiler"); if(f != NULL) glad_glReleaseShaderCompiler = (PFNGLRELEASESHADERCOMPILERPROC)f;
+	f = load("glTexStorage2D"); if(f != NULL) glad_glTexStorage2D = (PFNGLTEXSTORAGE2DPROC)f;
+	f = load("glTexStorage3D"); if(f != NULL) glad_glTexStorage3D = (PFNGLTEXSTORAGE3DPROC)f;
+	f = load("glGetInternalformativ"); if(f != NULL) glad_glGetInternalformativ = (PFNGLGETINTERNALFORMATIVPROC)f;
+	f = load("glInvalidateFramebuffer"); if(f != NULL) glad_glInvalidateFramebuffer = (PFNGLINVALIDATEFRAMEBUFFERPROC)f;
+	f = load("glInvalidateSubFramebuffer"); if(f != NULL) glad_glInvalidateSubFramebuffer = (PFNGLINVALIDATESUBFRAMEBUFFERPROC)f;
+}
+#endif
 int gladLoadGLLoader(GLADloadproc load) {
 	GLVersion.major = 0; GLVersion.minor = 0;
 	glGetString = (PFNGLGETSTRINGPROC)load("glGetString");
@@ -2525,6 +2577,9 @@ int gladLoadGLLoader(GLADloadproc load) {
 	load_GL_VERSION_4_4(load);
 	load_GL_VERSION_4_5(load);
 	load_GL_VERSION_4_6(load);
+#if defined(__EMSCRIPTEN__)
+	load_webgl2_functions(load);
+#endif
 
 	if (!find_extensionsGL()) return 0;
 	return GLVersion.major != 0 || GLVersion.minor != 0;
