@@ -804,6 +804,13 @@ void FHShell::Frame()
     }
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
+    // a double tap of a finger lands a little further from the first than a double click of the mouse, and a little later
+    {
+        ImGuiIO & io = ImGui::GetIO();
+        const bool finger = FHUI::Finger();
+        io.MouseDoubleClickMaxDist = (finger? 24.0f : 6.0f) * FHUI::Scale();
+        io.MouseDoubleClickTime = finger? 0.40f : 0.30f;
+    }
     ImGui::NewFrame();
     // an exception while drawing is reported and the interface recovers: the windows that were open are closed
     ImGuiErrorRecoveryState recovery;

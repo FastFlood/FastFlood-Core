@@ -69,6 +69,10 @@ bool Compact();
 // a touch screen (the page of the browser says so, or the setting): larger targets, drags scroll
 bool Touch();
 void SetTouch(bool touch);
+// the mouse is a finger now: a touch screen as above, or a finger on the screen of a desktop (Dear ImGui is told where
+// a press comes from); things on the map are then hit from further away (HitScale times), and double taps may wander
+bool Finger();
+float HitScale();
 // a size for a window of the interface that fits on the screen (at most 96% of it)
 ImVec2 FitScreen(ImVec2 size);
 ImFont * Font(FontId id);

@@ -195,6 +195,19 @@ class MainActivity : ComponentActivity() {
                 }, 15000)
             }
             @JavascriptInterface fun log(line: String) = note(line)
+            // the keyboard for a text field of the program (wasm/app/touch.js): the page has given its hidden field the
+            // focus during the tap; a WebView does not always open the keyboard by itself for a field focused by a script
+            @JavascriptInterface fun keyboard(show: Boolean) {
+                ui.post {
+                    val ime = WindowCompat.getInsetsController(window, web)
+                    if (show) {
+                        web.requestFocus()
+                        ime.show(WindowInsetsCompat.Type.ime())
+                    } else {
+                        ime.hide(WindowInsetsCompat.Type.ime())
+                    }
+                }
+            }
             @JavascriptInterface fun saveBegin(name: String, mime: String): Int {
                 val id = synchronized(savings) { ++saveIds }
                 val dir = java.io.File(cacheDir, "saving").apply { mkdirs() }

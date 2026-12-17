@@ -5,8 +5,9 @@
 /*
  * Selection of features of vector layers on the map
  *  - the Select tool (ribbon, key S): a click selects the feature under the cursor in the top vector layer that has one;
- *    Shift or Ctrl and a click adds or removes a feature; dragging a box selects the features it touches (in the layer
- *    of the selection, else the top vector layer); Esc or an empty click clears the selection
+ *    Shift or Ctrl (or the add button of the panel, for a finger) and a click adds or removes a feature; dragging a box
+ *    selects the features it touches (in the layer of the selection, else the top vector layer); Esc or an empty click
+ *    clears the selection
  *  - the selected features are drawn on top of the map (outlines and points in the selection color)
  *  - the panel of the selection: the count, the attribute table of the selected features (sortable, copied as CSV),
  *    zoom to the selection, invert, and the selection as a new layer (a copy of the selected features)
@@ -239,7 +240,7 @@ void FHShell::DrawSelection()
     //the tool: clicks and boxes
     if(m_MapTool == MapTool::Select)
     {
-        bool add = io.KeyShift || io.KeyCtrl;
+        bool add = io.KeyShift || io.KeyCtrl || m_SelAdd;
         if(m_CursorOnMap && !io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         {
             m_SelDragging = true;
@@ -256,7 +257,7 @@ void FHShell::DrawSelection()
             {
                 double tol_deg = 0.0001;
                 BoundingBox v;
-                if(m_Window->GetViewRegionWGS84(v)) tol_deg = 5.0 * (v.GetMaxX() - v.GetMinX())/std::max(100.0f,m_MapMax.x - m_MapMin.x);
+                if(m_Window->GetViewRegionWGS84(v)) tol_deg = 5.0 * FHUI::HitScale() * (v.GetMaxX() - v.GetMinX())/std::max(100.0f,m_MapMax.x - m_MapMin.x);
                 std::string hit;
                 int fi = -1;
                 if(PickFeature(m_CursorLon,m_CursorLat,tol_deg,add? m_SelLayer : std::string(),hit,fi))
@@ -446,6 +447,11 @@ void FHShell::DrawSelection()
     {
         if(m_MapTool == MapTool::Select) StopMapTool();
         else StartSelect();
+    }
+    ImGui::SameLine(0,4.0f * s);
+    if(FHUI::IconButton(ICON_LC_SQUARE_PLUS,"Add to the selection: a click or a box adds features, as with Shift (for a finger, which has no Shift)",m_SelAdd,bs))
+    {
+        m_SelAdd = !m_SelAdd;
     }
     ImGui::SameLine(0,4.0f * s);
     if(FHUI::IconButton(ICON_LC_X,"Clear the selection (Esc)",false,bs))

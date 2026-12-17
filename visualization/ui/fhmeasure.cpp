@@ -346,6 +346,22 @@ void FHShell::DrawMeasureTool()
     if(m_MeasureDrawing)
     {
         ImGui::TextColored(c.text_secondary,"Click on the map to add points; Enter or a double click ends, Backspace removes the last point.");
+        // (the same with buttons: a finger has no Enter or Backspace, and a double tap is easily missed)
+        bool enough = m_MeasurePts.size() >= (m_MeasureArea? 3u : 2u);
+        ImGui::BeginDisabled(!enough);
+        if(FHUI::PrimaryButton(ICON_LC_CHECK "  Finish"))
+        {
+            m_MeasureDrawing = false;
+            StopMapTool();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0,6.0f * s);
+        ImGui::BeginDisabled(m_MeasurePts.empty());
+        if(FHUI::SecondaryButton(ICON_LC_UNDO_2 "  Remove the last point"))
+        {
+            m_MeasurePts.pop_back();
+        }
+        ImGui::EndDisabled();
     }else
     {
         ImGui::TextColored(c.text_secondary,"Geodesic, on the WGS84 ellipsoid.");

@@ -1651,6 +1651,21 @@ void FHShell::DrawProfile()
     if(t.profile_drawing)
     {
         ImGui::TextColored(c.text_secondary,"Click on the map for the points of the line, a double click (or Enter) ends it.");
+        // (the same with buttons, for a finger)
+        ImGui::BeginDisabled(t.profile_pts.size() < 2);
+        if(FHUI::PrimaryButton(ICON_LC_CHECK "  Finish the line"))
+        {
+            t.profile_drawing = false;
+            StopMapTool();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0,6.0f * s);
+        ImGui::BeginDisabled(t.profile_pts.empty());
+        if(FHUI::SecondaryButton(ICON_LC_UNDO_2 "  Remove the last point"))
+        {
+            t.profile_pts.pop_back();
+        }
+        ImGui::EndDisabled();
     }else
     {
         if(t.profile_sim && m_Sim)
@@ -3016,7 +3031,7 @@ void FHShell::DrawVectorEdit()
     if(on)
     {
         double lon2,lat2,x2,y2;
-        if(ScreenToLonLat(ImVec2(io.MousePos.x + 8.0f * s,io.MousePos.y),lon2,lat2) && LonLatToLayer(l,lon2,lat2,x2,y2))
+        if(ScreenToLonLat(ImVec2(io.MousePos.x + 8.0f * s * FHUI::HitScale(),io.MousePos.y),lon2,lat2) && LonLatToLayer(l,lon2,lat2,x2,y2))
         {
             tol = std::sqrt((x2 - lx) * (x2 - lx) + (y2 - ly) * (y2 - ly));
         }
@@ -3254,6 +3269,21 @@ void FHShell::DrawVectorEdit()
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(c.text_secondary,"%s",tools[std::max(0,std::min(4,t.vtool))].tip);
     ImGui::PopTextWrapPos();
+    //a line or polygon being drawn: ended or shortened with buttons too (a finger has no Enter, a double tap is easily missed)
+    if((t.vtool == 3 || t.vtool == 4) && !t.vnew.empty())
+    {
+        ImGui::BeginDisabled(t.vnew.size() < (t.vtool == 3? 2u : 3u));
+        if(FHUI::PrimaryButton(t.vtool == 3? ICON_LC_CHECK "  Finish the line" : ICON_LC_CHECK "  Close the polygon"))
+        {
+            finish_new();
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine(0,6.0f * s);
+        if(FHUI::SecondaryButton(ICON_LC_UNDO_2 "  Remove the last point"))
+        {
+            t.vnew.pop_back();
+        }
+    }
     if(t.vsel != nullptr)
     {
         ImGui::Separator();

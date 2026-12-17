@@ -132,6 +132,9 @@
         bubbles: true, cancelable: true, key: name, keyCode: code, which: code, charCode: type === 'keypress' ? code : 0,
     }));
     const tap = (code, name) => { key('keydown', code, name); key('keyup', code, name); };
+    // (in the Android app the WebView is also asked to open or close its keyboard: it does not always do so itself for a
+    // field that a script focused, MainActivity.kt)
+    const android = (show) => { try { if (window.FastHazardAndroid && FastHazardAndroid.keyboard) FastHazardAndroid.keyboard(show); } catch (e) { } };
     let typedByKey = false;
     field.addEventListener('keydown', (e) => {
         // (a key the keyboard names goes to the program as it is; the rest comes as input below)
@@ -156,11 +159,12 @@
         const m = window.Module;
         if (m && m._fhTextUnderPointer && m._fhTextUnderPointer()) {
             field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1);
+            android(true);
             note('text', 'tap on a text field: the keyboard field ' + (document.activeElement === field ? 'has' : 'did not get') + ' the focus');
         }
     };
     window.fhTextInput = (on) => {
-        if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); }
-        else { field.blur(); canvas.focus({ preventScroll: true }); }
+        if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); android(true); }
+        else { field.blur(); canvas.focus({ preventScroll: true }); android(false); }
     };
 })();

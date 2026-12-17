@@ -52,6 +52,8 @@ bool Touch()
     return s_Touch == 1;
 }
 void SetTouch(bool touch) { s_Touch = touch? 1 : 0; }
+bool Finger() { return Touch() || ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen; }
+float HitScale() { return Finger()? 3.0f : 1.0f; }
 ImVec2 FitScreen(ImVec2 size)
 {
     ImVec2 d = ImGui::GetIO().DisplaySize;

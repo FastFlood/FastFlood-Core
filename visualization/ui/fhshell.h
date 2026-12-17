@@ -628,6 +628,7 @@ private:
     bool m_SelHasBox = false;
     std::weak_ptr<fhvec::LargeVector> m_SelPinned;   // a large layer keeps the selected features in memory
     bool m_SelDragging = false;
+    bool m_SelAdd = false;           // clicks and boxes add to the selection (a finger has no Shift or Ctrl)
     ImVec2 m_SelDragStart = ImVec2(0,0);
     bool m_SelTable = false;
     void StartSelect();

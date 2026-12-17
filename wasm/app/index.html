@@ -48,6 +48,25 @@ function alog(t) {
   try { if (window.FastHazardAndroid) { FastHazardAndroid.log(t); return; } } catch (e) { }
   console.log('[start] ' + t);
 }
+// a shader that does not compile or link on this graphics chip (they differ in what they accept): what the driver
+// says, with the lines it names, in the log, as the program itself shows them nowhere in a page
+{
+  const P = WebGL2RenderingContext.prototype, compile = P.compileShader, link = P.linkProgram, sources = new WeakMap();
+  const source = P.shaderSource;
+  P.shaderSource = function (sh, src) { sources.set(sh, src); return source.call(this, sh, src); };
+  P.compileShader = function (sh) {
+    compile.call(this, sh);
+    if (!this.getShaderParameter(sh, this.COMPILE_STATUS) && !this.isContextLost()) {
+      const info = String(this.getShaderInfoLog(sh) || ''), lines = String(sources.get(sh) || '').split('\n');
+      const named = [...new Set([...info.matchAll(/\d+:(\d+)/g)].map(m => +m[1]))].slice(0, 4);
+      alog('a shader does not compile: ' + info.trim().slice(0, 600) + named.map(n => ' | line ' + n + ': ' + (lines[n - 1] || '').trim()).join(''));
+    }
+  };
+  P.linkProgram = function (p) {
+    link.call(this, p);
+    if (!this.getProgramParameter(p, this.LINK_STATUS) && !this.isContextLost()) alog('a shader program does not link: ' + String(this.getProgramInfoLog(p) || '').trim().slice(0, 600));
+  };
+}
 // the threads of the program are workers: how many are made (a program that waits for more threads than were made at
 // the start hangs, as a new one needs this page to be free)
 let nWorkers = 0;
