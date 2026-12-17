@@ -26,6 +26,10 @@
     const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2,
         d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
     const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    // (the first few pinches and taps on text fields in the console, so the start log of the Android app shows what the
+    // fingers did)
+    const seen = {};
+    const note = (kind, text) => { seen[kind] = (seen[kind] || 0) + 1; if (seen[kind] <= 3) console.info('[touch] ' + text); };
     const onCanvas = (e) => e.target === canvas;
 
     function release() {
@@ -76,6 +80,7 @@
                     const dir = Math.sign(target - pinch.notches);
                     wheel(m.x, m.y, 100 * dir);
                     pinch.notches += dir;
+                    note('pinch', 'pinch: a step ' + (dir < 0 ? 'in' : 'out') + ' at ' + Math.round(m.x) + ',' + Math.round(m.y));
                 }
             }
             pinch.x = m.x; pinch.y = m.y;
@@ -151,6 +156,7 @@
         const m = window.Module;
         if (m && m._fhTextUnderPointer && m._fhTextUnderPointer()) {
             field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1);
+            note('text', 'tap on a text field: the keyboard field ' + (document.activeElement === field ? 'has' : 'did not get') + ' the focus');
         }
     };
     window.fhTextInput = (on) => {

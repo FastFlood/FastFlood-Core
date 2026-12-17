@@ -11,6 +11,9 @@
 #include "../util/stringutil.h"
 #include "../common/assets.h"
 #include "fhwindowstate.h"
+
+// pinch to zoom on the touch screen of a desktop (ui/fhdesktoptouch.cpp)
+void FHInstallTouchGestures(GLFWwindow * win);
 GraphicsManager::GraphicsManager()
 {
   m_GraphicsResourceManager = std::make_shared<GraphicsResourceManager>();
@@ -129,6 +132,7 @@ int GraphicsManager::CreateWindowAndContext()
     image.height = 64;
     image.pixels = ff_core_logo_image_data.data();
     glfwSetWindowIcon(m_Window,1,&image);
+    FHInstallTouchGestures(m_Window);
 
 
     glfwMakeContextCurrent(m_Window);

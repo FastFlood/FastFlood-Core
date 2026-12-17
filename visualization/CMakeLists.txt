@@ -24,6 +24,7 @@ if(FH_PCH)
   target_precompile_headers(FH_visualization PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_SOURCE_DIR}/common/fhpch.h>")
   # (files that need the native handles of GLFW: their define has to come before any GLFW header)
   set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/ui/fhdesktopui.cpp ${CMAKE_CURRENT_SOURCE_DIR}/ui/fhdesktopattention.cpp
+                              ${CMAKE_CURRENT_SOURCE_DIR}/ui/fhdesktoptouch.cpp
                               PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif()
 

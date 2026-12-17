@@ -2551,6 +2551,7 @@ static void load_webgl2_functions(GLADloadproc load) {
 	f = load("glInvalidateFramebuffer"); if(f != NULL) glad_glInvalidateFramebuffer = (PFNGLINVALIDATEFRAMEBUFFERPROC)f;
 	f = load("glInvalidateSubFramebuffer"); if(f != NULL) glad_glInvalidateSubFramebuffer = (PFNGLINVALIDATESUBFRAMEBUFFERPROC)f;
 }
+#include <emscripten/html5.h>
 /* FastHazard: functions of desktop OpenGL that WebGL 2 does not have, on what it has (a call of a function that is not
    there stops the program in a page): depth of the clear in float, one draw buffer as a list of one, a texture of a
    framebuffer as a 2D texture, and polygons that WebGL always fills */
@@ -2558,7 +2559,61 @@ static void APIENTRY webgl_ClearDepth(GLdouble depth) { glad_glClearDepthf((GLfl
 static void APIENTRY webgl_DrawBuffer(GLenum buf) { glad_glDrawBuffers(1,&buf); }
 static void APIENTRY webgl_FramebufferTexture(GLenum target, GLenum attachment, GLuint texture, GLint level) { glad_glFramebufferTexture2D(target,attachment,GL_TEXTURE_2D,texture,level); }
 static void APIENTRY webgl_PolygonMode(GLenum face, GLenum mode) { (void)face; (void)mode; }
+/* FastHazard: float textures (rasters, map tiles, terrain) are filtered linearly only where the browser can
+   (OES_texture_float_linear; phones often cannot): elsewhere a linear filter makes such a texture incomplete and it draws
+   nothing, so their filters become nearest. The format of every texture is noted when its image is given. */
+static PFNGLTEXIMAGE2DPROC webgl_TexImage2D_gl = NULL;
+static PFNGLTEXPARAMETERIPROC webgl_TexParameteri_gl = NULL;
+static unsigned char * webgl_float_textures = NULL;
+static size_t webgl_float_textures_n = 0;
+static int webgl_float_linear = -1;
+static int webgl_float_filterable(void) {
+	if(webgl_float_linear < 0) {
+		EMSCRIPTEN_WEBGL_CONTEXT_HANDLE c = emscripten_webgl_get_current_context();
+		webgl_float_linear = c != 0 && emscripten_webgl_enable_extension(c,"OES_texture_float_linear")? 1 : 0;
+	}
+	return webgl_float_linear;
+}
+static GLuint webgl_bound_texture(void) { GLint t = 0; glad_glGetIntegerv(GL_TEXTURE_BINDING_2D,&t); return (GLuint)t; }
+static int webgl_is_float_texture(GLuint t) { return t < webgl_float_textures_n && webgl_float_textures[t]; }
+static GLint webgl_nearest(GLint filter) {
+	switch(filter) {
+	case GL_LINEAR: return GL_NEAREST;
+	case GL_LINEAR_MIPMAP_LINEAR: case GL_LINEAR_MIPMAP_NEAREST: case GL_NEAREST_MIPMAP_LINEAR: return GL_NEAREST_MIPMAP_NEAREST;
+	default: return filter;
+	}
+}
+static void APIENTRY webgl_TexImage2D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void * pixels) {
+	webgl_TexImage2D_gl(target,level,internalformat,width,height,border,format,type,pixels);
+	if(target != GL_TEXTURE_2D || level != 0) return;
+	GLuint t = webgl_bound_texture();
+	int is_float = internalformat == GL_R32F || internalformat == GL_RG32F || internalformat == GL_RGB32F || internalformat == GL_RGBA32F;
+	if(t >= webgl_float_textures_n) {
+		size_t n = (t + 1) * 2;
+		unsigned char * grown = (unsigned char *)realloc(webgl_float_textures,n);
+		if(grown == NULL) return;
+		memset(grown + webgl_float_textures_n,0,n - webgl_float_textures_n);
+		webgl_float_textures = grown;
+		webgl_float_textures_n = n;
+	}
+	webgl_float_textures[t] = (unsigned char)is_float;
+	/* (a filter set before the image was given) */
+	if(is_float && !webgl_float_filterable()) {
+		webgl_TexParameteri_gl(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);
+		webgl_TexParameteri_gl(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+	}
+}
+static void APIENTRY webgl_TexParameteri(GLenum target, GLenum pname, GLint param) {
+	if(target == GL_TEXTURE_2D && (pname == GL_TEXTURE_MIN_FILTER || pname == GL_TEXTURE_MAG_FILTER) &&
+	   webgl_is_float_texture(webgl_bound_texture()) && !webgl_float_filterable()) {
+		param = webgl_nearest(param);
+	}
+	webgl_TexParameteri_gl(target,pname,param);
+}
 static void load_webgl2_substitutes(void) {
+	/* (after every load of the functions: nanogui loads them again) */
+	if(glad_glTexImage2D != NULL && glad_glTexImage2D != webgl_TexImage2D) { webgl_TexImage2D_gl = glad_glTexImage2D; glad_glTexImage2D = webgl_TexImage2D; }
+	if(glad_glTexParameteri != NULL && glad_glTexParameteri != webgl_TexParameteri) { webgl_TexParameteri_gl = glad_glTexParameteri; glad_glTexParameteri = webgl_TexParameteri; }
 	if(glad_glClearDepth == NULL && glad_glClearDepthf != NULL) glad_glClearDepth = webgl_ClearDepth;
 	if(glad_glDrawBuffer == NULL && glad_glDrawBuffers != NULL) glad_glDrawBuffer = webgl_DrawBuffer;
 	if(glad_glFramebufferTexture == NULL && glad_glFramebufferTexture2D != NULL) glad_glFramebufferTexture = webgl_FramebufferTexture;

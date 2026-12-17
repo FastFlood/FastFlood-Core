@@ -2951,12 +2951,14 @@ void FHShell::LayoutForScreen()
 
 // on a touch screen a swipe over a list or a panel scrolls it, as on a phone: a drag that goes mostly up or down, also
 // when it starts on a button, a row, a checkbox or a slider (sliders are dragged sideways; the press is let go, so it
-// does not click), not on a text field that is being edited, not over the map; let go fast, it runs on and slows down
+// does not click), not on a text field that is being edited, not over the map; let go fast, it runs on and slows down.
+// A touch screen: a phone or a page set to touch, or a finger on the screen of a desktop (the backend of Dear ImGui says
+// where a press comes from on Windows), while the mouse of that desktop still selects and drags as a mouse does
 void FHShell::TouchScroll()
 {
-    if(!FHUI::Touch()) return;
     ImGuiContext & g = *GImGui;
     ImGuiIO & io = ImGui::GetIO();
+    const bool finger = FHUI::Touch() || io.MouseSource == ImGuiMouseSource_TouchScreen;
     static ImGuiID target = 0;          // the window that scrolls
     static bool scrolling = false;
     static ImVec2 moved(0.0f,0.0f);     // since the press
@@ -2973,7 +2975,7 @@ void FHShell::TouchScroll()
         // the window the finger is on that can scroll (a list inside a panel, else the panel)
         ImGuiWindow * w = g.HoveredWindow;
         while(w != nullptr && w->ScrollMax.y <= 0.0f && (w->Flags & ImGuiWindowFlags_ChildWindow)) w = w->ParentWindow;
-        target = (w != nullptr && w->ScrollMax.y > 0.0f)? w->ID : 0;
+        target = (finger && w != nullptr && w->ScrollMax.y > 0.0f)? w->ID : 0;
         scrolling = false;
         moved = ImVec2(0.0f,0.0f);
         speed = 0.0f;
