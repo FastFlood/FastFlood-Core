@@ -2551,6 +2551,19 @@ static void load_webgl2_functions(GLADloadproc load) {
 	f = load("glInvalidateFramebuffer"); if(f != NULL) glad_glInvalidateFramebuffer = (PFNGLINVALIDATEFRAMEBUFFERPROC)f;
 	f = load("glInvalidateSubFramebuffer"); if(f != NULL) glad_glInvalidateSubFramebuffer = (PFNGLINVALIDATESUBFRAMEBUFFERPROC)f;
 }
+/* FastHazard: functions of desktop OpenGL that WebGL 2 does not have, on what it has (a call of a function that is not
+   there stops the program in a page): depth of the clear in float, one draw buffer as a list of one, a texture of a
+   framebuffer as a 2D texture, and polygons that WebGL always fills */
+static void APIENTRY webgl_ClearDepth(GLdouble depth) { glad_glClearDepthf((GLfloat)depth); }
+static void APIENTRY webgl_DrawBuffer(GLenum buf) { glad_glDrawBuffers(1,&buf); }
+static void APIENTRY webgl_FramebufferTexture(GLenum target, GLenum attachment, GLuint texture, GLint level) { glad_glFramebufferTexture2D(target,attachment,GL_TEXTURE_2D,texture,level); }
+static void APIENTRY webgl_PolygonMode(GLenum face, GLenum mode) { (void)face; (void)mode; }
+static void load_webgl2_substitutes(void) {
+	if(glad_glClearDepth == NULL && glad_glClearDepthf != NULL) glad_glClearDepth = webgl_ClearDepth;
+	if(glad_glDrawBuffer == NULL && glad_glDrawBuffers != NULL) glad_glDrawBuffer = webgl_DrawBuffer;
+	if(glad_glFramebufferTexture == NULL && glad_glFramebufferTexture2D != NULL) glad_glFramebufferTexture = webgl_FramebufferTexture;
+	if(glad_glPolygonMode == NULL) glad_glPolygonMode = webgl_PolygonMode;
+}
 #endif
 int gladLoadGLLoader(GLADloadproc load) {
 	GLVersion.major = 0; GLVersion.minor = 0;
@@ -2579,6 +2592,7 @@ int gladLoadGLLoader(GLADloadproc load) {
 	load_GL_VERSION_4_6(load);
 #if defined(__EMSCRIPTEN__)
 	load_webgl2_functions(load);
+	load_webgl2_substitutes();
 #endif
 
 	if (!find_extensionsGL()) return 0;

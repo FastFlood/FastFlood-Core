@@ -273,7 +273,13 @@ void FFUIWindow::UpdateLayout()
     }
     int x,y,wd,ht;
     m_Shell->MapRect(x,y,wd,ht);
+#if defined(__EMSCRIPTEN__)
+    // in a page the interface and nanogui both count in pixels of the page (the framebuffer has devicePixelRatio times
+    //more): the rectangle is already in the units of the widgets
+    const float ratio = 1.0f;
+#else
     float ratio = std::max(0.1f,pixelRatio());
+#endif
     m_Root->setPosition(nanogui::Vector2i(0,0));
     m_Root->setSize(size());
     nanogui::Vector2i pos((int)(x/ratio),(int)(y/ratio));

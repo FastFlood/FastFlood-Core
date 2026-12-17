@@ -86,6 +86,9 @@ int GraphicsManager::CreateWindowAndContext()
 #define GLFW_SCALE_TO_MONITOR 0x0002200C   // (GLFW 3.3, as Emscripten has it)
 #endif
     glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+    // the canvas is always shown: GLFW of Emscripten keeps the attribute of the hint (glfwShowWindow does not change it),
+    //and nanogui draws its widgets, the map among them, only in a window that says it is visible
+    glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
 #endif
 
     m_Window = glfwCreateWindow(m_width, m_height,FHGetAppConfig().name.c_str(),NULL,NULL);

@@ -2,7 +2,7 @@
 // touches on the canvas become the mouse and wheel events the program already understands:
 //   one finger      a press where it moves more than a few pixels or is let go (a drag, or a click)
 //   hold            the right button (the menus of the map, of layers, ...)
-//   two fingers     pan (a drag of the point between them) and pinch to zoom (the wheel at that point)
+//   two fingers     pan (a drag of the point between them) and pinch to zoom (steps of the wheel at that point)
 // The touches are taken before GLFW sees them (capture on the window) and the page does not scroll or zoom itself.
 // When a text field of the program has the keyboard (fhTextInput, called by app/fh/app.cpp), a hidden field of the
 // page takes the focus, so that a phone shows its keyboard; what is typed goes to the program as keys.
@@ -14,7 +14,7 @@
     const MOVE = 8;            // pixels before a press becomes a drag
     const HOLD = 550;          // ms for the right button
     let start = null;          // {x, y, t, pressed, timer}
-    let pinch = null;          // {d, x, y}
+    let pinch = null;          // {d0, x, y, notches}
 
     const mouse = (type, x, y, button) => canvas.dispatchEvent(new MouseEvent(type, {
         bubbles: true, cancelable: true, clientX: x, clientY: y, screenX: x, screenY: y,
@@ -56,7 +56,7 @@
             // (a second finger: the drag of the first ends, the two together pan and zoom)
             release();
             const m = mid(e.touches);
-            pinch = m;
+            pinch = { d0: m.d, x: m.x, y: m.y, notches: 0 };
             mouse('mousemove', m.x, m.y, 0);
             mouse('mousedown', m.x, m.y, 0);
         }
@@ -68,10 +68,15 @@
         if (pinch && e.touches.length >= 2) {
             const m = mid(e.touches);
             mouse('mousemove', m.x, m.y, 0);
-            if (pinch.d > 0 && m.d > 0) {
-                // (the ratio of the distances as wheel steps: about 100 per doubling)
-                const steps = -Math.log2(m.d / pinch.d) * 100;
-                if (Math.abs(steps) >= 4) { wheel(m.x, m.y, steps); pinch.d = m.d; }
+            if (pinch.d0 > 0 && m.d > 0) {
+                // (the map zooms 1.25 times per step of the wheel: the steps that the distance of the fingers has
+                // grown or shrunk since they came down, one wheel event per step, so the map follows the fingers)
+                const target = Math.round(-Math.log(m.d / pinch.d0) / Math.log(1.25));
+                while (pinch.notches !== target) {
+                    const dir = Math.sign(target - pinch.notches);
+                    wheel(m.x, m.y, 100 * dir);
+                    pinch.notches += dir;
+                }
             }
             pinch.x = m.x; pinch.y = m.y;
         } else if (start && e.touches.length === 1) {

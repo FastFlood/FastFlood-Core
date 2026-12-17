@@ -202,7 +202,7 @@ public:
         {
             glad_glGenRenderbuffers(1, &fb_MSAADId);
             glad_glBindRenderbuffer(GL_RENDERBUFFER, fb_MSAADId);
-            glad_glRenderbufferStorageMultisample(GL_RENDERBUFFER, MSAA_level, GL_DEPTH_COMPONENT, m_FrameBufferWidth,  m_FrameBufferHeight);
+            glad_glRenderbufferStorageMultisample(GL_RENDERBUFFER, MSAA_level, GL_DEPTH_COMPONENT24, m_FrameBufferWidth,  m_FrameBufferHeight);
             glad_glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
 
@@ -212,7 +212,7 @@ public:
             glad_glBindFramebuffer(GL_FRAMEBUFFER, fb_MSAAId);
             glad_glGenRenderbuffers(1, &fb_DId);
             glad_glBindRenderbuffer(GL_RENDERBUFFER, fb_DId);
-            glad_glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, m_FrameBufferWidth, m_FrameBufferHeight);
+            glad_glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, m_FrameBufferWidth, m_FrameBufferHeight);
             glad_glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
 

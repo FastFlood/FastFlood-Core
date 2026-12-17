@@ -92,10 +92,40 @@ bool FFApp::Frame()
 #include <emscripten/emscripten.h>
 #include "imgui.h"
 
-// (whether the pointer was on a text field in the last frame: for the keyboard of a phone, see the main loop)
+// whether the pointer was on a text field in the last frame (for the keyboard of a phone, see FHPageFrame)
 static int g_FHTextUnderPointer = 0;
+static FFApp * g_FHPageApp = nullptr;
+
+// a frame in the page: the browser calls it for every frame of the display, and gives the input to GLFW in between
+static void FHPageFrame(void * app)
+{
+    // (the first frames say that they start and end, for the start log of the Android app: a frame that does not end
+    // shows where the program stops)
+    static int frames = 0;
+    if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": starts" << std::endl;
+    static_cast<FFApp *>(app)->Frame();
+    if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": drawn" << std::endl;
+    frames++;
+    g_FHTextUnderPointer = ImGui::GetCurrentContext() != nullptr && ImGui::GetMouseCursor() == ImGuiMouseCursor_TextInput? 1 : 0;
+    // a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js
+    static int last = -1;
+    int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;
+    if(want != last)
+    {
+        last = want;
+        EM_ASM({ if(typeof fhTextInput === 'function') fhTextInput($0); },want);
+    }
+}
+
+// at the end of a tap (wasm/app/touch.js): whether the finger is on a text field. A frame is drawn first, so the
+// interface has seen where the finger is (a quick tap ends before the next frame of the display); the page then gives
+// its hidden field the focus during the touch itself, the only moment a phone opens its keyboard for a page
 extern "C" EMSCRIPTEN_KEEPALIVE int fhTextUnderPointer()
 {
+    if(g_FHPageApp != nullptr)
+    {
+        FHPageFrame(g_FHPageApp);
+    }
     return g_FHTextUnderPointer;
 }
 
@@ -107,27 +137,8 @@ int FFApp::MainLoop()
     }
     //the browser calls a frame for every frame of the display, and gives the input to GLFW in between: nothing waits
     //on the thread of the page (the threads of tools and scripts are given back to the pool there)
-    emscripten_set_main_loop_arg([](void * app)
-    {
-        // (the first frames say that they start and end, for the start log of the Android app: a frame that does not
-        // end shows where the program stops)
-        static int frames = 0;
-        if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": starts" << std::endl;
-        static_cast<FFApp *>(app)->Frame();
-        if(frames < 2) FF::coutI << "Frame " << frames + 1 << ": drawn" << std::endl;
-        frames++;
-        // the pointer (a finger) is on a text field: the page asks at the end of a tap, and gives its hidden field the
-        // focus during the touch itself, the only moment a phone opens its keyboard for a page (wasm/app/touch.js)
-        g_FHTextUnderPointer = ImGui::GetCurrentContext() != nullptr && ImGui::GetMouseCursor() == ImGuiMouseCursor_TextInput? 1 : 0;
-        // a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js
-        static int last = -1;
-        int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;
-        if(want != last)
-        {
-            last = want;
-            EM_ASM({ if(typeof fhTextInput === 'function') fhTextInput($0); },want);
-        }
-    },this,0,false);
+    g_FHPageApp = this;
+    emscripten_set_main_loop_arg(FHPageFrame,this,0,false);
     return 0;
 }
 #else
