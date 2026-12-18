@@ -3,6 +3,7 @@
 
 #include <assert.h>
 #include <math.h>
+#include <cmath>
 #include <float.h>
 #include <string.h>
 #include "scriptmath.h"
@@ -136,11 +137,11 @@ bool closeTo(double a, double b, double epsilon)
 }
 double fflgamma(double x)
 {
-    return std::lgammaf(x);
+    return std::lgamma(x);
 }
 double ffgamma(double x)
 {
-    return std::tgammaf(x);
+    return std::tgamma(x);
 }
 double ffmax(double x, double y)
 {
@@ -218,9 +219,8 @@ void RegisterScriptMath_Native(asIScriptEngine *engine)
 	r = engine->RegisterGlobalFunction("double abs(double)", asFUNCTIONPR(fabs, (double), double), asCALL_CDECL); assert( r >= 0 );
 	r = engine->RegisterGlobalFunction("double floor(double)", asFUNCTIONPR(floor, (double), double), asCALL_CDECL); assert( r >= 0 );
 	r = engine->RegisterGlobalFunction("double fraction(double)", asFUNCTIONPR(fraction, (double), double), asCALL_CDECL); assert( r >= 0 );
-    r = engine->RegisterGlobalFunction("double gamma(double,double)", asFUNCTIONPR(ffgamma, (double), double), asCALL_CDECL); assert( r >= 0 );
-    r = engine->RegisterGlobalFunction("double lgamma(double,double)", asFUNCTIONPR(fflgamma, (double), double), asCALL_CDECL); assert( r >= 0 );
-    r = engine->RegisterGlobalFunction("double gamma(double)", asFUNCTIONPR(tgamma, (double), double), asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterGlobalFunction("double gamma(double)", asFUNCTIONPR(ffgamma, (double), double), asCALL_CDECL); assert( r >= 0 );
+    r = engine->RegisterGlobalFunction("double lgamma(double)", asFUNCTIONPR(fflgamma, (double), double), asCALL_CDECL); assert( r >= 0 );
 #endif
 }
 

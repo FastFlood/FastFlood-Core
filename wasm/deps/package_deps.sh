@@ -3,14 +3,19 @@
 # the licence of every library (LICENSES/) and a list of the versions: the WebAssembly build then needs no build of
 # them (about 30 minutes). Run it after build_deps.sh, with the same prefix:
 #
-#   wasm/deps/build_deps.sh build/wasm-deps && wasm/deps/package_deps.sh build/wasm-deps
+#   wasm/deps/build_deps.sh build/wasm-deps && wasm/deps/package_deps.sh build/wasm-deps [folder]
 #
+# The folder: external/wasm-deps for Emscripten 3 (3.1.51, the version of CI), external/wasm-deps-em<major> for a
+# newer major version (libraries of one major version do not link with another); cmake/Emscripten.cmake takes the one
+# of the Emscripten it builds with.
 # What is kept: lib/*.a, lib/cmake (the CMake packages of GDAL, GEOS, PROJ, curl, OpenSSL), include/, share/proj/proj.db.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PREFIX="$(cd "${1:-$ROOT/build/wasm-deps}" && pwd)"
-OUT="$ROOT/external/wasm-deps"
+EM_MAJOR="$(emcc -dumpversion | cut -d. -f1)"
+if [ "$EM_MAJOR" = 3 ]; then OUT_DEFAULT="$ROOT/external/wasm-deps"; else OUT_DEFAULT="$ROOT/external/wasm-deps-em$EM_MAJOR"; fi
+OUT="${2:-$OUT_DEFAULT}"
 B="$PREFIX/build"
 [ -f "$PREFIX/lib/libgdal.a" ] || { echo "no libraries in $PREFIX: run build_deps.sh first"; exit 1; }
 [ -d "$B/gdal-src" ] || { echo "no sources in $PREFIX/build (the licences are taken from them): run build_deps.sh again"; exit 1; }
@@ -33,7 +38,12 @@ cp "$B/geos-src/COPYING" "$L/geos-LGPL-2.1.txt"
 cp "$B/gdal-src/frmts/png/libpng/LICENSE" "$L/libpng.txt"
 cp "$B/gdal-src/frmts/jpeg/libjpeg/README" "$L/libjpeg-IJG.txt"
 cp "$B/gdal-src/ogr/ogrsf_frmts/geojson/libjson/COPYING" "$L/json-c.txt"
-cp "$B/llvm/openmp/LICENSE.TXT" "$L/llvm-openmp-Apache-2.0-with-LLVM-exception.txt"
+# (the OpenMP runtime only when it was built here: newer Emscripten has its own)
+OMP_ROW="| OpenMP runtime of LLVM | (that of Emscripten) | |"
+if [ -f "$PREFIX/lib/libomp.a" ]; then
+    cp "$B/llvm/openmp/LICENSE.TXT" "$L/llvm-openmp-Apache-2.0-with-LLVM-exception.txt"
+    OMP_ROW="| OpenMP runtime of LLVM | $(grep -m1 '^LLVM_VERSION=' "$ROOT/wasm/deps/build_deps.sh" | sed -E 's/.*:-([^}]*)[}].*/\1/') | Apache 2.0 with LLVM exception (\`LICENSES/llvm-openmp-*.txt\`) |"
+fi
 # (libtiff and libgeotiff have their licences in the headers of their sources)
 sed -n '1,/\*\//p' "$B/gdal-src/frmts/gtiff/libtiff/tiff.h" > "$L/libtiff.txt"
 sed -n '1,/\*\//p' "$B/gdal-src/frmts/gtiff/libgeotiff/geotiff.h" > "$L/libgeotiff.txt"
@@ -63,7 +73,7 @@ Built with: $emver
 | GEOS | $(v GEOS_VERSION) | LGPL 2.1 (\`LICENSES/geos-LGPL-2.1.txt\`): linked statically, as in the builds of the program; the sources of FastHazard and these scripts let anyone link the module again with another GEOS |
 | GDAL | $(v GDAL_VERSION) | MIT, with the notices of its parts (\`LICENSES/gdal.txt\`) |
 | libtiff, libgeotiff, libpng, libjpeg, json-c (inside GDAL) | | BSD-style, libpng, IJG, MIT (\`LICENSES/\`) |
-| OpenMP runtime of LLVM | $(v LLVM_VERSION) | Apache 2.0 with LLVM exception (\`LICENSES/llvm-openmp-*.txt\`) |
+$OMP_ROW
 
 This software is based in part on the work of the Independent JPEG Group.
 

@@ -39,11 +39,19 @@ JOBS="${JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
 mkdir -p "$SRC" "$BUILD" "$PREFIX/lib" "$PREFIX/include"
 
 command -v emcc >/dev/null || { echo "emcc not found: activate Emscripten first (source emsdk_env.sh)"; exit 1; }
+# (newer versions of Emscripten have the OpenMP runtime of LLVM themselves, system/lib/openmp, built by their own
+# compiler; cmake/Emscripten.cmake then links that one, and it is not built here)
+EM_OWN_OMP=0
+[ -d "$(em-config EMSCRIPTEN_ROOT)/system/lib/openmp/src" ] && EM_OWN_OMP=1
 # (threads and the same features for every object; the exceptions of C++ as those of WebAssembly, as in the build of
 # FastHazard: every C++ object of one program must use the same kind; -O2 for size and speed)
 # setjmp and longjmp (libpng, libjpeg and libtiff in GDAL, curl) also those of WebAssembly, which go with its exceptions
 export CFLAGS="-O2 -pthread -fPIC -sSUPPORT_LONGJMP=wasm"
 export CXXFLAGS="-O2 -pthread -fPIC -fwasm-exceptions -sSUPPORT_LONGJMP=wasm"
+# (libc++ 23, in Emscripten 7, no longer includes many standard headers through others; the libraries here still
+# count on that in places (GDAL: std::strtoull without <cstdlib>). This macro of libc++ keeps those includes; older
+# versions ignore it.)
+CXXFLAGS="$CXXFLAGS -D_LIBCPP_KEEP_TRANSITIVE_INCLUDES_LLVM23"
 export LDFLAGS="-pthread -fwasm-exceptions -sSUPPORT_LONGJMP=wasm"
 
 fetch() { # url file
@@ -138,6 +146,10 @@ fi
 if ! stamp geos-$GEOS_VERSION; then
     fetch "https://github.com/libgeos/geos/releases/download/$GEOS_VERSION/geos-$GEOS_VERSION.tar.bz2" geos.tar.bz2
     rm -rf "$BUILD/geos-src" && mkdir -p "$BUILD/geos-src" && tar xjf "$SRC/geos.tar.bz2" -C "$BUILD/geos-src" --strip-components=1
+    # (CoordinateSequence.h uses std::add_const without <type_traits>: older libc++ brought it along through other
+    # headers, newer (Emscripten 4 and later) does not; a header of the program too, so it is added to the source)
+    cs="$BUILD/geos-src/include/geos/geom/CoordinateSequence.h"
+    grep -q '#include <type_traits>' "$cs" || sed -i '0,/^#include </s//#include <type_traits>\n#include </' "$cs"
     rm -rf "$BUILD/geos"
     emcmake cmake -S "$BUILD/geos-src" -B "$BUILD/geos" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_BENCHMARKS=OFF \
@@ -174,7 +186,9 @@ if ! stamp gdal-$GDAL_VERSION; then
 fi
 
 # --- the OpenMP runtime of LLVM --------------------------------------------------------------------------------------
-if ! stamp omp-$LLVM_VERSION; then
+if [ "$EM_OWN_OMP" = 1 ]; then
+    echo "the OpenMP runtime: that of Emscripten"
+elif ! stamp omp-$LLVM_VERSION; then
     fetch "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION/openmp-$LLVM_VERSION.src.tar.xz" openmp.tar.xz
     fetch "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_VERSION/cmake-$LLVM_VERSION.src.tar.xz" llvm-cmake.tar.xz
     rm -rf "$BUILD/llvm" && mkdir -p "$BUILD/llvm/openmp" "$BUILD/llvm/cmake"

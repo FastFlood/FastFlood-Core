@@ -14,6 +14,20 @@ project(FastHazard
 add_compile_options("$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-ffp-contract=off>"
                     "$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-ffp-contract=off>")
 
+# The oldest compilers the code is built and tested with (.github/workflows/build.yml: GCC 12 on Ubuntu 22.04, Clang 18
+# on Ubuntu 24.04, the Apple Clang of macOS): an older one fails somewhere in C++20, with errors that do not say why.
+# (Emscripten: its own versions, cmake/Emscripten.cmake)
+if(NOT EMSCRIPTEN)
+  set(_fh_min_GNU 12)
+  set(_fh_min_Clang 18)
+  set(_fh_min_AppleClang 15)
+  set(_fh_min "${_fh_min_${CMAKE_CXX_COMPILER_ID}}")
+  if(_fh_min AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS _fh_min)
+    message(FATAL_ERROR "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} is too old for FastHazard: "
+            "${_fh_min} or newer is needed (C++20)")
+  endif()
+endif()
+
 # WebAssembly (emcmake cmake ...): the libraries of build/wasm-deps, max compatibility, threads; wasm/README.md
 if(EMSCRIPTEN)
   include(cmake/Emscripten.cmake)
@@ -314,8 +328,9 @@ if(USE_BUILTIN_EXTERNAL_BINS)
   include(cmake/BuiltinDeps.cmake)               # populates FH_LINK_LIBS
 else()
   # libraries of the system (package manager, vcpkg, homebrew, snap stage packages)
-  find_package(GDAL   REQUIRED)
-  find_package(CURL   REQUIRED)
+  # (the oldest versions the build is tested with: those of Ubuntu 22.04, .github/workflows/build.yml)
+  find_package(GDAL 3.4 REQUIRED)
+  find_package(CURL 7.81 REQUIRED)
   find_package(OpenSSL REQUIRED)
   message(STATUS "Libraries of the system: GDAL ${GDAL_VERSION}, curl ${CURL_VERSION_STRING}, OpenSSL ${OPENSSL_VERSION}")
   add_library(FH_externallib INTERFACE)
@@ -341,7 +356,9 @@ else()
       message(FATAL_ERROR "OpenCV not found, install it or configure with -DFF_HAS_OPENCV=OFF")
     endif()
   endif()
-  if(FF_HAS_OMP)
+  # (the browser: cmake/Emscripten.cmake links the OpenMP runtime itself; FindOpenMP would name every library of
+  # Emscripten's own link instead, libc++ without exceptions among them)
+  if(FF_HAS_OMP AND NOT EMSCRIPTEN)
     find_package(OpenMP)
     if(OpenMP_CXX_FOUND)
       target_link_libraries(FH_externallib INTERFACE OpenMP::OpenMP_CXX)

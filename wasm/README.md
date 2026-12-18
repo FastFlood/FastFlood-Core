@@ -83,7 +83,7 @@ Every part has one job, and each fact is in one place:
 | `weaken_omp_locks.py` | makes the locks of `omp critical` weak symbols before the link (wasm-ld refuses them as duplicates) |
 | `examples.py`, `manifest.cmake` | `examples.json` (the examples of the documentation that run on the example data) and `data/files.json` |
 | `fhnode.mjs`, `smoke_test.mjs`, `run_examples.mjs` | the module under node, for the CI |
-| `deps/build_deps.sh`, `deps/package_deps.sh` | the libraries (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL, the OpenMP runtime of LLVM), built and copied with their licences to `external/wasm-deps` |
+| `deps/build_deps.sh`, `deps/package_deps.sh` | the libraries (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL, the OpenMP runtime of LLVM), built and copied with their licences to `external/wasm-deps` (Emscripten 3) or `external/wasm-deps-em<major>`; on Windows `deps\build_deps.bat [version]` does both in WSL |
 
 **Adding a command** (something the toolbox asks of the C++): a function and a line in `Dispatch` in
 `fasthazard_web.cpp`, a line in `handle` in `toolbox/worker.js`, and `request('name', {...})` in `app.js`. Long work

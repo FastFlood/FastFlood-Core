@@ -9,11 +9,29 @@
 # (scripts call C++ in the generic convention), threads everywhere, OpenMP from the runtime of LLVM, GEOS, the OpenGL
 # and GLFW of Emscripten, and no tests, programs, installers or Python.
 
-# (the prebuilt libraries of the repository, external/wasm-deps, unless a prefix of your own is built or given)
+# (the prebuilt libraries of the repository, unless a prefix of your own is built or given: those made with the major
+# version of this Emscripten, external/wasm-deps-em<major>, else external/wasm-deps, made with 3.1.51 as in CI;
+# wasm/deps/package_deps.sh writes the folder of the version it builds with)
+file(STRINGS "${EMSCRIPTEN_ROOT_PATH}/emscripten-version.txt" _fh_em_version LIMIT_COUNT 1)
+string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" _fh_em_version "${_fh_em_version}")
+string(REGEX MATCH "^[0-9]+" _fh_em_major "${_fh_em_version}")
+# (the versions the build is made and tested with, .github/workflows/wasm.yml: 3.1.51 and 7)
+if(_fh_em_version VERSION_LESS 3.1.51)
+  message(FATAL_ERROR "Emscripten ${_fh_em_version} is too old: 3.1.51 or 7 is needed (emsdk install 3.1.51 && emsdk activate 3.1.51)")
+elseif(NOT _fh_em_major EQUAL 3 AND NOT _fh_em_major EQUAL 7)
+  message(WARNING "Emscripten ${_fh_em_version} is not tested: the build is made with 3.1.51 and 7")
+endif()
 if(EXISTS "${CMAKE_SOURCE_DIR}/build/wasm-deps/lib/libgdal.a")
   set(_fh_wasm_deps_default "${CMAKE_SOURCE_DIR}/build/wasm-deps")
+elseif(EXISTS "${CMAKE_SOURCE_DIR}/external/wasm-deps-em${_fh_em_major}/lib/libgdal.a")
+  set(_fh_wasm_deps_default "${CMAKE_SOURCE_DIR}/external/wasm-deps-em${_fh_em_major}")
 else()
   set(_fh_wasm_deps_default "${CMAKE_SOURCE_DIR}/external/wasm-deps")
+  if(_fh_em_major AND NOT _fh_em_major EQUAL 3)
+    message(WARNING "Emscripten ${_fh_em_version} with the libraries of external/wasm-deps (made with 3.1.51): parts of "
+            "them can fail when the program runs (setjmp and longjmp of libpng, libjpeg, curl). Build them with this "
+            "version (wasm/deps/build_deps.sh and package_deps.sh, or the workflow wasm-deps) or use Emscripten 3.1.51.")
+  endif()
 endif()
 set(FH_WASM_DEPS "${_fh_wasm_deps_default}" CACHE PATH "The libraries for WebAssembly (external/wasm-deps, or a prefix of wasm/deps/build_deps.sh)")
 if(NOT EXISTS "${FH_WASM_DEPS}/lib/libgdal.a")
@@ -50,10 +68,19 @@ add_compile_options("$<$<COMPILE_LANGUAGE:C>:-sSUPPORT_LONGJMP=wasm>")
 add_link_options(-sSUPPORT_LONGJMP=wasm)
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 
-# OpenMP: the runtime of LLVM built for WebAssembly (wasm/deps); the pragmas of the code run on the threads of the
-# page, unchanged. GEOS: GDAL calls it for the geometry of vectors (buffers, unions), and the CMake package of a static
+# OpenMP: the runtime of LLVM built for WebAssembly; the pragmas of the code run on the threads of the page,
+# unchanged. Newer versions of Emscripten have that runtime themselves (system/lib/openmp, linked with -fopenmp), built
+# by the same compiler: then theirs, else the one of wasm/deps (3.1.51, the version of CI); never both, their symbols
+# are the same. GEOS: GDAL calls it for the geometry of vectors (buffers, unions), and the CMake package of a static
 # GDAL does not bring it along. Both are linked into whatever is linked here.
-foreach(_lib omp geos_c geos)
+if(EXISTS "${EMSCRIPTEN_ROOT_PATH}/system/lib/openmp/src")
+  set(_fh_wasm_libs geos_c geos)
+  add_link_options(-fopenmp)
+  message(STATUS "WebAssembly: the OpenMP runtime of Emscripten")
+else()
+  set(_fh_wasm_libs omp geos_c geos)
+endif()
+foreach(_lib ${_fh_wasm_libs})
   if(NOT EXISTS "${FH_WASM_DEPS}/lib/lib${_lib}.a")
     message(FATAL_ERROR "lib${_lib}.a is missing from ${FH_WASM_DEPS}: build the libraries again (wasm/deps/build_deps.sh)")
   endif()

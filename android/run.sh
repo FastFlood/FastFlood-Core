@@ -8,13 +8,23 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
 
-# Java and the SDK: as set, else those of Android Studio
+# Java for Gradle 8 (as CI: Android plugin 8.13, Gradle 8.14), which runs on Java 17 to 24: the first of those of
+# FH_JAVA_HOME, Android Studio and JAVA_HOME, else a JDK 21 or 17 installed. (Newer Android Studios bring Java 25, on
+# which Gradle 8 stops at once.) The SDK: as set, else Android Studio's.
 first_dir() { for d in "$@"; do if [ -n "$d" ] && [ -e "$d" ]; then dirname "$(dirname "$d")"; return; fi; done; }
-JAVA_HOME="$(first_dir "${JAVA_HOME:+$JAVA_HOME/bin/java}" "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java" \
-  "$HOME/android-studio/jbr/bin/java" "/opt/android-studio/jbr/bin/java" "/snap/android-studio/current/jbr/bin/java")"
+java_version() { "$1/bin/java" -XshowSettings:properties -version 2>&1 | sed -n 's/.*java.specification.version = //p'; }
+JAVA_FOUND=""
+for j in "${FH_JAVA_HOME:-}" "/Applications/Android Studio.app/Contents/jbr/Contents/Home" "$HOME/android-studio/jbr" \
+         "/opt/android-studio/jbr" "/snap/android-studio/current/jbr" "${JAVA_HOME:-}" \
+         /Library/Java/JavaVirtualMachines/*-{21,17}*/Contents/Home /usr/lib/jvm/*-{21,17}-*; do
+  [ -n "$j" ] && [ -x "$j/bin/java" ] || continue
+  v="$(java_version "$j")"; v="${v%%.*}"
+  if [ -n "$v" ] && [ "$v" -ge 17 ] && [ "$v" -le 24 ]; then JAVA_FOUND="$j"; echo "Java $v: $j"; break; fi
+done
+JAVA_HOME="$JAVA_FOUND"
 ANDROID_HOME="$(first_dir "${ANDROID_HOME:+$ANDROID_HOME/platform-tools/adb}" "$HOME/Library/Android/sdk/platform-tools/adb" \
   "$HOME/Android/Sdk/platform-tools/adb")"
-[ -n "$JAVA_HOME" ] || { echo "No Java: install Android Studio, or set JAVA_HOME" >&2; exit 1; }
+[ -n "$JAVA_HOME" ] || { echo "No Java 17 to 24 for Gradle 8: install Java 21 (Temurin), or set FH_JAVA_HOME" >&2; exit 1; }
 [ -n "$ANDROID_HOME" ] || { echo "No Android SDK: start Android Studio once (it installs it), or set ANDROID_HOME" >&2; exit 1; }
 export JAVA_HOME ANDROID_HOME
 

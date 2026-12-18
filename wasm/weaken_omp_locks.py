@@ -6,13 +6,18 @@ Clang gives every object that has a critical section (or a reduction that falls 
 wasm-ld refuses them as duplicates. Marked weak, the linker takes one of them, and every critical section of the
 program uses that same lock, as OpenMP requires. The flag is changed in place (one byte), in .o files and in the
 members of .a archives; files without such symbols are not touched, so it can run before every link.
+Only global symbols are changed: newer LLVM versions give these locks other bindings (local, or common, which
+wasm-ld merges itself), and those binding bits must stay as they are.
 
     python3 wasm/weaken_omp_locks.py file.o lib.a ...
 """
 import sys
 
 PREFIX = b".gomp_critical_user_"
+WASM_SYM_BINDING_MASK = 0x3
+WASM_SYM_BINDING_GLOBAL = 0x0
 WASM_SYM_BINDING_WEAK = 0x1
+WASM_SYM_BINDING_COMMON = 0x3  # newer LLVM: a defined common symbol has a size and an alignment, no segment
 WASM_SYM_UNDEFINED = 0x10
 WASM_SYM_EXPLICIT_NAME = 0x40
 SYMTAB = 8  # WASM_SYMBOL_TABLE subsection of the linking section
@@ -65,9 +70,11 @@ def patch_module(b, start, end):
                                 sym = bytes(b[p:p + n2])
                                 p += n2
                                 if not flags & WASM_SYM_UNDEFINED:
-                                    for _ in range(3):
+                                    binding = flags & WASM_SYM_BINDING_MASK
+                                    for _ in range(2 if binding == WASM_SYM_BINDING_COMMON else 3):
                                         _v, p = leb(b, p)
-                                    if sym.startswith(PREFIX) and not flags & WASM_SYM_BINDING_WEAK:
+                                    # only global ones: local ones belong to their object, common ones wasm-ld merges
+                                    if sym.startswith(PREFIX) and binding == WASM_SYM_BINDING_GLOBAL:
                                         if flags < 0x80 and b[flags_at] == flags:
                                             b[flags_at] = flags | WASM_SYM_BINDING_WEAK
                                             changed += 1

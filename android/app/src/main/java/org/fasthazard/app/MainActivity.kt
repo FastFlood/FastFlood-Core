@@ -148,6 +148,8 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // a debug build: the page can be inspected from Chrome on the computer (chrome://inspect, with USB debugging)
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this)
         logText = TextView(this).apply {
             setTextColor(0xFFE8EEF5.toInt())
