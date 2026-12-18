@@ -1120,8 +1120,12 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
     {
         return true;
     }
+    //a zoom that is still easing in is finished at once, not dropped: a pinch pans (the point between the fingers)
+    //while it zooms, and the zoom of every step that was still to come would otherwise be lost
     if(m_Animating)
     {
+        m_MapSpacePosition = m_TargetSpacePosition;
+        m_MapSpaceSize = m_TargetSpaceSize;
         m_Animating = false;
     }
 
