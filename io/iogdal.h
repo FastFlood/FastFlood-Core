@@ -1651,7 +1651,8 @@ inline void readRasterPixels(std::string const& pathName, std::shared_ptr<GeoMap
     // taken into account.
     if(gdband->RasterIO(GF_Read, px0, py0, sizex,sizey, map->data[0],
             map->nrCols(), map->nrRows(), GDT_Float32, 0, 0) != CE_None) {
-        FF_ERROR("Raster band " +pathName + " cannot be read.");
+        // (with the reason GDAL gives: a codec that is missing, a damaged or cut-off file, memory)
+        FF_ERROR("Raster band " +pathName + " cannot be read: " + std::string(CPLGetLastErrorMsg()));
         throw 1;
     }
 

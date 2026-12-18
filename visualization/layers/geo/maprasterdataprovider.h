@@ -8,6 +8,9 @@
 #include "../io/iogdal.h"
 #include <iostream>
 #include <thread>
+#include <set>
+#include <mutex>
+#include <memory>
 #include "math.h"
 
 ////
@@ -57,6 +60,27 @@ private:
     bool m_IsDuo = false;
     bool m_IsMemoryMap = false;
     bool m_IsSaveAble = false;
+    // the files whose pixels could not be read: said once, and not read again for every frame that draws them (the
+    // same error would come back many times a second); shared by the copies of the provider
+    struct FailedReads
+    {
+        std::mutex mutex;
+        std::set<std::string> paths;
+    };
+    std::shared_ptr<FailedReads> m_FailedReads = std::make_shared<FailedReads>();
+    inline bool ReadFailedBefore(const std::string & path) const
+    {
+        std::lock_guard<std::mutex> lock(m_FailedReads->mutex);
+        return m_FailedReads->paths.count(path) > 0;
+    }
+    inline void ReadFailed(const std::string & path) const
+    {
+        std::lock_guard<std::mutex> lock(m_FailedReads->mutex);
+        if(m_FailedReads->paths.insert(path).second)
+        {
+            FF_ERROR("Error while reading pixels from " + path +  " to update visualization: it is not drawn");
+        }
+    }
 
 
     std::vector<std::vector<GeoMapf *>> m_MMaps;
@@ -1253,13 +1277,17 @@ public:
                 path = m_Files.at(timeindex);
             }
             //read into a raster of the size of the data in the buffer (GDAL takes the nearest cell), then copy
+            if(ReadFailedBefore(path))
+            {
+                return w;
+            }
             std::shared_ptr<GeoMapf> tmp(new GeoMapf(nullptr,w.data_cols,w.data_rows,0,0,1,1,""));
             try
             {
                 readRasterPixels(path,tmp,c0,r0,wc,wr,fband);
             }catch(...)
             {
-                FF_ERROR("Error while reading pixels from " + path +  " to update visualization");
+                ReadFailed(path);
                 return w;
             }
             for(int r = 0; r < w.data_rows; r++)
@@ -1343,14 +1371,14 @@ public:
                     });
 
                     t.join();
-                }else
+                }else if(!ReadFailedBefore(path))
                 {
                     try
                     {
                         readRasterPixels(path,raster,px0,py0,pxcount,pycount,band);
                     }catch(...)
                     {
-                        FF_ERROR("Error while reading pixels from " + path +  " to update visualization");
+                        ReadFailed(path);
                     }
 
                 }

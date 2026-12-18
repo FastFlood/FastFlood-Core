@@ -13,6 +13,7 @@
     if (!canvas) return;
     const MOVE = 8;            // pixels before a press becomes a drag
     const HOLD = 550;          // ms for the right button
+    const PINCH_GAIN = 2;      // the map zooms this power of the change of the distance of the fingers (1: as much)
     let start = null;          // {x, y, t, pressed, timer}
     let pinch = null;          // {d0, x, y, notches}
 
@@ -74,8 +75,9 @@
             mouse('mousemove', m.x, m.y, 0);
             if (pinch.d0 > 0 && m.d > 0) {
                 // (the map zooms 1.25 times per step of the wheel: the steps that the distance of the fingers has
-                // grown or shrunk since they came down, one wheel event per step, so the map follows the fingers)
-                const target = Math.round(-Math.log(m.d / pinch.d0) / Math.log(1.25));
+                // grown or shrunk since they came down, times PINCH_GAIN, one wheel event per step; zooming exactly
+                // as much as the fingers moved felt slow on a phone, as the map also eases into each step)
+                const target = Math.round(-PINCH_GAIN * Math.log(m.d / pinch.d0) / Math.log(1.25));
                 while (pinch.notches !== target) {
                     const dir = Math.sign(target - pinch.notches);
                     wheel(m.x, m.y, 100 * dir);
