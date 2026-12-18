@@ -23,5 +23,6 @@ external/nanogui/resources/Roboto_Mono.zip
 external/nanogui/src/nanogui_resources.cpp
 util/simdjson.cpp
 util/simdjson.h
-# the prebuilt libraries for WebAssembly (wasm/deps/package_deps.sh; their licences in external/wasm-deps/LICENSES)
-external/wasm-deps/*
+# the prebuilt libraries for WebAssembly, per major version of Emscripten (wasm/deps/package_deps.sh; their licences in
+# their LICENSES/)
+external/wasm-deps*/*

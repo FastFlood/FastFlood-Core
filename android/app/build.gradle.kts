@@ -8,6 +8,11 @@ plugins {
 
 val fhWebDir: String = (project.findProperty("fhWebDir") as String?)
     ?: rootProject.file("../build-wasm/wasm/app").absolutePath
+// a build on this computer (no version code given, as CI gives): installed as its own app, "FastHazard dev"
+// (org.fasthazard.app.dev), next to the one from CI or the store, which it can not replace (another signing key, a
+// lower version code)
+val fhLocal = project.findProperty("fhVersionCode") == null
+val fhAppId = "org.fasthazard.app" + if (fhLocal) ".dev" else ""
 
 android {
     namespace = "org.fasthazard.app"
@@ -39,6 +44,16 @@ android {
         release {
             isMinifyEnabled = false
         }
+        debug {
+            if (fhLocal) {
+                applicationIdSuffix = ".dev"
+                versionNameSuffix = "-dev"
+                resValue("string", "app_name", "FastHazard dev")
+            }
+        }
+    }
+    buildFeatures {
+        resValues = true
     }
 
     sourceSets.getByName("main").assets.srcDir(fhWebDir)
@@ -116,7 +131,7 @@ tasks.register("fhRun") {
     doLast {
         val adb = sdkTool("platform-tools/adb")
         output(adb, "logcat", "-c")
-        output(adb, "shell", "am", "start", "-n", "org.fasthazard.app/.MainActivity")
+        output(adb, "shell", "am", "start", "-n", "$fhAppId/org.fasthazard.app.MainActivity")
         logger.lifecycle("FastHazard runs; its log follows (Ctrl+C ends the log, not the app)")
         ProcessBuilder(adb, "logcat", "-v", "time", "-s", "FastHazard:I", "chromium:I").inheritIO().start().waitFor()
     }
