@@ -58,11 +58,20 @@ function(fh_wasm_module target folder name)
     COMMAND_EXPAND_LISTS
     COMMENT "The locks of omp critical as weak symbols")
   # the files of the page with their folders (toolbox/vendor), and the service worker that makes it cross-origin
-  # isolated (threads)
-  add_custom_command(TARGET ${target} POST_BUILD
+  # isolated (threads): copied whenever one of them changes, also when the module does not (a target of their own)
+  file(GLOB_RECURSE _fh_page_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${folder}/*")
+  set(_fh_page_stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}_page.stamp")
+  add_custom_command(OUTPUT "${_fh_page_stamp}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/${folder}" "${FH_WASM_OUT}/${folder}"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js" "${CMAKE_CURRENT_SOURCE_DIR}/fh-cache.js" "${FH_WASM_OUT}/${folder}/"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html" "${FH_WASM_OUT}/index.html"
+    COMMAND ${CMAKE_COMMAND} -E touch "${_fh_page_stamp}"
+    DEPENDS ${_fh_page_files} "${CMAKE_CURRENT_SOURCE_DIR}/coi-serviceworker.js" "${CMAKE_CURRENT_SOURCE_DIR}/fh-cache.js"
+            "${CMAKE_CURRENT_SOURCE_DIR}/index.html"
+    COMMENT "The files of the page (${folder})")
+  add_custom_target(${target}_page DEPENDS "${_fh_page_stamp}")
+  add_dependencies(${target} ${target}_page)
+  add_custom_command(TARGET ${target} POST_BUILD
     # (the version of this build, for the cache of the module in the browser: fh-cache.js)
     COMMAND ${CMAKE_COMMAND} "-DWASM=${FH_WASM_OUT}/${folder}/${name}.wasm" "-DOUT=${FH_WASM_OUT}/${folder}/module-version.txt"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/module_version.cmake")

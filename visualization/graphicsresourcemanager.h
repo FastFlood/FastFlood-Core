@@ -16,14 +16,14 @@ inline const char *SHADER_COPYSIMPLE_VS = R""""(
 #version 430
 
 layout(location = 0) in vec3 pos;
-layout(location = 1) in vec2 tex;
+layout(location = 1) in vec2 texin;
 
 uniform mat4 matrix;
 
 out vec2 texcoord;
 
 void main() {
-    texcoord = tex;
+    texcoord = texin;
     gl_Position = matrix * vec4(pos,1.0);
 }
 )"""";

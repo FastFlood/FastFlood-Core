@@ -6,7 +6,7 @@ inline const char *UIDRAW_RASTER_VS = R""""(
 #version 400
 
 layout(location = 0) in highp vec3 pos;
-layout(location = 1) in highp vec2 tex;
+layout(location = 1) in highp vec2 texin;
 
 out highp vec2 texcoord;
 
@@ -59,12 +59,12 @@ void main() {
     {
         posn.x = posn.x * (ul_sizex/ug_windowsizex) + ul_off.x;
         posn.y = posn.y * (ul_sizey/ug_windowsizey) + ul_off.y;
-        texcoord = tex;
+        texcoord = texin;
     }else
     {
         posn.x = posn.x * (ul_tr_sizex/ug_windowsizex) + ul_tr_off.x;
         posn.y = posn.y * (ul_tr_sizey/ug_windowsizey) + ul_tr_off.y;
-        texcoord = tex;
+        texcoord = texin;
         float rel_posx = (ug_tr_rel.x + (0.5 * posn.x) * ug_windowsizex)/(0.5*tr_sizex);
         float rel_posy = (ug_tr_rel.y + (0.5 * posn.y) * ug_windowsizey)/(0.5*tr_sizey);
         texcoord = vec2(0.5 + 0.5*rel_posx, 0.5 + 0.5*rel_posy);
@@ -868,7 +868,7 @@ inline const char *UIDRAW_VECTORFIELD_VS = R""""(
 #version 400
 
 layout(location = 0) in highp vec3 pos;
-layout(location = 1) in highp vec2 tex;
+layout(location = 1) in highp vec2 texin;
 
 out highp vec2 texcoord;
 
@@ -906,7 +906,7 @@ void main() {
     if (is_transformed == 0) {
         posn.x = posn.x * (ul_sizex / ug_windowsizex) + ul_off.x;
         posn.y = posn.y * (ul_sizey / ug_windowsizey) + ul_off.y;
-        texcoord = tex;
+        texcoord = texin;
     } else {
         posn.x = posn.x * (ul_tr_sizex / ug_windowsizex) + ul_tr_off.x;
         posn.y = posn.y * (ul_tr_sizey / ug_windowsizey) + ul_tr_off.y;

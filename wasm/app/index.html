@@ -246,15 +246,24 @@ async function fhLoad() {
     const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
     return;
   }
-  const [main, worker] = await Promise.all(['fasthazard_app.js', 'fasthazard_app.worker.js'].map(async (f) => {
+  const script = async (f) => {
     const r = await fetch(f);
     if (!r.ok) throw new Error(f + ': ' + r.status);
-    return new Blob([await r.arrayBuffer()], { type: 'text/javascript' });
-  }));
-  alog('scripts fetched (' + main.size + ' and ' + worker.size + ' bytes)');
-  const workerUrl = URL.createObjectURL(worker);
-  Module.locateFile = (path, prefix) => path.endsWith('.worker.js') ? workerUrl : prefix + path;
+    return await r.text();
+  };
+  // (the threads: Emscripten before 3.1.58 starts them from a script of their own, fasthazard_app.worker.js, which the
+  // main script names; newer versions start them from the main script itself)
+  const mainText = await script('fasthazard_app.js');
+  const main = new Blob([mainText], { type: 'text/javascript' });
   Module.mainScriptUrlOrBlob = main;
+  if (mainText.includes('fasthazard_app.worker.js')) {
+    const worker = new Blob([await script('fasthazard_app.worker.js')], { type: 'text/javascript' });
+    const workerUrl = URL.createObjectURL(worker);
+    Module.locateFile = (path, prefix) => path.endsWith('.worker.js') ? workerUrl : prefix + path;
+    alog('scripts fetched (' + main.size + ' and ' + worker.size + ' bytes)');
+  } else {
+    alog('script fetched (' + main.size + ' bytes)');
+  }
   const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
 }
 if (!window.fhStop) fhLoad().catch((e) => showFailure(String(e.message || e)));

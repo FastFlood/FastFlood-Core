@@ -8,14 +8,14 @@ inline const char *UIDRAW_COPY_VS = R""""(
 #extension GL_ARB_explicit_uniform_location : require
 
 layout(location = 0) in vec3 pos;
-layout(location = 1) in vec2 tex;
+layout(location = 1) in vec2 texin;
 
 uniform mat4 matrix;
 
 out vec2 texcoord;
 
 void main() {
-    texcoord = tex;
+    texcoord = texin;
     gl_Position = matrix * vec4(pos,1.0);
 }
 

@@ -1,6 +1,8 @@
 // The app: MainActivity shows the web build of FastHazard (the folder app/ of the web build) from the assets of the
 // APK. The web build is not made here: give its folder with -PfhWebDir=<folder> (default: ../build-wasm/wasm/app,
 // what android/run.bat and run.sh build first, as wasm/run.py --build-only app does).
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -67,8 +69,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
     }
 }
 
@@ -133,6 +138,9 @@ tasks.register("fhRun") {
         output(adb, "logcat", "-c")
         output(adb, "shell", "am", "start", "-n", "$fhAppId/org.fasthazard.app.MainActivity")
         logger.lifecycle("FastHazard runs; its log follows (Ctrl+C ends the log, not the app)")
-        ProcessBuilder(adb, "logcat", "-v", "time", "-s", "FastHazard:I", "chromium:I").inheritIO().start().waitFor()
+        // (through the log of Gradle: a task runs in the Gradle daemon, whose own output does not reach the console)
+        val log = ProcessBuilder(adb, "logcat", "-v", "time", "-s", "FastHazard:I", "chromium:I")
+            .redirectErrorStream(true).start()
+        log.inputStream.bufferedReader().useLines { lines -> lines.forEach { logger.lifecycle(it) } }
     }
 }

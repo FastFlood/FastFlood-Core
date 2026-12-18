@@ -5,7 +5,7 @@ inline const char *UIDRAW_VECTORL_VS = R""""(
 #version 330
 
 layout(location = 0) in vec3 pos;
-layout(location = 1) in vec2 tex;
+layout(location = 1) in vec2 texin;
 layout(location = 2) in vec3 posorg;
 layout(location = 3) in vec3 posorg2;
 
@@ -75,7 +75,7 @@ vec2 transform_tolegendscreen(vec2 v)
 }
 
 void main() {
-    Out.texcoord = tex;
+    Out.texcoord = texin;
 
     vec4 posn = vec4(pos.xy,0.0,1.0);// * matrix;
     vec4 posorgn = vec4(posorg.xy,0.0,1.0);// * matrix;
@@ -454,7 +454,7 @@ inline const char *UIDRAW_VECTORP_VS = R""""(
 #version 330
 
 layout(location = 0) in vec3 pos;
-layout(location = 1) in vec2 tex;
+layout(location = 1) in vec2 texin;
 layout(location = 2) in vec3 posorg2;
 
 layout(location = 3) in int index;
@@ -524,7 +524,7 @@ vec2 transform_tolegendscreen(vec2 v)
 }
 
 void main() {
-    Out.texcoord = tex;
+    Out.texcoord = texin;
 
     vec4 posn = vec4(pos,1.0);// * matrix;
     vec4 posorgn = vec4(posorg2.xy,0.0,1.0);// * matrix;
