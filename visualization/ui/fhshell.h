@@ -543,8 +543,15 @@ private:
         bool has_stats = false;
         double stats[6] = {0,0,0,0,0,0};   // mean, min, 10%, median, 90%, max
         bool set_value = false;      // a value of a return period: into the field when it comes
+        // a rainfall input: the IDF curves of the centre of the area (fhclimate.h), and the event to take from them
+        std::shared_ptr<struct FHClimateResult> idf;
+        bool idf_busy = false;
+        double idf_rp = 100.0, idf_hours = -1.0;   // (-1: the duration of the form)
     };
     std::map<std::string,InputAssist> m_InputAssist;
+    // the form whose fields are drawn now, when it is not m_Form (the custom simulation of the flood hazard): the menus
+    // of its fields read its area, duration and return period
+    ToolForm * m_FieldOwner = nullptr;
     std::string m_InputAssistFill = "0";
     // the width the menu button of a field takes (0: the field has none)
     float InputAssistWidth(const ToolParam & p);

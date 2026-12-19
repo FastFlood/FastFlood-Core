@@ -291,11 +291,23 @@ public:
                                     if(of >> o && std::isfinite(o)) { m_AutoOcean = o; m_HasAutoOcean = true; }
                                 }
                                 if(std::filesystem::exists(bc_p)) auto_bcond.reset(LoadVector(bc_p));
-                                //(shown on request in the interface, with their attributes)
+                                //(shown on request in the interface, with their attributes; only those with features:
+                                // a run without rivers writes an empty collection, which is no layer to show)
                                 m_InputFiles.clear();
-                                if(std::filesystem::exists(bc_p)) m_InputFiles.push_back({"Discharge boundary conditions",bc_p});
-                                if(std::filesystem::exists(run_dir + "/channels.geojson")) m_InputFiles.push_back({"River network",run_dir + "/channels.geojson"});
-                                if(std::filesystem::exists(run_dir + "/culverts.geojson")) m_InputFiles.push_back({"Culverts",run_dir + "/culverts.geojson"});
+                                auto listed = [&](const std::string & name, const std::string & path, ShapeFile * loaded)
+                                {
+                                    if(!std::filesystem::exists(path)) return;
+                                    std::unique_ptr<ShapeFile> own;
+                                    if(loaded == nullptr)
+                                    {
+                                        try { own.reset(LoadVector(path)); } catch(...) { }
+                                        loaded = own.get();
+                                    }
+                                    if(loaded != nullptr && loaded->GetFeatureCount() > 0) m_InputFiles.push_back({name,path});
+                                };
+                                listed("Discharge boundary conditions",bc_p,auto_bcond.get());
+                                listed("River network",run_dir + "/channels.geojson",nullptr);
+                                listed("Culverts",run_dir + "/culverts.geojson",nullptr);
                                 if(!m_NoRefine && std::filesystem::exists(dem_hr_p))
                                 {
                                     GeoMapf * hr = readRaster(dem_hr_p);

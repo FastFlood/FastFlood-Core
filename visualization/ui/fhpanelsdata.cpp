@@ -1114,6 +1114,14 @@ void FHShell::DrawCustomSimulation(ToolForm & host)
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ToolForm & cf = *host.custom_form;
+    //(the menus of its fields read this form: its elevation, duration and return period)
+    struct OwnerScope
+    {
+        ToolForm *& slot;
+        ToolForm * before;
+        OwnerScope(ToolForm *& sl, ToolForm * f) : slot(sl), before(sl) { slot = f; }
+        ~OwnerScope() { slot = before; }
+    } owner_scope(m_FieldOwner,&cf);
     auto note = [&](const char * t)
     {
         ImGui::PushTextWrapPos(0);
