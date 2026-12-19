@@ -23,6 +23,20 @@
 #include "../../algorithms/rasteralgorithms/rasterize.h"
 #include "../../algorithms/soil/infiltration.h"
 
+// the true size of the cells of a grid over its unit: 1 for a grid in metres, cos(latitude) at the middle of a grid in
+// web mercator (EPSG:3857, where the cells are stretched by 1/cos(latitude): 1.62 at 52 degrees). The dynamic model
+// computes in metres, as FastFlood does (it makes the same correction, app/ff_cli/inputprepare/ffprepdem.h); degrees are
+// already converted by CellSizeXApproximateMeters
+inline double FFMercatorCellScale(GeoMapf & m)
+{
+    GeoProjection p = GeoProjection::GetFromWKT(m.projectionstring());
+    if(!p.IsValid() || p.GetEPSG() != 3857) return 1.0;
+    const double R = 6378137.0;
+    const double y = m.north() + 0.5 * m.nrRows() * m.cellSizeY();
+    const double lat = std::atan(std::sinh(y/R));
+    return std::max(1e-5,std::cos(lat));
+}
+
 // explicit culverts from a file of lines (from the inlet to the outlet, attributes q: the capacity in m3/s and eff: the
 // efficiency in %, as -culvertsout of FastFlood) on the grid of dem; the number of culverts that were set
 inline int SetFullFloodCulverts(FF_FULLFLOODT * FULLFLOOD, GeoMapf * dem, const std::string & file)
@@ -480,9 +494,17 @@ public:
         }
         GeoMapf * rain = map_or_value("rain","rain_intensity",default_rain,auto_rain.get());
 
-        double dx = dem->CellSizeXApproximateMeters();
+        //the cells in metres (a grid in web mercator: their true size, see FFMercatorCellScale), as the rain map and the
+        //discharges of the FastFlood pipeline are made
+        const double metric = FFMercatorCellScale(*dem);
+        double dx = dem->CellSizeXApproximateMeters() * metric;
         double dy = std::fabs(dem->cellSizeY()) * (std::fabs(dem->cellSizeX()) > 0.0? dx/std::fabs(dem->cellSizeX()) : 1.0);
         m_CellArea = std::max(1e-6,dx * dy);
+        if(metric != 1.0)
+        {
+            ctx.Log("Web mercator grid: cells of " + std::to_string(std::fabs(dem->cellSizeX())).substr(0,6) + " map units are " +
+                    std::to_string(dx).substr(0,6) + " m on the ground (the model computes in metres)");
+        }
 
         //a point inflow (m3/s) is given as rainfall at one cell, the model spreads it over the river cross-section
         double q_in = ctx.args.GetNumber("inflow_discharge",0.0);
@@ -505,7 +527,8 @@ public:
         //boundary condition points (vector file or ShapeFile with discharge / q attribute)
         {
             //(with the automatic data the boundary conditions of the FastFlood pipeline: they hold the points given
-            //in the setup and the automatic rivers or dam breaks, so a given file is not added a second time)
+            //in the setup and the automatic rivers or dam breaks, so a given file is not added a second time. Its rain
+            //map (-rainout) holds the rain alone, so every discharge comes in here once)
             ShapeFile * bc_ptr = auto_bcond? nullptr : ctx.args.GetData<ShapeFile>("bcond");
             std::unique_ptr<ShapeFile> bc_owned;
             if(bc_ptr == nullptr && !auto_bcond && ctx.args.Has("bcond"))
@@ -650,6 +673,18 @@ public:
         }
 
         ctx.Log("Grid " + std::to_string(dem->nrCols()) + " x " + std::to_string(dem->nrRows()) + ", cell size " + std::to_string(dx) + " m");
+        //the grid as it is on the map (the maps that are shown, places of culverts); the model gets its maps with the
+        //cells at their size in metres (same rows and columns), so its slopes, areas and volumes are true
+        std::unique_ptr<GeoMapf> grid(dem->GetCopy0());
+        if(metric != 1.0)
+        {
+            for(GeoMapf * m : {dem,man,ksat,rain})
+            {
+                if(m == nullptr) continue;
+                m->setcellSizeX(m->cellSizeX() * metric);
+                m->setcellSizeY(m->cellSizeY() * metric);
+            }
+        }
         ctx.Progress(0.0,"Setting up the flow grids");
         m_State = InitFullFloodModel(dem,man,ksat,rain,duration_h,ctx.args.GetBool("adaptive_grid",false),ctx.args.GetBool("caching",true));
         if(m_State == nullptr)
@@ -677,7 +712,7 @@ public:
                 int n = 0;
                 try
                 {
-                    n = SetFullFloodCulverts(m_State,dem,in.second);
+                    n = SetFullFloodCulverts(m_State,grid.get(),in.second);
                 }catch(...)
                 {
                     n = 0;
@@ -686,17 +721,17 @@ public:
             }
         }
 
-        m_H = dem->GetCopy0();
-        m_VX = dem->GetCopy0();
-        m_VY = dem->GetCopy0();
-        m_Q = dem->GetCopy0();
-        m_HMax = dem->GetCopy0();
-        m_VMax = dem->GetCopy0();
-        m_AT = dem->GetCopy0();
-        m_V = dem->GetCopy0();
-        m_VPeak = dem->GetCopy0();
-        m_VXPeak = dem->GetCopy0();
-        m_VYPeak = dem->GetCopy0();
+        m_H = grid->GetCopy0();
+        m_VX = grid->GetCopy0();
+        m_VY = grid->GetCopy0();
+        m_Q = grid->GetCopy0();
+        m_HMax = grid->GetCopy0();
+        m_VMax = grid->GetCopy0();
+        m_AT = grid->GetCopy0();
+        m_V = grid->GetCopy0();
+        m_VPeak = grid->GetCopy0();
+        m_VXPeak = grid->GetCopy0();
+        m_VYPeak = grid->GetCopy0();
         m_State->SetCustomReturnPointers(Ptr(m_H),Ptr(m_VX),Ptr(m_VY),Ptr(m_Q),Ptr(m_HMax),Ptr(m_VMax),Ptr(m_AT));
         if(ctx.args.GetBool("gpu",false))
         {

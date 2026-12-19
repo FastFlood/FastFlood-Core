@@ -249,3 +249,42 @@ TEST(FastFloodCLISuite, WindWavesByHand)
     ASSERT_GT(w.n,(size_t)(0));
     EXPECT_GT(w.mx,s.mx);
 }
+
+// a discharge boundary condition: the steady model takes it (as rain in its cell), the exported rain map holds the rain
+// alone and the exported points the discharge, so the dynamic model of FastHazard, which takes both, gets it once
+TEST(FastFloodCLISuite, RainOutWithoutBoundaryDischarge)
+{
+    Offline off;
+    std::string dir = FHTestDir("ffcli_bcond");
+    std::string dem = ValleyDEM(dir);
+    // the point: the upstream end of the channel (row 30, column 2) in longitude and latitude
+    std::unique_ptr<GeoMapf> d(readRaster(dem));
+    ASSERT_TRUE(d != nullptr);
+    std::shared_ptr<GeoCoordTransformer> t = GeoCoordTransformer::GetCoordTransformerSP(GeoProjection::FromString(FHTestWKT()),GeoProjection::GetFromEPSG(4326));
+    ASSERT_TRUE(t != nullptr);
+    LSMVector2 p = t->Transform(LSMVector2(d->west() + 2.5 * d->cellSizeX(),d->north() + 30.5 * d->cellSizeY()));
+    char json[512];
+    std::snprintf(json,sizeof(json),"{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"discharge\":40,\"area\":100},"
+                                    "\"geometry\":{\"type\":\"Point\",\"coordinates\":[%.9f,%.9f]}}]}",p.x,p.y);
+    std::string bc = dir + "/bc_in.geojson";
+    {
+        std::ofstream f(bc);
+        f << json;
+    }
+    int r = FastFlood({"-sim","-dem",dem,"-man","0.05","-inf","0","-rain","10","-dur","1","-nobathest","-noautoblock","-bcond",bc,
+                       "-rainout",dir + "/rain.tif","-bcondout",dir + "/bc_out.geojson","-qout",dir + "/q.tif"});
+    ASSERT_EQ(r,0);
+    // the rain alone: 10 mm/h everywhere, no cell of 40 m3/s (14 400 000 mm/h in a cell of 10 m)
+    FHTestStats rain = FHTestStatsOfFile(dir + "/rain.tif");
+    ASSERT_GT(rain.n,(size_t)(0));
+    EXPECT_LT(rain.mx,11.0);
+    // the steady model did take the discharge: far more than the rain on the valley gives (about 0.5 m3/s)
+    EXPECT_GT(FHTestStatsOfFile(dir + "/q.tif").mx,20.0);
+    // the exported point with its discharge
+    std::unique_ptr<ShapeFile> out(LoadVector(dir + "/bc_out.geojson"));
+    ASSERT_TRUE(out != nullptr);
+    ASSERT_GT(out->GetLayerCount(),0);
+    ShapeLayer * l = out->GetLayer(0);
+    ASSERT_EQ(l->GetFeatureCount(),1);
+    EXPECT_NEAR(std::stod(l->GetAttributeValue(l->GetAttributeIndex("discharge"),0)),40.0,1e-6);
+}

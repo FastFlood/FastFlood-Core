@@ -52,6 +52,7 @@ struct FSInputs
     double val_ifa = 0.5;
     double val_bfa = 0.16;  // radians (about 9.2 degrees)
     double val_dens = 2000.0;
+    double val_man = 0.1;      // Manning roughness of the runout without -man or land use (s/m^(1/3))
     double val_theta = 0.3;
     double val_pga = 0.0;
     double val_sd = 1.0;
@@ -195,6 +196,7 @@ struct FSInputs
         val_ifa = other.val_ifa;
         val_bfa = other.val_bfa;
         val_dens = other.val_dens;
+        val_man = other.val_man;
         val_theta = other.val_theta;
         val_pga = other.val_pga;
         val_sd = other.val_sd;

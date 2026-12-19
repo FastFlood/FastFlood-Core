@@ -8,6 +8,7 @@
 #include "map/map.h"
 #include "../io/iogdal.h"
 #include "../../model/tsunami/tsbathy.h"
+#include "../../util/platform/fhcurltls.h"
 #include "gdal_utils.h"
 #include "gdal_priv.h"
 #include "gdal_version.h"
@@ -29,6 +30,10 @@ inline bool FTWarpFiles(GeoMapf & target, const std::vector<std::string> & paths
     CPLConfigOptionSetter retry("GDAL_HTTP_MAX_RETRY","3",true);
     CPLConfigOptionSetter delay("GDAL_HTTP_RETRY_DELAY","2",true);
     CPLConfigOptionSetter timeout("GDAL_HTTP_TIMEOUT","120",true);
+    // the trusted certificates for https: GDAL has its own curl, which on Windows does not find those of the system
+    // (util/platform/fhcurltls.h); a bundle named by the user (CURL_CA_BUNDLE) stays
+    const std::string bundle = CPLGetConfigOption("CURL_CA_BUNDLE",nullptr) == nullptr? FHCurlCertificateBundle() : std::string();
+    CPLConfigOptionSetter ca("CURL_CA_BUNDLE",bundle.empty()? CPLGetConfigOption("CURL_CA_BUNDLE",nullptr) : bundle.c_str(),true);
     std::vector<GDALDatasetH> src;
     std::string why;
     for(const std::string & p : paths)

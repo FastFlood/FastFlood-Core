@@ -180,7 +180,7 @@ inline void AddCLOptions(ArgParser &g_parser)
 
     g_parser.AddOption("nofillgaps","",0,{},{},false);
     g_parser.AddOption("fillgaps","",1,{"INT"},{"Maximum pixel size of the gap to be filled, typical option is 10 "},false);
-    g_parser.AddOption("rainout","Provid an output filename for the time-averaged precipitation map (mm/h)",1,{"STRING"},{"Output file location"},false);
+    g_parser.AddOption("rainout","Provide an output filename for the time-averaged precipitation map (mm/h): the rain alone, without the discharge boundary conditions (those are written with -bcondout)",1,{"STRING"},{"Output file location"},false);
 
     g_parser.AddOption("clout","Provid an output filename for catchment length map (meters), only valid in fastflood rapid simulation",1,{"STRING"},{"Output file location"},false);
     g_parser.AddOption("cbout","Provide an output filename for catchment shape parameter map b (-), only valid in fastflood rapid simulation",1,{"STRING"},{"Output file location"},false);

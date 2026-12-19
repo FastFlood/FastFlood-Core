@@ -2,6 +2,7 @@
 #define FFPREPFINALIZE_H
 
 #include "ffprepcontext.h"
+#include "ffprepbcond.h"
 
 /*
  * Flood model input preparation: final steps.
@@ -89,12 +90,9 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
         }
     }
 
-    float scale_bcond = 1.0;
-    if (g_parser.IsArgSet("mult_qbcond")) {
-        scale_bcond=g_parser.GetValueD("mult_qbcond",0);
-    }
-
-
+    //the discharge boundary conditions as rain in their cell (mm/h), for the steady model; what is added is kept, so the
+    //map of -rainout can leave it out (OutputInput)
+    const float scale_bcond = (float)(FFPrepBoundaryDischargeScale(g_parser));
     for(int i = 0; i < g_input.list_bcond.size(); i++)
     {
         int rt_final =  g_input.list_bcond[i].r;
@@ -105,8 +103,9 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
             continue;
         }
         float rain_old = g_input.RAIN->data[rt_final][ct_final];
-        g_input.RAIN->data[rt_final][ct_final] = rain_old + scale_bcond* g_input.list_bcond[i].discharge * 3600.0 * 1000.0/(std::fabs(g_input.dx)*std::fabs(g_input.dx));
-
+        const float added = (float)(scale_bcond* g_input.list_bcond[i].discharge * 3600.0 * 1000.0/(std::fabs(g_input.dx)*std::fabs(g_input.dx)));
+        g_input.RAIN->data[rt_final][ct_final] = rain_old + added;
+        g_input.list_bcond[i].rain_added += added;
     }
 
 

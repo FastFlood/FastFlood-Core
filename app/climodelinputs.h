@@ -20,6 +20,7 @@ typedef struct BoundaryCondition
     double drainage_area = 0;
     double discharge = 0;
     double factor_block = 1.0;
+    double rain_added = 0.0;   // what FFPrepFinalize added to the rain map at (r,c) for this discharge (mm/h)
 } BoundaryCondition;
 
 typedef struct FFInputs

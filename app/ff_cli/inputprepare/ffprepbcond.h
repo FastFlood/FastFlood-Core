@@ -950,7 +950,15 @@ inline int FFPrepBoundaryBlockEdges(FFPrepContext &ctx)
     return FF_PREP_CONTINUE;
 }
 
-//-bcondout: export the boundary conditions
+//the multiplier of the discharge of the boundary conditions (-mult_qbcond, 1 by default)
+inline double FFPrepBoundaryDischargeScale(ArgParser &g_parser)
+{
+    return g_parser.IsArgSet("mult_qbcond")? g_parser.GetValueD("mult_qbcond",0) : 1.0;
+}
+
+//-bcondout: export the boundary conditions, with the discharge the model applies (-mult_qbcond included): the map of
+//-rainout holds the rain without them, so a model that takes both gets every discharge once
+
 inline int FFPrepBoundaryOutput(FFPrepContext &ctx)
 {
     ArgParser &g_parser = ctx.g_parser;
@@ -974,7 +982,7 @@ inline int FFPrepBoundaryOutput(FFPrepContext &ctx)
             LSMPoint * point = new LSMPoint(g_input.list_bcond[i].lng,g_input.list_bcond[i].lat );
             feature->AddShape(point);
             int id = bcondsl->AddFeature(feature);
-            bcondsl->SetFeatureAttribute(id,"discharge",g_input.list_bcond[i].discharge);
+            bcondsl->SetFeatureAttribute(id,"discharge",FFPrepBoundaryDischargeScale(g_parser) * g_input.list_bcond[i].discharge);
             bcondsl->SetFeatureAttribute(id,"area",g_input.list_bcond[i].drainage_area);
             bcondsl->SetFeatureAttribute(id,"block",g_input.list_bcond[i].factor_block);
         }

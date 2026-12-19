@@ -2,6 +2,7 @@
 #ifndef RASTERIZE_UTIL_H
 #define RASTERIZE_UTIL_H
 #include "lsm_vector2.h"
+#include "../common/fferror.h"
 
 extern "C"
 {
@@ -86,7 +87,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
 		int point_count = lengths[k];
         int type = types[k];
 		
-        printf("rasterizing shape %i  points: %i  type: %i",k, point_count,type);
 
 
 		std::vector<float> px;
@@ -138,8 +138,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
 					ymax = ymin; ymin = temp;
 				}
 				
-				printf("point %f %f %f %f ",p1.x,p1.y,p2.x,p2.y);
-				printf("map %f %f %f %f ",ulx,uly,brx,bry);
 				//see if the points are outside of the bounds of the map
 				if((p1.x < xmin && p2.x < xmin) || (p1.x > xmax && p2.x > xmax))
 				{
@@ -229,7 +227,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
 					int c1 = (p2.x - target_West)/target_cellSizeX;
 					
 					
-					printf("line segment: %i %i %i %i  ", r0,c0,r1,c1);
 	
                     r0 = std::max(0, std::min(target->nrRows()-1,r0));
 					r1 = std::max(0, std::min(target->nrRows()-1,r1));
@@ -253,7 +250,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
 		}else if(point_count > 1 && type == 1)
 		{
             
-            printf("rasterize polygon \n");
 			float rmin = 0;
 			float rmax = 0;
 			float cmin = 0;
@@ -359,8 +355,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
                 ymax = ymin; ymin = temp;
             }
             
-            printf("point %f %f  \n ",p1.x,p1.y);
-            printf("map %f %f %f %f \n ",ulx,uly,brx,bry);
             //see if the points are outside of the bounds of the map
             if((p1.x < xmin && p1.x > xmax) || (p1.y < ymin && p1.y > ymax))
             {
@@ -371,7 +365,6 @@ inline void EMSCRIPTEN_KEEPALIVE rasterize_reservoirs(GeoMapf * target, int shap
 					int r0 = (p1.y - target_North)/target_cellSizeY;
 					int c0 = (p1.x - target_West)/target_cellSizeX;
 
-            		printf("r: %i c: %i \n",r0 ,c0);
 
             	    if (r0 > -1 && c0 > -1 && r0 < target->nrRows() && c0 < target->nrCols())
             	    {
@@ -397,7 +390,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_rasterize_shapes(float*ret,float*data_dem,in
 float * values, float * lengths, float * types, float in_dx, int shapes, int do_set)
 {
 	
-	printf("rasterize shapes %i \n", shapes);
+	FF::cout << "rasterize shapes " << shapes << std::endl;
 	
 	//go over all shapes 
 	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
@@ -415,7 +408,6 @@ float * values, float * lengths, float * types, float in_dx, int shapes, int do_
 			int point_count = lengths[k];
 			float type = types[k];
 			
-			printf("shape %i number of points: %i type %f \n",k,point_count, type);
 			
 			std::vector<float> px;
 			std::vector<float> py;
@@ -469,8 +461,6 @@ float * values, float * lengths, float * types, float in_dx, int shapes, int do_
 						ymax = ymin; ymin = temp;
 					}
 					
-					printf("point %f %f %f %f ",p1.x,p1.y,p2.x,p2.y);
-					printf("map %f %f %f %f ",ulx,uly,brx,bry);
 					//see if the points are outside of the bounds of the map
 					if((p1.x < xmin && p2.x < xmin) || (p1.x > xmax && p2.x > xmax))
 					{
@@ -560,7 +550,6 @@ float * values, float * lengths, float * types, float in_dx, int shapes, int do_
 						int c1 = (p2.x - DEM->west())/DEM->cellSizeX();
 						
 						
-						printf("line segment: %i %i %i %i  ", r0,c0,r1,c1);
 		
 
 						float celldist = std::sqrt(((float)(r1)-(float)(r0)) *((float)(r1)-(float)(r0)) + ((float)(c1)-(float)(c0))*((float)(c1)-(float)(c0)));
@@ -1038,7 +1027,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_raster_shape_props(float*data_dem,int w, int
 float * values, float * lengths, float * types, float in_dx, int shapes)
 {
 	
-	printf("rasterize shapes %i \n", shapes);
+	FF::cout << "rasterize shapes " << shapes << std::endl;
 	
 	//go over all shapes 
 	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);
@@ -1404,7 +1393,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_raster_shape_props_tot(float*data_dem,int w,
 float * values, float * lengths, float * types, float in_dx, int shapes, float mult = 1.0)
 {
 
-	printf("rasterize shapes %i \n", shapes);
+	FF::cout << "rasterize shapes " << shapes << std::endl;
 
 	//go over all shapes
 	GeoMapf * DEM = new GeoMapf(data_dem,w,h,0.0,0.0, 1.0,1.0);

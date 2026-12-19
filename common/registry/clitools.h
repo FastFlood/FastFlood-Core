@@ -862,6 +862,12 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
         ctx.Log("Run cancelled");
         return false;
     }
+    // why a model that was started could not run or stopped (the worker of the models module in the browser and the
+    // Android app, an exception inside this program): its own words, not only an exit code
+    if(!res.error.empty())
+    {
+        ctx.Log(res.error);
+    }
     ctx.Log("Finished with exit code " + std::to_string(res.exit_code));
     ctx.result_text = run_dir;
     CLIWriteSeries(ctx,run_dir);
@@ -973,7 +979,7 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
             ctx.Log("Warning: " + prog.name + " finished with exit code 1 (see the messages above); the results it wrote are loaded");
             return true;
         }
-        ctx.error = prog.name + " finished with exit code " + std::to_string(res.exit_code);
+        ctx.error = prog.name + " finished with exit code " + std::to_string(res.exit_code) + (res.error.empty()? std::string() : ": " + res.error);
         return false;
     }
     return true;

@@ -1,6 +1,7 @@
 #ifndef IOGDALSHAPE_H
 #define IOGDALSHAPE_H
 
+#include "gdalinit.h"
 #include "../geospatial/shape/shapefile.h"
 #include "../geospatial/shape/shapelayer.h"
 
@@ -25,7 +26,7 @@ inline ShapeFile* LoadVectorFromString(const std::string& vectorData) {
     }
 
     // Open the vector data string using the VSI*L file API
-    std::string vsiFilename = "/vsimem/temp_vector_data";
+    std::string vsiFilename = FFVsimemPath("vector_data");
     VSIFCloseL(VSIFileFromMemBuffer(vsiFilename.c_str(),
                                     reinterpret_cast<GByte*>(const_cast<char*>(vectorData.c_str())),
                                     vectorData.size(),
@@ -698,8 +699,7 @@ inline void SaveVector(ShapeFile *sf, std::string path, std::string format, bool
     std::string targetPath = path;
     if (inmem)
     {
-        std::string fname = std::filesystem::path(path).filename().string();
-        targetPath = "/vsimem/" + fname;
+        targetPath = FFVsimemPath(std::filesystem::path(path).filename().string());
         FF::cout << "Using in-memory vector creation: " << targetPath << std::endl;
     }
 
@@ -814,8 +814,7 @@ inline void SaveVectorPMTiles(ShapeFile *sf, std::string path, std::string name,
     if (inmem)
     {
         // Use a /vsimem/ target for in-memory writing
-        std::string fname = std::filesystem::path(path).filename().string();
-        targetPath = "/vsimem/" + fname;
+        targetPath = FFVsimemPath(std::filesystem::path(path).filename().string());
         FF::cout << "Using in-memory PMTiles creation: " << targetPath << std::endl;
     }
 

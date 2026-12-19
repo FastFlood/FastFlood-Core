@@ -13,7 +13,9 @@
 #include "cpl_conv.h"
 #include "cpl_error.h"
 
+#include <atomic>
 #include <mutex>
+#include <string>
 
 inline void CPL_STDCALL GDALERROR(CPLErr, CPLErrorNum ernum, const char * message)
 {
@@ -36,6 +38,14 @@ inline bool InitializeGDAL()
         OGRRegisterAll();
     });
     return true;
+}
+
+// a name in the memory file system of GDAL that no other file has (runs that work at the same time, inside FastHazard, may
+// write files of the same name): /vsimem/fh_<number>_<name>
+inline std::string FFVsimemPath(const std::string & name)
+{
+    static std::atomic<unsigned long long> counter{0};
+    return "/vsimem/fh_" + std::to_string(counter.fetch_add(1)) + "_" + name;
 }
 
 #endif // GDALINIT_H

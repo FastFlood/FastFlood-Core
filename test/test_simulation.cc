@@ -75,7 +75,7 @@ TEST(FullFloodSimulationSuite, RainInABowlStaysInTheBowl)
     EXPECT_GT(r.steps,0);
     //no infiltration: the rain stays on the surface, except what falls on the edge cells and leaves the domain there
     //(the outer ring is 10 percent of the cells); no water is made
-    double rain = BalanceOf(r,"so far"), surface = BalanceOf(r,"surface");
+    double rain = BalanceOf(r,"Rain and inflow (m3)"), surface = BalanceOf(r,"On land (m3)");
     EXPECT_NEAR(rain,50.0/1000.0 * 0.25 * 1600.0 * 100.0,1.0);
     EXPECT_GT(surface,0.8 * rain) << r.log;
     EXPECT_LE(surface,1.01 * rain) << r.log;
@@ -97,7 +97,7 @@ TEST(FullFloodSimulationSuite, DISABLED_InfiltrationTakesTheRain)
     SimResult r = RunSim(dem.get(),{{"rain_intensity",20.0},{"rain_duration",0.25},{"simulation_time",0.5},{"ksat_value",100.0},
                                     {"no_refine",true},{"output_folder",FHTestDir("sim_infil")}});
     ASSERT_TRUE(r.init) << r.error;
-    EXPECT_LT(BalanceOf(r,"surface"),0.2 * BalanceOf(r,"so far"));
+    EXPECT_LT(BalanceOf(r,"On land (m3)"),0.2 * BalanceOf(r,"Rain and inflow (m3)"));
 }
 
 TEST(FullFloodSimulationSuite, ValleyDrainsAndFloodsTheChannel)
@@ -195,4 +195,36 @@ TEST(FullFloodSimulationSuite, CoarseChannelNetworkHasNoGaps)
     EXPECT_GT(r3w->data[0][2],0.0f);
     EXPECT_EQ((int)(r3ldd->data[0][0]),6);
     EXPECT_EQ((int)(r3ldd->data[0][2]),5);
+}
+
+// a grid in web mercator (EPSG:3857, as the elevation of FastFlood comes): its cells are stretched by 1/cos(latitude), the
+// model computes with their true size. The bowl at 52 degrees north with cells of 10 m on the ground (16.24 map units)
+// gets the rain of 10 m cells and fills as the bowl in metres
+TEST(FullFloodSimulationSuite, WebMercatorGridInMetres)
+{
+    const double lat = 52.0, pi = 3.14159265358979323846, R = 6378137.0;
+    const double k = std::cos(lat * pi / 180.0), cell = 10.0 / k;
+    const double north = R * std::log(std::tan(pi / 4.0 + lat * pi / 360.0));
+    std::unique_ptr<GeoMapf> metric(FHTestBowl(40,40,10.0));
+    std::unique_ptr<GeoMapf> merc(new GeoMapf(MaskedRaster<float>(40,40,north + 20.0 * cell,600000.0,cell,-cell),GeoProjection::GetFromEPSG(3857).GetWKT(),""));
+    for(int r = 0; r < 40; r++) for(int c = 0; c < 40; c++) merc->data[r][c] = metric->data[r][c];
+    std::map<std::string,std::any> args = {{"rain_intensity",50.0},{"rain_duration",0.25},{"simulation_time",0.5},{"ksat_value",0.0},
+                                           {"timestep",60.0},{"no_refine",true}};
+    args["output_folder"] = FHTestDir("sim_bowl_metres");
+    SimResult a = RunSim(metric.get(),args);
+    args["output_folder"] = FHTestDir("sim_bowl_mercator");
+    SimResult b = RunSim(merc.get(),args);
+    ASSERT_TRUE(a.init) << a.error;
+    ASSERT_TRUE(b.init) << b.error;
+    // the rain on 1600 cells of 100 m2, not of 264 m2
+    EXPECT_NEAR(BalanceOf(b,"Rain and inflow (m3)"),50.0/1000.0 * 0.25 * 1600.0 * 100.0,0.02 * 2000.0) << b.log;
+    EXPECT_NEAR(BalanceOf(b,"Rain and inflow (m3)"),BalanceOf(a,"Rain and inflow (m3)"),0.02 * 2000.0);
+    // the same depth in the middle, and the maps where the grid is on the map
+    auto ha = OutputNamed(a,"height"), hb = OutputNamed(b,"height");
+    ASSERT_TRUE(ha && hb);
+    GeoMapf * ma = ha->As<GeoMapf>(), * mb = hb->As<GeoMapf>();
+    ASSERT_TRUE(ma && mb);
+    EXPECT_NEAR(mb->data[20][20],ma->data[20][20],0.05 * ma->data[20][20] + 0.002);
+    EXPECT_NEAR(mb->cellSizeX(),merc->cellSizeX(),1e-3);
+    EXPECT_NEAR(mb->north(),merc->north(),0.05 * cell);       // (coordinates of millions of metres go through floats)
 }

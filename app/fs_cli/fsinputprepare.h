@@ -603,6 +603,10 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     if(parser.IsArgSet("runout_pulses")) {
         input.runout_pulses = std::max(1,(int)(parser.GetValueD("runout_pulses", 0)));
     }
+    if(parser.IsArgSet("man")) {
+        if(parser.IsNumber("man", 0)) input.val_man = parser.GetValueD("man", 0);
+        else input.MANNING = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("man", 0)));
+    }
     if(parser.IsArgSet("dens")) {
         if(parser.IsNumber("dens", 0)) input.val_dens = parser.GetValueD("dens", 0);
         else input.DENS = std::shared_ptr<GeoMapf>(load_map(parser.GetValue("dens", 0)));
@@ -694,7 +698,8 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
         auto data = lu_fetcher->get();
         if (data) {
             input.LU = data->lu;
-            input.MANNING = data->manning;
+            // (the roughness of -man, a value or a map, stays)
+            if(!parser.IsArgSet("man")) input.MANNING = data->manning;
         } else {
             return -1;
         }
@@ -854,6 +859,8 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     fillMap(input.IFA, input.val_ifa);
     fillMap(input.BFA, input.val_bfa);
     fillMap(input.DENS, input.val_dens);
+    // (the runout needs a roughness: -man, else the land use, else this value)
+    fillMap(input.MANNING, input.val_man);
     fillMap(input.THETA, input.val_theta);
     fillMap(input.PGA, input.val_pga);
     if(!input.do_soildepth)

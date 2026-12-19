@@ -139,7 +139,17 @@ inline int OutputInput(ArgParser &g_parser,FFInputs &g_input)
     {
         if(g_input.RAIN != nullptr)
         {
-            writeRasterProjected(*g_input.RAIN, g_parser.GetValue("rainout",0),format,-1,true,do_proj,p);
+            //the rain alone: the discharge boundary conditions that FFPrepFinalize added as rain in their cells are left
+            //out (they are written with -bcondout), so a model that takes both, such as the dynamic model of the
+            //interface, gets every discharge once
+            std::unique_ptr<GeoMapf> rain_only(g_input.RAIN->GetCopy());
+            for(const BoundaryCondition & bc : g_input.list_bcond)
+            {
+                if(bc.rain_added <= 0.0 || bc.r < 0 || bc.c < 0 || bc.r >= rain_only->nrRows() || bc.c >= rain_only->nrCols()) continue;
+                float & v = rain_only->data[bc.r][bc.c];
+                if(!pcr::isMV(v)) v = (float)(std::max(0.0,(double)(v) - bc.rain_added));
+            }
+            writeRasterProjected(*rain_only, g_parser.GetValue("rainout",0),format,-1,true,do_proj,p);
             //the duration of the rainfall (h) next to it (the map is an intensity over this duration), for models that
             //take the rainfall over, such as the dynamic model of the interface
             std::ofstream df(g_parser.GetValue("rainout",0) + ".duration");
