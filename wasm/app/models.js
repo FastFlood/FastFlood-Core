@@ -10,11 +10,13 @@
 //
 // The module is compiled once, at the first run, and shared by all runs; every run has its own memory (4 GB where the
 // device reserves that, else 2 or 1 GB). On the Android app a worker can not load the files of the app itself, so
-// everything a worker needs comes from this page: the compiled module, the script as a blob and the projections.
+// everything a worker needs comes from this page: the compiled module, the scripts as blobs and the projections.
+// (the threads of a model: Emscripten before 3.1.58 starts them from a script of their own, fasthazard_models.worker.js,
+// which the main script names; a worker made from a blob can not find it by that name, so it gets a blob of it too)
 'use strict';
 
 window.fhModels = (() => {
-  const SCRIPT = 'fasthazard_models.js', WASM = 'fasthazard_models.wasm';
+  const SCRIPT = 'fasthazard_models.js', WASM = 'fasthazard_models.wasm', THREADS = 'fasthazard_models.worker.js';
   const Plain = window.fhPlainWorker || window.Worker;   // (not counted as a thread of the program, index.html)
   const runs = new Map();
   let shared = null;
@@ -38,10 +40,16 @@ window.fhModels = (() => {
                                        : fetch(WASM).then((r) => r.arrayBuffer()).then((b) => WebAssembly.compile(b)),
           fetch(SCRIPT).then((r) => { if (!r.ok) throw new Error(SCRIPT + ': ' + r.status); return r.text(); })]);
         const script = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+        let threads = null;
+        if (text.includes(THREADS)) {
+          const r = await fetch(THREADS);
+          if (!r.ok) throw new Error(THREADS + ': ' + r.status);
+          threads = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' }));
+        }
         let proj = null;
         try { proj = Module.FS.readFile('/proj/proj.db'); } catch (e) { }
         log('models module ready (' + Math.round(performance.now() - t0) + ' ms)');
-        return { module, script, proj };
+        return { module, script, threads, proj };
       })();
       shared.catch(() => { shared = null; });
     }
@@ -106,7 +114,7 @@ window.fhModels = (() => {
       };
       log(name + ': ' + files.size + ' files (' + (bytes / 1048576).toFixed(1) + ' MB) to its worker');
       worker.postMessage({
-        program: name, args, dir, dirs, script: parts.script, module: parts.module, proj: parts.proj,
+        program: name, args, dir, dirs, script: parts.script, threads: parts.threads, module: parts.module, proj: parts.proj,
         files: [...files].map(([path, data]) => ({ path, data })),
         env: Object.assign({ PROJ_DATA: '/proj', PROJ_LIB: '/proj' }, typeof fhWebRoute === 'function' ? fhWebRoute() : {}),
         cores: navigator.hardwareConcurrency || 2,
@@ -141,6 +149,7 @@ window.fhModels = (() => {
         const M = await FastHazardModels({
           wasmMemory: memory,
           mainScriptUrlOrBlob: r.script,
+          locateFile: (path, prefix) => (r.threads && path.endsWith('.worker.js')) ? r.threads : prefix + path,
           instantiateWasm: (imports, done) => {
             WebAssembly.instantiate(r.module, imports).then((inst) => done(inst, r.module));
             return {};
