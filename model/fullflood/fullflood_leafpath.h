@@ -336,7 +336,6 @@ inline void FFLeafPathList(std::vector<std::vector<GeoMapf *>> &flowstates, floa
         lp.count[j] = n;
         lp.tcount[j] = nt;
     });
-    GetTPool().waitext();
 
     for(int j = 0; j < n_super; j++)
     {
@@ -357,7 +356,6 @@ inline void FFLeafPathList(std::vector<std::vector<GeoMapf *>> &flowstates, floa
         int nt = lp.toffset[j];
         FFLeafPathAdd(views,n_levels,lp.dxl,0,r,c,lp.leaves.data() + lp.offset[j],n,lp.targets.data(),nt,false);
     });
-    GetTPool().waitext();
 }
 
 /*

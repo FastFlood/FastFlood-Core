@@ -306,7 +306,7 @@ inline static void ExportCSV(std::vector<std::vector<float>> & TimeSeries,std::s
 
     // Check if the file is open
     if (!file.is_open()) {
-        std::cerr << "Error: Could not open the file " << filename << std::endl;
+        FF::coutE << "Error: Could not open the file " << filename << std::endl;
         return;
     }
 

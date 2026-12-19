@@ -625,7 +625,6 @@ inline void CreateMapCascadeMin(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
             R3DEM->data[r][c] = val;
         }
     });
-    GetTPool().waitext();
 }
 inline void CreateMapCascadeMax(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
 {
@@ -662,7 +661,6 @@ inline void CreateMapCascadeMax(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
             R3DEM->data[r][c] = val;
         }
     });
-    GetTPool().waitext();
 }
 
 inline void CreateMapCascadeAvg(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
@@ -711,7 +709,6 @@ inline void CreateMapCascadeAvg(GeoMapf * DEM, GeoMapf * R3DEM, int cs)
             R3DEM->data[r][c] =val;
         }
     });
-    GetTPool().waitext();
 }
 inline GeoMapf * MapResampleCascade(GeoMapf * f, int c)
 {

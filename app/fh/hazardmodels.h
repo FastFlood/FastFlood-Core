@@ -13,9 +13,8 @@
 #include "../fh_cli/fhoptions.h"
 #include "../fha_cli/fhaoptions.h"
 #include "../fd_cli/fdoptions.h"
-#include "../fc_cli/fcoptions.h"
+#include "../ff_cli/ffwaveoptions.h"
 #include "../ft_cli/ftoptions.h"
-#include "../fe_cli/feoptions.h"
 #include "../fn_cli/fnoptions.h"
 #include "../fr_cli/froptions.h"
 #include "../fwf_cli/fwfoptions.h"
@@ -59,13 +58,17 @@ inline void AddHazardModelPrograms()
         {"hail","storm","impact","damage"},AddCLHailOptions,{"sizeout","impactout","damageout"});
     add("drought","fastdrought","FastDrought","Hazard models/Drought","Meteorological and agricultural drought: SPEI, deficit, severity and duration.",
         {"drought","spei","deficit","soil moisture"},AddCLDroughtOptions,{"speiout","sevout","durout"});
-    add("coast","fastcoast","FastCoast","Hazard models/Coastal","Coastal floods from storm surge and sea level rise.",
-        {"coast","coastal","surge","sea level"},AddCLCoastOptions,{"hmaxout","vmaxout"});
+    // FastWave: the flood model for the sea (the program fastflood with the options of the coast)
+    add("coast","fastflood","FastWave","Hazard models/Coastal","Coastal floods from the tide, storm surge, sea level rise and waves raised by the wind: the waves of the storm "
+        "from its wind, fetch and the depth of the sea (global bathymetry), their breaking and decay over the land, set automatically or by hand.",
+        {"coast","coastal","surge","sea level","wave","waves","wind","fetch","bathymetry","fastwave"},AddCLWaveOptions,{"whout","vout"});
+    p.back().input_outputs = {"dout","manout","luout"};
+    p.back().prepare_option = "prepareonly";
+    p.back().processes = {"coastal","coastal+flashflood","coastal+fluvialflood","coastal+climate"};
+    p.back().switches = {{"d_wave","Waves raised by the wind",true}};
     add("tsunami","fasttsunami","FastTsunami","Hazard models/Tsunami","Tsunamis from earthquakes, landslides and impacts: wave height, inundation, flow speed and arrival time, with global bathymetry and return periods.",
         {"tsunami","earthquake","wave","inundation","run-up","subduction","bathymetry"},AddCLTsunamiOptions,{"waveout","inunout","vmaxout","arrivalout"});
     p.back().input_outputs = {"dout","oceandout"};
-    add("erosion","fasterosion","FastErosion","Hazard models/Erosion","Soil erosion, deposition and sediment yield.",
-        {"erosion","sediment","soil loss","deposition"},AddCLErosionOptions,{"erout","depout","sdyout"});
     add("noise","fastnoise","FastNoise","Hazard models/Noise","Noise pollution from roads, railways, industry and aircraft (Lden, Lnight).",
         {"noise","sound","lden","lnight","traffic"},AddCLNoiseOptions,{"ldenout","lnightout"});
     add("risk","fastrisk","FastRisk","Hazard models/Risk","Exposure, vulnerability and risk of buildings and population.",

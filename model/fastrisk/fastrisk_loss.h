@@ -69,45 +69,45 @@ struct PortfolioRiskSummary {
     double total_rcv = 0.0;
 
     void PrintSummary() const {
-        std::cout << "\n========================================================\n";
-        std::cout << "               FASTRISK ASSESSMENT SUMMARY\n";
-        std::cout << "========================================================\n";
-        std::cout << "Hazard Peril:           " << hazard_type << "\n";
-        std::cout << "Vulnerability Model:    " << vuln_curve_name << "\n";
-        std::cout << "Currency:               " << mon_unit << "\n\n";
+        FF::coutI << "\n========================================================\n";
+        FF::coutI << "               FASTRISK ASSESSMENT SUMMARY\n";
+        FF::coutI << "========================================================\n";
+        FF::coutI << "Hazard Peril:           " << hazard_type << "\n";
+        FF::coutI << "Vulnerability Model:    " << vuln_curve_name << "\n";
+        FF::coutI << "Currency:               " << mon_unit << "\n\n";
 
         if (total_buildings > 0) {
             double dmg_pct = (buildings_rcv > 0) ? (buildings_loss / buildings_rcv) * 100.0 : 0.0;
-            std::cout << "BUILDINGS:\n";
-            std::cout << "  Total Count:          " << total_buildings << "\n";
-            std::cout << "  Impacted Count:       " << impacted_buildings << "\n";
-            std::cout << "  Replacement Value:    " << mon_unit << " " << std::fixed << std::setprecision(2) << buildings_rcv << "\n";
-            std::cout << "  Estimated Loss:       " << mon_unit << " " << buildings_loss << " (" << dmg_pct << "%)\n\n";
+            FF::coutI << "BUILDINGS:\n";
+            FF::coutI << "  Total Count:          " << total_buildings << "\n";
+            FF::coutI << "  Impacted Count:       " << impacted_buildings << "\n";
+            FF::coutI << "  Replacement Value:    " << mon_unit << " " << std::fixed << std::setprecision(2) << buildings_rcv << "\n";
+            FF::coutI << "  Estimated Loss:       " << mon_unit << " " << buildings_loss << " (" << dmg_pct << "%)\n\n";
         }
 
         if (total_roads > 0) {
             double dmg_pct = (roads_rcv > 0) ? (roads_loss / roads_rcv) * 100.0 : 0.0;
-            std::cout << "ROADS & TRANSPORTATION:\n";
-            std::cout << "  Total Count:          " << total_roads << "\n";
-            std::cout << "  Impacted Count:       " << impacted_roads << "\n";
-            std::cout << "  Replacement Value:    " << mon_unit << " " << roads_rcv << "\n";
-            std::cout << "  Estimated Loss:       " << mon_unit << " " << roads_loss << " (" << dmg_pct << "%)\n\n";
+            FF::coutI << "ROADS & TRANSPORTATION:\n";
+            FF::coutI << "  Total Count:          " << total_roads << "\n";
+            FF::coutI << "  Impacted Count:       " << impacted_roads << "\n";
+            FF::coutI << "  Replacement Value:    " << mon_unit << " " << roads_rcv << "\n";
+            FF::coutI << "  Estimated Loss:       " << mon_unit << " " << roads_loss << " (" << dmg_pct << "%)\n\n";
         }
 
         if (total_agriplots > 0) {
             double dmg_pct = (agriplots_rcv > 0) ? (agriplots_loss / agriplots_rcv) * 100.0 : 0.0;
-            std::cout << "AGRICULTURE & CROPLAND:\n";
-            std::cout << "  Total Count:          " << total_agriplots << "\n";
-            std::cout << "  Impacted Count:       " << impacted_agriplots << "\n";
-            std::cout << "  Crop/Land Value:      " << mon_unit << " " << agriplots_rcv << "\n";
-            std::cout << "  Estimated Loss:       " << mon_unit << " " << agriplots_loss << " (" << dmg_pct << "%)\n\n";
+            FF::coutI << "AGRICULTURE & CROPLAND:\n";
+            FF::coutI << "  Total Count:          " << total_agriplots << "\n";
+            FF::coutI << "  Impacted Count:       " << impacted_agriplots << "\n";
+            FF::coutI << "  Crop/Land Value:      " << mon_unit << " " << agriplots_rcv << "\n";
+            FF::coutI << "  Estimated Loss:       " << mon_unit << " " << agriplots_loss << " (" << dmg_pct << "%)\n\n";
         }
 
         double total_dmg_pct = (total_rcv > 0) ? (total_loss / total_rcv) * 100.0 : 0.0;
-        std::cout << "--------------------------------------------------------\n";
-        std::cout << "TOTAL EXPOSURE VALUE:   " << mon_unit << " " << total_rcv << "\n";
-        std::cout << "TOTAL ESTIMATED LOSS:   " << mon_unit << " " << total_loss << " (" << total_dmg_pct << "%)\n";
-        std::cout << "========================================================\n\n";
+        FF::coutI << "--------------------------------------------------------\n";
+        FF::coutI << "TOTAL EXPOSURE VALUE:   " << mon_unit << " " << total_rcv << "\n";
+        FF::coutI << "TOTAL ESTIMATED LOSS:   " << mon_unit << " " << total_loss << " (" << total_dmg_pct << "%)\n";
+        FF::coutI << "========================================================\n\n";
     }
 
     std::string ToJSON() const {

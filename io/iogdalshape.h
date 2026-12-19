@@ -65,13 +65,13 @@ inline ShapeFile * LoadVector(std::string path)
     GDALDriver*  d = GetGDALDriverManager()->GetDriverByName("ESRI Shapefile");
     if(d == NULL) {
 
-        ff_error = ("Could not find shapefile Driver");
-        ff_error = ("Could not find shapefile Driver");
+        FFLastError() = ("Could not find shapefile Driver");
+        FFLastError() = ("Could not find shapefile Driver");
     }
 
     if( poDS == nullptr )
     {
-        ff_error = ("Could not load vector file: " + path);
+        FFLastError() = ("Could not load vector file: " + path);
         return new ShapeFile();
     }
 
@@ -167,7 +167,7 @@ inline VectorProps LoadVectorProps(std::string path, int pcount_circle =50)
         GDALDataset::Open(path.c_str(), GDAL_OF_VECTOR));
     if (poDS == nullptr)
     {
-        ff_error = "Could not load vector file: " + path;
+        FFLastError() = "Could not load vector file: " + path;
         return ret;                     // empty
     }
 
@@ -496,7 +496,7 @@ inline bool LoadVectorClosestEdgeOrVertex(const std::string &path,
 
     if (poDS == nullptr)
     {
-        ff_error = "Could not load vector file: " + path;
+        FFLastError() = "Could not load vector file: " + path;
         return false;
     }
 
@@ -574,14 +574,14 @@ inline bool LoadVectorAttributes(const std::string       &path,
 
     if (poDS == nullptr)
     {
-        ff_error = "Could not load vector file: " + path;
+        FFLastError() = "Could not load vector file: " + path;
         return false;
     }
 
     /* obtain layer ------------------------------------------------------*/
     if (index_layer >= static_cast<std::size_t>(poDS->GetLayerCount()))
     {
-        ff_error = "Layer index out of range";
+        FFLastError() = "Layer index out of range";
         GDALClose(poDS);
         return false;
     }
@@ -589,7 +589,7 @@ inline bool LoadVectorAttributes(const std::string       &path,
     OGRLayer *layer = poDS->GetLayer(static_cast<int>(index_layer));
     if (!layer)
     {
-        ff_error = "Could not access requested layer";
+        FFLastError() = "Could not access requested layer";
         GDALClose(poDS);
         return false;
     }
@@ -613,7 +613,7 @@ inline bool LoadVectorAttributes(const std::string       &path,
 
     if (feat == nullptr)
     {
-        ff_error = "Feature index out of range";
+        FFLastError() = "Feature index out of range";
         GDALClose(poDS);
         return false;
     }
@@ -656,7 +656,7 @@ inline bool LoadVectorAttributes(const std::string       &path,
  */
 inline void SaveVector(ShapeFile *sf, std::string path, std::string format, bool inmem = false)
 {
-    std::cout << "Writing vector to " << path << std::endl;
+    FF::coutI << "Writing vector to " << path << std::endl;
 
     std::string dir = PathUtils::GetDirectory(path);
     if (dir.size() > 0)
@@ -690,7 +690,7 @@ inline void SaveVector(ShapeFile *sf, std::string path, std::string format, bool
     GDALDriver *poDriver = GetGDALDriverManager()->GetDriverByName(pszDriverName);
     if (poDriver == nullptr)
     {
-        ff_error = "Could not get vector file driver: " + format;
+        FFLastError() = "Could not get vector file driver: " + format;
         return;
     }
 
@@ -706,7 +706,7 @@ inline void SaveVector(ShapeFile *sf, std::string path, std::string format, bool
     GDALDataset *poDS = poDriver->Create(targetPath.c_str(), 0, 0, 0, GDT_Unknown, nullptr);
     if (poDS == nullptr)
     {
-        ff_error = "Could not write to file: " + path + " using driver: " + format +
+        FFLastError() = "Could not write to file: " + path + " using driver: " + format +
                    ". GDAL Error: " + CPLGetLastErrorMsg();
         return;
     }
@@ -721,14 +721,14 @@ inline void SaveVector(ShapeFile *sf, std::string path, std::string format, bool
         VSILFILE *fpSrc = VSIFOpenL(targetPath.c_str(), "rb");
         if (!fpSrc)
         {
-            ff_error = "Could not open in-memory file: " + targetPath;
+            FFLastError() = "Could not open in-memory file: " + targetPath;
             return;
         }
 
         VSILFILE *fpDst = VSIFOpenL(path.c_str(), "wb");
         if (!fpDst)
         {
-            ff_error = "Could not create output file on disk: " + path;
+            FFLastError() = "Could not create output file on disk: " + path;
             VSIFCloseL(fpSrc);
             return;
         }
@@ -766,7 +766,7 @@ inline void SaveVectorPMTiles(ShapeFile *sf, std::string path, std::string name,
                               int minZoom = 0, int maxZoom = 14, int maxFeaturesPerTile = 10000,
                               bool inmem = true)
 {
-    std::cout << "Writing vector to " << path << std::endl;
+    FF::coutI << "Writing vector to " << path << std::endl;
 
     std::string format = "PMTILES";
 
@@ -797,7 +797,7 @@ inline void SaveVectorPMTiles(ShapeFile *sf, std::string path, std::string name,
     GDALDriver *poDriver = GetGDALDriverManager()->GetDriverByName(format.c_str());
     if (poDriver == nullptr)
     {
-        ff_error = "Could not get vector file driver: " + format;
+        FFLastError() = "Could not get vector file driver: " + format;
         return;
     }
 
@@ -824,7 +824,7 @@ inline void SaveVectorPMTiles(ShapeFile *sf, std::string path, std::string name,
 
     if (poDS == nullptr)
     {
-        ff_error = "Could not write to file: " + path + " using driver: " + format +
+        FFLastError() = "Could not write to file: " + path + " using driver: " + format +
                    ". GDAL Error: " + CPLGetLastErrorMsg();
         return;
     }
@@ -840,14 +840,14 @@ inline void SaveVectorPMTiles(ShapeFile *sf, std::string path, std::string name,
         VSILFILE *fpSrc = VSIFOpenL(targetPath.c_str(), "rb");
         if (!fpSrc)
         {
-            ff_error = "Could not open in-memory PMTiles: " + targetPath;
+            FFLastError() = "Could not open in-memory PMTiles: " + targetPath;
             return;
         }
 
         VSILFILE *fpDst = VSIFOpenL(path.c_str(), "wb");
         if (!fpDst)
         {
-            ff_error = "Could not create output file on disk: " + path;
+            FFLastError() = "Could not create output file on disk: " + path;
             VSIFCloseL(fpSrc);
             return;
         }

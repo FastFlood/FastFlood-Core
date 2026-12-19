@@ -36,6 +36,7 @@
  */
 
 #include <vector>
+#include "../../common/ffrun.h"
 #include <cmath>
 #include <algorithm>
 #include <functional>
@@ -402,6 +403,7 @@ public:
     {
         while(time < t_end - 1e-9)
         {
+            if(FFRunStopped()) break;
             double dt = std::min(StableDt(),t_end - time);
             Step(dt);
             if(each && !each(*this)) break;

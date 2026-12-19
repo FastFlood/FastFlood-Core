@@ -232,10 +232,13 @@ inline void ff_do_algo_fastflood(
     double cellsize_x = 0.0,
     double cellsize_y = 0.0,
     float * ret_at = nullptr,
-    float at_threshold = 0.25f
+    float at_threshold = 0.25f,
+    FastFloodOptions * options = nullptr    //(the settings of the run; nullptr: the defaults)
         )
 {
-	
+    FastFloodOptions defaults;
+    FastFloodOptions & o = options != nullptr? *options : defaults;
+
     FF::cout << "start fastflood function " << data_dem << " cols: " << w << " rows: " << h << " dx: " << in_dx << " duration: " << duration << std::endl;
     if(export_chanwh)
     {
@@ -286,15 +289,13 @@ inline void ff_do_algo_fastflood(
    
 	bool corr = correct_hq > 0;
     //depressions: with -ddepr (do_depr) the natural ones up to a size and all touching user features are stored with
-    //water; the depressions drawn by the user (g_ff_user_depr) always, also without -ddepr ("user only": then all
+    //water; the depressions drawn by the user (o.user_depr) always, also without -ddepr ("user only": then all
     //other depressions are filled for the routing as before, and the slopes stay those of the filled elevation)
     GeoMapf * USERDEPR = nullptr;
-#ifdef FF_HAS_SLOPE_USED
-    if(g_ff_user_depr != nullptr && g_ff_user_depr->nrCols() == w && g_ff_user_depr->nrRows() == h)
+    if(o.user_depr != nullptr && o.user_depr->nrCols() == w && o.user_depr->nrRows() == h)
     {
-        USERDEPR = g_ff_user_depr;
+        USERDEPR = o.user_depr;
     }
-#endif
     const bool depr_user_only = !(do_depr > 0) && USERDEPR != nullptr;
     bool do_depressions = do_depr > 0 || depr_user_only;
 	bool do_output_discharge = discharge_out != 0;
@@ -339,11 +340,11 @@ inline void ff_do_algo_fastflood(
     std::vector<int> CULVERT_RT;
     std::vector<int> CULVERT_CT;
 
-    std::cout << "Number of culverts: " << n_culverts << std::endl;
+    FF::coutI << "Number of culverts: " << n_culverts << std::endl;
     if(n_culverts > 0 || do_stormdrain)
     {
 
-        printf("do culverts ");
+        FF_PRINTF("do culverts ");
 
 
         for(int i = 0; i <n_culverts; i++)
@@ -407,7 +408,7 @@ inline void ff_do_algo_fastflood(
     float rain_temp_total = true;
     if(do_ocean > 0 || do_wave > 0 )
     {
-        printf("ocean level %g , wave level %g", level, wave_h);
+        FF_PRINTF("ocean level %g , wave level %g", level, wave_h);
         if (do_wave) {
 
             WHO = do_fill_ocean_wave_decay(DEM_ORG,N,wave_h,wave_freq,level,in_fluxiters, 1.35);
@@ -672,7 +673,7 @@ inline void ff_do_algo_fastflood(
 		if(do_chan)
 		{
 			
-			workers1.push_back(std::thread([N,DEM,CHANW,CHANH,man_chan,in_dx,iters,delta]()
+			workers1.push_back(FFRunThread([&o,N,DEM,CHANW,CHANH,man_chan,in_dx,iters,delta]()
 			{
 				
 				for (int r = 0; r < DEM->Rows(); r++) {
@@ -683,9 +684,9 @@ inline void ff_do_algo_fastflood(
 								 width = std::min(in_dx,width);
                                  //(the pre-calibrated Manning multiplier of the rivers on the channel roughness, per cell)
                                  float man_chan_cell = man_chan;
-                                 if(width > 0.0f && g_ff_precalib_man && r < g_ff_precalib_man->nrRows() && c < g_ff_precalib_man->nrCols())
+                                 if(width > 0.0f && o.precalib_man && r < o.precalib_man->nrRows() && c < o.precalib_man->nrCols())
                                  {
-                                     float pm = g_ff_precalib_man->data[r][c];
+                                     float pm = o.precalib_man->data[r][c];
                                      if(!pcr::isMV(pm) && std::isfinite(pm) && pm > 0.0f)
                                      {
                                          man_chan_cell *= std::min(10.0f,std::max(0.1f,pm));
@@ -701,36 +702,36 @@ inline void ff_do_algo_fastflood(
 		}
 		
 		
-        workers1.push_back(std::thread([&DEM2,&DEM2CHAN, ip,DEM_ORGCHAN,DEM,Seeds,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,delta]()
+        workers1.push_back(FFRunThread([&o,&DEM2,&DEM2CHAN, ip,DEM_ORGCHAN,DEM,Seeds,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,delta]()
         {
 			
             //allways need this one
             {
                 FF::cout << "start fastflood DEM correction " << delta << " " << iters << std::endl;
 
-                DEM2 = SpreadMonotonicReconstructFlatRes(DEM,/*0.00001*/delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
+                DEM2 = SpreadMonotonicReconstructFlatRes(DEM,/*0.00001*/delta,iters,o.flatres);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
 
             }
             
 
         }));
-        workers1.push_back(std::thread([&DEM2,&DEM2CHAN, ip,DEM_ORGCHAN,DEM,Seeds,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,delta]()
+        workers1.push_back(FFRunThread([&o,&DEM2,&DEM2CHAN, ip,DEM_ORGCHAN,DEM,Seeds,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,delta]()
         {
 			if(DEM_ORGCHAN != nullptr && ip == 0)
             {
                 FF::cout << "using channelized dem "<< std::endl;
-                DEM2CHAN = SpreadMonotonicReconstructFlatRes(DEM_ORGCHAN,/*0.00001*/delta,iters);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
+                DEM2CHAN = SpreadMonotonicReconstructFlatRes(DEM_ORGCHAN,/*0.00001*/delta,iters,o.flatres);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
 
             }
 
         }));
         if(do_depressions)
         {
-			printf("do clump etc.. \n");
-            workers1.push_back(std::thread([dx,DEM_ORG,USERDEPR,depr_user_only,&depressionuser,&depressioncvols,DEM_NOSHAPES,&depressionfeatureinteract,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+			FF_PRINTF("do clump etc.. \n");
+            workers1.push_back(FFRunThread([dx,DEM_ORG,USERDEPR,depr_user_only,&depressionuser,&depressioncvols,DEM_NOSHAPES,&depressionfeatureinteract,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
 				
-				printf("a thread2 started \n");
+				FF_PRINTF("a thread2 started \n");
                 //DEMD will contain the depression depth
                 //MaskedRaster<float> raster_data5();
                 DEMDM = new GeoMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
@@ -759,10 +760,10 @@ inline void ff_do_algo_fastflood(
                          }
                      }
                  }
-				printf("a thread2 clump \n");
+				FF_PRINTF("a thread2 clump \n");
                  DEMDID = Clump(DEMDM,0.1,true);
 
-				 printf("a thread2 clumpd \n");
+				 FF_PRINTF("a thread2 clumpd \n");
 
                  //get depression volumes
                  float cellarea = dx * dx;
@@ -913,7 +914,7 @@ inline void ff_do_algo_fastflood(
         if((do_q_neg || do_stormdrain) && !do_depressions)
         {
             FF::cout << "do depressions empty for neg q" <<std::endl;
-            workers1.push_back(std::thread([dx,&depressioncvols,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+            workers1.push_back(FFRunThread([dx,&depressioncvols,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
                 DEMDM = new GeoMapf(nullptr,  DEM->data.nr_cols(),DEM->data.nr_rows(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data5),DEM->projection(),"");
                 DEMD = DEM->GetCopy();
@@ -958,7 +959,7 @@ inline void ff_do_algo_fastflood(
         if(dem_channelized != 0 && ip == 0)
         {
             //writeRaster(*DEM2CHAN,"dem_ff_fill.tif");
-            std::cout << "channelized dem for grads" << std::endl;
+            FF::coutI << "channelized dem for grads" << std::endl;
 
             //flow fractions per cell, the rows in parallel (every cell only writes its own values)
             GetTPool().parallel_for(0,DEM->Rows(),[&](int r)
@@ -1006,12 +1007,11 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             });
-            GetTPool().waitext();
         }else
         {
 
             //writeRaster(*DEM2CHAN,"dem_ff_fill.tif");
-            std::cout << "no channelized dem for grads "<< std::endl;
+            FF::coutI << "no channelized dem for grads "<< std::endl;
 
             //flow fractions per cell, the rows in parallel (every cell only writes its own values)
             GetTPool().parallel_for(0,DEM->Rows(),[&](int r)
@@ -1058,7 +1058,6 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             });
-            GetTPool().waitext();
         }
 
 
@@ -1068,7 +1067,7 @@ inline void ff_do_algo_fastflood(
         }
 
          //here we can solve the splitting issue, we need to do the following:
-         DoRiverSplitSearchAndPatch(DEM_ORG,DEM_ORG,DEM_ORG_MON,GradX1,GradX2,GradY1,GradY2,n_sources,val_sources,row_sources,col_sources,in_dx,iters);
+         DoRiverSplitSearchAndPatch(DEM_ORG,DEM_ORG,DEM_ORG_MON,GradX1,GradX2,GradY1,GradY2,n_sources,val_sources,row_sources,col_sources,in_dx,iters,o.riversplit);
          //should we do this beforehand? to improve output for the channel stuff?
          //and include the splitting in there as well?
 
@@ -1092,9 +1091,9 @@ inline void ff_do_algo_fastflood(
 
         //the flow fractions are final for this iteration: build the processing order of the flow accumulations once, for all
         //accumulations below (see SpreadFlowMD2), released when they are done
-        RegisterFlowOrder(GradX1,GradX2,GradY1,GradY2);
+        FFFlowOrderRegistration flow_order(GradX1,GradX2,GradY1,GradY2);
 
-        std::cout << "Number of boundary conditions: " << n_sources << std::endl;
+        FF::coutI << "Number of boundary conditions: " << n_sources << std::endl;
         if(n_sources > 0)
         {
 
@@ -1158,7 +1157,7 @@ inline void ff_do_algo_fastflood(
             }
 
 
-            std::cout << "baseflow active: "<< qbase_max << " " << pix_acc_max << std::endl;
+            FF::coutI << "baseflow active: "<< qbase_max << " " << pix_acc_max << std::endl;
             //baseflow source per pixel
             float val_qbase_dist = qbase_max/std::max(1.0f,pix_acc_max);
             if (accsources) {
@@ -1230,7 +1229,7 @@ inline void ff_do_algo_fastflood(
 				
                 accvel = SpreadFlowMD2(Vel,GradX1,GradX2,GradY1,GradY2,iters);*/
 
-            workers.push_back(std::thread([&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+            workers.push_back(FFRunThread([&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
 				
                 FF::cout << "do q calc " << iters << std::endl;
@@ -1238,7 +1237,7 @@ inline void ff_do_algo_fastflood(
 
             }));
 
-            workers.push_back(std::thread([&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+            workers.push_back(FFRunThread([&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
 				
 				for (int r = 0; r < DEM->Rows(); r++) {
@@ -1256,7 +1255,7 @@ inline void ff_do_algo_fastflood(
             }));
             
 
-            workers.push_back(std::thread([one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
+            workers.push_back(FFRunThread([one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
 				
 				
@@ -1277,7 +1276,7 @@ inline void ff_do_algo_fastflood(
                 });
                 workers.clear();
 
-            workers.push_back(std::thread([&Vel,&acc1,&QBASE,qbase_set,QSS_PREV,conc_vel_mult, &q,SLOPE,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+            workers.push_back(FFRunThread([&Vel,&acc1,&QBASE,qbase_set,QSS_PREV,conc_vel_mult, &q,SLOPE,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
             {
 
 				 if(qbase_set)
@@ -1312,7 +1311,7 @@ inline void ff_do_algo_fastflood(
 
             }));
 
-            workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &accaccqreal]()
+            workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &accaccqreal]()
             {
 
                 accaccqreal = SpreadFlowMD2(q,GradX1,GradX2,GradY1,GradY2,iters);
@@ -1324,7 +1323,7 @@ inline void ff_do_algo_fastflood(
 			
 			if(do_depressions && (!do_q_neg) && n_culverts == 0 && ! do_stormdrain)
             {
-                workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                 {
                     FF::cout << "do q calc depr " << iters << std::endl;
 
@@ -1333,7 +1332,7 @@ inline void ff_do_algo_fastflood(
                 }));
                
                     
-                    workers.push_back(std::thread([accsources,duration,&ReservoirID,&accqreal,&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,dx]()
+                    workers.push_back(FFRunThread([accsources,duration,&ReservoirID,&accqreal,&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,dx]()
                     {
                         ReservoirID = nullptr;
                         accqreal =SpreadFlowMD2Depression(Rain,GradX1,GradX2,GradY1,GradY2,iters,DEMDID,depressionvols,depressioncvols,true,duration * 60.0 * 60.0,accsources,dx);
@@ -1343,7 +1342,7 @@ inline void ff_do_algo_fastflood(
 
                 
 
-                workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                 {
                     
                     for (int r = 0; r < DEM->Rows(); r++) {
@@ -1360,7 +1359,7 @@ inline void ff_do_algo_fastflood(
 
                 }));
 
-                workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
                 {
                     
                     if(acc1 == nullptr)
@@ -1378,7 +1377,7 @@ inline void ff_do_algo_fastflood(
                 });
                 workers.clear();
 
-                workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&acc1,&q,SLOPE,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&acc1,&q,SLOPE,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                 {
                     if(qbase_set)
                     {
@@ -1412,7 +1411,7 @@ inline void ff_do_algo_fastflood(
 
                 }));
 
-                workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
+                workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
                 {
 
                     accaccqreal = SpreadFlowMD2(q,GradX1,GradX2,GradY1,GradY2,iters);
@@ -1445,7 +1444,7 @@ inline void ff_do_algo_fastflood(
                          culvert_ffactors[i] = 1.0f + std::pow(da / 100.0f, 1.28f);
                      }
 
-                      workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
+                      workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
                     {
                           FF::cout << "do q calc depr culv" << iters << std::endl;
 
@@ -1456,7 +1455,7 @@ inline void ff_do_algo_fastflood(
                     }));
 
 
-                    workers.push_back(std::thread([duration,&ReservoirID,&accqreal,&DEMDID, &SDC, &SDCTOT, &depressioncvols,&depressionvols,&q,&accN, &CULVERTID,&reservoircvols,&reservoir_inflow,&reservoirpassvols, &CULVERT_Q, &culvert_ffactors, &CULVERT_FRAC,&CULVERT_QTOT,&reservoirvols,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT, DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                    workers.push_back(FFRunThread([duration,&ReservoirID,&accqreal,&DEMDID, &SDC, &SDCTOT, &depressioncvols,&depressionvols,&q,&accN, &CULVERTID,&reservoircvols,&reservoir_inflow,&reservoirpassvols, &CULVERT_Q, &culvert_ffactors, &CULVERT_FRAC,&CULVERT_QTOT,&reservoirvols,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT, DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                     {
                         FF::cout << "do culvert flow acc" << std::endl;
                         accqreal = SpreadFlowMD2DepressionReservoirCulvert(Rain,GradX1,GradX2,GradY1,GradY2,iters,DEMDID,depressionvols,depressioncvols,true,ReservoirID, reservoircvols,reservoir_inflow,reservoirpassvols,reservoirvols,CULVERTID, CULVERT_Q, culvert_ffactors, CULVERT_FRAC,CULVERT_QTOT,CULVERT_RS,CULVERT_CS, CULVERT_RT, CULVERT_CT,duration * 60.0 * 60.0, SDC, SDCTOT);
@@ -1464,7 +1463,7 @@ inline void ff_do_algo_fastflood(
 
                     }));
 
-                    workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
+                    workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
                     {
                         
                         for (int r = 0; r < DEM->Rows(); r++) {
@@ -1482,7 +1481,7 @@ inline void ff_do_algo_fastflood(
                     }));
 
 
-                    workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
+                    workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
                     {
                         
                         if(acc1 == nullptr)
@@ -1498,7 +1497,7 @@ inline void ff_do_algo_fastflood(
                         t.join();
                     });
                     workers.clear();
-                    workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
+                    workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters, &CULVERTID,&CULVERT_FRAC,&CULVERT_RS,&CULVERT_CS, &CULVERT_RT, &CULVERT_CT]()
                     {
                         if(qbase_set)
                         {
@@ -1532,7 +1531,7 @@ inline void ff_do_algo_fastflood(
 
                     }));
 
-                    workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
+                    workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
                     {
 
                         accaccqreal = SpreadFlowMD2(q,GradX1,GradX2,GradY1,GradY2,iters);
@@ -1542,7 +1541,7 @@ inline void ff_do_algo_fastflood(
 
                 }else
                 {
-                    workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                    workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                     {
                         FF::cout << "do q calc depr2" << iters << std::endl;
 
@@ -1552,7 +1551,7 @@ inline void ff_do_algo_fastflood(
                     }));
 
 
-                    workers.push_back(std::thread([duration,&accqreal,&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&ReservoirID,& reservoircvols,&reservoir_inflow,&reservoirpassvols,&reservoirvols]()
+                    workers.push_back(FFRunThread([duration,&accqreal,&DEMDID,&depressioncvols,&depressionvols,&q,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&ReservoirID,& reservoircvols,&reservoir_inflow,&reservoirpassvols,&reservoirvols]()
                     {
                         FF::cout << "do non-culvert flow acc with reservoir and depression" << std::endl;
                         accqreal = SpreadFlowMD2DepressionReservoir(Rain,GradX1,GradX2,GradY1,GradY2,iters,DEMDID,depressionvols,depressioncvols,true,ReservoirID, reservoircvols,reservoir_inflow,reservoirpassvols,reservoirvols,duration * 60.0 * 60.0);
@@ -1560,7 +1559,7 @@ inline void ff_do_algo_fastflood(
 
                     }));
 
-                       workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                       workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,&accN,DEM,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                     {
                         
                         for (int r = 0; r < DEM->Rows(); r++) {
@@ -1578,7 +1577,7 @@ inline void ff_do_algo_fastflood(
                     }));
 
 
-                    workers.push_back(std::thread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                    workers.push_back(FFRunThread([&DEMDID,&depressioncvols,&depressionvols,one,DEM,&acc1,&accacc1,N,GradX1,GradX2,GradY1,GradY2,iters]()
                     {
                         
                         if(acc1 == nullptr)
@@ -1594,7 +1593,7 @@ inline void ff_do_algo_fastflood(
                         t.join();
                     });
                     workers.clear();
-                    workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
+                    workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters]()
                     {
                         if(qbase_set)
                         {
@@ -1628,7 +1627,7 @@ inline void ff_do_algo_fastflood(
 
                     }));
 
-                    workers.push_back(std::thread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
+                    workers.push_back(FFRunThread([&DEMDID,conc_vel_mult,qbase_set,&QBASE,QSS_PREV,&SLOPE,&acc1, &q,&depressioncvols,&depressionvols,&Vel,DEM,&accvel,RainN,Rain,N,GradX1,GradX2,GradY1,GradY2,iters,&accaccqreal]()
                     {
 
                         accaccqreal = SpreadFlowMD2(q,GradX1,GradX2,GradY1,GradY2,iters);
@@ -1655,7 +1654,7 @@ inline void ff_do_algo_fastflood(
 
 
         FF::cout << "workers done" <<std::endl;
-        ReleaseFlowOrder();        
+        flow_order.Release();
 		
 		
 		//printf("depressed workers done \n");
@@ -1748,10 +1747,10 @@ inline void ff_do_algo_fastflood(
 
                     //our velocity was calculated using power law depth estimate, so should we rescale based on the actual q estimate?
 
-                    //the velocity at the reference runoff rate (g_ff_sscomp_rref, see flowwidthq.h) instead of the event's
+                    //the velocity at the reference runoff rate (o.sscomp_rref, see flowwidthq.h) instead of the event's
                     //own: with the event velocity the contributing fraction, and so the peak, grew with the event size
                     float vel_ss = Vel->data[r][c];
-                    if(g_ff_sscomp_rref > 0.0f && acc1->data[r][c] > 0.0f && q->data[r][c] > 0.0f)
+                    if(o.sscomp_rref > 0.0f && acc1->data[r][c] > 0.0f && q->data[r][c] > 0.0f)
                     {
                         //mean runoff rate upstream (mm/h): the accumulated flow over the upstream area (Rain is in m3/s per
                         //cell, divided over the pressure iterations)
@@ -1762,7 +1761,7 @@ inline void ff_do_algo_fastflood(
                         }
                         if(r_up > 1e-6f && std::isfinite(r_up))
                         {
-                            vel_ss = vel_ss * std::pow(g_ff_sscomp_rref / r_up,g_ff_sscomp_vexp);
+                            vel_ss = vel_ss * std::pow(o.sscomp_rref / r_up,o.sscomp_vexp);
                         }
                     }
                     float ss_comp_x = 2.5 * duration * 60.0 * 60.0 * vel_ss/i_L; //relative event duration
@@ -1911,7 +1910,6 @@ inline void ff_do_algo_fastflood(
                 }
             }
         });
-        GetTPool().waitext();
 
         //estimate flow width based on logarithmic cascaded cross-sectional estimates from elevation dataset
         //min width is still dx to prevent local elevation noise from ruining the quality of the estimate
@@ -1937,14 +1935,14 @@ inline void ff_do_algo_fastflood(
             //(heights: the elevation without the channel cut, plus the carved bed depth when the application gives it: the
             //mapped water surface)
             GeoMapf * HREACH = nullptr;
-            if(g_ff_reach_height_add != nullptr && g_ff_reach_height_add->nrRows() == DEM_ORG->nrRows() && g_ff_reach_height_add->nrCols() == DEM_ORG->nrCols())
+            if(o.reach_height_add != nullptr && o.reach_height_add->nrRows() == DEM_ORG->nrRows() && o.reach_height_add->nrCols() == DEM_ORG->nrCols())
             {
                 HREACH = DEM_ORG->GetCopy();
                 for(int r = 0; r < HREACH->nrRows(); r++)
                 {
                     for(int c = 0; c < HREACH->nrCols(); c++)
                     {
-                        float a = g_ff_reach_height_add->data[r][c];
+                        float a = o.reach_height_add->data[r][c];
                         if(!pcr::isMV(HREACH->data[r][c]) && !pcr::isMV(a) && std::isfinite(a) && a > 0.0f)
                         {
                             HREACH->data[r][c] += a;
@@ -1952,14 +1950,14 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             }
-            GeoMapf * SLOPE_REACH = FFReachSlope((dem_channelized != 0 && DEM2CHAN != nullptr)? DEM2CHAN : (DEM2 != nullptr? DEM2 : DEM),
+            GeoMapf * SLOPE_REACH = FFReachSlope(o,(dem_channelized != 0 && DEM2CHAN != nullptr)? DEM2CHAN : (DEM2 != nullptr? DEM2 : DEM),
                                                 GradX1,GradX2,GradY1,GradY2,Qin,dx,
                                                 HREACH != nullptr? HREACH : DEM_ORG);
             SAFE_DELETE(HREACH);
             //(the drainage area of every cell (km2): the cells upstream plus the drainage areas of the inflows; for the
             //slope of the large rivers and for which flow gets a water level in the pre-distribution)
             std::vector<float> DAKM;
-            if(g_ff_slopemin_da > 0.0f || (g_ff_predist >= 2 && g_ff_predist_da > 0.0f))
+            if(o.slopemin_da > 0.0f || (o.predist >= 2 && o.predist_da > 0.0f))
             {
                 GeoMapf * ACCONE = (acc1 != nullptr)? nullptr : SpreadFlowMD2(one,GradX1,GradX2,GradY1,GradY2,iters);
                 DAKM = FFDrainageAreaKm2(acc1 != nullptr? acc1 : ACCONE,accs,in_dx);
@@ -1967,25 +1965,25 @@ inline void ff_do_algo_fastflood(
             }
             //(the slope of the large rivers: from the valley floor over a long reach, at least a minimum by drainage area;
             //not the still water surface of a reservoir or a flattened lidar river; -slopemin_da 0: off)
-            if(SLOPE_REACH != nullptr && g_ff_slopemin_da > 0.0f && !DAKM.empty())
+            if(SLOPE_REACH != nullptr && o.slopemin_da > 0.0f && !DAKM.empty())
             {
-                std::string smsg = FFLargeRiverSlope(SLOPE_REACH,DAKM,DEM_ORG,GradX1,GradX2,GradY1,GradY2,Qin,dx);
+                std::string smsg = FFLargeRiverSlope(o,SLOPE_REACH,DAKM,DEM_ORG,GradX1,GradX2,GradY1,GradY2,Qin,dx);
                 if(!smsg.empty()) FF::coutI << smsg << std::endl;
             }
             //(the true river length per cell of the four-direction routing, for the volumes of the pre-distribution, -flowlen 0: off)
-            g_ff_flowlen_fac = (g_ff_flowlen > 0)? FFFlowLengthFactor(GradX1,GradX2,GradY1,GradY2,Qin) : nullptr;
-            //(the rivers and streams (FFLevelRiverCells: >= g_ff_predist_qmin m3/s and draining >= g_ff_predist_da km2 or
+            GeoMapf * flowlen_fac = o.flowlen? FFFlowLengthFactor(o,GradX1,GradX2,GradY1,GradY2,Qin) : nullptr;
+            //(the rivers and streams (FFLevelRiverCells: >= o.predist_qmin m3/s and draining >= o.predist_da km2 or
             //on a mapped waterway) get a water level from cross sections that is spread over the terrain
             //(FFLevelPreDistribute). -predist 3 (default): the cascade runs on all flow and the two are blended by the
             //distance from the river (the level close to it, the cascade further away); -predist 2: the cascade takes only
             //the other flow (streets, fields, small ditches) and the larger of the two counts; -predist 1: the cascade only)
             GeoMapf * Q_CASCADE = Qin;
             std::vector<char> LEVEL_CELLS;
-            if(g_ff_predist >= 2)
+            if(o.predist >= 2)
             {
-                LEVEL_CELLS = FFLevelRiverCells(Qin,DAKM);
+                LEVEL_CELLS = FFLevelRiverCells(o,Qin,DAKM);
             }
-            if(g_ff_predist == 2)
+            if(o.predist == 2)
             {
                 Q_CASCADE = Qin->GetCopy();
                 const int CQ = Q_CASCADE->nrCols();
@@ -1997,20 +1995,20 @@ inline void ff_do_algo_fastflood(
                     }
                 }
             }
-            std::vector<GeoMapf *> resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(DEM_ORG,Q_CASCADE,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
+            std::vector<GeoMapf *> resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(o,flowlen_fac,DEM_ORG,Q_CASCADE,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
 
             FF::cout << "copy results " << std::endl;
             FlowH_Pre = resfwpd[0];
-            if(g_ff_predist >= 2)
+            if(o.predist >= 2)
             {
                 std::string lmsg;
                 GeoMapf * HL = nullptr;
-                const bool blend = g_ff_predist >= 3;
+                const bool blend = o.predist >= 3;
                 std::vector<float> LEVEL_WEIGHT;
                 try
                 {
-                    HL = FFLevelPreDistribute(DEM_ORG,Qin,N,GradX1,GradX2,GradY1,GradY2,SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE,
-                                              do_chan? CHANW : nullptr,do_chan? CHANH : nullptr,dx,MANNING_MULT_CSCPROF,
+                    HL = FFLevelPreDistribute(o,DEM_ORG,Qin,N,GradX1,GradX2,GradY1,GradY2,SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE,
+                                              do_chan? CHANW : nullptr,do_chan? CHANH : nullptr,dx,o.manning_mult_cscprof,
                                               (do_ocean > 0)? level : 0.0f,do_ocean > 0,lmsg,
                                               &LEVEL_CELLS,DAKM.empty()? nullptr : &DAKM,blend? &LEVEL_WEIGHT : nullptr);
                 }catch(...)
@@ -2051,7 +2049,7 @@ inline void ff_do_algo_fastflood(
                     {
                         SAFE_DELETE(resfwpd[i]);
                     }
-                    resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(DEM_ORG,Qin,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
+                    resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(o,flowlen_fac,DEM_ORG,Qin,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE, iters_cascade, quality_p, FlowWL,FlowWR);
                     FlowH_Pre = resfwpd[0];
                 }
                 SAFE_DELETE(HL);
@@ -2064,11 +2062,11 @@ inline void ff_do_algo_fastflood(
             //flow. Bound: the depth changes nowhere by more than the largest change of a river level (+ 10 cm).
             GeoMapf * SLOPE_USE = SLOPE_REACH != nullptr? SLOPE_REACH : SLOPE;
             //(with -predist 2 and 3 the backwater is part of the river levels, FFLevelPreDistribute)
-            if(g_ff_backwater > 0 && SLOPE_USE != nullptr && g_ff_predist < 2)
+            if(o.backwater > 0 && SLOPE_USE != nullptr && o.predist < 2)
             {
                 GeoMapf * SLOPE_BW = SLOPE_USE->GetCopy();
-                float bw_max = FFBackwaterLevels(DEM_ORG,FlowH_Pre,Qin,SLOPE_USE,N,GradX1,GradX2,GradY1,GradY2,dx,
-                                                 (do_ocean > 0)? level : 0.0f,do_ocean > 0,MANNING_MULT_CSCPROF,SLOPE_BW);
+                float bw_max = FFBackwaterLevels(o,DEM_ORG,FlowH_Pre,Qin,SLOPE_USE,N,GradX1,GradX2,GradY1,GradY2,dx,
+                                                 (do_ocean > 0)? level : 0.0f,do_ocean > 0,o.manning_mult_cscprof,SLOPE_BW);
                 if(bw_max > 0.005f)
                 {
                     GeoMapf * H_FIRST = FlowH_Pre->GetCopy();
@@ -2076,10 +2074,10 @@ inline void ff_do_algo_fastflood(
                     {
                         SAFE_DELETE(resfwpd[i]);
                     }
-                    resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(DEM_ORG,Qin,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_BW, iters_cascade, quality_p, FlowWL,FlowWR);
+                    resfwpd = GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(o,flowlen_fac,DEM_ORG,Qin,N, do_chan?CHANW:0,do_chan? CHANH:0, SLOPE_BW, iters_cascade, quality_p, FlowWL,FlowWR);
                     FlowH_Pre = resfwpd[0];
                     const float lim_up = bw_max + 0.1f;
-                    const float lim_down = g_ff_bw_drawdown? bw_max + 0.1f : 0.0f;
+                    const float lim_down = o.bw_drawdown? bw_max + 0.1f : 0.0f;
                     //(the second pass only counts near the backwater: within the lateral distance of a river cell whose
                     //slope changed; elsewhere the first pass is kept exactly)
                     const int bw_rows = FlowH_Pre->nrRows(), bw_cols = FlowH_Pre->nrCols();
@@ -2097,7 +2095,7 @@ inline void ff_do_algo_fastflood(
                             }
                         }
                     }
-                    const int bw_maxsteps = std::max(1,(int)std::ceil(g_ff_bw_lateral_m/std::max(1e-3f,std::fabs(dx))));
+                    const int bw_maxsteps = std::max(1,(int)std::ceil(o.bw_lateral_m/std::max(1e-3f,std::fabs(dx))));
                     for(size_t qi = 0; qi < bw_queue.size(); qi++)
                     {
                         int j = bw_queue[qi];
@@ -2145,7 +2143,7 @@ inline void ff_do_algo_fastflood(
                 SAFE_DELETE(SLOPE_BW);
             }
             SAFE_DELETE(SLOPE_REACH);
-            if(g_ff_flowlen_fac != nullptr) { delete g_ff_flowlen_fac; g_ff_flowlen_fac = nullptr; }
+            SAFE_DELETE(flowlen_fac);
 
             //writeRaster(*DEM_ORG,"dem_org.tif");
             //writeRaster(*FlowH_Pre,"wh_pre.tif");
@@ -2897,7 +2895,6 @@ inline void ff_do_algo_fastflood(
                 ret_at[index] = FFEstimateArrivalTime(ret[index],at_threshold,ret_l[index],ret_avg_vel[index],ret_ss_comp[index],qb_frac,duration);
             }
         });
-        GetTPool().waitext();
     }
 
     if (culvert_qtot != nullptr && n_culverts > 0)
@@ -2982,8 +2979,6 @@ inline void ff_do_algo_fastflood(
     DEM = nullptr;
 	
 
-    //(no order may outlive the fractions it was made for)
-    ReleaseFlowOrder();
 
     FF::cout << "End of fastflood function "<< std::endl;
 

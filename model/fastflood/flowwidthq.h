@@ -8,24 +8,18 @@
 #include <limits>
 #include <string>
 #include <algorithm>
-#define MANNING_MULT_CSCPROF g_ff_manning_mult_cscprof
+#include "fastfloodoptions.h"
 
-//optional output of the slope used in the cross-section conveyance (-slopeout): when g_ff_keep_slope_used is set, the
-//last call of GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2 leaves its slope map (the reach slope where
-//valid, otherwise the local estimate, minimum 1e-5) here; the CLI output writes it, the next call replaces it
-#define FF_HAS_SLOPE_USED 1
-inline bool g_ff_keep_slope_used = false;
-inline GeoMapf * g_ff_slope_used = nullptr;
-//(not owned) the depth of the estimated river bed carved into the elevation (bathymetry), set by the application: the
-//reach slope adds it back to the elevation, so it follows the mapped water surface and not the carved bed, whose depth
-//grows downstream (a false extra slope); ignored when the grid differs
-inline GeoMapf * g_ff_reach_height_add = nullptr;
-//reach slope method (-reachslope): flows from g_ff_reach_qnew m3/s get the long, adaptive reach fit on the water surface
+//The settings of the run come with every function that uses them (FastFloodOptions o, fastfloodoptions.h).
+//
+//optional output of the slope used in the cross-section conveyance (-slopeout): with o.keep_slope_used
+//GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2 leaves its slope map (the reach slope where valid, otherwise
+//the local estimate, minimum 1e-5) in o.slope_used; the CLI output writes it, the next call replaces it
+//reach slope method (-reachslope): flows from o.reach_qnew m3/s get the long, adaptive reach fit on the water surface
 //heights (below), smaller flows the former reach slope (the drop of the routing elevation over 10 river widths, at most
 //2 km). -reachslope 0: all flows the former method (1e30), 1: from 1 m3/s, 2 (default): from 50 m3/s, the main rivers,
 //where the former method gave the minimum slope on 60-95% of the cells; streams keep the former behaviour, which fitted
 //the observed floods better (-reachslope_q sets the discharge)
-inline float g_ff_reach_qnew = 50.0f;
 
 inline void SolveManningRectangular(float height,float s, float width, float man, float &Q, float &A_start, float &P_start, int iters = 5)
 {
@@ -273,1060 +267,9 @@ inline void SolveManningTrapezoidOS(float s_lat,float s, float width, float widt
 }
 
 
-inline GeoMapf * GetFlowCrossSectionalVolumeFromRiverDischarge(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters)
-{
-
-    GeoMapf * DEMAVI = DEM->GetCopy();
-    GeoMapf * DEMAVI2 = DEM->GetCopy();
-    //GeoMapf * WHAVI = DEM->GetCopy0();
-    /*GeoMapf * SlopeX1I = DEM->GetCopy0();
-    GeoMapf * SlopeX1IP = DEM->GetCopy0();
-    GeoMapf * SlopeX2I = DEM->GetCopy0();
-    GeoMapf * SlopeX2IP = DEM->GetCopy0();
-    GeoMapf * SlopeY1I = DEM->GetCopy0();
-    GeoMapf * SlopeY1IP = DEM->GetCopy0();
-    GeoMapf * SlopeY2I = DEM->GetCopy0();
-    GeoMapf * SlopeY2IP = DEM->GetCopy0();
-
-    GeoMapf * VMAXX1I = DEM->GetCopy0();
-    GeoMapf * VMAXX2I = DEM->GetCopy0();
-    GeoMapf * VMAXY1I = DEM->GetCopy0();
-    GeoMapf * VMAXY2I = DEM->GetCopy0();*/
-    GeoMapf * WidthI = DEM->GetCopy0();
-    GeoMapf * q_estI = q->GetCopy0();
-    GeoMapf * A_estI = q->GetCopy0();
-    GeoMapf * P_estI = q->GetCopy0();
-
-
-    //GeoMapf * DIRX = DEM->GetCopy0();
-    //GeoMapf * DIRY = DEM->GetCopy0();
-    //GeoMapf * DIRW = DEM->GetCopy0();
-
-    float dx = std::fabs(DEM->cellSizeX());
-
-   
-    for(int i = 0; i < iters; i++)
-    {
-        //we look 2^i pixels away for slope
-        float dxi = dx;
-
-        //current with in logaritmic search
-        dxi = dx * (1.0);
-        if(i > 0)
-        {
-            dxi =dx * ((float)(std::pow(3,i)));
-        }
-        int idist = 1;
-        if(i>0)
-        {
-            idist = std::pow(3,i);
-        }
-
-
-        #pragma omp parallel for collapse(2)
-        for (int r = 0; r < DEM->Rows(); r++)
-        {
-            for(int c = 0; c < DEM->Cols(); c++)
-            {
-                if(!pcr::isMV(DEM->data[r][c]) && (!(std::fabs(q_estI->data[r][c] - q->data[r][c]) < 1e-4)))
-                {
-                    float dem = DEM->data[r][c];
-                    float z= dem;
-                    float zx1;
-                    float zx2;
-                    float zy1;
-                    float zy2;
-
-
-
-                    if(i == 0)
-                    {
-                        if(c > 0)
-                        {
-                            zx1 = pcr::isMV(DEM->data[r][c-1])?dem:DEM->data[r][c-1];
-                        }else {
-                            zx1 = dem;
-                        }
-                        if(c < DEM->nrCols()-1)
-                        {
-                            zx2 = pcr::isMV(DEM->data[r][c+1])?dem:DEM->data[r][c+1];
-                        }else {
-                            zx2 = dem;
-                        }
-                        if(r > 0)
-                        {
-                            zy1 = pcr::isMV(DEM->data[r-1][c])?dem:DEM->data[r-1][c];
-                        }else {
-                            zy1 = dem;
-                        }
-                        if(r < DEM->nrRows()-1)
-                        {
-                            zy2 = pcr::isMV(DEM->data[r+1][c])?dem:DEM->data[r+1][c];
-                        }else {
-                            zy2 = dem;
-
-                        }
-                    }else
-                    {
-                        dem = DEMAVI->data[r][c];
-
-                        if(c > idist)
-                        {
-                            zx1 = pcr::isMV(DEMAVI->data[r][c-idist])?dem:DEMAVI->data[r][c-idist];
-                        }else {
-                            zx1 = dem;
-                        }
-                        if(c < DEM->nrCols()-1-idist)
-                        {
-                            zx2 = pcr::isMV(DEMAVI->data[r][c+idist])?dem:DEMAVI->data[r][c+idist];
-                        }else {
-                            zx2 = dem;
-                        }
-                        if(r > idist)
-                        {
-                            zy1 = pcr::isMV(DEMAVI->data[r-idist][c])?dem:DEMAVI->data[r-idist][c];
-                        }else {
-                            zy1 = dem;
-                        }
-                        if(r < DEM->nrRows()-1-idist)
-                        {
-                            zy2 = pcr::isMV(DEMAVI->data[r+idist][c])?dem:DEMAVI->data[r+idist][c];
-                        }else {
-                            zy2 = dem;
-
-                        }
-                    }
-
-                    float sx1 =(zx1 -z)/dxi;
-                    float sy1 =(zy1 -z)/dxi;
-                    float sx2 =(zx2 -z)/dxi;
-                    float sy2 =(zy2 -z)/dxi;
-
-                    //get direction of steepest descent
-                    float ux = (sx1>sx2?-1.0 * sx1:1.0*sx2);
-                    float uy = (sy1>sy2?-1.0 * sy1:1.0*sy2);
-                    float norm = std::sqrt(ux*ux+uy*uy);
-                    ux= ux/std::max(1e-12f,norm);
-                    uy= uy/std::max(1e-12f,norm);
-
-                    //get left and right slope values (multiply vectors by 2d rotation matrix of 90 and -90 degrees)
-                    float ulx = -uy;
-                    float uly = ux;
-                    float urx = uy;
-                    float ury = -ux;
-                    float sl= ((ulx > 0.0?std::fabs(ulx)*sx2: std::fabs(ulx)*sx1)) + std::fabs((uly > 0.0?std::fabs(uly)*sy2: std::fabs(uly)*sy1));
-                    float sr= ((urx > 0.0?std::fabs(urx)*sx2: std::fabs(urx)*sx1)) + std::fabs((ury > 0.0?std::fabs(ury)*sy2: std::fabs(ury)*sy1));
-                    float zl = z + dxi * sl;
-                    float zr = z + dxi * sr;
-
-                    //did we already meet a volume larger then ours there?
-
-                    //redistribute the volume and see if we have left-over
-                
-
-                    sl = sl * 4.0/3.0;
-                    sr = sr * 4.0/3.0;
-                    float s = std::max(1e-6,std::fabs(0.5*(sl + sr)));
-
-                    //check channel
-                    if( i == 0 && CHANW != nullptr)
-                    {
-                        if(CHANW->data[r][c] > 1e-10 && CHANH->data[r][c] > 1e-10)
-                        {
-                            float QN = q->data[r][c];
-                            float AN = 0.0;
-                            float PN = 0.0;
-                            SolveManningRectangular(CHANH->data[r][c],std::max(1e-5f,SLOPE->data[r][c]), CHANW->data[r][c], (N->data[r][c]*MANNING_MULT_CSCPROF), QN,AN,PN,10);
-
-                            q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                            A_estI->data[r][c] = AN;
-                            P_estI->data[r][c] = PN;
-                        }
-                    }
-
-                    //now check neighboring cells
-                    float QN = q->data[r][c];
-                    float AN = 0.0;
-                    float PN = 0.0;
-                    SolveManningTrapezoid(s,std::max(1e-5f,SLOPE->data[r][c]), dxi, N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,10);
-                    
-                    if(q->data[r][c] > 100)
-                    {
-                        //FF::cout << "do_trapezoid " << i << " " << r << " " << c << "  : " <<q->data[r][c] << " " <<  QN << " " << SLOPE->data[r][c] << " " << N->data[r][c] << " " << s << " " << dx << " " << AN << " " << AN/dx << std::endl;
-                    }
-
-                    q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                    A_estI->data[r][c] = AN;
-                    P_estI->data[r][c] = PN;
-
-                    //save left-overs
-                    float z_avg = (zl + zr + z)/3.0;
-                    DEMAVI2->data[r][c] = z_avg;
-                }
-            }
-        }
-
-        GeoMapf * temp = DEMAVI;
-        DEMAVI = DEMAVI2;
-        DEMAVI2 = temp;
-    }
-
-    /*#pragma omp parallel for collapse(2)
-    for (int r = 0; r < DEM->Rows(); r++)
-    {
-        for(int c = 0; c < DEM->Cols(); c++)
-        {
-            if(!pcr::isMV(DEM->data[r][c]) && DIRW->data[r][c] > 1e-8)
-            {
-                DIRX->data[r][c] = DIRX->data[r][c]/DIRW->data[r][c];
-                DIRY->data[r][c] = DIRY->data[r][c]/DIRW->data[r][c];
-            }
-        }
-    }*/
-
-
-    //delete DIRW;
-
-    delete DEMAVI;
-    delete DEMAVI2;
-    /*delete WHAVI;
-    delete SlopeX1I;
-    delete SlopeX1IP;
-    delete SlopeX2I;
-    delete SlopeX2IP;
-    delete SlopeY1I;
-    delete SlopeY1IP;
-    delete SlopeY2I;
-    delete SlopeY2IP;
-
-    delete VMAXX1I;
-    delete VMAXX2I;
-    delete VMAXY1I;
-    delete VMAXY2I;*/
-    delete q_estI;
-    delete P_estI;
-
-    return A_estI;
-
-}
-
-
-inline float middleOfThree(float a, float b, float c)
-{
-    // Checking for b
-    if ((a < b && b < c) || (c < b && b < a))
-       return b;
- 
-    // Checking for a
-    else if ((b < a && a < c) || (c < a && a < b))
-       return a;
- 
-    else
-       return c;
-}
-
-
-inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters)
-{
-    GeoMapf * WidthI = DEM->GetCopy0();
-    GeoMapf * q_estI = q->GetCopy0();
-    GeoMapf * A_estI = q->GetCopy0();
-    GeoMapf * P_estI = q->GetCopy0();
-
-
-    float dx = std::fabs(DEM->cellSizeX());
-
-    std::vector<GeoMapf *> DEM_MAXI;
-    for(int i = 0; i < iters; i++)
-    {
-        DEM_MAXI.push_back(DEM->GetCopy0());
-    }
-
-    std::vector<GeoMapf *> DEM_MAXL;
-    for(int i = 0; i < iters; i++)
-    {
-        DEM_MAXL.push_back(DEM->GetCopy0());
-    }
-
-    std::vector<GeoMapf *> DEM_MAXR;
-    for(int i = 0; i < iters; i++)
-    {
-        DEM_MAXR.push_back(DEM->GetCopy0());
-    }
-
-    std::vector<GeoMapf *> SR;
-    for(int i = 0; i < iters; i++)
-    {
-        SR.push_back(DEM->GetCopy0());
-    }
-
-
-    std::vector<GeoMapf *> SL;
-    for(int i = 0; i < iters; i++)
-    {
-        SL.push_back(DEM->GetCopy0());
-    }
-
-
-    std::vector<GeoMapf *> DEMAVI;
-    for(int i = 0; i < iters; i++)
-    {
-        DEMAVI.push_back(DEM->GetCopy0());
-    }
-
-    std::vector<GeoMapf *> VolI;
-    for(int i = 0; i < iters; i++)
-    {
-        VolI.push_back(DEM->GetCopy0());
-    }
-
-    std::vector<GeoMapf *> WX1;
-    for(int i = 0; i < iters; i++)
-    {
-        WX1.push_back(DEM->GetCopy0());
-    }
- std::vector<GeoMapf *> WX2;
-    for(int i = 0; i < iters; i++)
-    {
-        WX2.push_back(DEM->GetCopy0());
-    }
-     std::vector<GeoMapf *> WY1;
-    for(int i = 0; i < iters; i++)
-    {
-        WY1.push_back(DEM->GetCopy0());
-    }
-     std::vector<GeoMapf *> WY2;
-    for(int i = 0; i < iters; i++)
-    {
-        WY2.push_back(DEM->GetCopy0());
-    }
-   
-    for(int i = 0; i < iters; i++)
-    {
-        //we look 2^i pixels away for slope
-        float dxi = dx;
-
-        //current with in logaritmic search
-        dxi = dx * (1.0);
-        if(i > 0)
-        {
-            dxi =dx * ((float)(std::pow(3,i)));
-        }
-        int idist = 1;
-        if(i>0)
-        {
-            idist = std::pow(3,i);
-        }
-
-
-        #pragma omp parallel for collapse(2)
-        for (int r = 0; r < DEM->Rows(); r++)
-        {
-            for(int c = 0; c < DEM->Cols(); c++)
-            {
-                if(!pcr::isMV(DEM->data[r][c]))
-                {
-                    float dem = DEM->data[r][c];
-                    float z= dem;
-                    float zx1;
-                    float zx2;
-                    float zy1;
-                    float zy2;
-
-                    float zx1y1;
-                    float zx1y2;
-                    float zx2y1;
-                    float zx2y2;
-
-
-                    float zmax_x1 = dem;
-                    float zmax_y1 = dem;
-                    float zmax_x2 = dem;
-                    float zmax_y2 = dem;
-
-                    if(i == 0)
-                    {
-                        if(c > 0)
-                        {
-                            zx1 = pcr::isMV(DEM->data[r][c-1])?dem:DEM->data[r][c-1];
-                        }else {
-                            zx1 = dem;
-                        }
-                        if(c < DEM->nrCols()-1)
-                        {
-                            zx2 = pcr::isMV(DEM->data[r][c+1])?dem:DEM->data[r][c+1];
-                        }else {
-                            zx2 = dem;
-                        }
-                        if(r > 0)
-                        {
-                            zy1 = pcr::isMV(DEM->data[r-1][c])?dem:DEM->data[r-1][c];
-                        }else {
-                            zy1 = dem;
-                        }
-                        if(r < DEM->nrRows()-1)
-                        {
-                            zy2 = pcr::isMV(DEM->data[r+1][c])?dem:DEM->data[r+1][c];
-                        }else {
-                            zy2 = dem;
-                        }
-
-                        if(c > 0 && c < DEM->nrCols() - 1 && r > 0 && r < DEM->nrRows() - 1)
-                        {
-                            zx1y1 = pcr::isMV(DEM->data[r-1][c-1])?dem:DEM->data[r-1][c-1];
-                            zx2y1 = pcr::isMV(DEM->data[r-1][c+1])?dem:DEM->data[r-1][c+1];
-                            zx1y2 = pcr::isMV(DEM->data[r+1][c-1])?dem:DEM->data[r+1][c-1];
-                            zx2y2 = pcr::isMV(DEM->data[r+1][c+1])?dem:DEM->data[r+1][c+1];
-
-                        }
-
-                        zmax_x1 = std::max(std::max(zx1y1,zx1),zx1y2);
-                        zmax_x2 = std::max(std::max(zx2y1,zx2),zx2y2);
-                        float zmax_x =std::max(std::max(z,zx1),zx2);
-                        zmax_y1 = std::max(std::max(zx2y1,zy1),zx1y1);
-                        zmax_y2 = std::max(std::max(zx1y2,zy2),zx2y2);
-                        float zmax_y =std::max(std::max(z,zy1),zy2);
-
-                        float zm_y = std::min(zmax_x,std::min(zmax_x1,zmax_x2));
-                        float zm_x = std::min(zmax_y,std::min(zmax_y1,zmax_y2));
-
-                        DEM_MAXI[i]->data[r][c] = std::max(zm_y,zm_x);
-                    
-                    }else
-                    {
-                        dem = DEMAVI[i-1]->data[r][c];
-
-                        if(c > idist)
-                        {
-                            zx1 = pcr::isMV(DEMAVI[i-1]->data[r][c-idist])?dem:DEMAVI[i-1]->data[r][c-idist];
-                        }else {
-                            zx1 = dem;
-                        }
-                        if(c < DEM->nrCols()-1-idist)
-                        {
-                            zx2 = pcr::isMV(DEMAVI[i-1]->data[r][c+idist])?dem:DEMAVI[i-1]->data[r][c+idist];
-                        }else {
-                            zx2 = dem;
-                        }
-                        if(r > idist)
-                        {
-                            zy1 = pcr::isMV(DEMAVI[i-1]->data[r-idist][c])?dem:DEMAVI[i-1]->data[r-idist][c];
-                        }else {
-                            zy1 = dem;
-                        }
-                        if(r < DEM->nrRows()-1-idist)
-                        {
-                            zy2 = pcr::isMV(DEMAVI[i-1]->data[r+idist][c])?dem:DEMAVI[i-1]->data[r+idist][c];
-                        }else {
-                            zy2 = dem;
-
-                        }
-
-
-                         if(c > idist)
-                        {
-                            zmax_x1 = pcr::isMV(DEM_MAXI[i-1]->data[r][c-idist])?dem:DEM_MAXI[i-1]->data[r][c-idist];
-                        }else {
-                            zmax_x1 = dem;
-                        }
-                        if(c < DEM->nrCols()-1-idist)
-                        {
-                            zmax_x2 = pcr::isMV(DEM_MAXI[i-1]->data[r][c+idist])?dem:DEM_MAXI[i-1]->data[r][c+idist];
-                        }else {
-                            zmax_x2 = dem;
-                        }
-                        if(r > idist)
-                        {
-                            zmax_y1 = pcr::isMV(DEM_MAXI[i-1]->data[r-idist][c])?dem:DEM_MAXI[i-1]->data[r-idist][c];
-                        }else {
-                            zmax_y1 = dem;
-                        }
-                        if(r < DEM->nrRows()-1-idist)
-                        {
-                            zmax_y2 = pcr::isMV(DEM_MAXI[i-1]->data[r+idist][c])?dem:DEM_MAXI[i-1]->data[r+idist][c];
-                        }else {
-                            zmax_y2 = dem;
-
-                        }
-
-
-                        if(c >  idist && c < DEM->nrCols() -1-idist && r >  idist && r < DEM->nrRows()-1-idist)
-                        {
-                            zx1y1 = pcr::isMV(DEM_MAXI[i-1]->data[r- idist][c- idist])?dem:DEM_MAXI[i-1]->data[r- idist][c- idist];
-                            zx2y1 = pcr::isMV(DEM_MAXI[i-1]->data[r- idist][c+ idist])?dem:DEM_MAXI[i-1]->data[r- idist][c+ idist];
-                            zx1y2 = pcr::isMV(DEM_MAXI[i-1]->data[r+ idist][c- idist])?dem:DEM_MAXI[i-1]->data[r+ idist][c- idist];
-                            zx2y2 = pcr::isMV(DEM_MAXI[i-1]->data[r+ idist][c+ idist])?dem:DEM_MAXI[i-1]->data[r+ idist][c+ idist];
-
-                        }
-
-                        zmax_x1 = std::max(std::max(zx1y1,zx1),zx1y2);
-                        zmax_x2 = std::max(std::max(zx2y1,zx2),zx2y2);
-                        float zmax_x =std::max(std::max(z,zx1),zx2);
-                        zmax_y1 = std::max(std::max(zx2y1,zy1),zx1y1);
-                        zmax_y2 = std::max(std::max(zx1y2,zy2),zx2y2);
-                        float zmax_y =std::max(std::max(z,zy1),zy2);
-
-                        float zm_y = std::min(zmax_x,std::min(zmax_x1,zmax_x2));
-                        float zm_x = std::min(zmax_y,std::min(zmax_y1,zmax_y2));
-
-                        DEM_MAXI[i]->data[r][c] = std::max(zm_y,zm_x);
-
-                        //DEM_MAXI[i]->data[r][c] = std::max(std::max(zmax_x1,zmax_x2),std::max(zmax_y1,zmax_y2));
-
-                    }
-
-                    float sx1 =(zx1 -z)/dxi;
-                    float sy1 =(zy1 -z)/dxi;
-                    float sx2 =(zx2 -z)/dxi;
-                    float sy2 =(zy2 -z)/dxi;
-
-                    //get direction of steepest descent
-                    float ux = (sx1<sx2?-1.0 * sx1:1.0*sx2);
-                    float uy = (sy1<sy2?-1.0 * sy1:1.0*sy2);
-                    float norm = std::sqrt(ux*ux+uy*uy);
-                    if(norm < 1e-12)
-                    {
-                        ux = 1.0;
-                        uy = 0.0;
-                        norm = 1.0;
-                    }
-                    ux= ux/std::max(1e-12f,norm);
-                    uy= uy/std::max(1e-12f,norm);
-
-                    //get left and right slope values (multiply vectors by 2d rotation matrix of 90 and -90 degrees)
-                    float ulx = -uy;
-                    float uly = ux;
-                    float urx = uy;
-                    float ury = -ux;
-
-                    float sl= ((ulx > 0.0?std::fabs(ulx)*sx2: std::fabs(ulx)*sx1)) + std::fabs((uly > 0.0?std::fabs(uly)*sy2: std::fabs(uly)*sy1));
-                    float sr= ((urx > 0.0?std::fabs(urx)*sx2: std::fabs(urx)*sx1)) + std::fabs((ury > 0.0?std::fabs(ury)*sy2: std::fabs(ury)*sy1));
-                    float zl = z + dxi * sl;
-                    float zr = z + dxi * sr;
-                    float zml = ((ulx > 0.0? ulx * zmax_x2 : -ulx * zmax_x1) + (uly > 0.0? uly * zmax_y2 : -uly * zmax_y1))/std::max(1e-10f,std::fabs(uly) + std::fabs(ulx));
-                    float zmr = ((urx > 0.0? urx * zmax_x2 : -urx * zmax_x1) + (ury > 0.0? ury * zmax_y2 : -ury * zmax_y1))/std::max(1e-10f,std::fabs(ury) + std::fabs(urx));
-
-                    SL[i]->data[r][c] = std::max(0.001f,sl);
-                    SR[i]->data[r][c] = std::max(0.001f,sr);
-
-                    DEM_MAXR[i]->data[r][c] = zmr;
-                    DEM_MAXL[i]->data[r][c] = zml;
-
-
-
-                    WX1[i]->data[r][c] = ulx/(std::fabs(std::fabs(ulx) + std::fabs(uly)));
-                    WX2[i]->data[r][c] = urx/(std::fabs(std::fabs(urx) + std::fabs(ury)));
-                    WY1[i]->data[r][c] = uly/(std::fabs(std::fabs(ulx) + std::fabs(uly)));
-                    WY2[i]->data[r][c] = ury/(std::fabs(std::fabs(urx) + std::fabs(ury)));
-
-
-                    //save left-overs
-                    float z_avg = (zx1 + zx2 + z + zy1 + zy2 )/5.0;
-                    DEMAVI[i]->data[r][c] = z_avg;
-
-                }
-            }
-        }
-    }
-
-
-        #pragma omp parallel for collapse(2)
-        for (int r = 0; r < DEM->Rows(); r++)
-        {
-            for(int c = 0; c < DEM->Cols(); c++)
-            {
-                if(!pcr::isMV(DEM->data[r][c]) && (!(std::fabs(q_estI->data[r][c] - q->data[r][c]) < 1e-4)))
-                {
-
-                    float slope = std::max(1e-5f,SLOPE->data[r][c]);
-                    float dem = DEM->data[r][c];
-                    int i_left = 0;
-                    int i_right = 0;
-                    bool left_blocked = false;
-                    bool right_blocked = false;
-                    float dx_middle = dx;
-
-                    float h_left = 0.0 ;
-                    float h_right = 0.0;
-
-                    while(i_left < iters && i_right < iters)//(i_left < iters && i_right < iters)
-                    {
-                        if((std::fabs(q_estI->data[r][c] - q->data[r][c]) < 1e-4))
-                        {
-                            break;
-                        }
-
-
-                        //we look 3^i pixels away for slope
-                        float dxi_left = dx;
-                        if(i_left > 0)
-                        {
-                            dxi_left =dx * ((float)(std::pow(3,i_left)));
-                        }
-                        int idist_left = 1;
-                        if(i_left>0)
-                        {
-                            idist_left = std::pow(3,i_left);
-                        }
-                        float dxi_right = dx;
-                        if(i_right > 0)
-                        {
-                            dxi_right =dx * ((float)(std::pow(3,i_right)));
-                        }
-                        int idist_right = 1;
-                        if(i_right>0)
-                        {
-                            idist_right = std::pow(3,i_right);
-                        }
-
-                        float dxi_left_p = dxi_left;
-                        if(i_left > 0)
-                        {
-                            dxi_left_p =dx * ((float)(std::pow(3,i_left-1)));
-                        }else
-                        {
-                            dxi_left_p = dx;
-                        }
-                        int idist_left_p = idist_left;
-                        if(i_left>0)
-                        {
-                            idist_left_p = std::pow(3,i_left-1);
-                        }else
-                        {
-                            idist_left_p = 0;
-                        }
-                        float dxi_right_p = dxi_right;
-                        if(i_right > 0)
-                        {
-                            dxi_right_p =dx * ((float)(std::pow(3,i_right-1)));
-                        }else{
-                            dxi_right_p = dx;
-                        }
-                        int idist_right_p = idist_right_p;
-                        if(i_right>0)
-                        {
-                            idist_right_p = std::pow(3,i_right-1);
-                        }else{
-                            idist_right_p = 0;
-                        }
-
-                        int i_left_p = std::max(0,i_left-1);
-                        int i_right_p = std::max(0,i_right-1);
-
-                        //get current left and right slope, and current left and right barrier height, if any
-                        float sl= SL[i_left]->data[r][c];
-                        float sr= SR[i_right]->data[r][c];
-
-                        float zml = DEM_MAXL[i_left]->data[r][c];
-                        float zmr = DEM_MAXR[i_right]->data[r][c];
-
-                        //how much does the barrier extend above our average piece-wise linear approximation?
-                        float demav_left = i_left > 0?DEMAVI[i_left-1]->data[r][c]:dem;
-                        float demav_right = i_right > 0? DEMAVI[i_right-1]->data[r][c] : dem;
-                        float barrier_left = std::max(0.0f,zml - (demav_left));
-                        float barrier_right = std::max(0.0f,zmr - (demav_right));
-
-                        if(q->data[r][c] > 1000)
-                        {
-                            //FF::cout << "bh "  << q->data[r][c] << " " <<   i_left << " " << i_right <<  " " << dem << " " << demav_left << " " << demav_right << " " <<  barrier_left << " " << barrier_right << std::endl;
-                        }
-
-                        //check channel
-                        if( i_left == 0 && i_right == 0 && CHANW != nullptr)
-                        {
-                            if(CHANW->data[r][c] > 1e-10 && CHANH->data[r][c] > 1e-10)
-                            {
-                                float QN = q->data[r][c];
-                                float AN = 0.0;
-                                float PN = 0.0;
-                                SolveManningRectangular(CHANH->data[r][c],slope, CHANW->data[r][c], (N->data[r][c]*MANNING_MULT_CSCPROF), QN,AN,PN,10);
-
-                                q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                                A_estI->data[r][c] = AN;
-                                P_estI->data[r][c] = PN;
-
-                                //add volume here
-                                VolI[0]->data[r][c] += AN/dx;
-                                
-                            }
-                        }
-
-                        //we do a symmetrical trapezoid
-                        sl = 0.5 * sl * 4.0/3.0;
-                        sr = 0.5 * sr * 4.0/3.0;
-                        float s = std::max(1e-3, std::fabs(0.5*(sl + sr)));
-
-                        bool left_is_blocking = false;
-                        bool right_is_blocking = false;
-
-                        //if not 0 iteration, check if barriers contain?
-                        if(i_left > 0 && i_right > 0)
-                        {
-                            //rectangular channel Q
-
-                            if(barrier_left > 0.0)
-                            {
-                                float AN = A_estI->data[r][c] + 2.0 * barrier_left * (dxi_left_p + dxi_right_p);
-                                float PN = P_estI->data[r][c] + 2.0 * barrier_left;
-
-                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*MANNING_MULT_CSCPROF);
-                                if(QN > q->data[r][c])
-                                {
-                                    left_is_blocking = true;
-                                }
-                            }
-
-                            if(barrier_right > 0.0)
-                            {
-                                float AN = A_estI->data[r][c] + 2.0 * barrier_right * (dxi_left_p + dxi_right_p);
-                                float PN = P_estI->data[r][c] + 2.0 * barrier_right;
-
-                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*MANNING_MULT_CSCPROF);
-                                if(QN > q->data[r][c])
-                                {
-                                    right_is_blocking = true;
-                                }
-
-                            }
-                        }
-
-                        //if so, set area and break
-                        if(left_is_blocking && right_is_blocking)
-                        {
-
-                            //solve rectangular channel
-                            float QN = q->data[r][c];
-                            float AN = A_estI->data[r][c];
-                            
-                            float AN_O = AN;
-                            float PN = P_estI->data[r][c];
-                            SolveManningRectangular(std::max(barrier_left, barrier_right),slope, dxi_left_p + dxi_right_p, N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,10);
-                            q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                            A_estI->data[r][c] = AN;
-                            P_estI->data[r][c] = PN;
-
-                            //area to volume
-                            float vol = (AN - AN_O)/(dxi_left_p + dxi_right_p);
-
-                            if(q->data[r][c] > 1000.0)
-                            {
-                                FF::cout << "blockb " << barrier_left << " " << barrier_right << " " << vol << " " << dxi_left_p + dxi_right_p << " " << dx_middle << q_estI->data[r][c] << " " << q->data[r][c] << " " << QN << std::endl;
-                            }
-
-                            //divide over left and right
-                            //float w_l = dxi_left_p /std::max(0.0001f,(dxi_left_p + dxi_right_p));
-                            //float w_r = dxi_right_p /std::max(0.0001f,(dxi_left_p + dxi_right_p));
-
-                            //we look 3^i pixels away for slope
-                            
-                            //left x weight
-                            //left x offset
-                            if((c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p > -1) && (c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p < DEM->nrCols()))
-                            {
-                                VolI[i_left_p]->data[r][c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p] += (dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r][c]);
-                                //VolI[i_left_p]->data[r][c] += (dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r][c]);
-                            }
-                            if((c + (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p > -1) && (c +  (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p < DEM->nrCols()))
-                            {
-                                VolI[i_right_p]->data[r][c + (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r][c]);
-                                //VolI[i_right_p]->data[r][c] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r][c]);
-                            }
-
-                            if((r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p > -1) && (r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p < DEM->nrRows()))
-                            {
-                                VolI[i_left_p]->data[r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left_p][c] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r][c]);
-                                //VolI[i_left_p]->data[r][c] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r][c]);
-                            }
-                            if((r + (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p > -1) && (r +  (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p < DEM->nrRows()))
-                            {
-                                VolI[i_right_p]->data[r + (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right_p][c] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r][c]);
-                                //VolI[i_right_p]->data[r][c] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r][c]);
-                            }
-
-                            break;
-
-
-                        }
-
-                        //pick a side, do one-sided
-                        //prefer non-blocking
-                        //then prefer lower i
-                        bool do_left = true;
-                        if(left_is_blocking || (barrier_left > barrier_right))
-                        {
-                            do_left = false;
-                        }
-
-                        //run one-sided trapezoid 
-                        if(i_left == 0 && i_right == 0)
-                        {
-
-                            float QN = q->data[r][c];
-                            float AN = A_estI->data[r][c];
-                            float AO = AN;
-                            float PN = P_estI->data[r][c];
-                            SolveManningTrapezoid(s,slope, dxi_left,N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,10);
-                            q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                            A_estI->data[r][c] = AN;
-                            P_estI->data[r][c] = PN;
-
-                            i_left = i_left + 1;
-                            i_right = i_right + 1;
-                            h_left += s * dxi_left;
-                            h_right += s * dxi_left;
-                            dx_middle += 2.0 * dx;                           
-                        
-                            float vol = (AN-AO)/(3.0*dx);
-                            //add volume to cascades
-                            //get all weights 
-
-                            //normalize to 1
-
-                            //add them
-
-                            if((c + (WX1[i_left]->data[r][c]>0.0?1:-1) * idist_left > -1) && (c + (WX1[i_left]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrCols()))
-                            {
-                                VolI[0]->data[r][c + (WX1[i_left]->data[r][c]>0.0?1:-1) * 1] += (dx/dxi_left) *vol * std::fabs(WX1[i_left]->data[r][c]);
-                            }
-                            if((c + (WX2[i_right]->data[r][c]>0.0?1:-1) * idist_right > -1) && (c +  (WX2[i_right]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrCols()))
-                            {
-                                VolI[0]->data[r][c + (WX2[i_right]->data[r][c]>0.0?1:-1) * 1] += (dx/dxi_right) *vol * std::fabs(WX2[i_right]->data[r][c]);
-                            }
-
-                            if((r + (WY1[i_left]->data[r][c]>0.0?1:-1) * idist_left > -1) && (r + (WY1[i_left]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrRows()))
-                            {
-                                VolI[0]->data[r + (WY1[i_left]->data[r][c]>0.0?1:-1) * 1][c] += (dx/dxi_left) *vol * std::fabs(WY1[i_left]->data[r][c]);
-                            }
-                            if((r + (WY2[i_right]->data[r][c]>0.0?1:-1) * idist_right > -1) && (r +  (WY2[i_right]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrRows()))
-                            {
-                                VolI[0]->data[r + (WY2[i_right]->data[r][c]>0.0?1:-1) * 1][c] += (dx/dxi_right) *vol * std::fabs(WY2[i_right]->data[r][c]);
-                            }
-
-
-                        }else
-                        {
-                           
-                           if(do_left)
-                           {
-                                float QN = q->data[r][c];
-                                float AN = A_estI->data[r][c];
-                                float AO = AN;
-                                float PN = P_estI->data[r][c];
-                                SolveManningTrapezoidOS(sl,slope, dxi_left, dx_middle,  N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,10,1.0);
-                                q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                                A_estI->data[r][c] = AN;
-                                P_estI->data[r][c] = PN;
-
-                                h_left += s * dxi_left;
-                                h_right += s * dxi_left;
-                        
-                                float vol = (AN-AO)/(dxi_right_p + dxi_left);
-                                
-                                dx_middle += dxi_left;   
-
-                                if((c + (WX1[i_left]->data[r][c]>0.0?1:-1) * idist_left > -1) && (c + (WX1[i_left]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrCols()))
-                                {
-                                    VolI[i_left]->data[r][c + (WX1[i_left]->data[r][c]>0.0?1:-1) * idist_left] += (dx/dxi_left) *vol * std::fabs(WX1[i_left]->data[r][c]);
-                                }
-                                if((c + (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right > -1) && (c +  (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrCols()))
-                                {
-                                    //VolI[i_right_p]->data[r][c + (WX2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r][c]);
-                                    //VolI[i_right_p]->data[r][c] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r][c]);
-                                }
-
-                                if((r + (WY1[i_left]->data[r][c]>0.0?1:-1) * idist_left > -1) && (r + (WY1[i_left]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrRows()))
-                                {
-                                    VolI[i_left]->data[r + (WY1[i_left]->data[r][c]>0.0?1:-1) * idist_left][c] += (dx/dxi_left) *vol * std::fabs(WY1[i_left]->data[r][c]);
-                                }
-                                if((r + (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right > -1) && (r +  (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrRows()))
-                                {
-                                    //VolI[i_right_p]->data[r + (WY2[i_right_p]->data[r][c]>0.0?1:-1) * idist_right][c] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r][c]);
-                                    //VolI[i_right_p]->data[r][c] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r][c]);
-                                }
-
-                                
-                                i_left = i_left + 1;    
-
-                           }else{
-                                float QN = q->data[r][c];
-                                float AN = A_estI->data[r][c];
-                                float AO = AN;
-                                float PN = P_estI->data[r][c];
-                                SolveManningTrapezoidOS(sr,slope, dxi_right, dx_middle,  N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,10,1.0);
-                                q_estI->data[r][c] = std::min(q->data[r][c],QN);
-                                A_estI->data[r][c] = AN;
-                                P_estI->data[r][c] = PN;
-
-
-                                h_left += s * dxi_right;    
-                                h_right += s * dxi_right;                   
-                        
-                                float vol = (AN-AO)/(dxi_left_p + dxi_right);
-                                
-                                dx_middle += dxi_right;   
-
-                                if((c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left > -1) && (c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrCols()))
-                                {
-                                    //VolI[i_left_p]->data[r][c + (WX1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left] += (dx/dxi_left_p) * vol * std::fabs(WX1[i_left_p]->data[r][c]);
-
-                                    //VolI[i_left_p]->data[r][c] += (dx/dxi_left_p) * vol * std::fabs(WX1[i_left_p]->data[r][c]);
-                                    
-
-                                }
-                                if((c + (WX2[i_right]->data[r][c]>0.0?1:-1) * idist_right > -1) && (c +  (WX2[i_right]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrCols()))
-                                {
-                                    VolI[i_right]->data[r][c + (WX2[i_right]->data[r][c]>0.0?1:-1) * idist_right] += (dx/dxi_right) * vol * std::fabs(WX2[i_right]->data[r][c]);
-                                }
-
-                                if((r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left > -1) && (r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left < DEM->nrRows()))
-                                {
-                                    //VolI[i_left_p]->data[r + (WY1[i_left_p]->data[r][c]>0.0?1:-1) * idist_left][c] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r][c]);
-
-                                    //VolI[i_left_p]->data[r][c] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r][c]);
-                                    
-                                }
-                                if((r + (WY2[i_right]->data[r][c]>0.0?1:-1) * idist_right > -1) && (r +  (WY2[i_right]->data[r][c]>0.0?1:-1) * idist_right < DEM->nrRows()))
-                                {
-                                    VolI[i_right]->data[r + (WY2[i_right]->data[r][c]>0.0?1:-1) * idist_right][c] += (dx/dxi_right) * vol * std::fabs(WY2[i_right]->data[r][c]);
-                                }
-
-
-                                i_right = i_right + 1;     
-
-                           }
-
-                        }
-                    }
-                }
-            }
-        }
-
-    //now iterate backwards to re-distribute the water 
-    for(int i = iters-1; i > 0; i--)
-    {
-        int idist = 1;
-        if(i>0)
-        {
-            idist = std::pow(3,i-1);
-        }
-
-        #pragma omp parallel for collapse(2)
-            for (int r = 0; r < DEM->Rows(); r++)
-            {
-                for(int c = 0; c < DEM->Cols(); c++)
-                {
-                    //if(!pcr::isMV(DEM->data[r][c])
-                    {
-                        //get water height
-                        float vol = VolI[i]->data[r][c];
-                        //rescale
-
-                        //distribut over 9 sub-areas
-                        if(r > -1 && r < DEM->Rows())
-                        {
-                            VolI[i-1]->data[r][c] += vol;
-                        }
-                        if(r-idist > -1 && r-idist < DEM->Rows())
-                        {
-                            VolI[i-1]->data[r-idist][c] += vol;
-                        }
-                        if(r+idist > -1 && r+idist < DEM->Rows())
-                        {
-                            VolI[i-1]->data[r+idist][c] += vol;
-                        }
-                        if(c+idist > -1 && c+idist < DEM->Cols())
-                        {
-                            VolI[i-1]->data[r][c+idist] += vol;
-                        }
-                        if(c-idist > -1 && c-idist < DEM->Cols())
-                        {
-                            VolI[i-1]->data[r][c-idist] += vol;
-                        }
-                        if(r-idist > -1 && r-idist < DEM->Rows() && c+idist > -1 && c+idist < DEM->Cols())
-                        {
-                            VolI[i-1]->data[r-idist][c + idist] += vol;
-                        }
-                        if(r+idist > -1 && r+idist < DEM->Rows() && c+idist > -1 && c+idist < DEM->Cols())
-                        {
-                            VolI[i-1]->data[r+idist][c + idist] += vol;
-                        }
-                        if(c-idist > -1 && c-idist < DEM->Cols() && r+idist > -1 && r+idist < DEM->Rows())
-                        {
-                            VolI[i-1]->data[r-idist][c-idist] += vol;
-                        }
-                        if(c-idist > -1 && c-idist < DEM->Cols() && r+idist > -1 && r+idist < DEM->Rows()) 
-                        {
-                            VolI[i-1]->data[r+idist][c-idist] += vol;
-                        }
-                    }
-                }
-            }
-    }
-
-    //delete all the maps we produced
-    for(int i = 0; i < iters; i++)
-    {
-        delete DEM_MAXI[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete DEM_MAXL[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete DEM_MAXR[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-       delete SR[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete SL[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete DEMAVI[i];
-    }
-
-    for(int i = 0; i < iters; i++)
-    {
-        delete WX1[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete WX2[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete WY1[i];
-    }
-    for(int i = 0; i < iters; i++)
-    {
-        delete WY2[i];
-    }
-    
-
-    for(int i = 1; i < iters; i++)
-    {
-        delete VolI[i];
-    }
-
-    delete q_estI;
-    delete P_estI;
-
-    
-    delete WidthI;
-
-
-    return {A_estI,VolI[0]};
-
-}
-
-
 
 //backwater: water levels controlled from downstream, for the static cross sections (normal depth on the reach slope).
-//Along the river network (cells with at least g_ff_bw_qmin m3/s), from the outlets upstream, the water level of a cell
+//Along the river network (cells with at least o.bw_qmin m3/s), from the outlets upstream, the water level of a cell
 //follows from the level of its downstream cell; at the sea (a river cell next to the masked sea inside the grid, or with
 //-ocean the cells below the ocean level) the level starts from the sea level. Two methods (-backwater):
 //Both work on the deviation from the own normal profile of the static model (its levels WL_n before this pass): the
@@ -1346,7 +289,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 // 1 simple: WL = WL_n + dWL_d - dx Sn (1 - (h_n / (h_n + dWL_d))^(10/3)) (wide channel power law; only raises).
 // 0: off.
 //Bounds (realistic, robust): a level never rises more than the downstream raise that causes it (an M1 curve only falls
-//off upstream), nor more than g_ff_bw_maxraise (10 m); the effective slope is at least S_in/1000 (about 8 times the
+//off upstream), nor more than o.bw_maxraise (10 m); the effective slope is at least S_in/1000 (about 8 times the
 //normal depth) and 1e-7. A junction or the sea is a control only when the bed of the downstream cell is not higher than
 //the own bed (+10 cm; the flow path of the filled routing elevation crosses embankments, roads, bridge decks and spikes
 //of the original elevation, which must not act as a receiving river or dam) and it is wet (at least 10 cm); its raise is
@@ -1357,18 +300,13 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 //with it, so the backwater water spreads over the floodplain by the same volume and cross-section logic as the normal
 //flow (no separate lateral spreading), and limits the change of depth to the largest change of level returned here.
 //Without SEFF the river cell depths are changed directly (tests). Returns the largest raise (and with drawdown the
-//largest lowering, as the larger of the two) of a river level, 0 when nothing changed. g_ff_bw_lateral_m: the half width
+//largest lowering, as the larger of the two) of a river level, 0 when nothing changed. o.bw_lateral_m: the half width
 //of the sections of the standard step.
-inline int g_ff_backwater = 2;
-inline bool g_ff_bw_drawdown = false;
-inline float g_ff_bw_qmin = 1.0f;
-inline float g_ff_bw_lateral_m = 2000.0f;
-inline float g_ff_bw_maxraise = 10.0f;   //(-backwater_maxraise: the largest raise of a river level, m)
-inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * S0, GeoMapf * N, GeoMapf * GX1, GeoMapf * GX2,
+inline float FFBackwaterLevels(const FastFloodOptions & o, GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * S0, GeoMapf * N, GeoMapf * GX1, GeoMapf * GX2,
                               GeoMapf * GY1, GeoMapf * GY2, float dx, float sea_level, bool ocean_on, float n_mult = 1.0f,
                               GeoMapf * SEFF = nullptr)
 {
-    if(g_ff_backwater <= 0 || Z == nullptr || H == nullptr || Q == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr)
+    if(o.backwater <= 0 || Z == nullptr || H == nullptr || Q == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr)
     {
         return 0.0f;
     }
@@ -1381,7 +319,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
     {
         SEFF = nullptr;
     }
-    const bool step = g_ff_backwater >= 2;
+    const bool step = o.backwater >= 2;
     const float adx = std::max(1e-3f,std::fabs(dx));
     const double g = 9.81;
     const size_t ncell = (size_t)rows * (size_t)cols;
@@ -1467,7 +405,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
     {
         for(int c = 0; c < cols; c++)
         {
-            if(!valid(r,c) || qat(r,c) < g_ff_bw_qmin)
+            if(!valid(r,c) || qat(r,c) < o.bw_qmin)
             {
                 continue;
             }
@@ -1587,7 +525,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
     }
     //cross sections of the standard step: strips of one cell perpendicular to the flow, at most the lateral distance
     //each side, the strips connected to the river below the level (a ridge or levee above it closes the section)
-    const int maxside = std::max(1,(int)std::ceil(std::max(adx,g_ff_bw_lateral_m)/adx));
+    const int maxside = std::max(1,(int)std::ceil(std::max(adx,o.bw_lateral_m)/adx));
     struct Sec { std::vector<float> z; std::vector<float> n; int ic = 0; };
     auto section = [&](size_t i, Sec & s, float zcap)
     {
@@ -1674,7 +612,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
         if((sea[i] || is_ocean(i)) && std::isfinite(sea_level))
         {
             n_sea++;
-            wl_new = (g_ff_bw_drawdown && !is_ocean(i))? std::max(z + 0.01f,sea_level) : std::max(wl0,sea_level);
+            wl_new = (o.bw_drawdown && !is_ocean(i))? std::max(z + 0.01f,sea_level) : std::max(wl0,sea_level);
         }
         bool have_sec = false;
         double kn_i = 0.0;
@@ -1706,9 +644,9 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
                 //(not a valid control: no backwater from it; else at most the depth of the controlling river)
                 dwl_d = control_ok? std::min(dwl_d,d_sea? dwl_d : hd) : 0.0f;
             }
-            dwl_d = std::min(dwl_d,g_ff_bw_maxraise);
+            dwl_d = std::min(dwl_d,o.bw_maxraise);
             //(only where the downstream level is raised, or lowered with drawdown: elsewhere no work)
-            bool active = dwl_d > 0.01f || (g_ff_bw_drawdown && dwl_d < -0.01f);
+            bool active = dwl_d > 0.01f || (o.bw_drawdown && dwl_d < -0.01f);
             dwl_cap = std::max(0.0f,dwl_d);
             if(active && step)
             {
@@ -1783,7 +721,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
                     }
                 }
                 //(drawdown: the solution may lie below the normal level; at the sea not below the sea level)
-                wl_new = g_ff_bw_drawdown? std::max(sea[i]? wl_new : -1e30f,(float)wl_s) : std::max(wl_new,std::max(wl0,(float)wl_s));
+                wl_new = o.bw_drawdown? std::max(sea[i]? wl_new : -1e30f,(float)wl_s) : std::max(wl_new,std::max(wl0,(float)wl_s));
             }else if(active && !step && dwl_d > 0.0f)
             {
                 double hn = std::max(0.01,(double)(wl0 - z));
@@ -1798,9 +736,9 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
         {
             wl_new = wl0 + dwl_cap;
         }
-        if(wl_new > wl0 + g_ff_bw_maxraise)
+        if(wl_new > wl0 + o.bw_maxraise)
         {
-            wl_new = wl0 + g_ff_bw_maxraise;
+            wl_new = wl0 + o.bw_maxraise;
         }
         wl_final[i] = wl_new;
         if(std::fabs(wl_new - wl0) > 0.005f)
@@ -1865,7 +803,7 @@ inline float FFBackwaterLevels(GeoMapf * Z, GeoMapf * H, GeoMapf * Q, GeoMapf * 
 //rivers 2.5 - 20 km. Streams and rivers (from 1 m3/s) continue beyond it until the path has dropped at least 2 m (at most
 //20 km), so the drop is well above the noise of the elevation (metres) also on flat lowland streams. Missing value where no reach
 //can be followed (pits, the edge): the cross-section then estimates its own slope. Range 1e-5 to 1.
-inline GeoMapf * FFReachSlope(GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q, float dx, GeoMapf * DEMH = nullptr)
+inline GeoMapf * FFReachSlope(const FastFloodOptions & o, GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q, float dx, GeoMapf * DEMH = nullptr)
 {
     if(DEMR == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr)
     {
@@ -1908,7 +846,7 @@ inline GeoMapf * FFReachSlope(GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoM
                 q = std::max(0.0f,Q->data[r][c]);
             }
             float width = 2.5f * std::sqrt(q);
-            if(!(q >= g_ff_reach_qnew))
+            if(!(q >= o.reach_qnew))
             {
                 //the former reach slope: the drop of the routing elevation over 10 river widths (at least 3 cells, at
                 //most 2 km), minimum 1e-5
@@ -2046,28 +984,25 @@ inline GeoMapf * FFReachSlope(GeoMapf * DEMR, GeoMapf * GX1, GeoMapf * GX2, GeoM
 //flat (1e-5 - 5e-5), while the flood flows with a much larger energy slope. With the minimum slope the water of a large
 //river is then 2 - 3 times too deep (13 m instead of 6 m over a 4 km wide floodplain for 9000 m3/s), and the result
 //depends on whether the elevation data has a flattened water surface or a noisy one. For river cells (>= 1 m3/s) with a
-//drainage area of at least g_ff_slopemin_da km2:
+//drainage area of at least o.slopemin_da km2:
 // 1. the slope of the valley floor (a smoothed local minimum of the original terrain beside the river over about 500 m,
 //    without the river cells, so not the still water surface and not bridges or levees) fitted by least squares along the flow path over 100 river widths
 //    (hydraulic geometry), 5 - 20 km, the same path as the reach slope;
-// 2. at least S_min = g_ff_slopemin_c * A^-g_ff_slopemin_e (A in km2; 0.0035 A^-0.35: 3e-4 at 1000 km2, 1e-4 at 22000 km2,
+// 2. at least S_min = o.slopemin_c * A^-o.slopemin_e (A in km2; 0.0035 A^-0.35: 3e-4 at 1000 km2, 1e-4 at 22000 km2,
 //    3e-5 at 1e6 km2, the order of the slopes of large lowland rivers).
 //The slope of the cell becomes max(S_min, valley slope) (the reach slope where no valley slope can be fitted).
-inline float g_ff_slopemin_da = 1000.0f;
-inline float g_ff_slopemin_c = 0.0035f;
-inline float g_ff_slopemin_e = 0.35f;
-inline float FFRiverSlopeMin(double da_km2)
+inline float FFRiverSlopeMin(const FastFloodOptions & o, double da_km2)
 {
     if(!(da_km2 > 0.0)) return 0.0f;
-    return (float)(g_ff_slopemin_c * std::pow(da_km2,-(double)g_ff_slopemin_e));
+    return (float)(o.slopemin_c * std::pow(da_km2,-(double)o.slopemin_e));
 }
-inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAkm2, GeoMapf * ZV, GeoMapf * GX1, GeoMapf * GX2,
+inline std::string FFLargeRiverSlope(const FastFloodOptions & o, GeoMapf * S, const std::vector<float> & DAkm2, GeoMapf * ZV, GeoMapf * GX1, GeoMapf * GX2,
                                      GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q, float dx)
 {
     if(S == nullptr || ZV == nullptr || GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr || Q == nullptr) return "";
     const int R = S->nrRows(), C = S->nrCols();
     const size_t N = (size_t)R * C;
-    if(ZV->nrRows() != R || ZV->nrCols() != C || Q->nrRows() != R || Q->nrCols() != C || DAkm2.size() != N || !(g_ff_slopemin_da > 0.0f)) return "";
+    if(ZV->nrRows() != R || ZV->nrCols() != C || Q->nrRows() != R || Q->nrCols() != C || DAkm2.size() != N || !(o.slopemin_da > 0.0f)) return "";
     const float adx = std::max(1e-3f,std::fabs(dx));
     std::vector<char> big(N,0);
     size_t nbig = 0;
@@ -2075,7 +1010,7 @@ inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAk
     {
         float q = Q->data[i / C][i % C];
         if(pcr::isMV(q) || !(q >= 1.0f) || pcr::isMV(S->data[i / C][i % C])) continue;
-        if(DAkm2[i] >= g_ff_slopemin_da) { big[i] = 1; nbig++; }
+        if(DAkm2[i] >= o.slopemin_da) { big[i] = 1; nbig++; }
     }
     if(nbig == 0) return "";
     //(the valley floor beside the river: the minimum over a square of about 500 m of the terrain without the river cells
@@ -2182,7 +1117,7 @@ inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAk
         if(lfit0 >= 0.0f && lfit1 - lfit0 >= 2000.0f && sn >= 3.0 && den > 0.0) sv = -(sn * ssz - ss * sz)/den;
         float sold = S->data[r][c];
         double sest = (std::isfinite(sv) && sv > 0.0)? sv : (double)sold;
-        double smin = FFRiverSlopeMin(DAkm2[i]);
+        double smin = FFRiverSlopeMin(o,DAkm2[i]);
         snew[i] = (float)std::clamp(std::max(smin,sest),1e-5,1.0);
     }
     std::vector<float> so, sn2;
@@ -2199,7 +1134,7 @@ inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAk
     char buf[400];
     float mo = med(so), mn = med(sn2);
     std::snprintf(buf,sizeof(buf),"Slope of the large rivers (>= %.0f km2, -slopemin_da): %zu river cells, median slope %.2e -> %.2e (valley floor over 5 - 20 km, at least %.4f A^-%.2f); %zu raised, %zu lowered",
-                  (double)g_ff_slopemin_da,so.size(),(double)mo,(double)mn,(double)g_ff_slopemin_c,(double)g_ff_slopemin_e,nraise,nlower);
+                  (double)o.slopemin_da,so.size(),(double)mo,(double)mn,(double)o.slopemin_c,(double)o.slopemin_e,nraise,nlower);
     return std::string(buf);
 }
 
@@ -2210,13 +1145,10 @@ inline std::string FFLargeRiverSlope(GeoMapf * S, const std::vector<float> & DAk
 //the volume of its cross section over the cell length dx, so a diagonal river held up to sqrt(2) times too much water,
 //depending on the orientation of the grid. Each river cell represents only dx/(|cos| + |sin|) of true river length: the
 //volumes are scaled by that factor, with the direction of the river from the routing averaged (weighted by the
-//discharge) over a window of +-g_ff_flowlen_radius cells, so the staircase gives the mean direction of the river.
+//discharge) over a window of +-o.flowlen_radius cells, so the staircase gives the mean direction of the river.
 //---------------------------------------------------------------------------------------------------------------------------
-inline int g_ff_flowlen = 1;
-inline int g_ff_flowlen_radius = 4;
-inline GeoMapf * g_ff_flowlen_fac = nullptr;   //(set around the pre-distribution, see fastflood.h)
 
-inline GeoMapf * FFFlowLengthFactor(GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q)
+inline GeoMapf * FFFlowLengthFactor(const FastFloodOptions & o, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2, GeoMapf * Q)
 {
     if(GX1 == nullptr || GX2 == nullptr || GY1 == nullptr || GY2 == nullptr || Q == nullptr) return nullptr;
     const int R = Q->nrRows(), C = Q->nrCols();
@@ -2224,7 +1156,7 @@ inline GeoMapf * FFFlowLengthFactor(GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1,
     {
         if(m->nrRows() != R || m->nrCols() != C) return nullptr;
     }
-    const int k = std::max(1,g_ff_flowlen_radius);
+    const int k = std::max(1,o.flowlen_radius);
     const size_t N = (size_t)R * C;
     //(the discharge-weighted flow vector per cell, then a box sum (separable, linear))
     std::vector<double> sx(N,0.0), sy(N,0.0), tx(N,0.0), ty(N,0.0);
@@ -2286,7 +1218,7 @@ inline GeoMapf * FFFlowLengthFactor(GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1,
 //cascade for the other flow; 1: the cascaded cross sections for all flow (former).
 //The cascade spreads the volume of each cross section sideways in steps along the grid axes from the routing cell, which
 //makes the flood extent depend on the orientation of the grid and on which cell the routing took. Here the rivers
-//(discharge >= g_ff_predist_qmin) get a water level instead, which is spread over the terrain:
+//(discharge >= o.predist_qmin) get a water level instead, which is spread over the terrain:
 // 1. per river cell a cross section perpendicular to the river direction (the routing direction averaged over +-4 cells,
 //    weighted by the discharge), sampled from the elevation with bilinear interpolation (every cell for 20 cells, then
 //    every 2, 4, 8, 16 cells, the highest point between the samples kept for the connection); only the wet part
@@ -2313,28 +1245,15 @@ inline GeoMapf * FFFlowLengthFactor(GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1,
 //river level with sharp edges, where the cascade gives a gradual fringe. So the cascade runs on all flow and the depth is
 //w H_level + (1 - w) H_cascade, with w from the distance over which the level spread to the cell (FFLevelBlendWeight).
 //---------------------------------------------------------------------------------------------------------------------------
-inline int g_ff_predist = 3;
-//steady-state compensation (fastflood.h): the velocity of the contributing area is taken at a reference runoff rate
-//(mm/h) instead of the event's own runoff, V_ref = V (R_ref / R_up)^vexp with R_up the mean runoff rate upstream of the
-//cell. With the event velocity the contributing fraction grew with the event size, and the peaks grew too steeply with
-//the return period (fit on ~1200 CAMELS and HydroBASINS catchments: R_ref 19 mm/h). 0 = the event velocity (former).
-//vexp follows the velocity law of the compensation (V ~ Q^0.25)
-inline float g_ff_sscomp_rref = 19.1f;
-//pre-calibration Manning multiplier of the rivers (-precalib, calib_pre_1_17_man) on the model grid, for the roughness of
-//the 1D channels (fastflood.h); nullptr: none
-inline GeoMapf * g_ff_precalib_man = nullptr;
-inline float g_ff_sscomp_vexp = 0.25f;
-inline float g_ff_predist_qmin = 1.0f;
 
 //The weight of the level in the blend (-predist 3): 1 within the river (half its bankfull width, from the drainage area,
 //else half the wet width of its cross section, at most 100 m, plus one cell), falling linearly to 0 over
-//max(g_ff_predist_blend_m, 2 bankfull widths) beyond that; dist is the distance over which the level spread to the cell.
-inline float g_ff_predist_blend_m = 200.0f;
-inline float FFLevelBlendWeight(float dist, float bankfull_width, float wet_width, float dx)
+//max(o.predist_blend_m, 2 bankfull widths) beyond that; dist is the distance over which the level spread to the cell.
+inline float FFLevelBlendWeight(const FastFloodOptions & o, float dist, float bankfull_width, float wet_width, float dx)
 {
     const float w_river = bankfull_width > 0.0f? bankfull_width : std::min(200.0f,wet_width);
     const float core = 0.5f * w_river + std::fabs(dx);
-    const float fade = std::max(g_ff_predist_blend_m,2.0f * w_river);
+    const float fade = std::max(o.predist_blend_m,2.0f * w_river);
     if(dist <= core) return 1.0f;
     return std::clamp(1.0f - (dist - core)/fade,0.0f,1.0f);
 }
@@ -2342,27 +1261,23 @@ inline float FFLevelBlendWeight(float dist, float bankfull_width, float wet_widt
 //Which flow gets a water level. A discharge threshold alone makes every street that carries 1 m3/s of rain water a
 //"river" (a 100-year storm gives that from half a km2 of city); its level is then spread over the flat urban terrain
 //around it and fills whole districts, where the cascade keeps the water in the street profiles. So a cell gets a water
-//level when it carries at least g_ff_predist_qmin m3/s and
-// - drains at least g_ff_predist_da km2 (-predist_da, default 10; the drainage area does not grow with the storm, the
+//level when it carries at least o.predist_qmin m3/s and
+// - drains at least o.predist_da km2 (-predist_da, default 10; the drainage area does not grow with the storm, the
 //   discharge does), or
-// - lies on a mapped waterway (g_ff_predist_waterway, set by the application: OpenStreetMap rivers and canals and the
+// - lies on a mapped waterway (o.predist_waterway, set by the application: OpenStreetMap rivers and canals and the
 //   permanent water of the bathymetry estimate), so a canal or a mapped stream in a city keeps its level.
 //All other flow keeps the cascade. Without a drainage area map the discharge threshold alone decides, as before.
-inline float g_ff_predist_da = 10.0f;
-inline GeoMapf * g_ff_predist_waterway = nullptr;
 //the depressions drawn by the user (> 0.5: cells lowered by the user's elevation shapes; set by the application, not
 //owned): the steady model stores water in every depression that holds such cells, whatever its size and also without
 //-ddepr; it does not route over them as filled before they are full
-inline GeoMapf * g_ff_user_depr = nullptr;
 
 //The spreading of small streams stays close to them: a flooded stream should not fill the flat streets around it.
-//Rivers (drainage area of at least g_ff_predist_spread_da km2, default 100, or unknown) spread up to max(1 km, 4 wet
+//Rivers (drainage area of at least o.predist_spread_da km2, default 100, or unknown) spread up to max(1 km, 4 wet
 //widths), at most 20 km. Below that the limit is max(L0, 10 bankfull widths), never more than the river limit: L0
-//shrinks from 1 km at g_ff_predist_spread_da to 0 at g_ff_predist_da (log scale), the bankfull width comes from the
+//shrinks from 1 km at o.predist_spread_da to 0 at o.predist_da (log scale), the bankfull width comes from the
 //drainage area (hydraulic geometry as in the bathymetry estimate: Q = 0.5 A^0.75, W = 7.2 Q^0.5). The wet width of the
 //cross section is not used for small streams: on flat (urban) terrain without banks it is the whole plain. At least
 //3 cells.
-inline float g_ff_predist_spread_da = 100.0f;
 
 //the drainage area of every cell (km2) from the accumulated number of cells and the accumulated drainage area of the
 //inflows (in cells, as the model accumulates them); either map may be missing
@@ -2390,13 +1305,14 @@ inline std::vector<float> FFDrainageAreaKm2(GeoMapf * acc_cells, GeoMapf * acc_i
     return da;
 }
 
-//the cells that get a water level (see g_ff_predist_da above); 1 = level, 0 = cascade
-inline std::vector<char> FFLevelRiverCells(GeoMapf * Q, const std::vector<float> & DAkm2, GeoMapf * WATERWAY = g_ff_predist_waterway)
+//the cells that get a water level (see o.predist_da above); 1 = level, 0 = cascade
+inline std::vector<char> FFLevelRiverCells(const FastFloodOptions & o, GeoMapf * Q, const std::vector<float> & DAkm2)
 {
     if(Q == nullptr) return {};
+    GeoMapf * WATERWAY = o.predist_waterway;
     const int R = Q->nrRows(), C = Q->nrCols();
     const size_t N = (size_t)R * C;
-    const bool use_da = DAkm2.size() == N && g_ff_predist_da > 0.0f;
+    const bool use_da = DAkm2.size() == N && o.predist_da > 0.0f;
     const bool use_ww = WATERWAY != nullptr && WATERWAY->nrRows() == R && WATERWAY->nrCols() == C;
     std::vector<char> level(N,0);
     for(int r = 0; r < R; r++)
@@ -2405,13 +1321,13 @@ inline std::vector<char> FFLevelRiverCells(GeoMapf * Q, const std::vector<float>
         {
             const size_t i = (size_t)r * C + c;
             const float q = Q->data[r][c];
-            if(pcr::isMV(q) || !std::isfinite(q) || q < g_ff_predist_qmin) continue;
+            if(pcr::isMV(q) || !std::isfinite(q) || q < o.predist_qmin) continue;
             if(!use_da)
             {
                 level[i] = 1;
                 continue;
             }
-            const bool large = DAkm2[i] >= g_ff_predist_da;
+            const bool large = DAkm2[i] >= o.predist_da;
             const float w = use_ww? WATERWAY->data[r][c] : 0.0f;
             const bool mapped = !pcr::isMV(w) && w > 0.5f;
             level[i] = (large || mapped)? 1 : 0;
@@ -2429,22 +1345,22 @@ inline float FFBankfullWidth(float da_km2)
 }
 
 //the spreading limit (m) of a river cell with the given wet width of its cross section (m) and drainage area (km2;
-//<= 0: unknown, the river limit), see g_ff_predist_spread_da above
-inline float FFLevelSpreadLimit(float wet_width, float da_km2, float dx)
+//<= 0: unknown, the river limit), see o.predist_spread_da above
+inline float FFLevelSpreadLimit(const FastFloodOptions & o, float wet_width, float da_km2, float dx)
 {
     const float min_limit = 3.0f * std::fabs(dx);
     const float river_limit = std::clamp(std::max(1000.0f,4.0f * wet_width),min_limit,20000.0f);
-    const bool small_stream = da_km2 > 0.0f && da_km2 < g_ff_predist_spread_da && g_ff_predist_da > 0.0f &&
-                              g_ff_predist_spread_da > g_ff_predist_da;
+    const bool small_stream = da_km2 > 0.0f && da_km2 < o.predist_spread_da && o.predist_da > 0.0f &&
+                              o.predist_spread_da > o.predist_da;
     if(!small_stream) return river_limit;
-    //(L0: 0 at g_ff_predist_da, 1 km at g_ff_predist_spread_da, log scale)
-    const float t = std::log(std::max(da_km2,g_ff_predist_da)/g_ff_predist_da)/std::log(g_ff_predist_spread_da/g_ff_predist_da);
+    //(L0: 0 at o.predist_da, 1 km at o.predist_spread_da, log scale)
+    const float t = std::log(std::max(da_km2,o.predist_da)/o.predist_da)/std::log(o.predist_spread_da/o.predist_da);
     const float l0 = 1000.0f * std::clamp(t,0.0f,1.0f);
     const float stream_limit = std::max(l0,10.0f * FFBankfullWidth(da_km2));
     return std::clamp(stream_limit,min_limit,river_limit);
 }
 
-inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2,
+inline GeoMapf * FFLevelPreDistribute(const FastFloodOptions & o, GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, GeoMapf * GX1, GeoMapf * GX2, GeoMapf * GY1, GeoMapf * GY2,
                                      GeoMapf * S, GeoMapf * CHANW, GeoMapf * CHANH, float dx, float n_mult, float sea_level,
                                      bool ocean_on, std::string & msg,
                                      const std::vector<char> * level_cells = nullptr,   //(FFLevelRiverCells; nullptr: by discharge)
@@ -2498,7 +1414,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
                 if(kb < 0 || f[k] > f[kb]) kb = k;
             }
             if(kb >= 0) ds[i] = (r + dr4[kb]) * C + (c + dc4[kb]);
-            const bool is_river = level_cells != nullptr? (*level_cells)[i] != 0 : qat(i) >= g_ff_predist_qmin;
+            const bool is_river = level_cells != nullptr? (*level_cells)[i] != 0 : qat(i) >= o.predist_qmin;
             if(is_river) { riv[i] = 1; nriv++; }
         }
     }
@@ -2614,7 +1530,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
                 for(int k = 1; k <= 25; k++)
                 {
                     int rr = (int)std::lround(r + sg * ny0 * k), cc = (int)std::lround(c + sg * nx0 * k);
-                    if(!valid(rr,cc) || qat((size_t)rr * C + cc) < std::max(g_ff_predist_qmin,0.01f * q)) break;
+                    if(!valid(rr,cc) || qat((size_t)rr * C + cc) < std::max(o.predist_qmin,0.01f * q)) break;
                     bnd[sd] = k;
                 }
             }
@@ -2791,7 +1707,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
     }
     //2. backwater on the river levels, smoothing along the main stem, never rising downstream
     double bw = 0.0;
-    if(g_ff_backwater > 0)
+    if(o.backwater > 0)
     {
         GeoMapf * HR = Z->GetCopy0();
         for(size_t i = 0; i < N; i++)
@@ -2806,7 +1722,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
         //confluences of a cell with the "larger" river next to it)
         GeoMapf * QR = Q->GetCopy();
         for(size_t i = 0; i < N; i++) if(riv[i] && qtr[i] > 0.0f) QR->data[i / C][i % C] = qtr[i];
-        bw = FFBackwaterLevels(Z,HR,QR,SS,NM,GX1,GX2,GY1,GY2,adx,sea_level,ocean_on,n_mult,nullptr);
+        bw = FFBackwaterLevels(o,Z,HR,QR,SS,NM,GX1,GX2,GY1,GY2,adx,sea_level,ocean_on,n_mult,nullptr);
         delete QR;
         for(size_t i = 0; i < N; i++)
         {
@@ -2922,7 +1838,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
         npop++;
         const int r = it.cell / C, c = it.cell % C;
         const size_t s = (size_t)it.src;
-        const float dmax = FFLevelSpreadLimit(Ww[s],DAkm2 != nullptr? (*DAkm2)[s] : -1.0f,adx);
+        const float dmax = FFLevelSpreadLimit(o,Ww[s],DAkm2 != nullptr? (*DAkm2)[s] : -1.0f,adx);
         for(int k = 0; k < 8; k++)
         {
             int r2 = r + dr8[k], c2 = c + dc8[k];
@@ -3006,11 +1922,11 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
             if(own[i] < 0) continue;
             const size_t s = (size_t)own[i];
             const float wbf = DAkm2 != nullptr? FFBankfullWidth((*DAkm2)[s]) : 0.0f;
-            (*blend_weight)[i] = riv[i]? 1.0f : FFLevelBlendWeight(spread_dist[i],wbf,Ww[s],adx);
+            (*blend_weight)[i] = riv[i]? 1.0f : FFLevelBlendWeight(o,spread_dist[i],wbf,Ww[s],adx);
         }
     }
-    std::string which = " river cells (>= " + std::to_string(g_ff_predist_qmin) + " m3/s";
-    if(level_cells != nullptr) which += ", draining >= " + std::to_string(g_ff_predist_da) + " km2 or on a mapped waterway";
+    std::string which = " river cells (>= " + std::to_string(o.predist_qmin) + " m3/s";
+    if(level_cells != nullptr) which += ", draining >= " + std::to_string(o.predist_da) + " km2 or on a mapped waterway";
     msg = std::to_string(nriv) + which + "), " + std::to_string(n_solved) +
           " cross sections (" + std::to_string(n_cap) + " at the 30 m cap, " + std::to_string(n_trunc_cap) +
           " cut off by the domain edge lowered to the level downstream), backwater " + std::to_string(bw) + " m, " +
@@ -3019,7 +1935,7 @@ inline GeoMapf * FFLevelPreDistribute(GeoMapf * Z, GeoMapf * Q, GeoMapf * NM, Ge
     return H;
 }
 
-inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters, float quality_p, GeoMapf * FlowWL = nullptr, GeoMapf * FlowWR = nullptr)
+inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDistribute2(FastFloodOptions & o, GeoMapf * flowlen_fac, GeoMapf * DEM,GeoMapf * q,  GeoMapf * N, GeoMapf * CHANW, GeoMapf * CHANH,GeoMapf * SLOPE, int iters, float quality_p, GeoMapf * FlowWL = nullptr, GeoMapf * FlowWR = nullptr)
 {
     GeoMapf * test = q->GetCopy0();
 
@@ -3357,7 +2273,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
     //elsewhere the estimate below from the averaged elevation (the two lowest neighbours, along the river)
     GeoMapf * SLOPE_IN = SLOPE;
     SLOPE = SLOPE->GetCopy0();
-    const bool use_lenf = g_ff_flowlen > 0 && g_ff_flowlen_fac != nullptr && g_ff_flowlen_fac->nrRows() == DEM->Rows() && g_ff_flowlen_fac->nrCols() == DEM->Cols();
+    const bool use_lenf = o.flowlen > 0 && flowlen_fac != nullptr && flowlen_fac->nrRows() == DEM->Rows() && flowlen_fac->nrCols() == DEM->Cols();
     #pragma omp parallel for collapse(2)
     for (int r = 0; r < DEM->Rows(); r++) {
         for(int c = 0; c < DEM->Cols(); c++) {
@@ -3444,7 +2360,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                 if(!pcr::isMV(DEM->data[r][c]) && (!(std::fabs(q_estI->data[r][c] - q->data[r][c]) < 1e-4)))
                 {
                     //(the true river length of this cell for the four-direction routing, see FFFlowLengthFactor)
-                    const float lenf = use_lenf? g_ff_flowlen_fac->data[r][c] : 1.0f;
+                    const float lenf = use_lenf? flowlen_fac->data[r][c] : 1.0f;
                     float slope = std::max(1e-7f,SLOPE->data[r][c]);
                     float dem = DEM->data[r][c];
                     int i_left = 0;
@@ -3455,7 +2371,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                     //river (the staircase of the four-direction routing), at the coarser levels the direction of that level)
                     auto wlat = [&](int lev, int rl, int cl) -> float
                     {
-                        if(!(g_ff_flowlen > 0)) return 1.0f;
+                        if(!(o.flowlen > 0)) return 1.0f;
                         if(lev <= 0) return use_lenf? lenf : 1.0f;
                         if(lev >= (int)WF.size() || rl < 0 || cl < 0 || rl >= WF[lev]->nrRows() || cl >= WF[lev]->nrCols()) return 1.0f;
                         float w = WF[lev]->data[rl][cl];
@@ -3468,7 +2384,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                     float h_right = 0.0;
                     if(r == 261 && c== 105)
                     {
-                        //std::cout << "sus pixel " << q->data[r][c] << std::endl;
+                        //FF::coutI << "sus pixel " << q->data[r][c] << std::endl;
                     }
 
                     while(i_left < iters && i_right < iters)//(i_left < iters && i_right < iters)
@@ -3561,7 +2477,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                         //distance of each side is scaled by its real distance (along x and y, weighted as the volumes))
                         auto boff = [&](int lev, int rl, int cl, GeoMapf * wx, GeoMapf * wy) -> float
                         {
-                            if(!(g_ff_flowlen > 0) || lev <= 0) return 1.0f;
+                            if(!(o.flowlen > 0) || lev <= 0) return 1.0f;
                             if(rl < 0 || cl < 0 || rl >= wx->nrRows() || cl >= wx->nrCols()) return 1.0f;
                             const double B = std::pow(3.0,lev);
                             const float fx = wx->data[rl][cl], fy = wy->data[rl][cl];
@@ -3631,7 +2547,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float QN = q->data[r][c];
                                 float AN = 0.0;
                                 float PN = 0.0;
-                                SolveManningRectangular(CHANH->data[r][c],slope, CHANW->data[r][c], N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,FF_QH_ITERS);
+                                SolveManningRectangular(CHANH->data[r][c],slope, CHANW->data[r][c], N->data[r][c]*o.manning_mult_cscprof, QN,AN,PN,FF_QH_ITERS);
 
                                 q_estI->data[r][c] = std::min(q->data[r][c],QN);
                                 A_estI->data[r][c] = AN;
@@ -3667,7 +2583,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float AN = A_estI->data[r][c] + 2.0 * barrier_left * (tlp + trp);
                                 float PN = P_estI->data[r][c] + 2.0 * barrier_left;
 
-                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*MANNING_MULT_CSCPROF);
+                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*o.manning_mult_cscprof);
                                 if(QN > q->data[r][c])
                                 {
                                     left_is_blocking = true;
@@ -3679,7 +2595,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float AN = A_estI->data[r][c] + 2.0 * barrier_right * (tlp + trp);
                                 float PN = P_estI->data[r][c] + 2.0 * barrier_right;
 
-                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*MANNING_MULT_CSCPROF);
+                                float QN = AN * std::pow(AN/PN,2.0/3.0)*std::sqrt(slope)/(N->data[r][c]*o.manning_mult_cscprof);
                                 if(QN > q->data[r][c])
                                 {
                                     right_is_blocking = true;
@@ -3700,7 +2616,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                             
                             float AN_O = AN;
                             float PN = P_estI->data[r][c];
-                            SolveManningRectangular(std::max(barrier_left, barrier_right),slope, tlp + trp, N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,FF_QH_ITERS);
+                            SolveManningRectangular(std::max(barrier_left, barrier_right),slope, tlp + trp, N->data[r][c]*o.manning_mult_cscprof, QN,AN,PN,FF_QH_ITERS);
                             q_estI->data[r][c] = std::min(q->data[r][c],QN);
                             A_estI->data[r][c] = AN;
                             P_estI->data[r][c] = PN;
@@ -3719,7 +2635,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                             if(r == 261 && c== 105)
                             {
-                                //std::cout << "sus pixelbb " << AN << " " << test->data[r][c] << " " << q_estI->data[r][c] << " " << vol << std::endl;
+                                //FF::coutI << "sus pixelbb " << AN << " " << test->data[r][c] << " " << q_estI->data[r][c] << " " << vol << std::endl;
 
                             }
                             //divide over left and right
@@ -3757,7 +2673,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                             float AN_O = AN;
                             float PN = P_estI->data[r][c];
-                            SolveManningRectangular(std::min(barrier_left, barrier_right),slope, tlp + trp, N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,FF_QH_ITERS);
+                            SolveManningRectangular(std::min(barrier_left, barrier_right),slope, tlp + trp, N->data[r][c]*o.manning_mult_cscprof, QN,AN,PN,FF_QH_ITERS);
                             q_estI->data[r][c] = std::min(q->data[r][c],QN);
                             A_estI->data[r][c] = AN;
                             P_estI->data[r][c] = PN;
@@ -3768,7 +2684,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                             float vol = (AN - AN_O)/(dxi_left_p + dxi_right_p) * lenf;
                             if(r == 261 && c== 105)
                             {
-                                //std::cout << "sus pixelbnew " << AN << " " << test->data[r][c] << " " << q_estI->data[r][c] << " " << vol << std::endl;
+                                //FF::coutI << "sus pixelbnew " << AN << " " << test->data[r][c] << " " << q_estI->data[r][c] << " " << vol << std::endl;
 
                             }
                             if(q->data[r][c] > 50.0)
@@ -3841,7 +2757,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                             float AN = A_estI->data[r][c];
                             float AO = AN;
                             float PN = P_estI->data[r][c];
-                            SolveManningTrapezoid(s,slope, tl,N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,FF_QH_ITERS);
+                            SolveManningTrapezoid(s,slope, tl,N->data[r][c]*o.manning_mult_cscprof, QN,AN,PN,FF_QH_ITERS);
                             q_estI->data[r][c] = std::min(q->data[r][c],QN);
                             A_estI->data[r][c] = AN;
                             P_estI->data[r][c] = PN;
@@ -3857,7 +2773,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                             if(r == 261 && c== 105)
                             {
-                                //std::cout << "sus pixelfirst " << AN << " " <<  test->data[r][c]<< "  " << vol<< std::endl;
+                                //FF::coutI << "sus pixelfirst " << AN << " " <<  test->data[r][c]<< "  " << vol<< std::endl;
 
                             }
 
@@ -3895,7 +2811,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float AN = A_estI->data[r][c];
                                 float AO = AN;
                                 float PN = P_estI->data[r][c];
-                                SolveManningTrapezoidOS(sl,slope, tl, dx_middle,  N->data[r][c]*MANNING_MULT_CSCPROF, QN,AN,PN,FF_QH_ITERS,1.0);
+                                SolveManningTrapezoidOS(sl,slope, tl, dx_middle,  N->data[r][c]*o.manning_mult_cscprof, QN,AN,PN,FF_QH_ITERS,1.0);
                                 q_estI->data[r][c] = std::min(q->data[r][c],QN);
                                 A_estI->data[r][c] = AN;
                                 P_estI->data[r][c] = PN;
@@ -3908,7 +2824,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float vol = (AN-AO)/(dxi_right_p + dxi_left) * lenf;
                                 if(r == 261 && c== 105)
                                 {
-                                    //std::cout << "sus pixell " << AN <<  " " << test->data[r][c]<<" " << q_estI->data[r][c] <<  " " << vol << std::endl;
+                                    //FF::coutI << "sus pixell " << AN <<  " " << test->data[r][c]<<" " << q_estI->data[r][c] <<  " " << vol << std::endl;
 
                                 }
                                 dx_middle += tl;   
@@ -3944,7 +2860,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 float AN = A_estI->data[r][c];
                                 float AO = AN;
                                 float PN = P_estI->data[r][c];
-                                SolveManningTrapezoidOS(sr,slope, tr, dx_middle,  (N->data[r][c]*MANNING_MULT_CSCPROF), QN,AN,PN,FF_QH_ITERS,1.0);
+                                SolveManningTrapezoidOS(sr,slope, tr, dx_middle,  (N->data[r][c]*o.manning_mult_cscprof), QN,AN,PN,FF_QH_ITERS,1.0);
                                 q_estI->data[r][c] = std::min(q->data[r][c],QN);
                                 A_estI->data[r][c] = AN;
                                 P_estI->data[r][c] = PN;
@@ -3957,7 +2873,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                                 if(r == 261 && c== 105)
                                 {
-                                    //std::cout << "sus pixelr " << AN <<  " " << test->data[r][c]<<" " << q_estI->data[r][c] <<  " " << vol << std::endl;
+                                    //FF::coutI << "sus pixelr " << AN <<  " " << test->data[r][c]<<" " << q_estI->data[r][c] <<  " " << vol << std::endl;
 
                                 }
                                 dx_middle += tr; 
@@ -4326,13 +3242,9 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
     delete P_estI;
     delete A_estI;
     //we replaced slope with a temporary copy, so we own that memory and should delete it (or keep it for -slopeout)
-    if(g_ff_keep_slope_used)
+    if(o.keep_slope_used)
     {
-        if(g_ff_slope_used != nullptr)
-        {
-            delete g_ff_slope_used;
-        }
-        g_ff_slope_used = SLOPE;
+        o.slope_used.reset(SLOPE);
     }else
     {
         delete SLOPE;

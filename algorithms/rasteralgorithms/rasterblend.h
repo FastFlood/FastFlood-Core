@@ -45,7 +45,6 @@ inline void BlendNationalDEMIntoGlobalDEM(GeoMapf* /*out*/ DEM , GeoMapf * DEMN,
             }
         }
     });
-    GetTPool().waitext();
 
     float dx =1;
     std::shared_ptr<GeoMapf> dist = EikonalSolve(mask,dx,4);
@@ -88,7 +87,6 @@ inline void BlendNationalDEMIntoGlobalDEM(GeoMapf* /*out*/ DEM , GeoMapf * DEMN,
 
         }
     });
-    GetTPool().waitext();
 
 }
 

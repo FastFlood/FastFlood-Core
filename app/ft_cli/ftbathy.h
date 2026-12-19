@@ -41,7 +41,7 @@ inline bool FTWarpFiles(GeoMapf & target, const std::vector<std::string> & paths
         std::string w = VSIGetLastErrorMsg();
         if(w.empty()) w = CPLGetLastErrorMsg();
         if(w.empty() && p.rfind("/vsicurl/",0) == 0) w = "no answer, or not a raster (check the address in a browser, and the connection)";
-        FF::coutI << "[FastTsunami] Could not open " << p << (w.empty()? "" : ": " + w) << std::endl;
+        FF::coutI << "Could not open " << p << (w.empty()? "" : ": " + w) << std::endl;
         if(why.empty()) why = w;
     }
     if(src.empty())

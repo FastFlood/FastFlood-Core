@@ -891,7 +891,6 @@ namespace FastHeatModel
                 }
             }
         });
-        GetTPool().waitext();
 
         return result;
     }
@@ -1123,7 +1122,7 @@ namespace FastHeatModel
     {
         if (!DEM)
         {
-            std::cerr << "FastHeat Error: DEM raster is null." << std::endl;
+            FF::coutE << "FastHeat Error: DEM raster is null." << std::endl;
             return -1;
         }
 
@@ -1131,26 +1130,26 @@ namespace FastHeatModel
         const int cols = DEM->data.nr_cols();
         if (rows <= 0 || cols <= 0)
         {
-            std::cerr << "FastHeat Error: DEM has invalid dimensions." << std::endl;
+            FF::coutE << "FastHeat Error: DEM has invalid dimensions." << std::endl;
             return -1;
         }
 
-        std::cout << "[FastHeat] Starting simulation for " << rows << "x" << cols << " domain..." << std::endl;
-        std::cout << "[FastHeat] Domain center lat/lng: (" << latitudeDeg << ", " << longitudeDeg << ")" << std::endl;
-        std::cout << "[FastHeat] Date: " << year << "-" << month << "-" << day << " at UTC hour: " << peakHourUTC << std::endl;
+        FF::coutI << "[FastHeat] Starting simulation for " << rows << "x" << cols << " domain..." << std::endl;
+        FF::coutI << "[FastHeat] Domain center lat/lng: (" << latitudeDeg << ", " << longitudeDeg << ")" << std::endl;
+        FF::coutI << "[FastHeat] Date: " << year << "-" << month << "-" << day << " at UTC hour: " << peakHourUTC << std::endl;
 
         // 1. Calculate Sky View Factor (SVF)
-        std::cout << "[FastHeat] Calculating Sky View Factor (SVF) with 16 directional horizon sweeps..." << std::endl;
+        FF::coutI << "[FastHeat] Calculating Sky View Factor (SVF) with 16 directional horizon sweeps..." << std::endl;
         auto svf = Solar::skyViewFactor(DEM, BH, CH, canopyTransmissivity, 16);
         outputs.SVF = svf;
 
         // 2. Calculate daily non-shaded sun hours
-        std::cout << "[FastHeat] Calculating daily non-shaded sun hours (canopy transmissivity = " << canopyTransmissivity << ")..." << std::endl;
+        FF::coutI << "[FastHeat] Calculating daily non-shaded sun hours (canopy transmissivity = " << canopyTransmissivity << ")..." << std::endl;
         auto sunhours = Solar::dailySunHoursWithCanopy(DEM, BH, CH, canopyTransmissivity, latitudeDeg, longitudeDeg, year, month, day, 16);
         outputs.SUNHOURS = sunhours;
 
         // 3. Precompute surface properties: Vegetation fraction and Bowen ratio
-        std::cout << "[FastHeat] Deriving surface properties (Vegetation fraction and Bowen ratio) per DPRA guidelines..." << std::endl;
+        FF::coutI << "[FastHeat] Deriving surface properties (Vegetation fraction and Bowen ratio) per DPRA guidelines..." << std::endl;
         auto fvegMap = Solar::makeLike(DEM);
         auto bowenMap = Solar::makeLike(DEM);
 
@@ -1175,14 +1174,13 @@ namespace FastHeatModel
                 bowenMap->data[r][c] = static_cast<float>(bw);
             }
         });
-        GetTPool().waitext();
 
         // 4. Neighborhood averaging for DPRA UHI calculation (700m window)
         double dx = std::abs(DEM->cellSizeX());
         if (dx <= 0.0) dx = std::abs(DEM->cellSize());
         if (dx <= 0.0) dx = 2.5;
 
-        std::cout << "[FastHeat] Calculating 700m neighborhood averages for DPRA UHI (SVF and Vegetation Fraction)..." << std::endl;
+        FF::coutI << "[FastHeat] Calculating 700m neighborhood averages for DPRA UHI (SVF and Vegetation Fraction)..." << std::endl;
         auto svfAvg = calculateNeighborhoodAverage(svf, 700.0, dx);
         auto fvegAvg = calculateNeighborhoodAverage(fvegMap, 700.0, dx);
 
@@ -1203,11 +1201,11 @@ namespace FastHeatModel
         if (validCount > 0) avgElev /= validCount;
 
         Solar::ClearSkyRadiation peakRad = Solar::clearSkySolarRadiation(latitudeDeg, longitudeDeg, year, month, day, peakHourUTC, avgElev);
-        std::cout << "[FastHeat] Peak solar radiation: DNI (Idir) = " << peakRad.dni << " W/m^2, DHI (Idiff) = "
+        FF::coutI << "[FastHeat] Peak solar radiation: DNI (Idir) = " << peakRad.dni << " W/m^2, DHI (Idiff) = "
                   << peakRad.dhi << " W/m^2, GHI = " << peakRad.ghi << " W/m^2 (elev = " << peakRad.elevationDeg << " deg)" << std::endl;
 
         // Peak shadow sweep with canopy transmissivity
-        std::cout << "[FastHeat] Performing dual-surface shadow sweep at peak condition..." << std::endl;
+        FF::coutI << "[FastHeat] Performing dual-surface shadow sweep at peak condition..." << std::endl;
         auto peakBeamFactor = Solar::shadowSweepCanopy(DEM, BH, CH, peakRad.azimuthDeg, peakRad.elevationDeg, canopyTransmissivity);
 
         // Extended physics switches
@@ -1261,7 +1259,6 @@ namespace FastHeatModel
                     aspectMap->data[r][c] = static_cast<float>(aspect);
                 }
             });
-            GetTPool().waitext();
         }
 
         // Allocate output rasters
@@ -1337,7 +1334,7 @@ namespace FastHeatModel
         while (peakLocalHour >= 24.0) peakLocalHour -= 24.0;
         double fsunPeak = sunDailyMotionFactor(peakLocalHour);
 
-        std::cout << "[FastHeat] Computing peak biometeorology (UHI, Ta, PET, UTCI, WBGT, Tmrt)..." << std::endl;
+        FF::coutI << "[FastHeat] Computing peak biometeorology (UHI, Ta, PET, UTCI, WBGT, Tmrt)..." << std::endl;
 
         // Parallel processing across rows
         GetTPool().parallel_for(0, rows, [&](int r)
@@ -1495,9 +1492,8 @@ namespace FastHeatModel
             }
         });
 
-        GetTPool().waitext();
 
-        std::cout << "[FastHeat] Simulation completed successfully." << std::endl;
+        FF::coutI << "[FastHeat] Simulation completed successfully." << std::endl;
         return 0;
     }
 

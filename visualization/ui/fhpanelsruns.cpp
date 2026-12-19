@@ -5,6 +5,7 @@
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
+#include "fhseriesview.h"
 #include "../../common/registry/scenariolink.h"
 
 // --- runs ---------------------------------------------------------------------------------------------------------------
@@ -527,6 +528,29 @@ void FHShell::DrawRuns()
             ImGui::TextColored(c.error,"%s",sel->ctx->error.c_str());
             ImGui::PopTextWrapPos();
         }
+        // the numbers the run reports (the water balance, the hydrology: fhseriesview.h) and its log, as tabs; the
+        // numbers first while they come in
+        std::vector<ToolSeries> series = sel->ctx->Series();
+        if(!series.empty())
+        {
+            std::vector<std::string> tabs;
+            for(const ToolSeries & t : series) tabs.push_back(t.name);
+            tabs.push_back(ICON_LC_SCROLL_TEXT "  Log");
+            ImGuiStorage * stg = ImGui::GetStateStorage();
+            ImGuiID tid = ImGui::GetID((int)(sel->id));
+            int tab = std::clamp(stg->GetInt(tid,0),0,(int)(tabs.size()) - 1);
+            int nt = FHSegmented("##runtab",tabs,tab);
+            if(nt >= 0) stg->SetInt(tid,tab = nt);
+            if(tab < (int)(series.size()))
+            {
+                ImGui::BeginChild("##series",ImVec2(0,0));
+                FHDrawToolSeries("##runseries",series[(size_t)(tab)],std::max(140.0f * s,ImGui::GetContentRegionAvail().y - 40.0f * s));
+                ImGui::EndChild();
+                FHUI::EndCard();
+                EndDrawer();
+                return;
+            }
+        }
         ImGui::BeginChild("##log",ImVec2(0,0),ImGuiChildFlags_None,ImGuiWindowFlags_HorizontalScrollbar);
         size_t n = sel->ctx->LogSize();
         std::vector<std::string> lines = sel->ctx->LogLines(n > 400? n - 400 : 0);
@@ -737,29 +761,18 @@ void FHShell::DrawSimulation()
         {
             std::vector<double> th(bt.size());
             for(size_t i = 0; i < bt.size(); i++) th[i] = bt[i]/3600.0;
-            //rates (m3/s) and volumes (m3) in two small charts
-            for(int part = 0; part < 2; part++)
+            //the water balance in time, as for the runs of the programs (fhseriesview.h): flows, volumes, area, error
+            ToolSeries wb;
+            wb.name = "Water balance";
+            wb.columns.push_back("Time (h)");
+            wb.columns.insert(wb.columns.end(),bn.begin(),bn.end());
+            for(size_t i = 0; i < th.size(); i++)
             {
-                bool any = false;
-                for(const std::string & n : bn) any = any || ((n.find("m3/s") != std::string::npos) == (part == 0));
-                if(!any) continue;
-                ImPlot::PushStyleVar(ImPlotStyleVar_PlotPadding,ImVec2(4.0f * s,4.0f * s));
-                if(ImPlot::BeginPlot(part == 0? "##balrate" : "##balvol",ImVec2(-1,(part == 0? 110.0f : 140.0f) * s),ImPlotFlags_NoMenus | ImPlotFlags_NoBoxSelect))
-                {
-                    ImPlot::SetupAxes(part == 0? nullptr : "hours",part == 0? "m3/s" : "m3",ImPlotAxisFlags_AutoFit,ImPlotAxisFlags_AutoFit);
-                    ImPlot::SetupLegend(ImPlotLocation_NorthWest,ImPlotLegendFlags_None);
-                    for(size_t k = 0; k < bn.size() && k < bv.size(); k++)
-                    {
-                        if((bn[k].find("m3/s") != std::string::npos) != (part == 0)) continue;
-                        std::string label = bn[k].substr(0,bn[k].find(" ("));
-                        size_t n = std::min(th.size(),bv[k].size());
-                        if(part == 0) ImPlot::PlotStairs(label.c_str(),th.data(),bv[k].data(),(int)(n));
-                        else ImPlot::PlotLine(label.c_str(),th.data(),bv[k].data(),(int)(n));
-                    }
-                    ImPlot::EndPlot();
-                }
-                ImPlot::PopStyleVar();
+                std::vector<double> row = {th[i]};
+                for(size_t k = 0; k < bn.size(); k++) row.push_back(k < bv.size() && i < bv[k].size()? bv[k][i] : std::nan(""));
+                wb.rows.push_back(std::move(row));
             }
+            FHDrawToolSeries("##simbalance",wb,150.0f * s);
             if(FHUI::SecondaryButton(ICON_LC_CHART_LINE "  Water balance in the Charts panel",ImVec2(-1,0)))
             {
                 FHChart ch;

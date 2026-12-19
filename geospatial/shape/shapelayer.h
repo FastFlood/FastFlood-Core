@@ -2098,7 +2098,7 @@ inline ShapeLayer* FromGDALLayer(OGRLayer * d)
     {
         l->SetType(FH_SHAPE_MULTIPOLYGON);
     }else {
-        ff_error = ("Unsupported layer type (shape not implemented, can not be loaded)");
+        FFLastError() = ("Unsupported layer type (shape not implemented, can not be loaded)");
         return l;
     }
 
@@ -2264,7 +2264,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
 
     if( poLayer == NULL )
     {
-        ff_error = ("Could not create layer in gdal dataset");
+        FFLastError() = ("Could not create layer in gdal dataset");
         return nullptr;
     }
 
@@ -2299,7 +2299,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of to gdal layer: " + alname);
+                FFLastError() = ("Could not add attribute of to gdal layer: " + alname);
             }
         }else if(al->m_type == ATTRIBUTE_TYPE_BOOL)
         {
@@ -2309,7 +2309,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of to gdal layer: " + alname);
+                FFLastError() = ("Could not add attribute of to gdal layer: " + alname);
             }
         }else if(al->m_type == ATTRIBUTE_TYPE_INT32)
         {
@@ -2319,7 +2319,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of to gdal layer: " + alname);
+                FFLastError() = ("Could not add attribute of to gdal layer: " + alname);
             }
         }else if(al->m_type == ATTRIBUTE_TYPE_INT64)
         {
@@ -2329,7 +2329,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of to gdal layer: " + alname);
+                FFLastError() = ("Could not add attribute of to gdal layer: " + alname);
             }
         }else if(al->m_type == ATTRIBUTE_TYPE_FLOAT64)
         {
@@ -2339,7 +2339,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetPrecision(FH_FIELD_PRECISION);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of to gdal layer: " + alname);
+                FFLastError() = ("Could not add attribute of to gdal layer: " + alname);
             }
         }else if(al->m_type == ATTRIBUTE_TYPE_UNKNOWN)
         {
@@ -2348,7 +2348,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
             oField.SetWidth(FH_FIELD_PRECISION*2);
             if( poLayer->CreateField( &oField ) != OGRERR_NONE )
             {
-                ff_error = ("Could not add attribute of unknown type to gdal layer");
+                FFLastError() = ("Could not add attribute of unknown type to gdal layer");
             }
         }
     }
@@ -2413,7 +2413,7 @@ inline OGRLayer * ToGDALLayer(GDALDataset * to, ShapeLayer* layer, GeoProjection
 
         if(poLayer->CreateFeature(poFeature)!= OGRERR_NONE)
         {
-            ff_error = ("Could not add feature");
+            FFLastError() = ("Could not add feature");
         };
 
         OGRFeature::DestroyFeature( poFeature );

@@ -29,6 +29,7 @@ if (window.fhAndroid) window.coi = { shouldRegister: () => false };
 <body>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <script src="touch.js"></script>
+<script src="models.js"></script>
 <div class="start" id="start">
   <div>
     <strong>FastHazard</strong>
@@ -73,6 +74,7 @@ let nWorkers = 0;
 let running = false;
 {
   const W = window.Worker;
+  window.fhPlainWorker = W;   // (the workers of the hazard models are not threads of the program: models.js)
   window.Worker = function (u, o) {
     nWorkers++;
     if (running) alog('a thread worker is made while the program runs (' + nWorkers + ' now): all workers made at the start are in use; a new one can start only when the page is free');
@@ -134,6 +136,15 @@ var Module = {
     if (fhMemoryMax) ENV.FH_MEMORY_LIMIT = String(fhMemoryMax);
     if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1';
     Object.assign(ENV, fhWebRoute());
+    // the hazard models run here when the models module is next to the program (models.js)
+    // (the program starts once that is known; it asks for FH_MODELS when it starts)
+    const wait = typeof addRunDependency === 'function';
+    if (wait) addRunDependency('fh-models');
+    fhModels.available.then((ok) => {
+      if (ok) ENV.FH_MODELS = '1';
+      alog('hazard models: ' + (ok ? 'in workers of their own' : 'not part of this page'));
+      if (wait) removeRunDependency('fh-models');
+    });
   }],
   print: (t) => console.log(t),
   printErr: (t) => { console.warn(t); lastErr = String(t).slice(0, 300); },

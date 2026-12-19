@@ -748,7 +748,7 @@ inline void Feature::AS_RemoveShape(int i)
 
     }else {
 
-        ff_error = "Can remove shape from feature, index out of bounds";
+        FFLastError() = "Can remove shape from feature, index out of bounds";
 
     }
 }
@@ -1144,7 +1144,7 @@ inline OGRFeature * ToGDALFeature(OGRFeature * to,Feature * f)
         OGRGeometry * g = ToGDALShape(f->GetShape(i));
         if(g == nullptr)
         {
-            ff_error = ("Could not create gdal geometry from shape");
+            FFLastError() = ("Could not create gdal geometry from shape");
             continue;
         }
         if(!g->IsValid())

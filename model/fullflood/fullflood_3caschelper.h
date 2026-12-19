@@ -568,6 +568,7 @@ struct FFCacheSCList
     std::vector<FFCacheItem> targets;
 };
 
+//the lists of the cached supercells of one outer timestep (FFSolverWork::cache, fullflood_svsolve.h)
 struct FFCacheLists
 {
     //only set by the solver while the lists are valid
@@ -578,16 +579,15 @@ struct FFCacheLists
     std::vector<FFCacheSCList> sc;
 };
 
-inline FFCacheLists & GetFFCacheLists()
+//lists of cached supercell (r,c) with supercell size dx, or nullptr when there are none (then use the recursive functions;
+//cache nullptr: outside a solve)
+inline const FFCacheSCList * GetCacheSCList(const FFCacheLists * cache, int r, int c, float dx)
 {
-    static FFCacheLists cl;
-    return cl;
-}
-
-//lists of cached supercell (r,c) with supercell size dx, or nullptr when there are none (then use the recursive functions)
-inline const FFCacheSCList * GetCacheSCList(int r, int c, float dx)
-{
-    FFCacheLists &cl = GetFFCacheLists();
+    if(cache == nullptr)
+    {
+        return nullptr;
+    }
+    const FFCacheLists &cl = *cache;
     if(!cl.active || dx != cl.dx || r < 0 || c < 0 || r >= cl.nr || c >= cl.nc)
     {
         return nullptr;
@@ -719,14 +719,14 @@ inline void ForEachCacheEdgeTarget(const FFCacheSCList * s, int k, double _dt, f
  * between wet and dry, and the result is then exact. s_min is the lowest shift threshold of the subcells.
  * With a tilt (tx,ty), the threshold of each subcell is lowered by its tilt (see GetCacheLeafState).
  */
-inline float SolveCacheLevelShift(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx, double vol, float dl_guess, double s_min, double a_valid, float tx = 0.0f, float ty = 0.0f)
+inline float SolveCacheLevelShift(std::vector<std::vector<GeoMapf *>> &flowstates, const FFCacheLists * cache, int r, int c, float dx, double vol, float dl_guess, double s_min, double a_valid, float tx = 0.0f, float ty = 0.0f)
 {
     if(vol <= 0.0 || s_min > 0.5 * FF_CACHE_SBLOCKED)
     {
         return (float)(std::min(s_min,0.0));
     }
     bool tilted = tx != 0.0f || ty != 0.0f;
-    const FFCacheSCList * scl = GetCacheSCList(r,c,dx);
+    const FFCacheSCList * scl = GetCacheSCList(cache,r,c,dx);
     if(tilted)
     {
         //lowest threshold including the tilt

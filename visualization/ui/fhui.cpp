@@ -913,9 +913,10 @@ bool BeginSection(const char * id, const char * icon, const char * title, const 
     ImDrawList * dl = ImGui::GetWindowDrawList();
     float w = std::max(1.0f,ImGui::GetContentRegionAvail().x);
     float sp = ImGui::GetStyle().ItemSpacing.y;
-    if(level == 0) ImGui::Dummy(ImVec2(0.0f,2.0f * s));
+    // (compact rows; fingers get the room of the former ones)
+    if(level == 0 && Touch()) ImGui::Dummy(ImVec2(0.0f,2.0f * s));
     ImVec2 pos = ImGui::GetCursorScreenPos();
-    float h = level == 0? ImGui::GetFrameHeight() + 8.0f * s : ImGui::GetFrameHeight();
+    float h = level == 0? ImGui::GetFrameHeight() + (Touch()? 8.0f : 3.0f) * s : ImGui::GetFrameHeight();
     // the line above: half way between this row and the item before it, so rows next to each other share one line
     if(level == 0) dl->AddLine(ImVec2(pos.x,pos.y - sp * 0.5f),ImVec2(pos.x + w,pos.y - sp * 0.5f),Col(s_Palette.border),1.0f);
     ImGui::PushID(id);

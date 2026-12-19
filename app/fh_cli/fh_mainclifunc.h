@@ -75,18 +75,18 @@ inline int fhmainclifunc(int argc, const char ** argv)
     // Parse arguments
     if (parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "Use -help for an explanation on usage" << std::endl;
         return -1;
     }
 
     if (g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }
     else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 #if FF_HAS_OMP
@@ -97,13 +97,8 @@ inline int fhmainclifunc(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores", 0));
         FF::cout << "Setting threads to " << g_parser.GetValueI("cores", 0) << std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of threads: " << omp_get_num_threads() << " (hardware concurrency: " << std::thread::hardware_concurrency() << ")" << std::endl;
-        }
-    }
+    // (the threads a parallel loop of this thread gets)
+    FF::coutI << "Number of threads: " << omp_get_max_threads() << " (hardware concurrency: " << std::thread::hardware_concurrency() << ")" << std::endl;
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -171,6 +166,8 @@ inline int fhmainclifunc(int argc, const char ** argv)
 
     if (dosim)
     {
+        // (a run inside FastHazard that was asked to stop: common/ffrun.h)
+        if(FFRunStopped()) return -1;
         if (FHCallModel(input, false) < 0)
         {
             FF::coutE << "Error while executing FastHeat model." << std::endl;
@@ -183,6 +180,7 @@ inline int fhmainclifunc(int argc, const char ** argv)
     }
 
     // Write output files to disk
+    if(FFRunStopped()) return -1;
     if (FHOutputResults(g_parser, input) < 0)
     {
         FF::coutE << "Error while writing FastHeat model outputs." << std::endl;
@@ -192,7 +190,7 @@ inline int fhmainclifunc(int argc, const char ** argv)
     {
         auto t2 = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-        std::cout << "FastHeat duration: " << ms_double.count() / 1000.0 << " s\n";
+        FF::coutI << "FastHeat duration: " << ms_double.count() / 1000.0 << " s\n";
     }
 
     return 0;

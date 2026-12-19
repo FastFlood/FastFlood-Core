@@ -30,7 +30,7 @@
 #include "pedotransfer.h"
 
 int main() {
-  printf("Loaded wasm module for fastrocks algorithm\n");
+  FF_PRINTF("Loaded wasm module for fastrocks algorithm\n");
   return 0;
 }
 
@@ -345,7 +345,7 @@ FF::cout << "test1 "<< std::endl;
 
      std::vector<GeoMapf *> dinf;
      
-      workers1.push_back(std::thread([in_dx,&dinf,delta,DEM, iters]()
+      workers1.push_back(FFRunThread([in_dx,&dinf,delta,DEM, iters]()
       {
         dinf =  GetDInfiniteNetwork(DEM,delta,iters);
       }));
@@ -357,7 +357,7 @@ FF::cout << "test1 "<< std::endl;
     float total_failure_vol = 0.0;
     float total_acc_travel_vol = 0.0;
 
-      workers1.push_back(std::thread([&total_failure_pixels, &total_failure_vol, &total_acc_travel_vol, in_dx,&SourceH, &SourceONE, F, S,DEM, iters]()
+      workers1.push_back(FFRunThread([&total_failure_pixels, &total_failure_vol, &total_acc_travel_vol, in_dx,&SourceH, &SourceONE, F, S,DEM, iters]()
       {
         float dx = in_dx;
         //#pragma omp parallel for collapse(2)
@@ -397,7 +397,7 @@ FF::cout << "test2 "<< std::endl;
   if(do_depressions)
   {
 //printf("do clump etc.. \n");
-      workers1.push_back(std::thread([in_dx,&depressioncvols,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,N,iters]()
+      workers1.push_back(FFRunThread([in_dx,&depressioncvols,&depressionvols,&depressionids,&DEMDID,DEM,&DEMD,&DEMDM,N,iters]()
       {
 
         float dx = in_dx;

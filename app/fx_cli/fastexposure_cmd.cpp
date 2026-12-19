@@ -126,7 +126,7 @@ int main(int argc, const char ** argv)
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         return -1;
     }
@@ -134,10 +134,10 @@ int main(int argc, const char ** argv)
 
     if(g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 
@@ -151,15 +151,8 @@ int main(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores",0));
         FF::cout << "try setting threads to"<< g_parser.GetValueI("cores",0)<<std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of threads: " << omp_get_num_threads() << " " << std::thread::hardware_concurrency() << std::endl;
-
-        }
-
-    }
+    // (the threads a parallel loop of this thread gets)
+    FF::coutI << "Number of threads: " << omp_get_max_threads() << " " << std::thread::hardware_concurrency() << std::endl;
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -194,7 +187,7 @@ int main(int argc, const char ** argv)
         I1 = LoadFFInputMap(g_parser.GetValue("i1",0));
         if(!I1)
         {
-            ff_error = "Error while reading i1 raster: " + g_parser.GetValue("i1",0);
+            FFLastError() = "Error while reading i1 raster: " + g_parser.GetValue("i1",0);
 
             FF::coutI << "Error while reading i1 raster: " + g_parser.GetValue("i1",0) << std::endl;
             return 1;
@@ -205,7 +198,7 @@ int main(int argc, const char ** argv)
         I2 = LoadFFInputMap(g_parser.GetValue("i2",0));
         if(!I2)
         {
-            ff_error = "Error while reading i2 raster: " + g_parser.GetValue("i2",0);
+            FFLastError() = "Error while reading i2 raster: " + g_parser.GetValue("i2",0);
             FF::coutI << "Error while reading i2 raster: " + g_parser.GetValue("i2",0) << std::endl;
             return 1;
         }
@@ -215,7 +208,7 @@ int main(int argc, const char ** argv)
         I3 = LoadFFInputMap(g_parser.GetValue("i3",0));
         if(!I3)
         {
-            ff_error = "Error while reading i3 raster: " + g_parser.GetValue("i3",0);
+            FFLastError() = "Error while reading i3 raster: " + g_parser.GetValue("i3",0);
             FF::coutI << "Error while reading i3 raster: " + g_parser.GetValue("i3",0) << std::endl;
             return 1;
         }
@@ -230,7 +223,7 @@ int main(int argc, const char ** argv)
     }
 
     if (!I1 && !I2 && !I3) {
-        ff_error = "Error while reading i rasters, non provided " ;
+        FFLastError() = "Error while reading i rasters, non provided " ;
         FF::coutI << "Error while reading i rasters, non provided " << std::endl;
         return 1;
     }
@@ -285,7 +278,7 @@ int main(int argc, const char ** argv)
 
          /* Getting number of milliseconds as a double. */
          std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-         std::cout << "duration to downloads done: " <<  ms_double.count()/ 1000.0<< " s\n";
+         FF::coutI << "duration to downloads done: " <<  ms_double.count()/ 1000.0<< " s\n";
      }
 
 
@@ -325,22 +318,22 @@ int main(int argc, const char ** argv)
 
          /* Getting number of milliseconds as a double. */
          std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-         std::cout << "duration to rasterization done: " <<  ms_double.count()/ 1000.0<< " s\n";
+         FF::coutI << "duration to rasterization done: " <<  ms_double.count()/ 1000.0<< " s\n";
      }
 
     std::vector<float> threshold = {1.0f * (float)impact_threshold, 2.0f * (float)impact_threshold, 5.0f * (float)impact_threshold, 10.0f * (float)impact_threshold, 20.0f * (float)impact_threshold, 50.0f * (float)impact_threshold};
     std::vector<int> count = FastRisk::ComputeThresholdCounts(build, "i1", threshold);
     std::vector<int> count_r = FastRisk::ComputeThresholdCounts(roads, "i1", threshold);
 
-    std::cout << "Thresholded impact numbers buildings: " << std::endl;
+    FF::coutI << "Thresholded impact numbers buildings: " << std::endl;
     for(size_t i = 0; i < threshold.size(); i++)
     {
-        std::cout << "Threshold " << threshold[i] << " count " << count[i] << std::endl;
+        FF::coutI << "Threshold " << threshold[i] << " count " << count[i] << std::endl;
     }
-    std::cout << "Thresholded impact numbers roads: " << std::endl;
+    FF::coutI << "Thresholded impact numbers roads: " << std::endl;
     for(size_t i = 0; i < threshold.size(); i++)
     {
-        std::cout << "Threshold " << threshold[i] << " count " << count_r[i] << std::endl;
+        FF::coutI << "Threshold " << threshold[i] << " count " << count_r[i] << std::endl;
     }
 
 
@@ -349,7 +342,7 @@ int main(int argc, const char ** argv)
 
          /* Getting number of milliseconds as a double. */
          std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-         std::cout << "duration to stats done: " <<  ms_double.count()/ 1000.0<< " s\n";
+         FF::coutI << "duration to stats done: " <<  ms_double.count()/ 1000.0<< " s\n";
      }
 
     //export as gpkg
@@ -384,7 +377,7 @@ int main(int argc, const char ** argv)
 
          /* Getting number of milliseconds as a double. */
          std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-         std::cout << "duration to file output done: " <<  ms_double.count()/ 1000.0<< " s\n";
+         FF::coutI << "duration to file output done: " <<  ms_double.count()/ 1000.0<< " s\n";
      }
 
 
@@ -414,7 +407,7 @@ int main(int argc, const char ** argv)
 
         /* Getting number of milliseconds as a double. */
         std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-        std::cout << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
+        FF::coutI << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
     }
 
 

@@ -1,4 +1,5 @@
 // FastHeat: the extreme temperatures (ERA5-Land GEV) and their change with the climate (CMIP6) (declared in fastmodelheat.h)
+#include "../../common/ffrunasync.h"
 #include "fastmodelheat.h"
 
 void LogDomainTemperatureStats(const std::shared_ptr<GeoMapf>& temp_map, double return_period)
@@ -82,9 +83,9 @@ std::shared_ptr<GeoMapf> FetchERA5LGEVTemperature(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1);
     };
 
-    auto fut_mu = std::async(std::launch::async, fetch_cog_region, url_mu);
-    auto fut_sigma = std::async(std::launch::async, fetch_cog_region, url_sigma);
-    auto fut_xi = std::async(std::launch::async, fetch_cog_region, url_xi);
+    auto fut_mu = FFRunAsync(fetch_cog_region, url_mu);
+    auto fut_sigma = FFRunAsync(fetch_cog_region, url_sigma);
+    auto fut_xi = FFRunAsync(fetch_cog_region, url_xi);
 
     auto region_mu = fut_mu.get();
     auto region_sigma = fut_sigma.get();
@@ -323,17 +324,17 @@ std::shared_ptr<GeoMapf> FetchTemperatureClimateDeltaMap(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, band_1based);
     };
 
-    auto fut_2050_q50 = std::async(std::launch::async, fetch_cog_band, b2050_q50);
-    auto fut_2070_q50 = std::async(std::launch::async, fetch_cog_band, b2070_q50);
-    auto fut_2090_q50 = std::async(std::launch::async, fetch_cog_band, b2090_q50);
+    auto fut_2050_q50 = FFRunAsync(fetch_cog_band, b2050_q50);
+    auto fut_2070_q50 = FFRunAsync(fetch_cog_band, b2070_q50);
+    auto fut_2090_q50 = FFRunAsync(fetch_cog_band, b2090_q50);
 
-    auto fut_2050_q15 = std::async(std::launch::async, fetch_cog_band, b2050_q15);
-    auto fut_2070_q15 = std::async(std::launch::async, fetch_cog_band, b2070_q15);
-    auto fut_2090_q15 = std::async(std::launch::async, fetch_cog_band, b2090_q15);
+    auto fut_2050_q15 = FFRunAsync(fetch_cog_band, b2050_q15);
+    auto fut_2070_q15 = FFRunAsync(fetch_cog_band, b2070_q15);
+    auto fut_2090_q15 = FFRunAsync(fetch_cog_band, b2090_q15);
 
-    auto fut_2050_q85 = std::async(std::launch::async, fetch_cog_band, b2050_q85);
-    auto fut_2070_q85 = std::async(std::launch::async, fetch_cog_band, b2070_q85);
-    auto fut_2090_q85 = std::async(std::launch::async, fetch_cog_band, b2090_q85);
+    auto fut_2050_q85 = FFRunAsync(fetch_cog_band, b2050_q85);
+    auto fut_2070_q85 = FFRunAsync(fetch_cog_band, b2070_q85);
+    auto fut_2090_q85 = FFRunAsync(fetch_cog_band, b2090_q85);
 
     auto r2050_q50 = fut_2050_q50.get();
     auto r2070_q50 = fut_2070_q50.get();

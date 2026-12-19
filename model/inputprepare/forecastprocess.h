@@ -62,7 +62,7 @@ inline std::vector<std::shared_ptr<GeoMapf>> GetLUManningMaps(std::shared_ptr<Ge
 inline std::vector<std::shared_ptr<GeoMapf>> GetSoilMaps(std::shared_ptr<GeoMapf> DEM, std::string token, std::string customurl = "")
 {
 
-    std::cout << "do infil "<< std::endl;
+    FF::coutI << "do infil "<< std::endl;
     std::vector<GeoMapf *> d_silt = GetAndWarpRTMap(DEM.get(),"soilprop_l2_silt",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
     std::vector<GeoMapf *> d_sand = GetAndWarpRTMap(DEM.get(),"soilprop_l2_sand",{9,8,7,6,5},token,"bicubic",true,1e-30,customurl);
     //std::vector<GeoMapf *> d_clay = GetAndWarpRTMap(DEM.get(),"soilprop_clay",{10,9,8,7,6,5},g_input.ff_input_token,"bicubic",true,1e-30,customurl);

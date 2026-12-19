@@ -203,6 +203,12 @@ inline void AddCLOptions(ArgParser &g_parser)
     g_parser.AddOption("whinitial","Initial water height to be added for every location (Only in combination with dynamic)",1,{"DOUBLE"},{"Initial water height (m)"},false);
     g_parser.AddOption("wave","Use inland wave decay estimation (in alpha)",2,{"DOUBLE","DOUBLE"},{"The wave height aspect to add to the coastal boundary condition (m)","The frequency of the waves in (1/s), should be around 0.05-0.2 for wind driven coastal waves, and closer to 0.01 - 0.0001 for tsunami or tidal waves respectively"},false);
     g_parser.AddOption("ocean","Use an ocean boundary condition",1,{"DOUBLE"},{"The ocean boundary condition height (m)"},false);
+    g_parser.AddOption("d_wave","Waves raised by the wind at the coast, estimated automatically: the wind of the return period of the storm (of -d_ocean, else of -autohazard; the 12 directions it can come from), over the fetch and depth of the sea from the global bathymetry (ETOPO 2022). The waves break on the depth where they enter the model, decay over the land and raise the sea (wave setup). -wave replaces them",0,{},{},false);
+    g_parser.AddOption("wavewind","The wind speed over the sea for the waves (m/s at 10 m), instead of the downloaded wind of the return period; with -wavefetch nothing is downloaded",1,{"DOUBLE"},{"Wind speed (m/s)"},false);
+    g_parser.AddOption("wavedir","The direction the wind of the waves comes from (degrees from north, clockwise), instead of the direction with the highest waves",1,{"DOUBLE"},{"Direction (degrees)"},false);
+    g_parser.AddOption("wavefetch","The fetch of the waves: the distance over open sea the wind blows over (km), instead of the fetch measured on the bathymetry",1,{"DOUBLE"},{"Fetch (km)"},false);
+    g_parser.AddOption("wavedepth","The mean depth of the sea over the fetch (m), instead of the depth of the bathymetry",1,{"DOUBLE"},{"Depth (m)"},false);
+    g_parser.AddOption("bathyurl","Another copy of the global bathymetry (ETOPO 2022 15 arc second tiles) for the waves: an address with {NW} for the north-west corner of a tile (N45E000), or a folder with the tiles",1,{"STRING"},{"url template or folder"},false);
     g_parser.AddOption("d_ocean","Auto download an ocean boundary condition",1,{"INT"},{"The return period in years, must be >=2 and <= 1000"},false);
     g_parser.AddOption("dur","Event duration in hours",1,{"DOUBLE"},{"Duration in hours"},false);
     g_parser.AddOption("designdatadur","Event duration in hours",1,{"DOUBLE"},{"Duration in hours"},false);

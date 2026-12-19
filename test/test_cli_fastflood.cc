@@ -147,7 +147,7 @@ TEST(FastFloodCLISuite, OnlineAutoHazardFlashAndRiver)
     std::vector<std::string> rest = {"flashfloodfluvialflood","100","medium","-p24h","-osmchanshape","-precalib",
                                      "-whout",dir + "/flooddepth.tif","-qout",dir + "/discharge.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    ASSERT_EQ(FastFlood(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/flooddepth.tif"));
     EXPECT_TRUE(FHTestOutputOk(dir + "/discharge.tif"));
     // medium detail for 3.5 km: cells of metres to tens of metres, not of zero or of kilometres
@@ -173,7 +173,7 @@ TEST(FastFloodCLISuite, OnlineAutoHazardLowDetail)
     for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
     std::vector<std::string> rest = {"flashflood","10","low","-whout",dir + "/wh.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    ASSERT_EQ(FastFlood(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/wh.tif"));
 }
 
@@ -186,7 +186,66 @@ TEST(FastFloodCLISuite, OnlinePreparedInputs)
     for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
     std::vector<std::string> rest = {"flashflood","100","medium","-prepareonly","-dout",dir + "/dem.tif","-manout",dir + "/man.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(FastFlood(a),0) << ff_error;
+    ASSERT_EQ(FastFlood(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/dem.tif"));
     EXPECT_TRUE(FHTestOutputOk(dir + "/man.tif"));
+}
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FastFloodCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(MainCLIFunc,"fastflood",[](const std::string & dir)
+    {
+        std::string dem = ValleyDEM(dir);
+        return std::vector<std::string>{"-sim","-dem",dem,"-man","0.05","-inf","0","-rain","50","-dur","1","-nobathest",
+                                        "-whout",dir + "/wh.tif","-qout",dir + "/q.tif","-vout",dir + "/v.tif"};
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
+}
+
+// the dynamic model too (its state, the solver and the caches of a run are its own: FF_FULLFLOODT)
+TEST(FastFloodCLISuite, InAppParallelDynamicRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(MainCLIFunc,"fastflood_dynamic",[](const std::string & dir)
+    {
+        std::string dem = ValleyDEM(dir);
+        return std::vector<std::string>{"-sim","-dem",dem,"-man","0.05","-inf","0","-rain","50","-dur","0.25","-nobathest",
+                                        "-dynamic","0.5","2","0.01","-whout",dir + "/wh.tif","-vout",dir + "/v.tif"};
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
+}
+
+// FastWave (the coastal options of fastflood): the waves of a wind set by hand, without downloads; the sea at the coast is
+// reported as the series "Sea", and the waves flood more of the coast than the still sea level alone
+TEST(FastFloodCLISuite, WindWavesByHand)
+{
+    Offline off;
+    std::string dir = FHTestDir("ffcli_wave");
+    std::unique_ptr<GeoMapf> coast(FHTestCoast(40,80,10.0));
+    // the sea has no elevation (as in the global elevation): the sea enters from there
+    for(int r = 0; r < coast->nrRows(); r++) for(int c = 0; c < coast->nrCols(); c++) if(coast->data[r][c] < 0.0f) pcr::setMV(coast->data[r][c]);
+    std::string dem = FHTestWrite(coast.get(),dir,"coast.tif");
+    std::vector<std::string> base = {"-sim","-dem",dem,"-man","0.03","-inf","0","-rain","0","-dur","1","-nobathest","-ocean","0.5"};
+    std::vector<std::string> still = base, waves = base;
+    still.insert(still.end(),{"-whout",dir + "/wh_still.tif"});
+    waves.insert(waves.end(),{"-wavewind","25","-wavefetch","80","-wavedepth","15","-whout",dir + "/wh_waves.tif"});
+    FHTestInAppRun a = FHTestRunInApp(MainCLIFunc,[&]{ std::vector<std::string> v = {"fastflood"}; v.insert(v.end(),still.begin(),still.end()); return v; }(),dir);
+    FHTestInAppRun b = FHTestRunInApp(MainCLIFunc,[&]{ std::vector<std::string> v = {"fastflood"}; v.insert(v.end(),waves.begin(),waves.end()); return v; }(),dir);
+    ASSERT_EQ(a.code,0);
+    ASSERT_EQ(b.code,0);
+    std::string sea;
+    for(const std::string & l : b.lines) if(l.rfind("[series] Sea",0) == 0) sea = l;
+    ASSERT_FALSE(sea.empty());
+    EXPECT_NE(sea.find("Waves at the coast (m)="),std::string::npos);
+    EXPECT_NE(sea.find("Wave setup (m)="),std::string::npos);
+    EXPECT_NE(sea.find("Fetch (km)=80"),std::string::npos);
+    FHTestStats s = FHTestStatsOfFile(dir + "/wh_still.tif"), w = FHTestStatsOfFile(dir + "/wh_waves.tif");
+    ASSERT_GT(s.n,(size_t)(0));
+    ASSERT_GT(w.n,(size_t)(0));
+    EXPECT_GT(w.mx,s.mx);
 }

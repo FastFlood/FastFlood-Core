@@ -14,6 +14,16 @@ int RunProgram(const std::vector<std::string> & args)
     a.insert(a.end(),args.begin(),args.end());
     return FHTestRunCLI(fsmainclifunc,a);
 }
+
+// an offline run on synthetic data: the stability and the runout on a valley with steep sides (60 x 80 cells of 10 m),
+// heavy rain on a thin, weak soil
+std::vector<std::string> OfflineArgs(const std::string & dir)
+{
+    std::unique_ptr<GeoMapf> dem(FHTestValley(60,80,10.0,true));
+    std::string d = FHTestWrite(dem.get(),dir,"dem.tif");
+    return {"-dem",d,"-rain","100","-coh","2","-ifa","25","-soildepth","2","-sim_stability","-sim_runout",
+            "-fosout",dir + "/fos.tif","-hmaxout",dir + "/hmax.tif"};
+}
 }
 
 TEST(FastslideCLISuite, Help)
@@ -37,6 +47,26 @@ TEST(FastslideCLISuite, OnlineAutoHazard)
     for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
     std::vector<std::string> rest = {"all","50","low","-fosout",dir + "/fos.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    ASSERT_EQ(RunProgram(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/fos.tif"));
+}
+
+TEST(FastslideCLISuite, OfflineRun)
+{
+    std::string dir = FHTestDir("fastslide_run");
+    FHTestOffline() = true;
+    int r = RunProgram(OfflineArgs(dir));
+    FHTestOffline() = false;
+    ASSERT_EQ(r,0) << FFLastError();
+    EXPECT_TRUE(FHTestOutputOk(dir + "/fos.tif"));
+}
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FastslideCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(fsmainclifunc,"fastslide",OfflineArgs);
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
 }

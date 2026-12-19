@@ -948,7 +948,6 @@ namespace FastNoiseModel
                                       allReflHits[dIdx],
                                       allDirDay[dIdx], allDirEv[dIdx], allDirNi[dIdx]);
                 });
-                GetTPool().waitext();
 
                 // Accumulate all 16 directional passes into global maps in parallel across rows
                 GetTPool().parallel_for(0, rows, [&](int r) {
@@ -968,7 +967,6 @@ namespace FastNoiseModel
                         }
                     }
                 });
-                GetTPool().waitext();
 
                 if (recordReflections) {
                     for (int d = 0; d < 16; ++d) {
@@ -1045,7 +1043,6 @@ namespace FastNoiseModel
                                       reflDirHits[dIdx],
                                       reflDirDay[dIdx], reflDirEv[dIdx], reflDirNi[dIdx]);
                 });
-                GetTPool().waitext();
 
                 // Accumulate reflections into global maps and accumRefl in parallel
                 GetTPool().parallel_for(0, rows, [&](int r) {
@@ -1066,7 +1063,6 @@ namespace FastNoiseModel
                         }
                     }
                 });
-                GetTPool().waitext();
 
                 if (recordReflections) {
                     for (int d = 0; d < 16; ++d) {
@@ -1139,7 +1135,6 @@ namespace FastNoiseModel
                     }
                 }
             });
-            GetTPool().waitext();
         }
 
         // 8. Post-process: Convert accumulated linear energy + background noise to decibels
@@ -1177,7 +1172,6 @@ namespace FastNoiseModel
                 mapLDen->data[r][c] = static_cast<float>(totLden);
             }
         });
-        GetTPool().waitext();
 
         auto tEnd = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double> elapsed = tEnd - tStart;

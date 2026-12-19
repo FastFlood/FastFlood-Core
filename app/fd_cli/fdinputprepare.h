@@ -5,6 +5,7 @@
 #ifndef FDINPUTPREPARE_H
 #define FDINPUTPREPARE_H
 
+#include "../../common/ffrunasync.h"
 #include <iostream>
 #include <memory>
 #include <string>
@@ -615,9 +616,9 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
             int out_w = std::max(2, static_cast<int>(std::ceil(std::abs(req_brx - req_ulx) / dx)));
             int out_h = std::max(2, static_cast<int>(std::ceil(std::abs(req_uly - req_bry) / dy)));
 
-            auto fut_a = std::async(std::launch::async, [&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1); });
-            auto fut_b = std::async(std::launch::async, [&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 2); });
-            auto fut_g = std::async(std::launch::async, [&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 3); });
+            auto fut_a = FFRunAsync([&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1); });
+            auto fut_b = FFRunAsync([&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 2); });
+            auto fut_g = FFRunAsync([&]() { return cog->GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 3); });
 
             auto reg_a = fut_a.get();
             auto reg_b = fut_b.get();
@@ -893,7 +894,7 @@ inline int FDInputPrepare(ArgParser &parser, FDInputs &input)
     std::vector<std::future<FDInputs::EventRasterData>> event_futures;
     for (int r = 1; r <= num_events; ++r)
     {
-        event_futures.push_back(std::async(std::launch::async, load_single_event, r));
+        event_futures.push_back(FFRunAsync(load_single_event, r));
     }
 
     bool all_events_ok = true;

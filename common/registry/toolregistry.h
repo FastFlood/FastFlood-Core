@@ -341,12 +341,23 @@ inline ToolObserver & GetToolObserver()
     return o;
 }
 
+// a table of numbers a tool reports while it runs, row by row (the water balance of a flood simulation, ...: the
+// "[series]" lines of a model, common/ffrun.h); the first column is the x of a chart
+struct ToolSeries
+{
+    std::string name;
+    std::vector<std::string> columns;
+    std::vector<std::vector<double>> rows;
+};
+
 class ToolContext
 {
     mutable std::mutex m_Mutex;
     std::vector<std::string> m_Log;
     std::string m_Status;
     std::vector<std::shared_ptr<DataItem>> m_Outputs;
+    std::vector<ToolSeries> m_Series;
+    size_t m_SeriesRows = 0;   // (rows added, for a view that redraws only when there are new ones)
 
 public:
     ToolArgs args;
@@ -399,6 +410,38 @@ public:
     }
     size_t LogSize() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Log.size(); }
     std::vector<std::shared_ptr<DataItem>> Outputs() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Outputs; }
+
+    // a row of a series (made by its first row, whose columns it keeps; a row with other columns starts it again). A
+    // long series keeps every second row when it reaches 4000, so a chart of a long run stays light
+    void AddSeriesRow(const std::string & name, const std::vector<std::pair<std::string,double>> & values)
+    {
+        if(values.empty()) return;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        auto it = std::find_if(m_Series.begin(),m_Series.end(),[&name](const ToolSeries & t) { return t.name == name; });
+        if(it == m_Series.end())
+        {
+            m_Series.push_back(ToolSeries{name,{},{}});
+            it = m_Series.end() - 1;
+        }
+        std::vector<std::string> cols;
+        std::vector<double> row;
+        for(const auto & v : values) { cols.push_back(v.first); row.push_back(v.second); }
+        if(cols != it->columns)
+        {
+            it->columns = cols;
+            it->rows.clear();
+        }
+        if(it->rows.size() >= 4000)
+        {
+            std::vector<std::vector<double>> half;
+            for(size_t i = 0; i < it->rows.size(); i += 2) half.push_back(std::move(it->rows[i]));
+            it->rows = std::move(half);
+        }
+        it->rows.push_back(std::move(row));
+        m_SeriesRows++;
+    }
+    std::vector<ToolSeries> Series() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_Series; }
+    size_t SeriesRows() const { std::lock_guard<std::mutex> lock(m_Mutex); return m_SeriesRows; }
 
     // an output of the tool, added to the catalog (when add_to_catalog) and to the outputs of the run
     void AddOutput(const std::shared_ptr<DataItem> & item)

@@ -197,8 +197,8 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_hillshade(float*ret,float*data, int w, 
 		}
 	}
 	
-	printf("Hillshade cal min: %f  \n", MinV);
-	printf("Hillshade cal max: %f  \n", MaxV);
+	FF_PRINTF("Hillshade cal min: %f  \n", MinV);
+	FF_PRINTF("Hillshade cal max: %f  \n", MaxV);
 
 	for(int r = 0; r < h; r++)
 	{

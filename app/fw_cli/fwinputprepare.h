@@ -177,7 +177,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
                 kmeters_size = 100;
             }
 
-            std::cout << "kmeters_size " << kmeters_size <<std::endl;
+            FF::coutI << "kmeters_size " << kmeters_size <<std::endl;
             if(parser.GetValue("autodem",4) == "veryhigh")
             {
                 if(kmeters_size > 128.0 * 4.0)

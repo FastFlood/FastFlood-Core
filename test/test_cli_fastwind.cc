@@ -82,7 +82,7 @@ TEST(FastwindCLISuite, OnlineAutoHazard)
     for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
     std::vector<std::string> rest = {"wind","50","low","-vtotout",dir + "/v.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    ASSERT_EQ(RunProgram(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/v.tif"));
 }
 
@@ -106,4 +106,17 @@ TEST(FastwindCLISuite, OfflineDynamicRun)
     EXPECT_GT(s20.mean(),6.0);
     EXPECT_LT(s20.mean(),20.0);
     EXPECT_LT(s2.mean(),s20.mean());
+}
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FastwindCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(fwmainclifunc,"fastwind",[](const std::string & dir)
+    {
+        return Args(dir,Inputs(dir));
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
 }

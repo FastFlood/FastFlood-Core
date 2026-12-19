@@ -87,7 +87,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
             }
         }
     });
-    GetTPool().waitext();
 
     for(int i = 0; i < iter; i++)
     {
@@ -248,7 +247,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
                     }
                 }
             });
-            GetTPool().waitext();
 
         }else {
             GetTPool().parallel_for(0,DEM->nrRows(),[&](int r)
@@ -398,7 +396,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
                     }
                 }
             });
-            GetTPool().waitext();
 
 
         }
@@ -410,7 +407,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
                 map->data[r][c] = map2->data[r][c];
             }
         });
-        GetTPool().waitext();
 
     }
 
@@ -418,7 +414,7 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
     if(ocean > 0)
     {
     
-        printf("ocean level %g", ocean_level);
+        FF_PRINTF("ocean level %g", ocean_level);
         GeoMapf * WHO = do_fill_ocean(DEM,ocean_level,40);
 
         GetTPool().parallel_for(0,DEM->nrRows(),[&](int r) {
@@ -430,7 +426,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
                     }
                 }
         });
-        GetTPool().waitext();
         delete WHO;
     }
 
@@ -447,7 +442,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_upscale(
                     }
                 }
         });
-        GetTPool().waitext();
 
 
     //finally re-enforce potential coastal boundary condition

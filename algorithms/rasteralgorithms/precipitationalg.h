@@ -52,7 +52,7 @@ inline std::tuple<float,float,float> GetRainShapeDur(std::vector<float> time_hou
 
     }
 
-    std::cout << " time range for duration max: "  << time_hour[i_start] << "  "  << time_hour[i_end] << std::endl;
+    FF::coutI << " time range for duration max: "  << time_hour[i_start] << "  "  << time_hour[i_end] << std::endl;
 
     //now get the standard deviation and the mean within this
 

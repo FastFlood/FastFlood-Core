@@ -162,7 +162,7 @@ inline std::shared_ptr<GeoMapf> DownloadAndParseDEM(const std::string &name, std
     int i_chosen = res_level;
 
     if(!res_found){
-        ff_error = "Specified resolution for dem download is not recognized, pick any of {\"2.5m\",\"5m\",\"10m\",\"20m\",\"40m\",\"80m\",\"150m\",\"300m\",\"600m\",\"1200m\"}";
+        FFLastError() = "Specified resolution for dem download is not recognized, pick any of {\"2.5m\",\"5m\",\"10m\",\"20m\",\"40m\",\"80m\",\"150m\",\"300m\",\"600m\",\"1200m\"}";
         return std::shared_ptr<GeoMapf>(ret);
     }
 

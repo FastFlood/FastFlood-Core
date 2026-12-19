@@ -138,7 +138,7 @@ inline double GetAverageFractionalDeviation(GeoMapf * q_obs, GeoMapf * q_model)
             {
                 double qobs = q_obs->data[r][c];
                 double qmodel = q_model->data[r][c];
-                std::cout << "compare discharge/wh for calibration " << qobs << " " << qmodel << std::endl;
+                FF::coutI << "compare discharge/wh for calibration " << qobs << " " << qmodel << std::endl;
                 double ratio = std::max(qobs/std::max(1e-12,qmodel),
                                         qmodel/std::max(1e-12,qobs));
                 ratio_final += ratio;

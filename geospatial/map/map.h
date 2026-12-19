@@ -2251,7 +2251,6 @@ GeoMap<T> MapArithmatic(const GeoMap<T> &map1,const GeoMap<T> &map2,const Callab
 
     });
 
-    GetTPool().waitext();
 
 #endif
 
@@ -2296,7 +2295,6 @@ GeoMap<T> MapRealArithmatic(const GeoMap<T> &map1,const G &map2,const Callable &
         }
 
     });
-    GetTPool().waitext();
 
 #endif
 
@@ -2344,7 +2342,6 @@ void MapArithmaticInPlace(GeoMap<T> &map1,const GeoMap<T> &map2,const Callable &
         }
 
     });
-    GetTPool().waitext();
 
 #endif
 
@@ -2388,7 +2385,6 @@ void MapRealArithmaticInPlace(GeoMap<T> &map1,const T &map2,const Callable &f)
         }
 
     });
-    GetTPool().waitext();
 
 #endif
 
@@ -2430,7 +2426,6 @@ GeoMap<T> CallMapSingleFunc(const GeoMap<T> & m,const Callable &f)
         }
 
     });
-    GetTPool().waitext();
 
 #endif
 

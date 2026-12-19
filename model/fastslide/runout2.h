@@ -4,6 +4,7 @@
 #define NUM_ITERS_LANDSLIDE_MOMENTUM 10
 
 #include "../model/fastflood/flowwidth.h"
+#include "../../common/ffrun.h"
 #include <cmath>
 #include <algorithm>
 #include <vector>
@@ -801,6 +802,7 @@ inline void RunoutDepositSpreadFlow(GeoMapf * DEP, GeoMapf * FH, float h_min, in
     GeoMapf * DN = DEP->GetCopy();
     for(int iter = 0; iter < iters; iter++)
     {
+        if(FFRunStopped()) break;
         #pragma omp parallel for
         for(int r = 0; r < rows; r++)
         {
@@ -1013,6 +1015,7 @@ inline void RunoutDepositRelax(GeoMapf * DEM, GeoMapf * DEP, GeoMapf * MU, float
 
     for(int iter = 0; iter < iter_max; iter++)
     {
+        if(FFRunStopped()) break;
         //cells with a deposit
         active.clear();
         for(int r = 0; r < rows; r++)

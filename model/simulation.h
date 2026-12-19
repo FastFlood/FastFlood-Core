@@ -367,7 +367,7 @@ public:
         m_RunAfterInit = run;
         m_State = (int)(State::Starting);
         m_Ctx->Log("Setting up " + type->tool.name);
-        m_Thread = std::thread([this]()
+        m_Thread = FFRunThread([this]()
         {
             bool ok = false;
             try

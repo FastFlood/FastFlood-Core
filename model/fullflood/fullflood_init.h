@@ -12,10 +12,8 @@
 #include "../algorithms/rasteralgorithms/demproc.h"
 #include "../common/defines.h"
 
-extern "C"
-{
-
-inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_init(
+//the dynamic model of a run on its state S, from the arrays of the input (the same layout as the maps: w columns, h rows)
+inline void FullFloodInitState(FF_FULLFLOODT & S,
     float*ret,float*retvx,float*retvy,float*retq,
     float*data_dem,float*data_man, float*data_rain,
     float * data_chanw, float *data_chanh,
@@ -51,18 +49,18 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_init(
 #endif
     FF::cout << " init fullflood, do sdt: " << do_sdt_act << " do_caching: " << do_cache_act << " do channel: " << (data_chanw != 0 && data_chanh != 0) << " dims: " << w << " " <<h<< std::endl;
 
-    FF_FULLFLOOD.SetIterations(in_fluxiters);
+    S.SetIterations(in_fluxiters);
 
     //channel manning, used by the kinematic wave in the channels
     if(man_chan > 0.0)
     {
-        FF_FULLFLOOD.chan_manning = man_chan;
+        S.chan_manning = man_chan;
     }
 
-    FF_FULLFLOOD.SetCoreOptions(do_sdt_act >= 1,
+    S.SetCoreOptions(do_sdt_act >= 1,
                                 do_cache_act >= 1,
                                 data_chanw != 0 && data_chanh != 0);
-   FF_FULLFLOOD.SetCoreMapsAndAllocate(
+   S.SetCoreMapsAndAllocate(
               new GeoMapf(data_dem,w,h,0.0,0.0, in_dx,- in_dx)
             , new GeoMapf(data_man,w,h,0.0,0.0, in_dx,- in_dx)
             , new GeoMapf(0,w,h,0.0,0.0, in_dx,- in_dx)
@@ -77,28 +75,27 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_init(
                grady1? new GeoMapf(grady1,w,h,0.0,0.0, in_dx,- in_dx) : nullptr,
                grady2? new GeoMapf(grady2,w,h,0.0,0.0, in_dx,- in_dx) : nullptr
                );
-    FF_FULLFLOOD.SetStormDrains(stormdraindata != nullptr? new GeoMapf(stormdraindata,w,h,0.0,0.0, in_dx,- in_dx) : nullptr);
-    FF_FULLFLOOD.SetWHInitial(wh_initial);
+    S.SetStormDrains(stormdraindata != nullptr? new GeoMapf(stormdraindata,w,h,0.0,0.0, in_dx,- in_dx) : nullptr);
+    S.SetWHInitial(wh_initial);
     if(n_culverts > 0)
     {
-        FF_FULLFLOOD.SetCulverts(n_culverts,culvert_q, culvert_fraction,
+        S.SetCulverts(n_culverts,culvert_q, culvert_fraction,
                                  culverts_source_row, culverts_source_col,
                                      culverts_target_row, culverts_target_col);
     }
     if(do_q_neg)
     {
-        FF_FULLFLOOD.SetReservoirs(shapes, points,slengths,stypes,respasscap,cap);
+        S.SetReservoirs(shapes, points,slengths,stypes,respasscap,cap);
     }
     if(do_ocean > 0.5)
     {
 
-        FF_FULLFLOOD.SetOceanBoundary(oclevel);
+        S.SetOceanBoundary(oclevel);
     }
-    FF_FULLFLOOD.SetCustomReturnPointers(ret,retvx,retvy,retq,ret_whmax,ret_vmax,ret_at);
+    S.SetCustomReturnPointers(ret,retvx,retvy,retq,ret_whmax,ret_vmax,ret_at);
     //peak discharge and the velocity at the peak velocity, as the final discharge and velocity output of the steady model
-    FF_FULLFLOOD.SetPeakReturnPointers(discharge_out,vel_x,vel_y);
+    S.SetPeakReturnPointers(discharge_out,vel_x,vel_y);
 
-}
 }
 
 #endif

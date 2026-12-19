@@ -53,19 +53,19 @@ inline ShapeFile* RasterContour(GeoMapf * m,float interval,float start = 0.0, st
                   nrCols, nrRows, nrBands, GDT_Float32, nullptr);
 
     ToGDALDataset(d,m);
-    std::cout << "rcontour 0 " << std::endl;
+    FF::coutI << "rcontour 0 " << std::endl;
     OGRSpatialReference * ref = new OGRSpatialReference(m->GetProjection().ToGDALRef());
-    std::cout << "rcontour 1 " << ref << " " <<  poDS <<  std::endl;
+    FF::coutI << "rcontour 1 " << ref << " " <<  poDS <<  std::endl;
 
     if(m->GetProjection().IsGeneric())
     {
-        std::cout << "projection is generic" << std::endl;
+        FF::coutI << "projection is generic" << std::endl;
         ref = nullptr;
     }
-    std::cout << "can create layer "<< poDS->TestCapability(ODsCCreateLayer) << std::endl;
+    FF::coutI << "can create layer "<< poDS->TestCapability(ODsCCreateLayer) << std::endl;
     OGRLayer * l = poDS->CreateLayer("Vectorize",nullptr,wkbUnknown,nullptr);
 
-    std::cout << "rcontour 1 " << std::endl;
+    FF::coutI << "rcontour 1 " << std::endl;
     if(d->GetRasterBand(1) != nullptr)
     {
         GDALContourGenerate(d->GetRasterBand(1)->ToHandle(d->GetRasterBand(1)),interval,0,0,nullptr,0,0,l->ToHandle(l),0,1,nullptr,nullptr);
@@ -73,10 +73,10 @@ inline ShapeFile* RasterContour(GeoMapf * m,float interval,float start = 0.0, st
         FF_ERROR("No rasterband to create contours from");
     }
 
-    std::cout << "rcontour 2 " << std::endl;
+    FF::coutI << "rcontour 2 " << std::endl;
     ShapeFile * res = FromGDALDataset(poDS);
 
-    std::cout << "rcontour 4 " << std::endl;
+    FF::coutI << "rcontour 4 " << std::endl;
     delete ref;
     GDALClose( (GDALDataset*) d );
     GDALClose( (GDALDataset*) poDS);

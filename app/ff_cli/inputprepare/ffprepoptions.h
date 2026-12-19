@@ -14,6 +14,7 @@ inline int FFPrepModelOptions(FFPrepContext &ctx)
     ArgParser &g_parser = ctx.g_parser;
     FFInputs &g_input = ctx.g_input;
     float &min_da_bcon = ctx.min_da_bcon;
+    FastFloodOptions &o = *g_input.ff_options;
 
     //if we calibrate, we simulate
 
@@ -28,8 +29,8 @@ inline int FFPrepModelOptions(FFPrepContext &ctx)
     }
     if(g_parser.IsArgSet("man_cscprof"))
     {
-        g_ff_manning_mult_cscprof = (float)(std::max(0.05,std::min(20.0,g_parser.GetValueD("man_cscprof",0))));
-        FF::coutI << "Manning multiplier for the cross-section conveyance: " << g_ff_manning_mult_cscprof << std::endl;
+        o.manning_mult_cscprof = (float)(std::max(0.05,std::min(20.0,g_parser.GetValueD("man_cscprof",0))));
+        FF::coutI << "Manning multiplier for the cross-section conveyance: " << o.manning_mult_cscprof << std::endl;
     }
 
 
@@ -45,74 +46,72 @@ inline int FFPrepModelOptions(FFPrepContext &ctx)
     g_input.do_depr_compensate = g_parser.IsArgSet("ddepr");
 
     g_input.do_whout = g_parser.IsArgSet("whout");
-#ifdef FF_HAS_SLOPE_USED
-    g_ff_keep_slope_used = g_parser.IsArgSet("slopeout");
+    o.keep_slope_used = g_parser.IsArgSet("slopeout");
     if(g_parser.IsArgSet("reachslope"))
     {
         int mode = (int)std::lround(g_parser.GetValueD("reachslope",0));
-        g_ff_reach_qnew = (mode <= 0)? 1e30f : (mode == 1? 1.0f : 50.0f);
+        o.reach_qnew = (mode <= 0)? 1e30f : (mode == 1? 1.0f : 50.0f);
     }
     if(g_parser.IsArgSet("backwater"))
     {
-        g_ff_backwater = (int)std::lround(std::max(0.0,std::min(2.0,g_parser.GetValueD("backwater",0))));
+        o.backwater = (int)std::lround(std::max(0.0,std::min(2.0,g_parser.GetValueD("backwater",0))));
     }
     if(g_parser.IsArgSet("predist_da"))
     {
-        g_ff_predist_da = (float)std::max(0.0,g_parser.GetValueD("predist_da",0));
+        o.predist_da = (float)std::max(0.0,g_parser.GetValueD("predist_da",0));
     }
     if(g_parser.IsArgSet("slopemin_da"))
     {
-        g_ff_slopemin_da = (float)std::max(0.0,g_parser.GetValueD("slopemin_da",0));
+        o.slopemin_da = (float)std::max(0.0,g_parser.GetValueD("slopemin_da",0));
     }
     if(g_parser.IsArgSet("sscomp_rref"))
     {
-        g_ff_sscomp_rref = (float)std::max(0.0,g_parser.GetValueD("sscomp_rref",0));
+        o.sscomp_rref = (float)std::max(0.0,g_parser.GetValueD("sscomp_rref",0));
     }
     if(g_parser.IsArgSet("sscomp_vexp"))
     {
-        g_ff_sscomp_vexp = (float)std::max(0.0,std::min(1.0,g_parser.GetValueD("sscomp_vexp",0)));
+        o.sscomp_vexp = (float)std::max(0.0,std::min(1.0,g_parser.GetValueD("sscomp_vexp",0)));
     }
     if(g_parser.IsArgSet("predist"))
     {
-        g_ff_predist = (int)std::clamp(std::lround(g_parser.GetValueD("predist",0)),1L,3L);
+        o.predist = (int)std::clamp(std::lround(g_parser.GetValueD("predist",0)),1L,3L);
     }
     if(g_parser.IsArgSet("predist_qmin"))
     {
-        g_ff_predist_qmin = (float)std::max(0.01,g_parser.GetValueD("predist_qmin",0));
+        o.predist_qmin = (float)std::max(0.01,g_parser.GetValueD("predist_qmin",0));
     }
     if(g_parser.IsArgSet("flowlen"))
     {
-        g_ff_flowlen = g_parser.GetValueD("flowlen",0) > 0.5? 1 : 0;
+        o.flowlen = g_parser.GetValueD("flowlen",0) > 0.5;
     }
     if(g_parser.IsArgSet("flatres"))
     {
-        g_ff_flatres = g_parser.GetValueD("flatres",0) > 0.5? 1 : 0;
+        o.flatres = g_parser.GetValueD("flatres",0) > 0.5;
     }
     if(g_parser.IsArgSet("riversplit"))
     {
-        g_ff_riversplit = g_parser.GetValueD("riversplit",0) > 0.5? 1 : 0;
+        o.riversplit.enabled = g_parser.GetValueD("riversplit",0) > 0.5;
     }
     if(g_parser.IsArgSet("backwater_drawdown"))
     {
-        g_ff_bw_drawdown = g_parser.GetValueD("backwater_drawdown",0) > 0.5;
+        o.bw_drawdown = g_parser.GetValueD("backwater_drawdown",0) > 0.5;
     }
     if(g_parser.IsArgSet("backwater_maxraise"))
     {
-        g_ff_bw_maxraise = (float)std::max(0.0,g_parser.GetValueD("backwater_maxraise",0));
+        o.bw_maxraise = (float)std::max(0.0,g_parser.GetValueD("backwater_maxraise",0));
     }
     if(g_parser.IsArgSet("backwater_lateral"))
     {
-        g_ff_bw_lateral_m = (float)std::max(0.0,g_parser.GetValueD("backwater_lateral",0));
+        o.bw_lateral_m = (float)std::max(0.0,g_parser.GetValueD("backwater_lateral",0));
     }
     if(g_parser.IsArgSet("backwater_qmin"))
     {
-        g_ff_bw_qmin = (float)std::max(0.0,g_parser.GetValueD("backwater_qmin",0));
+        o.bw_qmin = (float)std::max(0.0,g_parser.GetValueD("backwater_qmin",0));
     }
     if(g_parser.IsArgSet("reachslope_q"))
     {
-        g_ff_reach_qnew = (float)std::max(0.0,g_parser.GetValueD("reachslope_q",0));
+        o.reach_qnew = (float)std::max(0.0,g_parser.GetValueD("reachslope_q",0));
     }
-#endif
     g_input.name_whout = g_parser.GetValue("whout",0);
     g_input.do_vout = g_parser.IsArgSet("vout");
     g_input.name_vout = g_parser.GetValue("vout",0);

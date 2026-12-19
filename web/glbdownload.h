@@ -40,7 +40,7 @@ inline std::vector<GeoMapf*> DownloadAndParseGlobalTiledAlt(const std::string &n
     double y_degr_max = std::max(ul.y,br.y);
 
     if (debug) {
-        std::cout << "download alt: range degre: " << x_degr_min << " " << x_degr_max << " y: " << y_degr_min << " " << y_degr_max << std::endl;
+        FF::coutI << "download alt: range degre: " << x_degr_min << " " << x_degr_max << " y: " << y_degr_min << " " << y_degr_max << std::endl;
     }
 
 
@@ -112,7 +112,7 @@ inline std::vector<GeoMapf*> DownloadAndParseGlobalTiledAlt(const std::string &n
     }
 
     if (debug) {
-        std::cout << "download alt: range tile: " << tile_x_min << " " << tile_x_max << " y: " << tile_y_min << " " << tile_y_max << std::endl;
+        FF::coutI << "download alt: range tile: " << tile_x_min << " " << tile_x_max << " y: " << tile_y_min << " " << tile_y_max << std::endl;
     }
 
     //download all tiles
@@ -198,10 +198,10 @@ inline std::vector<GeoMapf*> DownloadAndParseGlobalTiledAlt(const std::string &n
     int y_degr_pix_min = std::max(0,std::min(height_tiles_pix,(int)std::ceil((90.0+y_degr_min)/degr_per_pix_y)));
 
     if (debug) {
-        std::cout << "download alt: degr per pix: " << degr_per_pix_x << " " << degr_per_pix_y << std::endl;
-        std::cout << "download alt: pxi test: " << (90.0+y_degr_max)/degr_per_pix_y << " " << (90.0+y_degr_min)/degr_per_pix_y << std::endl;
-        std::cout << "download alt: tile size: " << width_tiles_pix << " " << height_tiles_pix << std::endl;
-        std::cout << "download alt: pix range: " << x_degr_pix_min << " " << x_degr_pix_max << " " << y_degr_pix_min << " " << y_degr_pix_max << " "<<std::endl;
+        FF::coutI << "download alt: degr per pix: " << degr_per_pix_x << " " << degr_per_pix_y << std::endl;
+        FF::coutI << "download alt: pxi test: " << (90.0+y_degr_max)/degr_per_pix_y << " " << (90.0+y_degr_min)/degr_per_pix_y << std::endl;
+        FF::coutI << "download alt: tile size: " << width_tiles_pix << " " << height_tiles_pix << std::endl;
+        FF::coutI << "download alt: pix range: " << x_degr_pix_min << " " << x_degr_pix_max << " " << y_degr_pix_min << " " << y_degr_pix_max << " "<<std::endl;
   }
 
     if(y_degr_pix_min >= y_degr_pix_max)
@@ -221,10 +221,10 @@ inline std::vector<GeoMapf*> DownloadAndParseGlobalTiledAlt(const std::string &n
 
     if (debug) {
 
-        std::cout << "download alt: tile size: " << width_tiles_pix << " " << height_tiles_pix << std::endl;
-        std::cout << "download alt: pix range: " << x_degr_pix_min << " " << x_degr_pix_max << " " << y_degr_pix_min << " " << y_degr_pix_max << " "<<std::endl;
+        FF::coutI << "download alt: tile size: " << width_tiles_pix << " " << height_tiles_pix << std::endl;
+        FF::coutI << "download alt: pix range: " << x_degr_pix_min << " " << x_degr_pix_max << " " << y_degr_pix_min << " " << y_degr_pix_max << " "<<std::endl;
 
-        std::cout << "download alt: pix size: " << size_raindata_x << " " << size_raindata_y << std::endl;
+        FF::coutI << "download alt: pix size: " << size_raindata_x << " " << size_raindata_y << std::endl;
     }
 
     FF::cout << "GlobalTile Data Size: " << size_raindata_x << " " << size_raindata_y <<std::endl;

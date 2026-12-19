@@ -1,4 +1,5 @@
 // FastWildfire: the quantiles of temperature and wind (ERA5-Land) of the weather of fires (declared in fastmodelwildfire.h)
+#include "../../common/ffrunasync.h"
 #include "fastmodelwildfire.h"
 
 namespace FWFPrep
@@ -45,9 +46,9 @@ bool FetchERA5LTemperatureQuantiles(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1);
     };
 
-    auto fut_mu = std::async(std::launch::async, fetch_cog_region, url_mu);
-    auto fut_sigma = std::async(std::launch::async, fetch_cog_region, url_sigma);
-    auto fut_xi = std::async(std::launch::async, fetch_cog_region, url_xi);
+    auto fut_mu = FFRunAsync(fetch_cog_region, url_mu);
+    auto fut_sigma = FFRunAsync(fetch_cog_region, url_sigma);
+    auto fut_xi = FFRunAsync(fetch_cog_region, url_xi);
 
     auto region_mu = fut_mu.get();
     auto region_sigma = fut_sigma.get();
@@ -155,9 +156,9 @@ bool FetchERA5LWindQuantilesForSector(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1);
     };
 
-    auto fut_xi = std::async(std::launch::async, fetch_cog_region, url_xi);
-    auto fut_alpha = std::async(std::launch::async, fetch_cog_region, url_alpha);
-    auto fut_k = std::async(std::launch::async, fetch_cog_region, url_k);
+    auto fut_xi = FFRunAsync(fetch_cog_region, url_xi);
+    auto fut_alpha = FFRunAsync(fetch_cog_region, url_alpha);
+    auto fut_k = FFRunAsync(fetch_cog_region, url_k);
 
     auto region_xi = fut_xi.get();
     auto region_alpha = fut_alpha.get();

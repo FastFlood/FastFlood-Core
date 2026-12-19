@@ -490,6 +490,19 @@ inline int InputPrepareApplyHydrology(FFInputs &g_input)
         }
 
 
+        //(for the water balance of the run, ffwaterbalance.h: the cells without discharge boundary conditions)
+        {
+            FFInputs::Hydrology & hy = g_input.hydrology;
+            const double n = std::max(1.0,n_hy_noq), dur = (double)g_input.duration;
+            hy.set = n_hy_noq > 0.0;
+            hy.rain_mm = rain_total_noq/n * dur;
+            hy.infiltration_mm = infil_total_noq/n * dur;
+            hy.runoff_mm = runoff_total_noq/n * dur;
+            hy.recharge_mm = recharge_total_noq/n * dur;
+            hy.drainage_mm = swd_total/std::max(1.0,n_hy) * dur;
+            hy.area_km2 = n_hy_noq * g_input.dx * g_input.dx/1.0e6;
+            hy.saturated_pct = sa_n > 0? 100.0 * sa_sum/sa_n : -1.0;
+        }
         if(sa_n > 0)
             FF::coutI << "Saturation excess: mean saturated area before the storm " << 100.0 * sa_sum / sa_n << "% (takes no infiltration)" << std::endl;
         if(pc_n > 0)

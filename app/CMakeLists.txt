@@ -37,6 +37,9 @@ set(FN_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fn_cli/fastnoise_cmd.cpp)
 set(FR_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fr_cli/fastrisk_cmd.cpp)
 
 set(FWF_CLI_MAIN      ${CMAKE_CURRENT_SOURCE_DIR}/fwf_cli/fastfire_cmd.cpp)
+# the main of every model program, and the list of the models (app/models/hazardmodelentries.h)
+set(FH_MODEL_MAIN    ${CMAKE_CURRENT_SOURCE_DIR}/models/modelmain.cpp)
+set(FH_MODEL_ENTRIES ${CMAKE_CURRENT_SOURCE_DIR}/models/hazardmodelentries.cpp)
 
 
 list(REMOVE_ITEM APP_ALL_SRC
@@ -54,7 +57,9 @@ list(REMOVE_ITEM APP_ALL_SRC
     ${FE_CLI_MAIN}
     ${FN_CLI_MAIN}
     ${FR_CLI_MAIN}
-    ${FWF_CLI_MAIN})
+    ${FWF_CLI_MAIN}
+    ${FH_MODEL_MAIN}
+    ${FH_MODEL_ENTRIES})
 # ---------------------------------------------------------------------------
 # 2.  Create the 'FH_app' static library from the remaining files
 # ---------------------------------------------------------------------------
@@ -79,7 +84,23 @@ get_property(targets GLOBAL PROPERTY FH_ALL_TARGETS)
 list(APPEND targets app)
 set_property(GLOBAL PROPERTY FH_ALL_TARGETS "${targets}")
 
-# (WebAssembly: only the library; the module for the browser is wasm/CMakeLists.txt, there are no programs)
+# ---------------------------------------------------------------------------
+# 2b. The hazard models as functions (app/models/hazardmodelentries.h): one library, run by the program of every model
+#     below, by the models module of the browser and the Android app (wasm/CMakeLists.txt) and by FastHazard itself
+# ---------------------------------------------------------------------------
+add_library(FH_models STATIC
+    ${FF_CLI_MAIN} ${FS_CLI_MAIN} ${FW_CLI_MAIN} ${FH_CLI_MAIN} ${FHA_CLI_MAIN} ${FD_CLI_MAIN} ${FC_CLI_MAIN}
+    ${FT_CLI_MAIN} ${FE_CLI_MAIN} ${FN_CLI_MAIN} ${FR_CLI_MAIN} ${FWF_CLI_MAIN} ${FH_MODEL_ENTRIES})
+add_library(FH::models ALIAS FH_models)
+target_include_directories(FH_models PUBLIC "${FH_BUNDLED_INCLUDE}")
+target_link_libraries(FH_models PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util
+    FH::common FH::external FH::externallib FH_includes)
+target_compile_features(FH_models PUBLIC cxx_std_20)
+get_property(targets GLOBAL PROPERTY FH_ALL_TARGETS)
+list(APPEND targets models)
+set_property(GLOBAL PROPERTY FH_ALL_TARGETS "${targets}")
+
+# (WebAssembly: only the libraries; the modules for the browser are in wasm/CMakeLists.txt, there are no programs)
 if(EMSCRIPTEN)
   return()
 endif()
@@ -113,6 +134,10 @@ if(FF_HAS_VISUAL)
     target_include_directories(fh PUBLIC "${FH_BUNDLED_INCLUDE}")
     target_link_libraries(fh  PUBLIC FH::app FH::visualization FH::scripting FH::common FH::util FH::external FH::geospatial FH::model FH::algorithms FH::math FH::io FH::web FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
         ${FH_PLATFORM_LIBS} )
+    # the hazard models inside the application too: run in its memory when chosen (common/registry/clitools.h,
+    # CommandLineSettings::in_app); by default as the programs below
+    target_link_libraries(fh PRIVATE FH::models)
+    target_compile_definitions(fh PRIVATE FH_HAS_INAPP_MODELS=1)
     # the GPU solver of the dynamic flood model (OpenGL 4.3 compute shaders, not available on macOS, nor in the browser:
     # WebGL 2 has no compute shaders)
     if(NOT APPLE AND NOT EMSCRIPTEN)
@@ -149,17 +174,23 @@ if(FF_HAS_VISUAL)
     target_compile_options(fhscript PRIVATE -O3)
 endif()
 
-add_executable(fastflood ${FF_CLI_MAIN})
-target_include_directories(fastflood PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastflood PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-   ${FH_PLATFORM_LIBS} )
+# the program of a model: the main of app/models/modelmain.cpp with the function of the model, from FH_models
+function(fh_model_program name entry)
+    add_executable(${name} ${FH_MODEL_MAIN})
+    target_compile_definitions(${name} PRIVATE FH_MODEL_MAIN=${entry})
+    target_include_directories(${name} PUBLIC "${FH_BUNDLED_INCLUDE}")
+    target_link_libraries(${name} PUBLIC FH::models FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial
+        FH::util FH::common FH::external FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS} ${FH_PLATFORM_LIBS})
+endfunction()
+
+fh_model_program(fastflood FastFloodMain)
 
 # fastflood with the GPU solver of the dynamic model (options -gpu, -gpudevice, -gpulist, -gpuexact): the same code as
 # fastflood, linked with glfw and OpenGL. Not on macOS (no OpenGL 4.3 compute shaders there).
 if(FF_HAS_VISUAL AND NOT APPLE)
-    add_executable(ff_cli_gpu ${FF_CLI_MAIN})
+    add_executable(ff_cli_gpu ${FF_CLI_MAIN} ${FH_MODEL_MAIN})
     set_target_properties(ff_cli_gpu PROPERTIES OUTPUT_NAME fastflood_gpu)
-    target_compile_definitions(ff_cli_gpu PRIVATE FF_CLI_GPU=1 FF_HAS_FULLFLOOD_GPU=1)
+    target_compile_definitions(ff_cli_gpu PRIVATE FF_CLI_GPU=1 FF_HAS_FULLFLOOD_GPU=1 FH_MODEL_MAIN=FastFloodMain)
     target_include_directories(ff_cli_gpu PUBLIC "${FH_BUNDLED_INCLUDE}")
     target_link_libraries(ff_cli_gpu PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
        glfw glad OpenGL::GL ${FH_PLATFORM_LIBS} )
@@ -169,22 +200,16 @@ if(FF_HAS_VISUAL AND NOT APPLE)
 endif()
 
 
-add_executable(fastslide ${FS_CLI_MAIN})
-target_include_directories(fastslide PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastslide PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastslide FastSlideMain)
 
-add_executable(fastwind ${FW_CLI_MAIN})
-target_include_directories(fastwind PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastwind PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastwind FastWindMain)
 
 # fastwind with the GPU for the dynamic mode (-dynamic, -dynamic_gpu): the same code, linked with glfw and OpenGL, as
 # fastflood_gpu
 if(FF_HAS_VISUAL AND NOT APPLE)
-    add_executable(fw_cli_gpu ${FW_CLI_MAIN})
+    add_executable(fw_cli_gpu ${FW_CLI_MAIN} ${FH_MODEL_MAIN})
     set_target_properties(fw_cli_gpu PROPERTIES OUTPUT_NAME fastwind_gpu)
-    target_compile_definitions(fw_cli_gpu PRIVATE FF_HAS_FULLFLOOD_GPU=1)
+    target_compile_definitions(fw_cli_gpu PRIVATE FF_HAS_FULLFLOOD_GPU=1 FH_MODEL_MAIN=FastWindMain)
     target_include_directories(fw_cli_gpu PUBLIC "${FH_BUNDLED_INCLUDE}")
     target_link_libraries(fw_cli_gpu PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
        glfw glad OpenGL::GL ${FH_PLATFORM_LIBS} )
@@ -194,32 +219,17 @@ if(FF_HAS_VISUAL AND NOT APPLE)
 endif()
 
 
-add_executable(fastheat ${FH_CLI_MAIN})
-target_include_directories(fastheat PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastheat PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastheat FastHeatMain)
 
-add_executable(fasthail ${FHA_CLI_MAIN})
-target_include_directories(fasthail PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fasthail PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fasthail FastHailMain)
 
-add_executable(fastdrought ${FD_CLI_MAIN})
-target_include_directories(fastdrought PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastdrought PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastdrought FastDroughtMain)
 
 
-add_executable(fastcoast ${FC_CLI_MAIN})
-target_include_directories(fastcoast PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastcoast PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastcoast FastCoastMain)
 
 
-add_executable(fasttsunami ${FT_CLI_MAIN})
-target_include_directories(fasttsunami PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fasttsunami PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fasttsunami FastTsunamiMain)
 
 # elevation (national and global elevation, DTM filter, rivers) and exposure (buildings, roads, population) of an area
 add_executable(fastdem ${FDEM_CLI_MAIN})
@@ -232,25 +242,13 @@ target_include_directories(fastexposure PUBLIC "${FH_BUNDLED_INCLUDE}")
 target_link_libraries(fastexposure PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
         ${FH_PLATFORM_LIBS} )
 
-add_executable(fasterosion ${FE_CLI_MAIN})
-target_include_directories(fasterosion PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fasterosion PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fasterosion FastErosionMain)
 
-add_executable(fastnoise ${FN_CLI_MAIN})
-target_include_directories(fastnoise PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastnoise PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastnoise FastNoiseMain)
 
-add_executable(fastrisk ${FR_CLI_MAIN})
-target_include_directories(fastrisk PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastrisk PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastrisk FastRiskMain)
 
-add_executable(fastwildfire ${FWF_CLI_MAIN})
-target_include_directories(fastwildfire PUBLIC "${FH_BUNDLED_INCLUDE}")
-target_link_libraries(fastwildfire PUBLIC FH::app FH::model FH::algorithms FH::math FH::io FH::web FH::geospatial FH::util FH::common FH::external  FH::externallib ${FH_ALL_LIBS} ${FH_LINK_LIBS}
-        ${FH_PLATFORM_LIBS} )
+fh_model_program(fastwildfire FastWildfireMain)
 
 if(FF_HAS_VISUAL)
     message("Link opengl and glfw for visual")

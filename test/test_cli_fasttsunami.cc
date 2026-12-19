@@ -68,7 +68,7 @@ TEST(FasttsunamiCLISuite, OfflineCraterRunWithFrames)
                         "-waveout",dir + "/wave.tif","-inunout",dir + "/inun.tif","-arrivalout",dir + "/arr.tif","-initout",dir + "/init.tif",
                         "-dout",dir + "/z.tif","-historyout",dir + "/frames","-framedt","60","-reportout",dir + "/report.json"});
     FHTestOffline() = false;
-    ASSERT_EQ(r,0) << ff_error;
+    ASSERT_EQ(r,0) << FFLastError();
     FHTestStats w = FHTestStatsOfFile(dir + "/wave.tif"), i = FHTestStatsOfFile(dir + "/inun.tif"), z = FHTestStatsOfFile(dir + "/z.tif");
     ASSERT_GT(w.n,(size_t)(0));
     EXPECT_GT(w.mx,0.5);
@@ -97,7 +97,7 @@ TEST(FasttsunamiCLISuite, OfflineDisplacementMap)
     int r = RunProgram({"-sim","-dem",dem,"-bathy","50","-displacement",disp,"-duration","10","-nodispersive",
                         "-waveout",dir + "/wave.tif","-inunout",dir + "/inun.tif","-initout",dir + "/init.tif"});
     FHTestOffline() = false;
-    ASSERT_EQ(r,0) << ff_error;
+    ASSERT_EQ(r,0) << FFLastError();
     FHTestStats init = FHTestStatsOfFile(dir + "/init.tif"), inun = FHTestStatsOfFile(dir + "/inun.tif");
     EXPECT_GT(init.mx,1.0);                          // (smoothed by the water column)
     EXPECT_LT(init.mx,2.01);
@@ -122,7 +122,24 @@ TEST(FasttsunamiCLISuite, OnlineScenario)
     std::string dir = FHTestDir("fasttsunami_online");
     int r = RunProgram({"-sim","-key",key,"-autoscenario","140.90","38.30","141.05","38.15","8.0","low","-duration","60",
                         "-waveout",dir + "/wave.tif","-inunout",dir + "/inun.tif","-oceanwaveout",dir + "/ocean.tif"});
-    ASSERT_EQ(r,0) << ff_error;
+    ASSERT_EQ(r,0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/wave.tif"));
     EXPECT_TRUE(FHTestOutputOk(dir + "/ocean.tif"));
+}
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FasttsunamiCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(ftmainclifunc,"fasttsunami",[](const std::string & dir)
+    {
+        std::string dem = Island(dir);
+        double lon, lat;
+        LonLat(60,20,lon,lat);
+        return std::vector<std::string>{"-sim","-dem",dem,"-bathy","100","-crater",D(lon),D(lat),"400","30","-duration","8",
+                                        "-nodispersive","-waveout",dir + "/wave.tif","-inunout",dir + "/inun.tif"};
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
 }

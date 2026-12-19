@@ -51,7 +51,24 @@ node wasm/run_examples.mjs build-wasm/wasm/toolbox [part of a title]
 
 `build-wasm/wasm` is then what is served: `index.html` (the choice), `toolbox/` (its page, `fasthazard.js` and
 `.wasm`, the example data in `data/`, `proj/proj.db`, `examples.json`) and `app/` (its page, `fasthazard_app.js`,
-`.wasm` and `.data`: the example data and `proj.db` packed).
+`.wasm` and `.data`: the example data and `proj.db` packed; and the models module, `fasthazard_models.js` and `.wasm`).
+
+## The hazard models of the program
+
+On a computer every model is a program of its own. In the browser and the Android app no program can be started, so
+the models are one module, `fasthazard_models` (`fhmodels.cpp`: its first argument names the model, the functions are
+those of the programs, `app/models/hazardmodelentries.h`), and every run is a worker of its own with that module:
+
+```
+ program thread (CLIRunProgram) --ProcessRunner--> processrunweb.cpp --fhModels.start--> app/models.js (page)
+                                <--lines, end------                   <--fh_webprocess_*-- worker: the module, the files
+                                                                                           of the run, callMain
+```
+
+The page copies the folder of the run and the files named in the arguments into the worker, and the files the model
+wrote back; a run is stopped by ending its worker. The program finds the module when the page sets `FH_MODELS`.
+With `-DFH_WASM_APP_MODELS=ON` the program also has the models itself, to run them in its own memory when chosen in
+the settings of the models (as FastHazard on a computer can, `common/ffrun.h`).
 
 ## How the toolbox fits together
 
@@ -75,9 +92,11 @@ Every part has one job, and each fact is in one place:
 | `toolbox/index.html`, `toolbox/style.css` | the layout and the house style; `toolbox/vendor/`: MapLibre GL JS 4.7.1 (BSD-3) |
 | `app/index.html` | the page of the program: the canvas, the start screen |
 | `glfw_web.cpp` | the window of the program follows the size of the page |
+| `fhmodels.cpp`, `app/models.js` | the models module and the workers of its runs (see above); `../util/platform/processrunweb.cpp` the side of the program |
+| `app/touch.js` | fingers as the mouse, two fingers on the map as `fhGesture` (pan and zoom together, the 3D view turned and tilted) |
 | `index.html`, `coi-serviceworker.js` | the choice of the two pages; cross-origin isolation (threads need `SharedArrayBuffer`) on hosts that can not send the headers, such as GitHub Pages ([coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker), MIT) |
 | `run.py`, `run.sh`, `run.command`, `run.bat` | build when needed, serve, open |
-| `CMakeLists.txt` | the targets `fasthazard_web` and `fasthazard_app`, with what they share in `fh_wasm_module` (threads, memory, network, the files of the page) |
+| `CMakeLists.txt` | the targets `fasthazard_web`, `fasthazard_app` and `fasthazard_models`, with what they share in `fh_wasm_module` (threads, memory, network, the files of the page) |
 | `../cmake/Emscripten.cmake` | everything else that differs from a desktop build: the libraries, max compatibility, threads, exceptions, OpenMP, GEOS, WebGL, GLFW and ImGui for GL ES |
 | `fhwebnet.cpp` | libcurl over the fetch of the browser (`--wrap`): the downloads of the code work unchanged |
 | `weaken_omp_locks.py` | makes the locks of `omp critical` weak symbols before the link (wasm-ld refuses them as duplicates) |

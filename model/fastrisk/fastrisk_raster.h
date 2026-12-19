@@ -66,8 +66,8 @@ public:
 
             m_cog = std::make_unique<COG::COGTiff>(m_cog_url, m_token);
             if (!m_cog->Initialize()) {
-                ff_error = "Failed to initialize COGTiff from url: " + m_cog_url;
-                FF::coutE << ff_error << std::endl;
+                FFLastError() = "Failed to initialize COGTiff from url: " + m_cog_url;
+                FF::coutE << FFLastError() << std::endl;
                 return false;
             }
 
@@ -91,8 +91,8 @@ public:
                 m_raster = nullptr;
             }
             if (!m_raster) {
-                ff_error = "Error while reading raster: " + input_path;
-                FF::coutE << ff_error << std::endl;
+                FFLastError() = "Error while reading raster: " + input_path;
+                FF::coutE << FFLastError() << std::endl;
                 return false;
             }
 

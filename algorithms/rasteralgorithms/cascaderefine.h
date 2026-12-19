@@ -44,9 +44,8 @@ inline void UpscaleArtificialFlow(GeoMapf * DEM,
         }
     });
 
-    GetTPool().waitext();
 
-    //std::cout <<  H << " " << DEM << " " << iter << " " << couranti << " start itersations " << std::endl;
+    //FF::coutI <<  H << " " << DEM << " " << iter << " " << couranti << " start itersations " << std::endl;
 
     for(int i = 0; i < iter; i++)
     {
@@ -190,7 +189,6 @@ inline void UpscaleArtificialFlow(GeoMapf * DEM,
                 }
             });
 
-            GetTPool().waitext();
 
             GetTPool().parallel_for(0,DEM->nrRows(),[&](int r)
             {
@@ -227,7 +225,6 @@ inline void UpscaleArtificialFlow(GeoMapf * DEM,
                 }
             });
 
-            GetTPool().waitext();
 
         }
 
@@ -256,7 +253,6 @@ inline void UpscaleArtificialFlow(GeoMapf * DEM,
                 H->data[r][c] = map->data[r][c];
             }
         });
-        GetTPool().waitext();
         delete map;
     }
     delete qxml;
@@ -310,9 +306,8 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
         }
     });
 
-    GetTPool().waitext();
 
-    std::cout <<  H << " " << DEM << " " << iter << " " << couranti << " start iterations " << std::endl;
+    FF::coutI <<  H << " " << DEM << " " << iter << " " << couranti << " start iterations " << std::endl;
 
     for(int i = 0; i < iter; i++)
     {
@@ -469,7 +464,6 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 }
             });
 
-            GetTPool().waitext();
             //culverts, with physically bounded flows: per iteration the culvert takes (besides its capacity, q_limit above)
             // - at most what makes the water levels at the inlet and the outlet equal (the means over their 3x3 cells),
             // - at most what raises the outlet to the normal depth of the culvert's capacity flow over the outlet (Manning,
@@ -564,7 +558,6 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 }
             });
 
-            GetTPool().waitext();
 
             //culvert outflow: what the inlet cells gave after the flux limiter, over the outlet cell and its 8 neighbours
             for (size_t idc = 0; idc < culvert_takes.size(); idc++)
@@ -634,7 +627,6 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 }
             });
 
-            GetTPool().waitext();
 
         }
 
@@ -663,7 +655,6 @@ inline void UpscaleArtificialFlowCulverts(GeoMapf * DEM,
                 H->data[r][c] = map->data[r][c];
             }
         });
-        GetTPool().waitext();
         delete map;
     }
     delete qxml;
@@ -692,7 +683,7 @@ inline GeoMapf * CascadeRefine(   GeoMapf * wh_lr,
     float dx = wh_lr->CellSizeXApproximateMeters();
     float dx2 = dem_hr->CellSizeXApproximateMeters();
 
-    std::cout << "cascade refine " << wh_lr << " " << dem_hr << " " << dx << "  " << dx2 << std::endl;
+    FF::coutI << "cascade refine " << wh_lr << " " << dem_hr << " " << dx << "  " << dx2 << std::endl;
     double ratio = dx/std::max(1e-6f,dx2);
     std::vector<GeoMapf *> dems;
     std::vector<GeoMapf *> whs;
@@ -746,7 +737,6 @@ inline GeoMapf * CascadeRefine(   GeoMapf * wh_lr,
                         }
                     }
             });
-            GetTPool().waitext();
         }
 
         float dxi = dems[i]->CellSizeXApproximateMeters();
@@ -821,7 +811,6 @@ inline GeoMapf * CascadeRefine(   GeoMapf * wh_lr,
                         }
                     }
             });
-            GetTPool().waitext();
             delete WHO;
         }
     }
@@ -846,7 +835,7 @@ inline GeoMapf * CascadeRefineCulverts(   GeoMapf * wh_lr,
                                 GeoMapf * manning_hr = nullptr
 )
 {
-    std::cout << "cascade refine " << wh_lr << " " << dem_hr << std::endl;
+    FF::coutI << "cascade refine " << wh_lr << " " << dem_hr << std::endl;
     float dx = wh_lr->CellSizeXApproximateMeters();
     float dx2 = dem_hr->CellSizeXApproximateMeters();
 
@@ -901,7 +890,7 @@ inline GeoMapf * CascadeRefineCulverts(   GeoMapf * wh_lr,
         double ratio_r = (double)dems[i]->Rows() / (double) wh_lr->Rows();
         double ratio_c = (double)dems[i]->Cols() / (double)  wh_lr->Cols();
 
-        std::cout << "ratio's culvert map "<< ratio_c << " " << ratio_r << std::endl;
+        FF::coutI << "ratio's culvert map "<< ratio_c << " " << ratio_r << std::endl;
 
         std::vector<float> res_q;
         std::vector<float> res_fraction;
@@ -1019,7 +1008,6 @@ inline GeoMapf * CascadeRefineCulverts(   GeoMapf * wh_lr,
                         }
                     }
             });
-            GetTPool().waitext();
         }
 
         float dxi = dems[i]->CellSizeXApproximateMeters();
@@ -1104,7 +1092,6 @@ inline GeoMapf * CascadeRefineCulverts(   GeoMapf * wh_lr,
                         }
                     }
             });
-            GetTPool().waitext();
             delete WHO;
         }
     }

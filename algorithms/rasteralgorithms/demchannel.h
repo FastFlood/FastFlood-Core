@@ -746,11 +746,11 @@ inline float GetRiverWidth(GeoMapf*DEM,
 //
 //The routing follows the elevation model, so where a river divides (a side channel around an island, a distributary) all
 //water takes one branch. Splits are only made inside the mapped permanent water (OpenStreetMap water areas, or the SWOT
-//reach widths; g_ff_riversplit_mask, the bathymetry depth > 0) and only to water that cannot be seen from the main river
+//reach widths; FFRiverSplits::mask, the bathymetry depth > 0) and only to water that cannot be seen from the main river
 //in a straight line through that water (16 directions, the full length): within one connected river or lake, and for a
 //channel opening straight off the river, the water stays with the main river, so a wide river, a lake, a reservoir or a
 //directly visible side channel never gives a split. Per branch (a connected piece of such hidden water):
-//  - it touches the main river (drainage area >= g_ff_riversplit_minarea_km2, in the water) where it starts;
+//  - it touches the main river (drainage area >= FFRiverSplits::minarea_km2, in the water) where it starts;
 //  - the routing does not already carry water there (at most 10% of the main river);
 //  - anabranch: it touches the main river again at least max(1 km, 10 cells) further, downstream (a larger drainage area),
 //    in a separate contact; the branch is routed through the water to that point and back into the main river;
@@ -764,9 +764,6 @@ inline float GetRiverWidth(GeoMapf*DEM,
 //nothing is changed outside the split paths, and a split that would create a loop in the flow network is undone (a
 //topological sort of the flow network before and after).
 //===========================================================================================================================
-inline int g_ff_riversplit = 1;                       // -riversplit 0: off
-inline GeoMapf * g_ff_riversplit_mask = nullptr;       // permanent water > 0 on the routing grid: the bathymetry depth
-inline float g_ff_riversplit_minarea_km2 = 500.0f;    // the main river: at least this drainage area
 struct FFRiverSplit
 {
     int rs = -1, cs = -1;          // the main river cell where the split starts
@@ -777,16 +774,25 @@ struct FFRiverSplit
     int type = 0;                  // 1 anabranch, 2 distributary
     bool applied = false;          // applied to the last routing
 };
-inline std::vector<FFRiverSplit> g_ff_riversplits;
-inline int g_ff_riversplit_rows = -1, g_ff_riversplit_cols = -1;
-inline bool g_ff_riversplit_have = false;
-inline void FFRiverSplitReset()
+//the river splits of a run: its settings and the splits found on its grid
+struct FFRiverSplits
 {
-    g_ff_riversplits.clear();
-    g_ff_riversplit_have = false;
-    g_ff_riversplit_rows = -1;
-    g_ff_riversplit_cols = -1;
-}
+    bool enabled = true;                 // -riversplit 0: off
+    GeoMapf * mask = nullptr;            //(not owned) permanent water > 0 on the routing grid: the bathymetry depth
+    float minarea_km2 = 500.0f;          // the main river: at least this drainage area
+
+    std::vector<FFRiverSplit> splits;    // found once per grid
+    int rows = -1, cols = -1;            // the grid they were found on
+    bool have = false;                   // searched on that grid
+
+    void Reset()
+    {
+        splits.clear();
+        have = false;
+        rows = -1;
+        cols = -1;
+    }
+};
 
 namespace ffrs
 {
@@ -953,13 +959,13 @@ inline void SendTo(Net & n, int i, int j, float keep)
 
 //find the splits on this routing (see above); M: the permanent water, acc: drainage area in cells
 inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & M, const std::vector<float> & acc, float dx,
-                               std::vector<FFRiverSplit> & out, std::string & msg)
+                               float minarea_km2, std::vector<FFRiverSplit> & out, std::string & msg)
 {
     using namespace ffrs;
     out.clear();
     const int R = net.R, C = net.C;
     const size_t N = (size_t)R * C;
-    const float thrA = (float)(g_ff_riversplit_minarea_km2 * 1.0e6/((double)dx * dx));
+    const float thrA = (float)(minarea_km2 * 1.0e6/((double)dx * dx));
     const float Dmin = std::max(1000.0f,10.0f * dx);
     const int L = (int)std::min(4000.0f,std::ceil(10000.0f/dx));
     const unsigned short INF = 65535;
@@ -977,7 +983,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
     for(size_t i = 0; i < N; i++) if(isP(i)) { vstep[i] = 0; vorig[i] = (int)i; nP++; }
     if(nP == 0)
     {
-        msg = "no main river (drainage area >= " + std::to_string((int)g_ff_riversplit_minarea_km2) + " km2) in the permanent water";
+        msg = "no main river (drainage area >= " + std::to_string((int)minarea_km2) + " km2) in the permanent water";
         return;
     }
     const double budget = 80.0 * (double)N + 4.0e7;
@@ -1265,7 +1271,7 @@ inline void FFRiverSplitDetect(const ffrs::Net & net, const std::vector<char> & 
     size_t n_ana = 0;
     for(const FFRiverSplit & q : out) n_ana += q.type == 1;
     msg = std::to_string(n_cand) + " hidden branches of the permanent water along main rivers (>= " +
-          std::to_string((int)g_ff_riversplit_minarea_km2) + " km2): " + std::to_string(out.size()) + " splits (" +
+          std::to_string((int)minarea_km2) + " km2): " + std::to_string(out.size()) + " splits (" +
           std::to_string(n_ana) + " side channels, " + std::to_string(out.size() - n_ana) + " distributaries); left out: " +
           std::to_string(n_carries) + " already carry flow, " + std::to_string(n_small) + " shorter than " +
           std::to_string((int)Dmin) + " m, " + std::to_string(n_returns) + " drain back near the start (tributaries, dead arms), " +
@@ -1369,10 +1375,11 @@ inline void DoRiverSplitSearchAndPatch(GeoMapf*DEM,
                                        float * row_sources,
                                        float * col_sources,
                                        float in_dx,
-                                       int iters)
+                                       int iters,
+                                       FFRiverSplits & rs)
 {
     (void)DEMORG; (void)DEM_MON; (void)iters;
-    if(g_ff_riversplit <= 0 || DEM == nullptr || GradX1 == nullptr || GradX2 == nullptr || GradY1 == nullptr || GradY2 == nullptr)
+    if(!rs.enabled || DEM == nullptr || GradX1 == nullptr || GradX2 == nullptr || GradY1 == nullptr || GradY2 == nullptr)
     {
         return;
     }
@@ -1386,13 +1393,13 @@ inline void DoRiverSplitSearchAndPatch(GeoMapf*DEM,
     try
     {
         ffrs::Net net{DEM,GradX1,GradX2,GradY1,GradY2,R,C};
-        if(!(g_ff_riversplit_have && g_ff_riversplit_rows == R && g_ff_riversplit_cols == C))
+        if(!(rs.have && rs.rows == R && rs.cols == C))
         {
-            FFRiverSplitReset();
-            g_ff_riversplit_have = true;
-            g_ff_riversplit_rows = R;
-            g_ff_riversplit_cols = C;
-            GeoMapf * MK = g_ff_riversplit_mask;
+            rs.Reset();
+            rs.have = true;
+            rs.rows = R;
+            rs.cols = C;
+            GeoMapf * MK = rs.mask;
             if(MK == nullptr || MK->nrRows() != R || MK->nrCols() != C)
             {
                 FF::coutI << "River splits: no permanent water on this grid (bathymetry estimate off or not available), no splits" << std::endl;
@@ -1427,16 +1434,16 @@ inline void DoRiverSplitSearchAndPatch(GeoMapf*DEM,
             std::vector<char> inorder;
             ffrs::Topo(net,inorder,&acc);
             std::string msg;
-            FFRiverSplitDetect(net,M,acc,dx,g_ff_riversplits,msg);
+            FFRiverSplitDetect(net,M,acc,dx,rs.minarea_km2,rs.splits,msg);
             FF::coutI << "River splits: " << msg << std::endl;
         }
-        if(g_ff_riversplits.empty())
+        if(rs.splits.empty())
         {
             return;
         }
         int n_loop = 0, n_invalid = 0;
-        int n = FFRiverSplitApply(net,g_ff_riversplits,n_loop,n_invalid);
-        FF::coutI << "River splits: " << n << " of " << g_ff_riversplits.size() << " applied to the routing"
+        int n = FFRiverSplitApply(net,rs.splits,n_loop,n_invalid);
+        FF::coutI << "River splits: " << n << " of " << rs.splits.size() << " applied to the routing"
                   << ((n_loop + n_invalid) > 0? (" (" + std::to_string(n_loop) + " would create a loop, " + std::to_string(n_invalid) + " not valid on this routing)") : std::string(""))
                   << std::endl;
     }catch(...)

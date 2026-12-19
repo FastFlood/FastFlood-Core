@@ -142,7 +142,7 @@ inline int FFPrepOSMWater(FFPrepContext &ctx)
         {
             if(g_input.DEM)
             {
-                std::cout << "rasterize depth of osm water "<< -std::abs(depth) << std::endl;
+                FF::coutI << "rasterize depth of osm water "<< -std::abs(depth) << std::endl;
                 Rasterize(g_input.DEM.get(), water_layer, "", true, -std::abs(depth), false, false, true);
                 //writeRaster(*g_input.DEM.get() ,"dem_waterburn.tif");
                 //SaveVector(water_layer,"osm_water.gpkg");

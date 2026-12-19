@@ -72,6 +72,8 @@ inline const char * Name()
 struct Capabilities
 {
     bool run_programs = true;          // start other programs (the command line models, Python, scripts of the system)
+    bool run_models = true;            // run the hazard models: their programs on a computer; in the browser and the
+                                       // Android app the models module, a run in a worker of its own (processrunweb.h)
     bool native_file_dialogs = true;   // the open and save dialogs of the system (the browser: upload and download)
     bool real_files = true;            // files and folders of the computer (the browser: its own file system)
     bool open_external = true;         // open a link or file in another program (the browser: a new tab, no files)
@@ -91,6 +93,9 @@ inline const Capabilities & Caps()
         Capabilities k;
 #if defined(__EMSCRIPTEN__)
         k.run_programs = false;
+        // (the page sets FH_MODELS when the models module is next to the program, wasm/app/models.js)
+        const char * models = std::getenv("FH_MODELS");
+        k.run_models = models != nullptr && std::string(models) == "1";
         k.native_file_dialogs = false;
         k.real_files = false;
         k.link_handler = false;

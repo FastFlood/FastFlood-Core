@@ -137,7 +137,7 @@ int main(int argc, const char ** argv)
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         return -1;
     }
@@ -145,10 +145,10 @@ int main(int argc, const char ** argv)
 
     if(g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 
@@ -162,15 +162,8 @@ int main(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores",0));
         FF::cout << "try setting threads to"<< g_parser.GetValueI("cores",0)<<std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of threads: " << omp_get_num_threads() << " " << std::thread::hardware_concurrency() << std::endl;
-
-        }
-
-    }
+    // (the threads a parallel loop of this thread gets)
+    FF::coutI << "Number of threads: " << omp_get_max_threads() << " " << std::thread::hardware_concurrency() << std::endl;
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -195,7 +188,7 @@ int main(int argc, const char ** argv)
 
     if(!g_parser.IsArgSet("autodem"))
     {
-        std::cout << "Could not detect autodem input option, see -help for more" << std::endl;
+        FF::coutI << "Could not detect autodem input option, see -help for more" << std::endl;
     }
 
     //load settings
@@ -239,7 +232,7 @@ int main(int argc, const char ** argv)
                 kmeters_size = 100;
             }
 
-            std::cout << "kmeters_size " << kmeters_size <<std::endl;
+            FF::coutI << "kmeters_size " << kmeters_size <<std::endl;
             if(g_parser.GetValue("autodem",4) == "veryhigh")
             {
                 if(kmeters_size > 128.0 * 4.0)
@@ -550,7 +543,7 @@ int main(int argc, const char ** argv)
 
         /* Getting number of milliseconds as a double. */
         std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-        std::cout << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
+        FF::coutI << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
     }
     return 0;
 }

@@ -1,6 +1,7 @@
 #ifndef MAINCLIFUNC_H
 #define MAINCLIFUNC_H
 
+#include "ffwaterbalance.h"
 #include "../util/platform/fhprojpaths.h"
 #include "floodprocessgridfeed.h"
 
@@ -44,17 +45,17 @@ inline int MainCLIFunc(int argc, const char ** argv)
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         return -1;
     }
 
     if(g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 #if FF_HAS_OMP
@@ -66,15 +67,8 @@ inline int MainCLIFunc(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores",0));
         FF::cout << "try setting threads to"<< g_parser.GetValueI("cores",0)<<std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of threads: " << omp_get_num_threads() << " " << std::thread::hardware_concurrency() << std::endl;
-
-        }
-
-    }
+    // (the threads a parallel loop of this thread gets)
+    FF::coutI << "Number of threads: " << omp_get_max_threads() << " " << std::thread::hardware_concurrency() << std::endl;
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -86,7 +80,7 @@ inline int MainCLIFunc(int argc, const char ** argv)
 #if FF_CLI_GPU
     if(g_parser.IsArgSet("gpulist"))
     {
-        std::cout << FFGpuDescribe() << std::endl;
+        FF::coutI << FFGpuDescribe() << std::endl;
         return 0;
     }
 #endif
@@ -131,7 +125,7 @@ inline int MainCLIFunc(int argc, const char ** argv)
     {
         if(load_runfile() < 0)
         {
-            FF::coutE << "Error encountered while reading input runfile: " << ff_error << std::endl;
+            FF::coutE << "Error encountered while reading input runfile: " << FFLastError() << std::endl;
             FF::coutE << "use -help for an explenation on usage" <<std::endl;
             clear_maps();
             do_sim =false;
@@ -146,7 +140,7 @@ inline int MainCLIFunc(int argc, const char ** argv)
     if(load_maps(g_parser, g_input) < 0)
     {
 
-        FF::coutE << "Error encountered while reading input files: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while reading input files: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         clear_maps();
         do_sim =false;
@@ -290,6 +284,8 @@ inline int MainCLIFunc(int argc, const char ** argv)
             FF_INFO("==Run Primary Model domain and processes");
             FF_INFO("==========================================================================");
 
+            // (a run inside FastHazard that was asked to stop: common/ffrun.h)
+            if(FFRunStopped()) return -1;
             if(CLIRunModel(g_input) < 0)
             {
                 FF::coutE << "A fatal error occured during the simulation"<<std::endl;
@@ -311,6 +307,9 @@ inline int MainCLIFunc(int argc, const char ** argv)
         FF_INFO("==Writing Output");
         FF_INFO("==========================================================================");
 
+        if(FFRunStopped()) return -1;
+        FFReportWaterBalance(g_input);
+        FFReportSea(g_input);
         if(CLIFFOutputWrite(g_parser,g_input) < 0)
         {
             FF::coutE << "Some error occured during the writing of output files based on model results"<<std::endl;
@@ -328,9 +327,9 @@ inline int MainCLIFunc(int argc, const char ** argv)
     std::chrono::duration<double, std::milli> ms_double = t2 - t1;
     FF::coutI << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
 
-    if(ff_error.size() > 0)
+    if(FFLastError().size() > 0)
     {
-        FF::coutI << ff_error << std::endl;
+        FF::coutI << FFLastError() << std::endl;
         FF::coutI << "fatal error, closing" << std::endl;
         failed = true;
     }else

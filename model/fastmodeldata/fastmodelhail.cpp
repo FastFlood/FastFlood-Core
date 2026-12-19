@@ -1,4 +1,5 @@
 // FastHail: the hail sizes (ERA5-Land GEV), their change with the climate and the storm winds (declared in fastmodelhail.h)
+#include "../../common/ffrunasync.h"
 #include "fastmodelhail.h"
 
 std::shared_ptr<GeoMapf> FHA_FetchCogBandRegion(
@@ -150,13 +151,13 @@ std::shared_ptr<GeoMapf> FetchERA5LGEVHailSize(
               << return_period << "-year return period..." << std::endl;
     FF::coutI << "           GEV Parameters COG (3 bands: xi, mu_cm, sigma_cm): " << url_gev << std::endl;
 
-    auto fut_xi = std::async(std::launch::async, [&]() {
+    auto fut_xi = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(FastHailModel::kHailGevParamsCog, token, customurl, req_ulx, req_uly, req_brx, req_bry, 1);
     });
-    auto fut_mu = std::async(std::launch::async, [&]() {
+    auto fut_mu = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(FastHailModel::kHailGevParamsCog, token, customurl, req_ulx, req_uly, req_brx, req_bry, 2);
     });
-    auto fut_sigma = std::async(std::launch::async, [&]() {
+    auto fut_sigma = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(FastHailModel::kHailGevParamsCog, token, customurl, req_ulx, req_uly, req_brx, req_bry, 3);
     });
 
@@ -300,16 +301,16 @@ std::shared_ptr<GeoMapf> FetchHailClimateRelChangeMap(
     FF::coutI << "           Target Year:  " << static_cast<int>(std::round(target_year)) << " (Quantile: " << clean_quant << ")" << std::endl;
     FF::coutI << "           Bands (2040/2060/2080/2100): " << b2040 << ", " << b2060 << ", " << b2080 << ", " << b2100 << std::endl;
 
-    auto fut_2040 = std::async(std::launch::async, [&]() {
+    auto fut_2040 = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(rel_cog_path, token, customurl, req_ulx, req_uly, req_brx, req_bry, b2040);
     });
-    auto fut_2060 = std::async(std::launch::async, [&]() {
+    auto fut_2060 = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(rel_cog_path, token, customurl, req_ulx, req_uly, req_brx, req_bry, b2060);
     });
-    auto fut_2080 = std::async(std::launch::async, [&]() {
+    auto fut_2080 = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(rel_cog_path, token, customurl, req_ulx, req_uly, req_brx, req_bry, b2080);
     });
-    auto fut_2100 = std::async(std::launch::async, [&]() {
+    auto fut_2100 = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion(rel_cog_path, token, customurl, req_ulx, req_uly, req_brx, req_bry, b2100);
     });
 
@@ -459,13 +460,13 @@ std::shared_ptr<GeoMapf> FetchERA5LStormWindSpeed(
     FF::coutI << "[FastHail] Fetching co-occurring storm wind speed (" << wind_return_period
               << "-year return period) from era5l_wind GEV COGs..." << std::endl;
 
-    auto fut_xi = std::async(std::launch::async, [&]() {
+    auto fut_xi = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion("era5l_wind/corr_omnidirectional_gev_xi.tif", token, customurl, req_ulx, req_uly, req_brx, req_bry, 1);
     });
-    auto fut_alpha = std::async(std::launch::async, [&]() {
+    auto fut_alpha = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion("era5l_wind/corr_omnidirectional_gev_alpha.tif", token, customurl, req_ulx, req_uly, req_brx, req_bry, 1);
     });
-    auto fut_k = std::async(std::launch::async, [&]() {
+    auto fut_k = FFRunAsync([&]() {
         return FHA_FetchCogBandRegion("era5l_wind/corr_omnidirectional_gev_k.tif", token, customurl, req_ulx, req_uly, req_brx, req_bry, 1);
     });
 

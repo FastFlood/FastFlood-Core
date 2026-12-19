@@ -39,6 +39,8 @@
 #include "../../util/platform/executablepath.h"
 #include "../../geospatial/shape/boundingbox.h"
 #include "../../util/textnumber.h"
+#include "../ffrun.h"
+#include <mutex>
 
 struct CommandLineProgram
 {
@@ -53,6 +55,9 @@ struct CommandLineProgram
     // the inputs of the automatic setup the program writes (elevation, land use): written with every run and loaded
     // hidden, and the maps of the preview tool
     std::vector<std::string> input_outputs;
+    // the processes of the automatic setup to choose from (the first is the default), for a program that takes them in
+    // its option autohazard; empty: those of the flood model
+    std::vector<std::string> processes;
     std::string prepare_option;                 // option to only prepare the inputs (the preview tool), empty: none
     // options without values offered as switches in the automatic setup ({option, label, on by default})
     struct Switch { std::string option, label; bool on = false; };
@@ -72,12 +77,24 @@ struct CommandLineSettings
     std::string key;             // API key passed to the programs with -key (not shown in logs)
     std::string token;           // session token passed to the programs with -token (not shown in logs)
     int cores = 0;               // number of cores (0: let the program decide)
+    bool in_app = false;         // run the hazard models inside this program, in its own memory (CLIInAppModels), not as
+                                 // programs of their own
 };
 
 inline CommandLineSettings & GetCommandLineSettings()
 {
     static CommandLineSettings s;
     return s;
+}
+
+// the hazard models inside this program: the function of a program by its name (fastflood), or nullptr. A program that
+// has the models (FastHazard links app/models: FindHazardModel of hazardmodelentries.h) sets it when it starts; the
+// functions are those the programs of the models run (int main(argc, argv))
+using CLIModelFunction = int (*)(int, const char **);
+inline std::function<CLIModelFunction(const std::string &)> & CLIInAppModels()
+{
+    static std::function<CLIModelFunction(const std::string &)> find;
+    return find;
 }
 
 // the token of the data downloads of the programs from an API key, as the programs make it from -key (the data server
@@ -589,6 +606,127 @@ inline std::string CLIOutputFileName(const ArgParser::OptionInfo & oi)
     return file + ".tif";
 }
 
+// a "[series] <name> | <column>=<value> | ..." line of a model (common/ffrun.h, FFSeriesLine): its name and values;
+// false for any other line
+inline bool CLIParseSeriesLine(const std::string & line, std::string & name, std::vector<std::pair<std::string,double>> & values)
+{
+    static const std::string tag = "[series] ";
+    if(line.compare(0,tag.size(),tag) != 0) return false;
+    values.clear();
+    std::stringstream ss(line.substr(tag.size()));
+    std::string part;
+    bool first = true;
+    while(std::getline(ss,part,'|'))
+    {
+        part.erase(0,part.find_first_not_of(' '));
+        part.erase(part.find_last_not_of(' ') + 1);
+        if(first) { name = part; first = false; continue; }
+        size_t eq = part.rfind('=');
+        double v;
+        if(eq == std::string::npos || !TryParseNumber(part.substr(eq + 1),v)) continue;
+        values.push_back({part.substr(0,eq),v});
+    }
+    return !name.empty() && !values.empty();
+}
+
+// the series a run reported (the water balance, ...) as csv files in its folder (water_balance.csv), to open in a
+// spreadsheet or to compare runs
+inline void CLIWriteSeries(const ToolContext & ctx, const std::string & run_dir)
+{
+    for(const ToolSeries & t : ctx.Series())
+    {
+        std::string file = t.name;
+        std::transform(file.begin(),file.end(),file.begin(),[](unsigned char ch){ return std::isalnum(ch)? (char)(std::tolower(ch)) : '_'; });
+        std::ofstream f((std::filesystem::path(run_dir) / (file + ".csv")).string());
+        if(!f.good()) continue;
+        for(size_t k = 0; k < t.columns.size(); k++) f << (k > 0? "," : "") << '"' << t.columns[k] << '"';
+        f << "\n";
+        f.precision(10);
+        for(const std::vector<double> & r : t.rows)
+        {
+            for(size_t k = 0; k < r.size(); k++) f << (k > 0? "," : "") << r[k];
+            f << "\n";
+        }
+    }
+}
+
+// the arguments of a run inside this program: a file or folder given without a folder (dem.tif, out/wh.tif) is one of
+// the folder of the run, as for a program started in that folder (a model inside this program shares its current folder)
+inline std::vector<std::string> CLIArgsInFolder(const std::vector<std::string> & args, const std::string & run_dir)
+{
+    std::vector<std::string> r = args;
+    for(size_t i = 1; i < r.size(); i++)
+    {
+        const std::string & a = r[i];
+        const bool option_value = r[i - 1].size() > 1 && r[i - 1][0] == '-' && !(a.size() > 1 && a[0] == '-');
+        // (a key or token is never a file, also with dots in it)
+        if(r[i - 1] == "-key" || r[i - 1] == "-token") continue;
+        if(!option_value || a.empty() || a.find_first_of("(),;=<>\"") != std::string::npos || a.find("://") != std::string::npos)
+        {
+            continue;
+        }
+        double number;
+        if(TryParseNumber(a,number))
+        {
+            continue;
+        }
+        std::filesystem::path pa(a);
+        std::error_code ec;
+        const bool path_like = pa.has_extension() || a.find('/') != std::string::npos || a.find('\\') != std::string::npos ||
+                               std::filesystem::exists(std::filesystem::path(run_dir) / pa,ec);
+        if(path_like && pa.is_relative())
+        {
+            r[i] = (std::filesystem::path(run_dir) / pa).string();
+        }
+    }
+    return r;
+}
+
+// runs a model inside this program on this thread (CommandLineSettings::in_app): with its own output, folder and stop
+// (common/ffrun.h), so several run at once. The result as from a program; on_line gets the lines of its output, from
+// any of its threads (one at a time)
+inline ProcessResult CLIRunInApp(CLIModelFunction model, const std::string & program, const std::vector<std::string> & args,
+                                 const std::string & run_dir, const std::function<void(const std::string &)> & on_line,
+                                 const std::function<bool()> & cancel)
+{
+    ProcessResult res;
+    std::mutex lines;
+    FFRunContext run;
+    run.folder = run_dir;
+    run.print = [&](const std::string & line)
+    {
+        std::lock_guard<std::mutex> lock(lines);
+        on_line(line);
+    };
+    run.stop_asked = cancel;
+    std::vector<std::string> all = {program};
+    for(const std::string & a : CLIArgsInFolder(args,run_dir))
+    {
+        all.push_back(a);
+    }
+    std::vector<const char *> argv;
+    for(const std::string & a : all)
+    {
+        argv.push_back(a.c_str());
+    }
+    res.started = true;
+    try
+    {
+        FFRunScope scope(run);
+        res.exit_code = model((int)(argv.size()),argv.data());
+    }catch(const std::exception & e)
+    {
+        res.exit_code = -1;
+        res.error = program + " stopped: " + e.what();
+    }catch(...)
+    {
+        res.exit_code = -1;
+        res.error = program + " stopped with an error";
+    }
+    res.killed = run.stop.load();
+    return res;
+}
+
 inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, std::vector<std::string> args, const std::vector<std::string> & outputs, bool load_outputs, std::string run_dir = "")
 {
     CommandLineSettings & settings = GetCommandLineSettings();
@@ -653,16 +791,22 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
         }
     }
 
-    ProcessRunner runner;
-    runner.working_dir = run_dir;
     std::ofstream logfile((std::filesystem::path(run_dir) / "log.txt").string());
-    runner.on_line = [&ctx, &logfile](const std::string & line)
+    auto on_line = [&ctx, &logfile](const std::string & line)
     {
-        ctx.Log(line);
         if(logfile.good())
         {
             logfile << line << "\n";
         }
+        //the numbers the model reports while it runs (the water balance, ...): a table of the run, not lines of its log
+        std::string series;
+        std::vector<std::pair<std::string,double>> values;
+        if(CLIParseSeriesLine(line,series,values))
+        {
+            ctx.AddSeriesRow(series,values);
+            return;
+        }
+        ctx.Log(line);
         //programs that report a percentage
         size_t pc = line.find('%');
         if(pc != std::string::npos && pc > 0)
@@ -682,17 +826,34 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
             }
         }
     };
-    runner.cancel = [&ctx]()
+    auto cancel = [&ctx]()
     {
         return ctx.Cancelled();
     };
 
-    ProcessResult res = runner.Run(exe,args);
+    //inside this program when asked and it has the model (not the GPU builds, which are programs of their own), else
+    //its program
+    CLIModelFunction in_app = settings.in_app && CLIInAppModels() && exe == CLIProgramPath(prog)? CLIInAppModels()(prog.executable) : nullptr;
+    ProcessResult res;
+    if(in_app != nullptr)
+    {
+        res = CLIRunInApp(in_app,prog.executable,args,run_dir,on_line,cancel);
+    }else
+    {
+        ProcessRunner runner;
+        runner.working_dir = run_dir;
+        runner.on_line = on_line;
+        runner.cancel = cancel;
+        res = runner.Run(exe,args);
+    }
     if(!res.started || (res.exit_code == 127 && !res.error.empty()))
     {
         ctx.error = res.error.empty()? ("Could not start " + exe) : res.error;
         ctx.Log(ctx.error);
-        ctx.Log("Set the folder with the programs in the settings of the hazard tools (now: " + (settings.program_dir.empty()? getExecutableDirectory() : settings.program_dir) + ")");
+        if(fhplatform::Caps().run_programs)
+        {
+            ctx.Log("Set the folder with the programs in the settings of the hazard tools (now: " + (settings.program_dir.empty()? getExecutableDirectory() : settings.program_dir) + ")");
+        }
         return false;
     }
     if(res.killed)
@@ -703,6 +864,7 @@ inline bool CLIRunProgram(ToolContext & ctx, const CommandLineProgram & prog, st
     }
     ctx.Log("Finished with exit code " + std::to_string(res.exit_code));
     ctx.result_text = run_dir;
+    CLIWriteSeries(ctx,run_dir);
 
     if(load_outputs)
     {
@@ -1031,8 +1193,8 @@ inline bool CLIProgramAutoTool(const CommandLineProgram & prog, const std::strin
         {
             //the flood processes, as the live flood simulation (the model reads every process named in the text)
             p.type = ParamType::Choice;
-            p.choices = {"flashflood","fluvialflood","dambreak","coastal","climate","flashflood+fluvialflood"};
-            p.default_value = "flashflood";
+            p.choices = prog.processes.empty()? std::vector<std::string>{"flashflood","fluvialflood","dambreak","coastal","climate","flashflood+fluvialflood"} : prog.processes;
+            p.default_value = p.choices.front();
             p.label = "Processes";
         }else if(lsd.find("return period") != std::string::npos)
         {
@@ -1376,7 +1538,7 @@ inline ToolInfo CLISettingsTool()
     t.id = "SetHazardSettings";
     t.name = "Hazard model settings";
     t.category = "Hazard models";
-    t.description = "Sets the folder with the hazard model programs, the folder for the runs, the API key and the number of cores.";
+    t.description = "Sets the folder with the hazard model programs, the folder for the runs, the API key, the number of cores and whether the models run inside FastHazard.";
     t.keywords = {"settings","key","token","folder","programs","cores"};
     t.origin = "Hazard model";
     ToolParam pd = ParamText("program_folder","Folder with the hazard model programs (empty: the folder of this program)",GetCommandLineSettings().program_dir);
@@ -1388,6 +1550,10 @@ inline ToolInfo CLISettingsTool()
     ToolParam key = ParamText("key","API key for the data downloads and simulations","");
     key.optional = true;
     t.params = {pd,rd,key,ParamInteger("cores","Number of cores (0: automatic)",GetCommandLineSettings().cores,0,256)};
+    if(CLIInAppModels())
+    {
+        t.params.push_back(ParamBool("in_app","Run the models inside FastHazard, in its memory, instead of as programs of their own",GetCommandLineSettings().in_app));
+    }
     t.run = [](ToolContext & ctx) -> bool
     {
         CommandLineSettings & s = GetCommandLineSettings();
@@ -1399,6 +1565,7 @@ inline ToolInfo CLISettingsTool()
             s.key = key;
         }
         s.cores = (int)(ctx.args.GetNumber("cores",s.cores));
+        s.in_app = CLIInAppModels() && ctx.args.GetBool("in_app",s.in_app);
         ctx.result_text = "Programs: " + (s.program_dir.empty()? getExecutableDirectory() : s.program_dir) + ", runs: " + CLIRunRoot();
         return true;
     };
@@ -1409,9 +1576,11 @@ inline ToolInfo CLISettingsTool()
 inline void RegisterCommandLineTools()
 {
     ToolRegistry & reg = GetToolRegistry();
-    //where programs can not be started (the browser, fhplatform.h): the automatic hazards stay findable, and say where
-    //they run; the tools of the command line itself are not there
-    if(!fhplatform::Caps().run_programs)
+    //the models run as programs on a computer, and in the browser and the Android app by the models module, every run
+    //in a worker of its own (processrunweb.h): the same tools either way. Where neither is there (a page without the
+    //models module) the automatic hazards stay findable and say where they run
+    const fhplatform::Capabilities & caps = fhplatform::Caps();
+    if(!caps.run_models)
     {
         for(const CommandLineProgram & prog : GetCommandLinePrograms())
         {
@@ -1421,7 +1590,7 @@ inline void RegisterCommandLineTools()
             {
                 if(o.name == "forecast" && o.length == 2) run_hour = true;
             }
-            const std::string why = "The hazard models run as programs, which a browser can not start. Run " + prog.name +
+            const std::string why = "The hazard models are not part of this page. Run " + prog.name +
                 " at www.fastflood.org (the same models, for any area), or in FastHazard on your computer.";
             auto add = [&](const std::string & option, bool forecast)
             {
@@ -1489,8 +1658,12 @@ inline void RegisterCommandLineTools()
         }
         reg.Register(CLIProgramTool(prog));
     }
-    reg.Register(CLICommandTool());
-    reg.Register(CLISettingsTool());
+    //any command line, and the folder of the programs: only where programs are started
+    if(caps.run_programs)
+    {
+        reg.Register(CLICommandTool());
+        reg.Register(CLISettingsTool());
+    }
 }
 
 #endif // CLITOOLS_H

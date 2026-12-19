@@ -143,6 +143,10 @@ public:
 
     /// Handle a mouse scroll event (default implementation: propagate to children)
     virtual bool scrollEvent(const nanogui::Vector2i &p, const nanogui::Vector2f &rel) override;
+    // moves the view as a drag of relx, rely pixels does (in 3D along the turned view)
+    void PanPixels(double relx, double rely);
+    // a zoom that is still easing in, done at once
+    void FinishZoom();
 
     /// Handle a focus change event (default implementation: record the focus status, but do nothing)
     virtual bool focusEvent(bool focused) override;
@@ -175,6 +179,11 @@ public:
     bool MapToScreen(double x, double y, double & px, double & py) const;
     // zooms by a factor (smaller than 1 zooms in) around a pixel of the widget, animated when asked
     void ZoomAt(double factor, double px, double py, bool animate = true);
+    // two fingers on the map (wasm/app/touch.js): around their midpoint px, py (a pixel of the widget), moved by dx, dy
+    // pixels, spread by scale (larger than 1: apart, zooms in) and twisted by rotate degrees (clockwise). On a flat map
+    // they pan and zoom together; in 3D they zoom, the twist turns the view, and dragging them turns (sideways) and
+    // tilts (up and down) it, as the right mouse button does
+    void TouchGesture(double px, double py, double dx, double dy, double scale, double rotate);
     // the visible area (projection of the map)
     BoundingBox ViewExtent() const;
     // map coordinates under the cursor

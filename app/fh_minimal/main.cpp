@@ -234,7 +234,7 @@ int main(int argc, const char ** argv)
     g_EventDispatcher = g_App.Get();
     if(!g_App->IsInitialized())
     {
-        std::fprintf(stderr,"Could not open the window: %s\n",ff_error.c_str());
+        std::fprintf(stderr,"Could not open the window: %s\n",FFLastError().c_str());
         return -1;
     }
     g_App->MainLoop();

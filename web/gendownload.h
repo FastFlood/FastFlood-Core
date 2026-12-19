@@ -340,7 +340,7 @@ inline ShapeFile* DownloadAndParseGlobalPMTiles(GeoMapf * ref,std::string url, s
             {
                 if(ret->GetLayer(i)->GetFeature(j)->GetShape(k)->GetType() < 0)
                 {
-                    std::cout << "download has fautlty mem shape " << std::endl;
+                    FF::coutI << "download has fautlty mem shape " << std::endl;
                 }
             }
         }
@@ -364,7 +364,7 @@ inline ShapeFile* DownloadAndParseGlobalPMTiles(GeoMapf * ref,std::string url, s
             {
                 if(ret->GetLayer(i)->GetFeature(j)->GetShape(k)->GetType() < 0)
                 {
-                    std::cout << "download has fautlty mem shape post warp " << std::endl;
+                    FF::coutI << "download has fautlty mem shape post warp " << std::endl;
                 }
             }
         }

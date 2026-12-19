@@ -3,6 +3,7 @@
 
 #if FF_HAS_CURL
 #include "curl/curl.h"
+#include "../common/ffrunasync.h"
 #endif
 
 #include <optional>
@@ -118,7 +119,7 @@ namespace fhdownload
             }
 
             int running = 1;
-            while(running > 0 && !FHBackgroundStopping())
+            while(running > 0 && !FHBackgroundStopping() && !FFRunStopped())
             {
                 if(curl_multi_perform(multi,&running) != CURLM_OK)
                 {
@@ -499,7 +500,7 @@ inline std::vector<std::optional<ShapeFile*>> DownloadFilesPMShapesAndWait(const
     fhdownload::Chunks(furls,{},50,{},[&parsing](size_t, std::vector<std::optional<std::string>> answers)
     {
         auto data = std::make_shared<std::vector<std::optional<std::string>>>(std::move(answers));
-        parsing.push_back(std::async(std::launch::async,[data]()
+        parsing.push_back(FFRunAsync([data]()
         {
             int n = (int)(data->size());
             std::vector<ShapeFile *> parsed((size_t)(n),nullptr);

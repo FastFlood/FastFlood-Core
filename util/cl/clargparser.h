@@ -257,7 +257,7 @@ public:
                             {
                                 if(!is_number(m_Values[j][k]))
                                 {
-                                    ff_error = "Variable is not a number: " +m_Values[j][k] +" for " + m_Names[j];
+                                    FFLastError() = "Variable is not a number: " +m_Values[j][k] +" for " + m_Names[j];
                                     return -1;
                                 }
 
@@ -265,7 +265,7 @@ public:
                             {
                                 if(!is_number(m_Values[j][k]))
                                 {
-                                    ff_error = "Variable is not a number: " + m_Values[j][k] + " for " + m_Names[j];
+                                    FFLastError() = "Variable is not a number: " + m_Values[j][k] + " for " + m_Names[j];
                                     return -1;
                                 }
                             }else if(m_Types[j][k] == "STRING")
@@ -361,7 +361,7 @@ public:
                             {
                                 if(!is_number(m_Values[j][k]))
                                 {
-                                    ff_error = "Variable is not a number: " +m_Values[j][k] +" for " + m_Names[j];
+                                    FFLastError() = "Variable is not a number: " +m_Values[j][k] +" for " + m_Names[j];
                                     return -1;
                                 }
 
@@ -369,7 +369,7 @@ public:
                             {
                                 if(!is_number(m_Values[j][k]))
                                 {
-                                    ff_error = "Variable is not a number: " + m_Values[j][k] + " for " + m_Names[j];
+                                    FFLastError() = "Variable is not a number: " + m_Values[j][k] + " for " + m_Names[j];
                                     return -1;
                                 }
                             }else if(m_Types[j][k] == "STRING")

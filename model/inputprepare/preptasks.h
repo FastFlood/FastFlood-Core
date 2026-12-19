@@ -25,7 +25,7 @@ public:
     template<typename F>
     inline void Run(F && f)
     {
-        m_Threads.push_back(std::thread(std::forward<F>(f)));
+        m_Threads.push_back(FFRunThread(std::forward<F>(f)));
     }
     inline void Join()
     {

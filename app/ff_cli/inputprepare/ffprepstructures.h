@@ -59,7 +59,7 @@ inline void FFPrepWorkerAutoCulverts(FFPrepContext &ctx)
             std::shared_ptr<GeoMapf> CULVPRES = g_input.GradX1->GetCopySP0();
             std::shared_ptr<GeoMapf> road_transit_mask = g_input.DEM->GetCopySP0();
 
-            std::cout << "dx for culvert detection "<< dx <<std::endl;
+            FF::coutI << "dx for culvert detection "<< dx <<std::endl;
             if (roads) {
                 Rasterize(road_transit_mask.get(), roads, "", true, 1.0f, false, false, false);
             }
@@ -244,7 +244,7 @@ inline void FFPrepWorkerAutoCulverts(FFPrepContext &ctx)
 
                                 float q = 0.75 * Cc * std::pow(0.386*da,0.936*std::pow(da,-0.048)); // The Metric Creager Equation (Americas Standard)
 
-                                //std::cout << "q culvert "<< q << " "<< Cc << " "<< da << " " << g_input.FPL->data[r][c] << std::endl;
+                                //FF::coutI << "q culvert "<< q << " "<< Cc << " "<< da << " " << g_input.FPL->data[r][c] << std::endl;
 
                                 culv.culvert_r1.push_back((float)r);
                                 culv.culvert_c1.push_back((float)c);
@@ -298,7 +298,7 @@ inline void FFPrepWorkerAutoCulverts(FFPrepContext &ctx)
                             if (li->GetVertexCount() <2) {
                                 return;
                             }
-                            //std::cout << "process culvert "<< std::endl;
+                            //FF::coutI << "process culvert "<< std::endl;
                             //get start and end point
 
                             LSMVector2 p1 = li->GetVertex(0);
@@ -468,7 +468,7 @@ inline void FFPrepWorkerCulverts(FFPrepContext &ctx)
                          if (li->GetVertexCount() <2) {
                              return;
                          }
-                         //std::cout << "process culvert "<< std::endl;
+                         //FF::coutI << "process culvert "<< std::endl;
                          //get start and end point
 
                          LSMVector2 p1 = li->GetVertex(0);
@@ -684,7 +684,7 @@ inline void FFPrepWorkerReservoirs(FFPrepContext &ctx)
     std::shared_ptr<GeoMapf> demptr = g_input.DEM;
     std::shared_ptr<GeoCoordTransformer> tr = GeoCoordTransformer::GetCoordTransformerSP(sres->GetProjection(),GeoProjection::FromString(g_input.DEM->projectionstring()));
 
-    std::cout << "reservoir layers " << sres->GetLayerCount() << std::endl;
+    FF::coutI << "reservoir layers " << sres->GetLayerCount() << std::endl;
 
     for(size_t l = 0; l < sres->GetLayerCount(); l++) {
         ShapeLayer * lay = sres->GetLayer(l);

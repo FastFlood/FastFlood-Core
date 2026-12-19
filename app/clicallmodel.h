@@ -64,20 +64,17 @@ inline bool CLIRunModelFastFlood(FFInputs & g_input)
 
     InputPrepareApplyHydrology(g_input);
     // the pre-calibrated Manning multiplier of the rivers, for the 1D channel roughness of the steady model
-    g_ff_precalib_man = g_input.ff_precalib_MAN && g_input.DEM && g_input.ff_precalib_MAN->nrRows() == g_input.DEM->nrRows()
+    FastFloodOptions & o = *g_input.ff_options;
+    o.precalib_man = g_input.ff_precalib_MAN && g_input.DEM && g_input.ff_precalib_MAN->nrRows() == g_input.DEM->nrRows()
             && g_input.ff_precalib_MAN->nrCols() == g_input.DEM->nrCols() ? g_input.ff_precalib_MAN.get() : nullptr;
-#ifdef FF_HAS_SLOPE_USED
     //the reach slope of the cross sections follows the water surface: the carved bed depth is added back
-    g_ff_reach_height_add = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
-#endif
+    o.reach_height_add = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
     // the permanent water for the river splits, in case the model routing is the first on this grid
-    g_ff_riversplit_mask = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
-#ifdef FF_HAS_SLOPE_USED
+    o.riversplit.mask = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
     // the mapped waterways keep a water level in the pre-distribution also below its drainage area threshold
-    g_ff_predist_waterway = g_input.WATERWAY? g_input.WATERWAY.get() : nullptr;
+    o.predist_waterway = g_input.WATERWAY? g_input.WATERWAY.get() : nullptr;
     // the depressions drawn by the user are stored with water, never filled
-    g_ff_user_depr = g_input.USERDEPR? g_input.USERDEPR.get() : nullptr;
-#endif
+    o.user_depr = g_input.USERDEPR? g_input.USERDEPR.get() : nullptr;
 
     g_input.culvert_qtot.assign(g_input.culvert_qmax.size(), 0.0f);
     g_input.culvert_qmaxmodel.assign(g_input.culvert_qmax.size(), 0.0f);
@@ -191,10 +188,11 @@ inline bool CLIRunModelFastFlood(FFInputs & g_input)
         g_input.DEM->cellSizeX(),
         g_input.DEM->cellSizeY(),
         g_input.ff_ret_AT? g_input.ff_ret_AT->data[0] : nullptr, //arrival time (hours)
-        (float)(g_input.wh_threshold) //water height for the arrival time (m)
+        (float)(g_input.wh_threshold), //water height for the arrival time (m)
+        &o //the settings of the run
     );
     // the pre-calibration map belongs to this run
-    g_ff_precalib_man = nullptr;
+    o.precalib_man = nullptr;
 
     if(g_input.do_vout)
     {
@@ -275,7 +273,12 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
     int do_cache = g_input.do_cache;
     int do_sdt = g_input.do_sdt;
 
-    do_algo_fullflood_init(
+    //the state of the dynamic model of this run: its maps are freed when the run ends (also when it stops early)
+    std::unique_ptr<FF_FULLFLOODT> state = std::make_unique<FF_FULLFLOODT>();
+    FF_FULLFLOODT & FULLFLOOD = *state;
+    struct FreeState { FF_FULLFLOODT & s; ~FreeState() { FullFloodCleanState(s); } } free_state{FULLFLOOD};
+
+    FullFloodInitState(FULLFLOOD,
                 g_input.ff_ret_WH->data[0],   //ret wh
                 g_input.ff_ret_VXD->data[0],   //ret vy
                 g_input.ff_ret_VYD->data[0],   //ret vx
@@ -374,13 +377,13 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
             );
 
             //momentum of cached supercells with the local inertial approximation (off by default)
-            FF_FULLFLOOD.cache_limited_momentum = g_input.do_cache_limited_momentum >= 1;
+            FULLFLOOD.cache_limited_momentum = g_input.do_cache_limited_momentum >= 1;
             //caching sensitivity, kinematic thin flow and refinement of smooth deep water
-            FF_FULLFLOOD.cache_sens = g_input.cache_sens;
-            FF_FULLFLOOD.kinematic_frac = (float)(g_input.kinematic_frac);
-            FF_FULLFLOOD.refine_smooth_coarse = !(g_input.do_depth_refine >= 1);
+            FULLFLOOD.cache_sens = g_input.cache_sens;
+            FULLFLOOD.kinematic_frac = (float)(g_input.kinematic_frac);
+            FULLFLOOD.refine_smooth_coarse = !(g_input.do_depth_refine >= 1);
             //arrival time: the same flood threshold as used elsewhere (option -obs_flood_wh)
-            FF_FULLFLOOD.at_threshold = (float)(std::max(0.001,g_input.wh_threshold));
+            FULLFLOOD.at_threshold = (float)(std::max(0.001,g_input.wh_threshold));
 
             // the cell size in meters: on a geographic grid CellSize() is in degrees, which gave a time step of ~0.001 s
             float dx = (g_input.dx > 0.0)? (float)std::fabs(g_input.dx) : g_input.ff_ret_WH->CellSize();
@@ -415,7 +418,7 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
                 gopt.adaptive = g_input.gpu_uniform == 0;
                 gpu = std::make_unique<FFGpuFlood>();
                 std::string gerr;
-                if(gpu->Init(FF_FULLFLOOD,gopt,gerr))
+                if(gpu->Init(FULLFLOOD,gopt,gerr))
                 {
                     FF::coutI << gpu->Log() << std::endl;
                     FF::coutI << "The dynamic model runs on the GPU" << std::endl;
@@ -431,11 +434,15 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
             int i_out = 0;
             for(int i = 0; i < dynamic_steps; i++)
             {
+                if(FFRunStopped())
+                {
+                    return false;
+                }
 #if FF_HAS_FULLFLOOD_GPU
                 if(gpu)
                 {
                     std::string gerr;
-                    if(!gpu->Step(FF_FULLFLOOD,dt,0.1,dt_min,gerr))
+                    if(!gpu->Step(FULLFLOOD,dt,0.1,dt_min,gerr))
                     {
                         FF::coutE << "GPU solver: " << gerr << std::endl;
                         return false;
@@ -444,23 +451,25 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
                 }else
 #endif
                 {
-                    do_algo_fullflood_step(dt,0.1,dt_min,0.1,steps_per_history,scale_sg_req, g_input.use_openmp, g_input.do_flow);
+                    do_algo_fullflood_step_onstate(FULLFLOOD,dt,0.1,dt_min,0.1,steps_per_history,scale_sg_req, g_input.use_openmp, g_input.do_flow);
+                    //the water balance of the step, for the chart of the run (common/ffrun.h)
+                    FF_INFO(FFSeriesLine("Water balance",FFWaterBalanceRow(FULLFLOOD.balance)));
                 }
                 //should we write output?
 
                 {
                     g_input.TimeSeries_t.push_back(((double)(i)) * dt/3600.0);
-                    g_input.TimeSeries_q.push_back(FF_FULLFLOOD.qout);
+                    g_input.TimeSeries_q.push_back(FULLFLOOD.qout);
                 }
 
-                if( ((i_out) < (((double)(i))/steps_per_history)) && FF_FULLFLOOD.step > 0)
+                if( ((i_out) < (((double)(i))/steps_per_history)) && FULLFLOOD.step > 0)
                 {
 
                     i_out ++;
 #if FF_HAS_FULLFLOOD_GPU
                     if(gpu)
                     {
-                        gpu->Download(FF_FULLFLOOD,true,true);
+                        gpu->Download(FULLFLOOD,true,true);
                     }
 #endif
 
@@ -487,20 +496,19 @@ inline bool CLIRunModelFullFlood(FFInputs & g_input)
 #if FF_HAS_FULLFLOOD_GPU
             if(gpu)
             {
-                gpu->Download(FF_FULLFLOOD,true,true);
-                gpu->DownloadStructures(FF_FULLFLOOD);
+                gpu->Download(FULLFLOOD,true,true);
+                gpu->DownloadStructures(FULLFLOOD);
                 FF::coutI << "GPU solver: " << gpu->Seconds() << " s for the steps" << std::endl;
                 gpu.reset();
             }
 #endif
             FF::coutI << "Dynamic model: " << std::chrono::duration<double>(std::chrono::steady_clock::now() - t_dyn0).count() << " s" << std::endl;
             //results of the culverts and reservoirs, as returned by the steady model
-            FF_FULLFLOOD.GetStructureResults(g_input.culvert_qtot.size() == 0? nullptr : g_input.culvert_qtot.data(),
+            FULLFLOOD.GetStructureResults(g_input.culvert_qtot.size() == 0? nullptr : g_input.culvert_qtot.data(),
                                              g_input.culvert_qmaxmodel.size() == 0? nullptr : g_input.culvert_qmaxmodel.data(),
                                              g_input.reservoir_qtot.size() == 0? nullptr : g_input.reservoir_qtot.data(),
                                              g_input.reservoir_volume_out.size() == 0? nullptr : g_input.reservoir_volume_out.data());
 
-            do_algo_fullflood_clean();
 
 
     return true;
@@ -747,7 +755,6 @@ inline int CLIRunModelCalibrate(FFInputs & g_input)
             FF::coutI << "Ran model, wh error compared to observational data: " << error_wh << std::endl;
 
         }
-        GetTPool().waitext();
 
         return 0.5*((0.5*error_q + 0.5 * error_wh)+error);
 

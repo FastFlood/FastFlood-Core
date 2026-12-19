@@ -2,6 +2,7 @@
 #define FASTWIND_H
 
 #include <fastmath.h>
+#include "../../common/ffrun.h"
 
 #include "../geospatial/map/map.h"
 #include "../common/threading/parallel.h"
@@ -43,31 +44,7 @@ inline void ParallelOrSerialFor(int start, int end, F&& func, int min_rows_for_p
         return;
     }
 
-    int n_chunks = std::min(total, n_threads);
-    std::atomic<int> remaining(n_chunks - 1);
-
-    for (int k = 1; k < n_chunks; ++k) {
-        int r_start = start + (total * k) / n_chunks;
-        int r_end = start + (total * (k + 1)) / n_chunks;
-
-        GetTPool().push([&func, r_start, r_end, &remaining]() {
-            for (int r = r_start; r < r_end; ++r) {
-                func(r);
-            }
-            remaining.fetch_sub(1, std::memory_order_release);
-        });
-    }
-
-    // Calling thread computes chunk 0 directly
-    int r0_start = start;
-    int r0_end = start + total / n_chunks;
-    for (int r = r0_start; r < r0_end; ++r) {
-        func(r);
-    }
-
-    while (remaining.load(std::memory_order_acquire) > 0) {
-        std::this_thread::yield();
-    }
+    GetTPool().parallel_for(start, end, [&func](int r) { func(r); });
 }
 
 /**
@@ -328,7 +305,7 @@ inline int FastWind(
                 uh_c.reset(in_URB_H->GetCopy0Cascade(2)); CreateMapCascadeAvg(const_cast<GeoMapf*>(in_URB_H), uh_c.get(), 2);
             }
             std::vector<std::shared_ptr<GeoMapf>> o_vx, o_vy, o_vz, o_p, o_g;
-            std::cout << "Multigrid: solving coarse level (" << dem_c->nrRows() << " x " << dem_c->nrCols() << "), " << mg_levels - 1 << " level(s) incl. this one" << std::endl;
+            FF::coutI << "Multigrid: solving coarse level (" << dem_c->nrRows() << " x " << dem_c->nrCols() << "), " << mg_levels - 1 << " level(s) incl. this one" << std::endl;
             int ret_c = FastWind(dem_c.get(), bh_c.get(), n_c.get(), layers_z, layers_pxlatscale, VEL_HIGH_X, VEL_HIGH_Y,
                                  o_vx, o_vy, o_vz, o_p, o_g, false,
                                  n_iters_sweepshadow, ref_wind_height, n_iters_flow, n_iters_turb,
@@ -340,12 +317,12 @@ inline int FastWind(
                                  urban_wake, urban_wake_floor, ibl_outer_coupling);
             if (ret_c >= 0 && mg_psi_coarse.size() == layers_z.size()) {
                 psi_start = &mg_psi_coarse;
-                std::cout << "Multigrid: fine level starts from the coarse potential" << std::endl;
+                FF::coutI << "Multigrid: fine level starts from the coarse potential" << std::endl;
             } else {
-                std::cout << "Multigrid: coarse level failed, fine level starts from zero" << std::endl;
+                FF::coutI << "Multigrid: coarse level failed, fine level starts from zero" << std::endl;
             }
         } else {
-            std::cout << "Multigrid: grid too small for another level, skipping" << std::endl;
+            FF::coutI << "Multigrid: grid too small for another level, skipping" << std::endl;
         }
     }
 
@@ -433,7 +410,7 @@ inline int FastWind(
             }
         }
 
-        std::cout << "cscale :  " << cscale << std::endl;
+        FF::coutI << "cscale :  " << cscale << std::endl;
         layers_scaledown.push_back(cscale);
 
         GeoMapf* map_casc = ref->GetCopy0Cascade(cscale);
@@ -552,7 +529,7 @@ inline int FastWind(
     //set lateral grid spacing for each layer
     for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
         layers_dx.push_back(DEM[i]->cellSizeX());
-        std::cout << "layer " << i << "  dx : " <<  layers_dx[i] <<  "  dz : " <<  layers_dz[i] << std::endl;
+        FF::coutI << "layer " << i << "  dx : " <<  layers_dx[i] <<  "  dz : " <<  layers_dz[i] << std::endl;
     }
 
     //shielding analysis
@@ -766,7 +743,7 @@ inline int FastWind(
     std::shared_ptr<GeoMapf> sy = DEM[0]->GetCopySP0();
     std::shared_ptr<GeoMapf> sdir = DEM[0]->GetCopySP0();
 
-    std::cout << "do shadow sweep " << n_iters_sweepshadow << std::endl;
+    FF::coutI << "do shadow sweep " << n_iters_sweepshadow << std::endl;
     // 2. Shadow sweep
     // We use terrain and buildings to look at obstacles blocking wind flow,
     // Using intiial estimated of direction through the boundary conditions
@@ -822,7 +799,7 @@ inline int FastWind(
             }
             if (any) n_applied++;
         }
-        std::cout << "Windmills applied as actuator disks: " << n_applied << " of " << turbines->size() << std::endl;
+        FF::coutI << "Windmills applied as actuator disks: " << n_applied << " of " << turbines->size() << std::endl;
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -976,6 +953,7 @@ inline int FastWind(
     }
 
     for (int iterz = 0; iterz < n_iters_sweepshadow; iterz++) {
+        if (FFRunStopped()) break;
 
         for (int i = static_cast<int>(layers_z.size()) - 1; i > -1; i--) {
         //for each direaction (combine 2 adjecent directions as well in the sweep to optimize for diagonal movement at the same time)
@@ -1871,7 +1849,7 @@ inline int FastWind(
                 }
             });
         }
-        std::cout << "Building rotors applied (strength " << rotor_strength << ")" << std::endl;
+        FF::coutI << "Building rotors applied (strength " << rotor_strength << ")" << std::endl;
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -1947,6 +1925,7 @@ inline int FastWind(
      // Safeguards: omega clamped to [1.5, 1.97]; on divergence omega falls back to 1.7.
      float sor_prev_check = -1.0f; int sor_bad_checks = 0;
      for (int iter = 0; iter < max_sor_iters; iter++) {
+         if (FFRunStopped()) break;
          float sor_max_dphi = 0.0f, sor_max_phi = 0.0f; sor_iters_done = iter + 1;
          // Two passes: one for "white" cells (r+c is even), one for "black" cells (r+c is odd).
          // This allows for safe parallelization as a cell's neighbors in one pass are from the other color.
@@ -2183,7 +2162,7 @@ inline int FastWind(
              sor_prev_check = sor_max_dphi;
          }
      }
-     std::cout << "SOR iterations: " << sor_iters_done << "  omega: " << omega << "  final max|dphi|/max|phi|: " << sor_last_rel << std::endl; // IMPROV-1
+     FF::coutI << "SOR iterations: " << sor_iters_done << "  omega: " << omega << "  final max|dphi|/max|phi|: " << sor_last_rel << std::endl; // IMPROV-1
     if (output_test) {
         for (int i = 0; i < static_cast<int>(PSI.size());i++)
         {
@@ -2783,7 +2762,7 @@ inline int FastWind(
             });
         }
         if (proj_pass == n_simple_outer - 1) {
-            std::cout << "SIMPLE momentum relaxation complete (" << n_simple_outer << " passes x " << n_mom_inner << " iters)" << std::endl;
+            FF::coutI << "SIMPLE momentum relaxation complete (" << n_simple_outer << " passes x " << n_mom_inner << " iters)" << std::endl;
         }
     }
     } // end MOMENTUM-SIMPLE pass loop
@@ -2850,6 +2829,7 @@ inline int FastWind(
     // 2. TKE Propagation and Dissipation (Sweep)
     // Similar to the shadow sweep, we advect and decay TKE downstream, driven by the calculated wind field.
     for (int iter = 0; iter < n_iters_turb; iter++) {
+        if (FFRunStopped()) break;
         for (int i = 0; i < static_cast<int>(layers_z.size()); i++) {
             GeoMapf* map = TKE[i].get();
             float dx = layers_dx[i];

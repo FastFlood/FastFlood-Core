@@ -124,7 +124,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 
     if(!parser.IsArgSet("autodem"))
     {
-        std::cout << "Could not detect autodem input option, see -help for more" << std::endl;
+        FF::coutI << "Could not detect autodem input option, see -help for more" << std::endl;
     }
 
     //load settings
@@ -176,7 +176,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
                 kmeters_size = 100;
             }
 
-            std::cout << "kmeters_size " << kmeters_size <<std::endl;
+            FF::coutI << "kmeters_size " << kmeters_size <<std::endl;
             if(parser.GetValue("autodem",4) == "veryhigh")
             {
                 if(kmeters_size > 128.0 * 4.0)
@@ -359,6 +359,16 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
             DEM = demh;
         }
     }
+    //an elevation model of the user (-dem): it was not read at all, so only downloads worked
+    else if(parser.IsArgSet("dem"))
+    {
+        DEM = LoadFFInputMap(parser.GetValue("dem",0));
+        if(!DEM)
+        {
+            FF::coutE << "Error while reading the elevation model " << parser.GetValue("dem",0) << std::endl;
+            return -1;
+        }
+    }
 
     if (parser.IsArgSet(("susrp"))) {
 
@@ -509,7 +519,7 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
     // without an elevation model nothing can be prepared: stop here instead of using a missing map
     if(DEM == nullptr)
     {
-        std::cout << "Error: no elevation model; give one with -autodem, -d_dem or -dem (see -help)" << std::endl;
+        FF::coutI << "Error: no elevation model; give one with -autodem, -d_dem or -dem (see -help)" << std::endl;
         return -1;
     }
 
@@ -774,8 +784,8 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 
 
 
-                writeRaster(*res,"susceptibility.tif");
-                std::cout << "Average susceptibility class: " << MapAverageRed(res) << std::endl;
+                if(FFDebug()) writeRaster(*res,FFRunPath("susceptibility.tif"));
+                FF::coutI << "Average susceptibility class: " << MapAverageRed(res) << std::endl;
                 Safe_Delete_MapVector(maps);
                 return res;
             }
@@ -812,9 +822,9 @@ inline int FSInputPrepare(ArgParser &parser, FSInputs &input)
 
 
 
-                writeRaster(*res,"susceptibility.tif");
+                if(FFDebug()) writeRaster(*res,FFRunPath("susceptibility.tif"));
 
-                std::cout << "Average susceptibility class: " << MapAverageRed(res) << std::endl;
+                FF::coutI << "Average susceptibility class: " << MapAverageRed(res) << std::endl;
                 Safe_Delete_MapVector(maps);
                 return res;
             }

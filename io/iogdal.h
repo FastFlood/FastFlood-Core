@@ -1,6 +1,8 @@
 #ifndef IOGDAL_H
 #define IOGDAL_H
 
+#include "gdalinit.h"
+#include <mutex>
 #include "../common/defines.h"
 #include "../geospatial/genericcrs.h"
 #include "filesystem"
@@ -84,30 +86,6 @@ const auto close_gdal_dataset = [](GDALDataset* dataset) { GDALClose(dataset); }
 using GDALDatasetPtr = std::unique_ptr<GDALDataset, decltype(
     close_gdal_dataset)>;
 
-inline static void GDALERROR(CPLErr er, CPLErrorNum ernum, const char* message)
-{
-    FF::cout << "Error from gdal (" << ernum << ") " << message << std::endl;
-}
-
-
-inline static bool InitializeGDAL()
-{
-    //set the environment variables through local config
-    //CPLSetConfigOption("GDAL_DATA",std::string(GetSite()+ "//gdal-data").data());
-    //CPLSetConfigOption("PROJ_LIB",std::string(GetSite()).data());
-    CPLSetConfigOption("GDAL_MAX_BAND_COUNT", "1000000");
-    CPLSetConfigOption("HDF5_DISABLE_VERSION_CHECK", "1");
-
-    // GDAL mustn't throw in case of an error.
-    CPLSetErrorHandler(GDALERROR);
-
-    // Register all GDAL drivers.
-    GDALAllRegister();
-    OGRRegisterAll();
-
-    return true;
-}
-
 //Read the GeoMapf raster structure using GDAL
 inline GeoMapf *readRaster(
     std::string const& pathName, int bandn = 0)
@@ -120,13 +98,13 @@ inline GeoMapf *readRaster(
     GDALDataset* dataset = static_cast<GDALDataset*>(GDALOpen(
         pathName.data(), GA_ReadOnly));
     if(!dataset) {
-        ff_error = "Can not open file at location: " + pathName;
+        FFLastError() = "Can not open file at location: " + pathName;
         return nullptr;
     }
 
     int nr_bands = dataset->GetRasterCount();
     if(nr_bands == 0) {
-        ff_error = "Raster file has no bands: " + pathName;
+        FFLastError() = "Raster file has no bands: " + pathName;
         return nullptr;
     }
 
@@ -213,7 +191,7 @@ inline GeoMapf *readRaster(
     // taken into account.
     if(band->RasterIO(GF_Read, 0, 0, nr_cols, nr_rows, raster_data[0],
             nr_cols, nr_rows, GDT_Float32, 0, 0) != CE_None) {
-        ff_error = "Raster file has no bands: " + pathName;
+        FFLastError() = "Raster file has no bands: " + pathName;
         return nullptr;
     }
 
@@ -305,12 +283,12 @@ inline int writeGDALRaster(
         //    nrCols, nrRows, nrBands, GDT_Float32, nullptr), close_gdal_dataset};
 
         if(d == NULL) {
-             ff_error = "Dataset cannot be created: " + pathName;
+             FFLastError() = "Dataset cannot be created: " + pathName;
 
              const char * c = CPLGetLastErrorMsg();
              if(c!=nullptr)
              {
-                 ff_error = "Dataset cannot be created: " + pathName + " error: " + std::string(c);
+                 FFLastError() = "Dataset cannot be created: " + pathName + " error: " + std::string(c);
              }
              return -1;
         }
@@ -377,7 +355,7 @@ inline int writeGDALRaster(
             if(band->RasterIO(GF_Write, 0, 0, nrCols, nrRows,
                     const_cast<float*>(&raster_data.cell(0)),
                     nrCols, nrRows, GDT_Float32, 0, 0) != CE_None) {
-                ff_error = "Raster band cannot be written: " + pathName;
+                FFLastError() = "Raster band cannot be written: " + pathName;
                 return -1;
             }
         }
@@ -406,7 +384,7 @@ inline int writeGDALRaster(
             //    nrCols, nrRows, nrBands, GDT_Float32, nullptr), close_gdal_dataset};
 
             if(d == NULL) {
-                 ff_error = "Dataset cannot be created: " + pathName;
+                 FFLastError() = "Dataset cannot be created: " + pathName;
                  return -1;
             }
 
@@ -457,7 +435,7 @@ inline int writeGDALRaster(
                     const_cast<float*>(&raster_data.cell(0)),
                     nrCols, nrRows, GDT_Float32, 0, 0) != CE_None) {
 
-                ff_error = "Band can not be created: " + pathName;
+                FFLastError() = "Band can not be created: " + pathName;
                 return -1;
             }
 
@@ -471,7 +449,7 @@ inline int writeGDALRaster(
         int nr_bands = dataset->GetRasterCount();
         if(nr_bands < bandn) {
 
-            ff_error = "Map %1 does not contain band: " + pathName + " band nr: ";
+            FFLastError() = "Map %1 does not contain band: " + pathName + " band nr: ";
             return -1;
         }
 
@@ -487,7 +465,7 @@ inline int writeGDALRaster(
         if(band->RasterIO(GF_Write, 0, 0, nrCols, nrRows,
                 const_cast<float*>(&raster_data.cell(0)),
                 nrCols, nrRows, GDT_Float32, 0, 0) != CE_None) {
-            ff_error = "Band can not be written to file: " + pathName;
+            FFLastError() = "Band can not be written to file: " + pathName;
             return -1;
 
         }
@@ -499,15 +477,15 @@ inline int writeGDALRaster(
 
    }
     } catch (const std::exception& ex) {
-        std::cout << "Error during writing of georaster: " << ex.what() <<std::endl;
+        FF::coutI << "Error during writing of georaster: " << ex.what() <<std::endl;
     } catch (const std::string& ex) {
-std::cout << "Error during writing of georaster: " << ex <<std::endl;
+FF::coutI << "Error during writing of georaster: " << ex <<std::endl;
     }catch(...)
     {
-std::cout << "Error during writing of georaster: " << "unkown" <<std::endl;
+FF::coutI << "Error during writing of georaster: " << "unkown" <<std::endl;
     }
     // an exception: not written
-    ff_error = "The raster could not be written: " + pathName;
+    FFLastError() = "The raster could not be written: " + pathName;
     return -1;
 }
 // -----------------------------------------------------------------------------
@@ -541,7 +519,7 @@ inline int writeRasterCOG(
     // Get the GTiff driver
     GDALDriver* driver = GetGDALDriverManager()->GetDriverByName("GTiff");
     if (!driver) {
-        ff_error = "Raster driver does not exist: GTiff";
+        FFLastError() = "Raster driver does not exist: GTiff";
         return -1;
     }
 
@@ -549,7 +527,7 @@ inline int writeRasterCOG(
     CSLConstList md = driver->GetMetadata();
     bool canCreate = CSLFetchBoolean(md, GDAL_DCAP_CREATE, FALSE) != FALSE;
     if (!canCreate) {
-        ff_error = "GTiff driver cannot create datasets";
+        FFLastError() = "GTiff driver cannot create datasets";
         return -1;
     }
 
@@ -589,9 +567,9 @@ inline int writeRasterCOG(
         if (!ds) {
             const char* lastErr = CPLGetLastErrorMsg();
             if (lastErr) {
-                ff_error = "Dataset cannot be created: " + pathName + "  /  " + std::string(lastErr);
+                FFLastError() = "Dataset cannot be created: " + pathName + "  /  " + std::string(lastErr);
             } else {
-                ff_error = "Dataset cannot be created: " + pathName;
+                FFLastError() = "Dataset cannot be created: " + pathName;
             }
             return -1;
         }
@@ -629,7 +607,7 @@ inline int writeRasterCOG(
                 0, 0
             ) != CE_None)
         {
-            ff_error = "Raster band cannot be written: " + pathName;
+            FFLastError() = "Raster band cannot be written: " + pathName;
             GDALClose(ds);
             return -1;
         }
@@ -711,7 +689,7 @@ inline int writeRasterCOG(
                 createOpts.List()
             );
             if (!newDs) {
-                ff_error = "Dataset cannot be created: " + pathName;
+                FFLastError() = "Dataset cannot be created: " + pathName;
                 return -1;
             }
 
@@ -745,7 +723,7 @@ inline int writeRasterCOG(
                     0, 0
                 ) != CE_None)
             {
-                ff_error = "Band cannot be created on new file: " + pathName;
+                FFLastError() = "Band cannot be created on new file: " + pathName;
                 GDALClose(newDs);
                 return -1;
             }
@@ -785,7 +763,7 @@ inline int writeRasterCOG(
         // If we successfully opened, check if it has enough bands:
         int existingBands = ds->GetRasterCount();
         if (existingBands < bandn + 1) {
-            ff_error = "File does not contain requested band ("
+            FFLastError() = "File does not contain requested band ("
                        + pathName + " band: " + std::to_string(bandn) + ")";
             GDALClose(ds);
             return -1;
@@ -809,7 +787,7 @@ inline int writeRasterCOG(
                     0, 0
                 ) != CE_None)
             {
-                ff_error = "Band cannot be written to file: " + pathName;
+                FFLastError() = "Band cannot be written to file: " + pathName;
                 GDALClose(ds);
                 return -1;
             }
@@ -889,7 +867,7 @@ inline int writeRaster(
 
     if(!driver) {
 
-        ff_error = "Raster driver does not exist " + format;
+        FFLastError() = "Raster driver does not exist " + format;
         return -1;
     }
 
@@ -906,7 +884,7 @@ inline int writeRaster(
     // All is well, write using GDAL.
     return writeGDALRaster(raster, pathName, *driver,bandn,compress);
     }else {
-        ff_error = "Raster driver can not be used to create dataset " + format;
+        FFLastError() = "Raster driver can not be used to create dataset " + format;
         return -1;
     }
 

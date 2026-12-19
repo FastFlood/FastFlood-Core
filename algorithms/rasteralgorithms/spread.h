@@ -11,11 +11,6 @@ extern "C++"
 }
 
 #define FF_MULT_DELT 0.0000002
-// -flatres 0: the flats of the routing elevation drain only towards their outlet, see SpreadMonotonicReconstructFlatRes
-extern "C++"
-{
-inline int g_ff_flatres = 1;
-}
 extern "C"
 {
 
@@ -443,11 +438,12 @@ inline GeoMapf * SpreadMonotonicReconstruct(GeoMapf * DEM, float delta,int iter_
  * 3. The result goes through SpreadMonotonicReconstruct, which guarantees the drainage of every cell (it changes
  *    nothing where the raised flats already drain by the increment, and lifts the few cells beside a flat that became
  *    lower than the raised flat).
- * Linear in the number of cells apart from the two priority floods. g_ff_flatres 0: SpreadMonotonicReconstruct alone.
+ * Linear in the number of cells apart from the two priority floods. flatres false (-flatres 0: the flats drain only
+ * towards their outlet): SpreadMonotonicReconstruct alone.
  */
-inline GeoMapf * SpreadMonotonicReconstructFlatRes(GeoMapf * DEM, float delta,int iter_max = 0)
+inline GeoMapf * SpreadMonotonicReconstructFlatRes(GeoMapf * DEM, float delta,int iter_max = 0, bool flatres = true)
 {
-    if(g_ff_flatres <= 0)
+    if(!flatres)
     {
         return SpreadMonotonicReconstruct(DEM,delta,iter_max);
     }

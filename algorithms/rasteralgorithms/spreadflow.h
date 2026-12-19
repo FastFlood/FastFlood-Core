@@ -737,7 +737,7 @@ inline GeoMapf * SpreadFlowMD2CulvertSweep(GeoMapf * source ,GeoMapf * fracx1, G
                                 int idc = CULVERTID->data[r][c];
                                 float qtoth = std::fabs(mxf1)+std::fabs(mxf2)+std::fabs(myf1)+std::fabs(myf2);
                                 float frac_culv = CULVERTFRAC[idc] * 1.0;
-                                //std::cout << "culverts " << r << " " << c << " " << qtoth << " " << frac_culv << "  target " << target_r << "  " << target_c << std::endl;
+                                //FF::coutI << "culverts " << r << " " << c << " " << qtoth << " " << frac_culv << "  target " << target_r << "  " << target_c << std::endl;
 
 
                                 add += qtoth * frac_culv;
@@ -1191,14 +1191,34 @@ inline std::shared_ptr<FFFlowOrder> BuildFlowOrder(GeoMapf * fracx1, GeoMapf * f
     return fo;
 }
 
-//a processing order shared by all accumulations with the same fractions (see RegisterFlowOrder)
-struct FFFlowOrderRegistry
+//the processing orders shared by all accumulations with the same fractions (see RegisterFlowOrder): one per set of
+//fractions, so runs of a model at the same time keep their own
+struct FFFlowOrderEntry
 {
-    std::mutex m;
     GeoMapf * key[4] = {nullptr,nullptr,nullptr,nullptr};
     std::shared_ptr<FFFlowOrder> order;
     std::vector<int> link_key;            //culvert links of the linked order
     std::shared_ptr<FFFlowOrder> linked;  //the order with culvert links (see GetFlowOrderLinked)
+
+    bool Is(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2) const
+    {
+        return key[0] == fracx1 && key[1] == fracx2 && key[2] == fracy1 && key[3] == fracy2 && order
+                && order->rows == fracx1->data.nr_rows() && order->cols == fracx1->data.nr_cols();
+    }
+};
+struct FFFlowOrderRegistry
+{
+    std::mutex m;
+    std::vector<FFFlowOrderEntry> entries;
+
+    FFFlowOrderEntry * Find(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
+    {
+        for(FFFlowOrderEntry & e : entries)
+        {
+            if(e.Is(fracx1,fracx2,fracy1,fracy2)) return &e;
+        }
+        return nullptr;
+    }
 };
 inline FFFlowOrderRegistry & GetFlowOrderRegistry()
 {
@@ -1209,41 +1229,60 @@ inline FFFlowOrderRegistry & GetFlowOrderRegistry()
 /*
  * @brief
  * Build the processing order of a set of flow fractions once, for all following calls of SpreadFlowMD2 with exactly these
- * fraction maps. The fractions must not change until ReleaseFlowOrder is called (call it before changing or deleting them).
+ * fraction maps. The fractions must not change until ReleaseFlowOrder is called with them (call it before changing or
+ * deleting them; FFFlowOrderRegistration does both).
  */
 inline void RegisterFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     std::shared_ptr<FFFlowOrder> fo = BuildFlowOrder(fracx1,fracx2,fracy1,fracy2);
     FFFlowOrderRegistry & reg = GetFlowOrderRegistry();
     std::lock_guard<std::mutex> lock(reg.m);
-    reg.key[0] = fracx1;
-    reg.key[1] = fracx2;
-    reg.key[2] = fracy1;
-    reg.key[3] = fracy2;
-    reg.order = fo;
+    reg.entries.erase(std::remove_if(reg.entries.begin(),reg.entries.end(),[&](const FFFlowOrderEntry & e)
+        { return e.key[0] == fracx1 && e.key[1] == fracx2 && e.key[2] == fracy1 && e.key[3] == fracy2; }),reg.entries.end());
+    FFFlowOrderEntry e;
+    e.key[0] = fracx1;
+    e.key[1] = fracx2;
+    e.key[2] = fracy1;
+    e.key[3] = fracy2;
+    e.order = fo;
+    reg.entries.push_back(std::move(e));
 }
-inline void ReleaseFlowOrder()
+inline void ReleaseFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     FFFlowOrderRegistry & reg = GetFlowOrderRegistry();
     std::lock_guard<std::mutex> lock(reg.m);
-    for(int i = 0; i < 4; i++)
-    {
-        reg.key[i] = nullptr;
-    }
-    reg.order.reset();
-    reg.link_key.clear();
-    reg.linked.reset();
+    reg.entries.erase(std::remove_if(reg.entries.begin(),reg.entries.end(),[&](const FFFlowOrderEntry & e)
+        { return e.key[0] == fracx1 && e.key[1] == fracx2 && e.key[2] == fracy1 && e.key[3] == fracy2; }),reg.entries.end());
 }
+//the order of a set of fractions while it exists: registered when made, released by Release() or at the end of its scope
+class FFFlowOrderRegistration
+{
+public:
+    FFFlowOrderRegistration(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2) : m_Key{fracx1,fracx2,fracy1,fracy2}
+    {
+        RegisterFlowOrder(fracx1,fracx2,fracy1,fracy2);
+    }
+    ~FFFlowOrderRegistration() { Release(); }
+    void Release()
+    {
+        if(m_Key[0] == nullptr) return;
+        ReleaseFlowOrder(m_Key[0],m_Key[1],m_Key[2],m_Key[3]);
+        m_Key[0] = m_Key[1] = m_Key[2] = m_Key[3] = nullptr;
+    }
+    FFFlowOrderRegistration(const FFFlowOrderRegistration &) = delete;
+    FFFlowOrderRegistration & operator=(const FFFlowOrderRegistration &) = delete;
+private:
+    GeoMapf * m_Key[4];
+};
 //the registered order for these fractions, or a new one
 inline std::shared_ptr<FFFlowOrder> GetFlowOrder(GeoMapf * fracx1, GeoMapf * fracx2, GeoMapf * fracy1,GeoMapf * fracy2)
 {
     {
         FFFlowOrderRegistry & reg = GetFlowOrderRegistry();
         std::lock_guard<std::mutex> lock(reg.m);
-        if(reg.order && reg.key[0] == fracx1 && reg.key[1] == fracx2 && reg.key[2] == fracy1 && reg.key[3] == fracy2
-                && reg.order->rows == fracx1->data.nr_rows() && reg.order->cols == fracx1->data.nr_cols())
+        if(FFFlowOrderEntry * e = reg.Find(fracx1,fracx2,fracy1,fracy2))
         {
-            return reg.order;
+            return e->order;
         }
     }
     return BuildFlowOrder(fracx1,fracx2,fracy1,fracy2);
@@ -4040,21 +4079,21 @@ inline std::shared_ptr<FFFlowOrder> GetFlowOrderLinked(GeoMapf * fracx1, GeoMapf
     bool registered = false;
     {
         std::lock_guard<std::mutex> lock(reg.m);
-        registered = reg.order && reg.key[0] == fracx1 && reg.key[1] == fracx2 && reg.key[2] == fracy1 && reg.key[3] == fracy2
-                && reg.order->rows == fracx1->data.nr_rows() && reg.order->cols == fracx1->data.nr_cols();
-        if(registered && reg.linked && reg.link_key == key)
+        FFFlowOrderEntry * e = reg.Find(fracx1,fracx2,fracy1,fracy2);
+        registered = e != nullptr;
+        if(registered && e->linked && e->link_key == key)
         {
-            return reg.linked;
+            return e->linked;
         }
     }
     std::shared_ptr<FFFlowOrder> fo = BuildFlowOrderLinked(fracx1,fracx2,fracy1,fracy2,link_from,link_to);
     if(registered)
     {
         std::lock_guard<std::mutex> lock(reg.m);
-        if(reg.order && reg.key[0] == fracx1 && reg.key[1] == fracx2 && reg.key[2] == fracy1 && reg.key[3] == fracy2)
+        if(FFFlowOrderEntry * e = reg.Find(fracx1,fracx2,fracy1,fracy2))
         {
-            reg.link_key = key;
-            reg.linked = fo;
+            e->link_key = key;
+            e->linked = fo;
         }
     }
     return fo;

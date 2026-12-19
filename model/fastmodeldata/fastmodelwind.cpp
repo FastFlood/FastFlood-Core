@@ -1,4 +1,5 @@
 // FastWind: the extreme wind speeds (ERA5-Land GEV, per direction) and their change with the climate (CMIP6) (declared in fastmodelwind.h)
+#include "../../common/ffrunasync.h"
 #include "fastmodelwind.h"
 
 void LogDomainWindStats(const std::shared_ptr<GeoMapf>& wind_map, double return_period, const std::string& desc)
@@ -92,9 +93,9 @@ std::shared_ptr<GeoMapf> FetchERA5LGEVWindSpeed(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, 1);
     };
 
-    auto fut_xi = std::async(std::launch::async, fetch_cog_region, url_xi);
-    auto fut_alpha = std::async(std::launch::async, fetch_cog_region, url_alpha);
-    auto fut_k = std::async(std::launch::async, fetch_cog_region, url_k);
+    auto fut_xi = FFRunAsync(fetch_cog_region, url_xi);
+    auto fut_alpha = FFRunAsync(fetch_cog_region, url_alpha);
+    auto fut_k = FFRunAsync(fetch_cog_region, url_k);
 
     auto region_xi = fut_xi.get();
     auto region_alpha = fut_alpha.get();
@@ -335,7 +336,7 @@ std::shared_ptr<GeoMapf> FetchDominantERA5LGEVWindSpeed(
     std::vector<std::future<std::shared_ptr<GeoMapf>>> futures;
     futures.reserve(12);
     for (int i = 0; i < 12; ++i) {
-        futures.push_back(std::async(std::launch::async, [ref_dem, return_period, i, token, customurl]() {
+        futures.push_back(FFRunAsync([ref_dem, return_period, i, token, customurl]() {
             return FetchERA5LGEVWindSpeed(ref_dem, return_period, i, token, customurl, false, false);
         }));
     }
@@ -488,17 +489,17 @@ std::shared_ptr<GeoMapf> FetchCMIP6WindClimateFactorMap(
         return cog.GetRegion(req_ulx, req_uly, req_brx, req_bry, out_w, out_h, 0, band_1based);
     };
 
-    auto fut_2050_q50 = std::async(std::launch::async, fetch_cog_band, b2050_q50);
-    auto fut_2070_q50 = std::async(std::launch::async, fetch_cog_band, b2070_q50);
-    auto fut_2090_q50 = std::async(std::launch::async, fetch_cog_band, b2090_q50);
+    auto fut_2050_q50 = FFRunAsync(fetch_cog_band, b2050_q50);
+    auto fut_2070_q50 = FFRunAsync(fetch_cog_band, b2070_q50);
+    auto fut_2090_q50 = FFRunAsync(fetch_cog_band, b2090_q50);
 
-    auto fut_2050_q15 = std::async(std::launch::async, fetch_cog_band, b2050_q15);
-    auto fut_2070_q15 = std::async(std::launch::async, fetch_cog_band, b2070_q15);
-    auto fut_2090_q15 = std::async(std::launch::async, fetch_cog_band, b2090_q15);
+    auto fut_2050_q15 = FFRunAsync(fetch_cog_band, b2050_q15);
+    auto fut_2070_q15 = FFRunAsync(fetch_cog_band, b2070_q15);
+    auto fut_2090_q15 = FFRunAsync(fetch_cog_band, b2090_q15);
 
-    auto fut_2050_q85 = std::async(std::launch::async, fetch_cog_band, b2050_q85);
-    auto fut_2070_q85 = std::async(std::launch::async, fetch_cog_band, b2070_q85);
-    auto fut_2090_q85 = std::async(std::launch::async, fetch_cog_band, b2090_q85);
+    auto fut_2050_q85 = FFRunAsync(fetch_cog_band, b2050_q85);
+    auto fut_2070_q85 = FFRunAsync(fetch_cog_band, b2070_q85);
+    auto fut_2090_q85 = FFRunAsync(fetch_cog_band, b2090_q85);
 
     auto r2050_q50 = fut_2050_q50.get();
     auto r2070_q50 = fut_2070_q50.get();

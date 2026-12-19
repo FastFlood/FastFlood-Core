@@ -268,7 +268,7 @@ inline static GeoMapf * RasterMerge(std::vector<GeoMapf *> inputmaps, std::strin
 inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputmaps, GeoProjection * p, std::string interpolation)
 {
 
-    std::cout << "rasterproject, similar to warp, but target raster is determined by algorithm" << std::endl;
+    FF::coutI << "rasterproject, similar to warp, but target raster is determined by algorithm" << std::endl;
     CPLStringList sl;
     sl.AddString("overwrite");
     sl.AddNameValue("s",interpolation.c_str());
@@ -286,7 +286,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
         throw 1;
     }
 
-        std::cout << "Creating Source Datasets" << std::endl;
+        FF::coutI << "Creating Source Datasets" << std::endl;
      std::vector<GDALDatasetH> SourceRasters;
      std::vector<GDALDataset *> SourceRastersP;
 
@@ -301,7 +301,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
      SourceRasters.push_back(d2->ToHandle(d2));
 
 
-     std::cout << "Uploading Source Datasets" << std::endl;
+     FF::coutI << "Uploading Source Datasets" << std::endl;
 
      for(int i = 0; i < inputmaps.size(); i++)
      {
@@ -311,7 +311,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
      }
 
 
-     std::cout << "creating transformer" << std::endl;
+     FF::coutI << "creating transformer" << std::endl;
 
     // Create a transformer that maps from source pixel/line coordinates
     // to destination georeferenced coordinates (not destination
@@ -324,7 +324,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
     CPLAssert( hTransformArg != NULL );
 
 
-    std::cout << "creating output definition" << std::endl;
+    FF::coutI << "creating output definition" << std::endl;
 
 
     // Get approximate output georeferenced bounds and resolution for file.
@@ -337,7 +337,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
     CPLAssert( eErr == CE_None );
     GDALDestroyGenImgProjTransformer( hTransformArg );
 
-    std::cout << "creating output gdal dataset " << nPixels << " " << nLines << " " << std::endl;
+    FF::coutI << "creating output gdal dataset " << nPixels << " " << nLines << " " << std::endl;
 
     GDALDataset * d = poDriver->Create("temp2",
                   nPixels, nLines, inputmaps.size(), GDT_Float32, nullptr);
@@ -346,7 +346,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
     d->SetProjection(p->GetWKT().c_str());
 
 
-    std::cout << "making output bands" << std::endl;
+    FF::coutI << "making output bands" << std::endl;
 
 
     std::vector<GeoMapf *> targets;
@@ -366,12 +366,12 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
     GDALDatasetH TargetRaster = d->ToHandle(d);
 
 
-   std::cout << "actual warping" << std::endl;
+   FF::coutI << "actual warping" << std::endl;
     int error = 0;
 
     GDALDatasetH out = GDALWarp(nullptr,TargetRaster,1,SourceRasters.data(),warpoptions,&error);
 
-    std::cout << "Loading gdal results into maps" << std::endl;
+    FF::coutI << "Loading gdal results into maps" << std::endl;
 
     for(int i = 0; i < inputmaps.size(); i++)
     {
@@ -386,7 +386,7 @@ inline static std::vector<GeoMapf *> RasterProject(std::vector<GeoMapf *> inputm
     }
 
 
-   std::cout << "rasterwarp6" << std::endl;
+   FF::coutI << "rasterwarp6" << std::endl;
     GDALClose( (GDALDataset*) d );
     for(int i = 0; i < SourceRasters.size(); i++)
     {
@@ -454,19 +454,19 @@ inline int ParseAndPutQin(std::string ff_input_qin1,std::string ff_input_qin2,st
     double qin_lat = std::stod(ff_input_qin1,&n_proc);
     if(n_proc == 0)
     {
-        ff_error = "Can not parse number for discharge boundary condition";
+        FFLastError() = "Can not parse number for discharge boundary condition";
         return -1;
     }
     double qin_lng = std::stod(ff_input_qin2,&n_proc);
     if(n_proc == 0)
     {
-        ff_error = "Can not parse number for discharge boundary condition";
+        FFLastError() = "Can not parse number for discharge boundary condition";
         return -1;
     }
     double qin_q = std::stod(ff_input_qin3,&n_proc);
     if(n_proc == 0)
     {
-        ff_error = "Can not parse number for discharge boundary condition";
+        FFLastError() = "Can not parse number for discharge boundary condition";
         return -1;
     }
 

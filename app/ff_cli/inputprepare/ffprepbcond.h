@@ -18,7 +18,7 @@ inline int FFPrepProtectionLevels(FFPrepContext &ctx)
 
     if(g_parser.IsArgSet("protectionlevels"))
     {
-        //workers.push_back(std::thread([&]()
+        //workers.push_back(FFRunThread([&]()
         {
             float val_fpl = g_parser.GetValueD("protectionlevels",0);
 
@@ -41,7 +41,7 @@ inline int FFPrepProtectionLevels(FFPrepContext &ctx)
 
     }else if(g_parser.IsArgSet("d_protectionlevels"))
     {
-        //workers.push_back(std::thread([&]()
+        //workers.push_back(FFRunThread([&]()
         {
 
             //get the bias-corrected glofas return periods
@@ -275,7 +275,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                                     //we only add points that have a drainage area greater than 25 percent of the model area
                                     if((ok && da > min_da_bcon * area_model) && !found_already)
                                     {
-                                        std::cout << "found river point entering model domain " << r << " " << c <<std::endl;
+                                        FF::coutI << "found river point entering model domain " << r << " " << c <<std::endl;
                                         rqpoint_da.push_back(da);
                                         rqpoint_r.push_back(r);
                                         rqpoint_c.push_back(c);
@@ -285,7 +285,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                                         {
                                             std::string val_isd =  l->GetAttributeValue(id2,f);
 
-                                            std::cout << " is detailed river? " << val_isd<<std::endl;
+                                            FF::coutI << " is detailed river? " << val_isd<<std::endl;
                                             ok = true;
                                             double isdetailed = StringToDouble(val_isd,&ok);
                                             if(ok && isdetailed > 0.5)
@@ -566,7 +566,7 @@ inline int FFPrepBoundaryRivers(FFPrepContext &ctx)
                     // return period of the river discharge; above 100 y (the largest return level in the data)
                     // the discharge is extrapolated with a Gumbel distribution (see below), up to 1000 y
                     int rp_q = std::max(2,std::min(1000,g_parser.GetValueI("autoriver",0)));
-                    std::cout << "autoriver search: "  << data_da->nrRows() << "  " << data_da->nrCols() << " "  << match.r_center << "  " << match.c_center <<std::endl;
+                    FF::coutI << "autoriver search: "  << data_da->nrRows() << "  " << data_da->nrCols() << " "  << match.r_center << "  " << match.c_center <<std::endl;
 
                     if(match.found)
                     {
@@ -866,7 +866,7 @@ inline int FFPrepBoundaryBlockEdges(FFPrepContext &ctx)
                                     //we only add points that have a drainage area greater than 25 percent of the model area
                                     if(ok && da > min_da_bcon * area_model)
                                     {
-                                        std::cout << "found river point leaving model domain " << r << " " << c <<std::endl;
+                                        FF::coutI << "found river point leaving model domain " << r << " " << c <<std::endl;
                                         rqpoint_da.push_back(da);
                                         rqpoint_r.push_back(r);
                                         rqpoint_c.push_back(c);

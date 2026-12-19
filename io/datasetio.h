@@ -10,6 +10,7 @@
  * RegisterDefaultDataTypes registers the types, call it once after GDAL has been initialized.
  */
 
+#include "gdalinit.h"
 #include <string>
 #include <vector>
 #include <fstream>
@@ -42,10 +43,7 @@ template<> struct DataTypeDefaultName<TextData> { static const char * Name() { r
 inline std::vector<DataFormat> GetGDALFormats(bool raster)
 {
     std::vector<DataFormat> ret;
-    if(GDALGetDriverCount() == 0)
-    {
-        GDALAllRegister();
-    }
+    InitializeGDAL();
     for(int i = 0; i < GDALGetDriverCount(); i++)
     {
         GDALDriverH d = GDALGetDriver(i);
@@ -123,10 +121,7 @@ inline std::string GDALDriverForPath(const std::string & path, bool raster, cons
 
 inline bool GDALCanOpen(const std::string & path, bool raster)
 {
-    if(GDALGetDriverCount() == 0)
-    {
-        GDALAllRegister();
-    }
+    InitializeGDAL();
     CPLPushErrorHandler(CPLQuietErrorHandler);
     GDALDatasetH ds = GDALOpenEx(path.c_str(),(raster? GDAL_OF_RASTER : GDAL_OF_VECTOR) | GDAL_OF_READONLY,nullptr,nullptr,nullptr);
     CPLPopErrorHandler();

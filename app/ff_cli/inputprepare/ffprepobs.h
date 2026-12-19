@@ -213,7 +213,7 @@ inline int FFPrepWorkerPrecalibration(FFPrepContext &ctx)
 
     //writeRaster(*g_input.ff_precalib_MAN,"precalib_man.tif");
     //writeRaster(*g_input.ff_precalib_INF,"precalib_inf.tif");
-    std::cout << "downloaded precalibration data";
+    FF::coutI << "downloaded precalibration data";
     for(int i = 1; i < bands1.size(); i++)
     {
         delete bands1[i];

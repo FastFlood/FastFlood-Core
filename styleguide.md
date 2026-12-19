@@ -200,7 +200,7 @@ Robust error handling is critical for reliable software.
     *   **Example (from `fw_mainclifunc.h`)**:
         ```cpp
         if(parse_args(g_parser, argc, argv) < 0) {
-            FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+            FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
             return -1;
         }
         ```

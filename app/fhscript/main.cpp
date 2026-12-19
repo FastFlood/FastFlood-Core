@@ -94,7 +94,7 @@ int main(int argc, const char ** argv)
     Options(p);
     if(p.Parse((int)(args.size()),args.data()) < 0)
     {
-        std::cerr << "fhscript: " << ff_error << " (fhscript -help for the options)" << std::endl;
+        std::cerr << "fhscript: " << FFLastError() << " (fhscript -help for the options)" << std::endl;
         return 2;
     }
     if(p.IsArgSet("version"))

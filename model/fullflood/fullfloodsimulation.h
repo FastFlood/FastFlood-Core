@@ -72,13 +72,6 @@ inline int SetFullFloodCulverts(FF_FULLFLOODT * FULLFLOOD, GeoMapf * dem, const 
 }
 
 
-// the fullflood step keeps some buffers in static memory, so one fullflood state steps at a time
-inline std::mutex & FullFloodStepMutex()
-{
-    static std::mutex m;
-    return m;
-}
-
 class FullFloodSimulation : public Simulation
 {
     FF_FULLFLOODT * m_State = nullptr;
@@ -131,7 +124,6 @@ public:
     {
         if(m_State != nullptr)
         {
-            std::lock_guard<std::mutex> lock(FullFloodStepMutex());
 #if FF_HAS_FULLFLOOD_GPU
             m_Gpu.reset();
 #endif
@@ -659,10 +651,7 @@ public:
 
         ctx.Log("Grid " + std::to_string(dem->nrCols()) + " x " + std::to_string(dem->nrRows()) + ", cell size " + std::to_string(dx) + " m");
         ctx.Progress(0.0,"Setting up the flow grids");
-        {
-            std::lock_guard<std::mutex> lock(FullFloodStepMutex());
-            m_State = InitFullFloodModel(dem,man,ksat,rain,duration_h,ctx.args.GetBool("adaptive_grid",false),ctx.args.GetBool("caching",true));
-        }
+        m_State = InitFullFloodModel(dem,man,ksat,rain,duration_h,ctx.args.GetBool("adaptive_grid",false),ctx.args.GetBool("caching",true));
         if(m_State == nullptr)
         {
             ctx.error = "Could not set up the model";
@@ -688,7 +677,6 @@ public:
                 int n = 0;
                 try
                 {
-                    std::lock_guard<std::mutex> lock(FullFloodStepMutex());
                     n = SetFullFloodCulverts(m_State,dem,in.second);
                 }catch(...)
                 {
@@ -766,10 +754,9 @@ public:
             return true;
         }
 #endif
-        {
-            std::lock_guard<std::mutex> lock(FullFloodStepMutex());
-            StepFullFlood(m_State,dt,m_Courant,m_CourantForced,m_Scale,true,true);
-        }
+        //(every simulation steps its own state: several run at once)
+        StepFullFlood(m_State,dt,m_Courant,m_CourantForced,m_Scale,true,true);
+
         m_StepSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t_step0).count();
         //velocity magnitude
         FOR_ROW_COL_MV(m_V)
@@ -837,6 +824,17 @@ public:
     // rain and inflow, the water on the surface, and what infiltrated or left the area, over time
     inline std::vector<std::pair<std::string,double>> Balance() override
     {
+        //the water balance of the model itself (fullflood_step.h): what came in, went out and is stored, the error
+#if FF_HAS_FULLFLOOD_GPU
+        if(!m_Gpu)
+#endif
+        if(m_State != nullptr && m_State->step > 0)
+        {
+            FFSeriesRow r = FFWaterBalanceRow(m_State->balance);
+            r.erase(r.begin());   // (the time is the x of the history)
+            return r;
+        }
+        //(the solver on the GPU: from the rain given and the water on the surface)
         double vol = 0.0;
         if(m_H != nullptr)
         {

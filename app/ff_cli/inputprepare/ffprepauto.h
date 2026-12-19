@@ -168,7 +168,7 @@ inline int FFPrepAutoHazard(FFPrepContext &ctx)
             //estimate duration that is relevant here
             double duration = 0.35 * (0.016835 + 0.003148148*size+0.00001683502*size*size); // input in km, output in days
 
-            std::cout << "selected ideal duration of event for this size area: " << duration << std::endl;
+            FF::coutI << "selected ideal duration of event for this size area: " << duration << std::endl;
             std::string duration_arg;
             std::string duration_arg2;
             FFDesignStormDurationFromDays(duration,duration_arg,duration_arg2);
@@ -420,7 +420,7 @@ inline int FFPrepAutoDem(FFPrepContext &ctx)
                 kmeters_size = 100;
             }
 
-            std::cout << "kmeters_size " << kmeters_size <<std::endl;
+            FF::coutI << "kmeters_size " << kmeters_size <<std::endl;
             if(g_parser.GetValue("autodem",4) == "veryhigh")
             {
                 FFSelectDemResolution(kmeters_size,4.0,resolution,resolution_size);

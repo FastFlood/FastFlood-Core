@@ -2,6 +2,7 @@
 #define FFPREPRAIN_H
 
 #include "ffprepcontext.h"
+#include "../../../model/inputprepare/coastlevel.h"
 
 /*
  * Flood model input preparation: rainfall and ocean boundary.
@@ -727,7 +728,7 @@ inline int FFPrepRainForecast(FFPrepContext &ctx)
 
 
         std::tuple<float,float,float> rainprops = GetRainShape(list_time,list_avg,g_input.raf);
-        std::cout << "rain shape : " << std::get<2>(rainprops) << " duration: "  << std::get<1>(rainprops) << " mean: "  << std::get<0>(rainprops) << std::endl;
+        FF::coutI << "rain shape : " << std::get<2>(rainprops) << " duration: "  << std::get<1>(rainprops) << " mean: "  << std::get<0>(rainprops) << std::endl;
         float rain_mean = std::get<0>(rainprops);
         g_input.shape = std::get<2>(rainprops);
         g_input.duration = std::get<1>(rainprops);
@@ -1475,73 +1476,28 @@ inline int FFPrepWorkerOcean(FFPrepContext &ctx)
 
     if(g_parser.IsArgSet("d_ocean"))
     {
-
-        //get the raster data of global
-        std::vector<GeoMapf *> coastdata;
-        coastdata = FFFetchGlobalTiledAlt("COAST",20,g_input.ff_ret_WH.get(),g_input.ff_input_token,1.0,customurl);
-
-        size_t n_coast = g_parser.IsArgSet("climate")? 18:10;
-        if(coastdata.size() < n_coast || AnyNullPtr(coastdata))
+        const bool climate = g_parser.IsArgSet("climate");
+        FFCoastLevel sea;
+        std::string err;
+        if(!FFCoastLevelOf(g_input.ff_ret_WH,g_parser.GetValueD("d_ocean",0),g_input.ff_input_token,customurl,
+                           climate? g_parser.GetValue("climate",0) : std::string(),climate? (double)(g_parser.GetValueI("climate",1)) : 0.0,
+                           climate? g_parser.GetValue("climate",2) : std::string(),sea,err))
         {
             FF::coutE << "Issue while downloading ocean boundary condition data, aborting"<<std::endl;
-            Safe_Delete_MapVector(coastdata);
             return -1;
-        }else
-        {
-            size_t climi = g_parser.IsArgSet("climate")? 8:0;
-            double tide_1 = GetGlobalWGSTiledMapAverage(coastdata[0],g_input.ff_ret_WH);
-            double tide_10 = GetGlobalWGSTiledMapAverage(coastdata[1],g_input.ff_ret_WH);
-            double surge_1 = GetGlobalWGSTiledMapAverage(coastdata[2 + climi],g_input.ff_ret_WH);
-            double surge_2 = GetGlobalWGSTiledMapAverage(coastdata[3 + climi],g_input.ff_ret_WH);
-            double surge_5 = GetGlobalWGSTiledMapAverage(coastdata[4 + climi],g_input.ff_ret_WH);
-            double surge_10 = GetGlobalWGSTiledMapAverage(coastdata[5 + climi],g_input.ff_ret_WH);
-            double surge_25 = GetGlobalWGSTiledMapAverage(coastdata[6 + climi],g_input.ff_ret_WH);
-            double surge_50 = GetGlobalWGSTiledMapAverage(coastdata[7 + climi],g_input.ff_ret_WH);
-            double surge_75 = GetGlobalWGSTiledMapAverage(coastdata[8 + climi],g_input.ff_ret_WH);
-            double surge_100 = GetGlobalWGSTiledMapAverage(coastdata[9 + climi],g_input.ff_ret_WH);
-
-            std::vector<double> x = {1.0,2.0,5.0,10.0,25.0,50.0,75.0,100.0};
-            std::vector<double> y = {surge_1,surge_2,surge_5,surge_10,surge_25,surge_50,surge_75,surge_100};
-            spline s(x,y);
-
-            std::vector<double> x2 = {1.0,50.0,100.0};
-            std::vector<double> y2 = {tide_1, tide_1 + 0.75 * (tide_10-tide_1), tide_10};
-            spline s2(x2,y2);
-
-            //get the right factor for our particular model, spline interpolation of stored climate change points
-            // the surge data go up to 100 years: above that the surge grows linearly with the log of the return
-            //period, with the slope between 50 and 100 years, instead of extrapolating the spline; the tide part
-            //stays at its 100 year value
-            double rp_ocean = std::max(1.0,(double)g_parser.GetValueD("d_ocean",0));
-            double surge_rp = s(std::min(100.0,rp_ocean));
-            if(rp_ocean > 100.0)
-            {
-                double slope = std::max(0.0,(surge_100 - surge_50)/std::log(2.0));
-                surge_rp = surge_100 + slope * std::log(rp_ocean/100.0);
-            }
-            g_input.ocean_boundary_value =  s2(std::min(100.0,rp_ocean)) + surge_rp;
-
-            double slr = 0.0;
-            if(g_parser.IsArgSet("climate"))
-            {
-                std::string clim_scen = g_parser.GetValue("climate",0);
-                double clim_year = (double)g_parser.GetValueI("climate",1);
-                std::string clim_q = g_parser.GetValue("climate",2);
-
-                slr = InterpolateSeaLevelRise(clim_scen, clim_year, clim_q);
-                g_input.ocean_boundary_value += slr;
-                g_input.clim_sea_level_rise = (float)slr;
-
-                FF::coutI << "Climate change sea level rise: " << slr << " m (scenario: " << clim_scen << ", year: " << clim_year << ", quantile: " << clim_q << ")" << std::endl;
-            }
-
-            FF::coutI << "Downloaded coast boundary condition: " << g_input.ocean_boundary_value << " of which tide is " << tide_1;
-            if(g_parser.IsArgSet("climate"))
-            {
-                FF::coutI << " and sea level rise is " << slr << " m";
-            }
-            FF::coutI << std::endl;
         }
+        g_input.ocean_boundary_value = sea.level;
+        if(climate)
+        {
+            g_input.clim_sea_level_rise = (float)sea.slr;
+            FF::coutI << "Climate change sea level rise: " << sea.slr << " m (scenario: " << g_parser.GetValue("climate",0) << ", year: " << g_parser.GetValueI("climate",1) << ", quantile: " << g_parser.GetValue("climate",2) << ")" << std::endl;
+        }
+        FF::coutI << "Downloaded coast boundary condition: " << g_input.ocean_boundary_value << " of which tide is " << sea.tide;
+        if(climate)
+        {
+            FF::coutI << " and sea level rise is " << sea.slr << " m";
+        }
+        FF::coutI << std::endl;
     }
 
     if(g_parser.IsArgSet("ocean"))

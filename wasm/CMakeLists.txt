@@ -2,7 +2,8 @@
 # <build>/wasm (wasm/run.sh, run.command or run.bat: built when needed, served and opened):
 #
 #   toolbox/   fasthazard_web: the tools and the scripting language in a worker, around a map of MapLibre (toolbox/)
-#   app/       fasthazard_app: the program itself, its window drawn by WebGL 2 in the page (app/)
+#   app/       fasthazard_app: the program itself, its window drawn by WebGL 2 in the page (app/), and next to it
+#              fasthazard_models: the hazard models, every run in a worker of its own (fhmodels.cpp, app/models.js)
 #
 # Both link the same libraries with the same options (fh_wasm_module below); they differ in how the page calls them.
 
@@ -23,6 +24,8 @@ endforeach()
 
 # what every module of FastHazard for the browser has: the libraries, threads, memory, the network, names of functions
 function(fh_wasm_module target folder name)
+  # (NO_PAGE: a module that goes with the page of another, which copies the files of the folder)
+  cmake_parse_arguments(_fhw "NO_PAGE" "" "" ${ARGN})
   target_include_directories(${target} PRIVATE "${FH_BUNDLED_INCLUDE}")
   target_link_libraries(${target} PRIVATE
     FH::app FH::visualization FH::scripting FH::common FH::util FH::external FH::geospatial FH::model FH::algorithms
@@ -57,6 +60,13 @@ function(fh_wasm_module target folder name)
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/weaken_omp_locks.py" ${_fh_archives} "$<TARGET_OBJECTS:${target}>"
     COMMAND_EXPAND_LISTS
     COMMENT "The locks of omp critical as weak symbols")
+  add_custom_command(TARGET ${target} POST_BUILD
+    # (the version of the modules of the folder, for the cache of the browser: fh-cache.js)
+    COMMAND ${CMAKE_COMMAND} "-DDIR=${FH_WASM_OUT}/${folder}" "-DOUT=${FH_WASM_OUT}/${folder}/module-version.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/module_version.cmake")
+  if(_fhw_NO_PAGE)
+    return()
+  endif()
   # the files of the page with their folders (toolbox/vendor), and the service worker that makes it cross-origin
   # isolated (threads): copied whenever one of them changes, also when the module does not (a target of their own)
   file(GLOB_RECURSE _fh_page_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${folder}/*")
@@ -71,10 +81,6 @@ function(fh_wasm_module target folder name)
     COMMENT "The files of the page (${folder})")
   add_custom_target(${target}_page DEPENDS "${_fh_page_stamp}")
   add_dependencies(${target} ${target}_page)
-  add_custom_command(TARGET ${target} POST_BUILD
-    # (the version of this build, for the cache of the module in the browser: fh-cache.js)
-    COMMAND ${CMAKE_COMMAND} "-DWASM=${FH_WASM_OUT}/${folder}/${name}.wasm" "-DOUT=${FH_WASM_OUT}/${folder}/module-version.txt"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/module_version.cmake")
 endfunction()
 
 # --- the toolbox: the commands of fasthazard_web.cpp, in a worker of the page --------------------------------------
@@ -102,9 +108,17 @@ add_custom_command(TARGET fasthazard_web POST_BUILD
 add_executable(fasthazard_app "${CMAKE_SOURCE_DIR}/app/fh/main.cpp" fhwebnet.cpp glfw_web.cpp)
 fh_wasm_module(fasthazard_app app fasthazard_app)
 target_link_libraries(fasthazard_app PRIVATE glfw OpenGL::GL)
+# (the hazard models also inside the program, to run them in its memory when chosen in the settings of the models; off:
+# a smaller program, the models run in workers of their own, fasthazard_models below)
+option(FH_WASM_APP_MODELS "The hazard models also inside the program of the page" OFF)
+if(FH_WASM_APP_MODELS)
+  target_link_libraries(fasthazard_app PRIVATE FH::models)
+  target_compile_definitions(fasthazard_app PRIVATE FH_HAS_INAPP_MODELS=1)
+endif()
 target_link_options(fasthazard_app PRIVATE
   "-sENVIRONMENT=web,worker" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2"
-  "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain"
+  # (ccall: the page passes the output of the models to the program, util/platform/processrunweb.cpp)
+  "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,ccall"
   # (SHELL: each option with its file stays a pair: CMake would merge two plain "--preload-file" into one)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/examples/data@/examples\""
   "SHELL:--preload-file \"${FH_WASM_DEPS}/share/proj/proj.db@/proj/proj.db\""
@@ -114,3 +128,16 @@ target_link_options(fasthazard_app PRIVATE
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/img@/data/img\""   # (the pictures of the hazards, 7 MB)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/models@/data/models\""
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/adaptation@/data/adaptation\"")
+
+# --- the hazard models, next to the program: every run in a worker of its own (app/models.js) -----------------------
+# (fhmodels.cpp: the first argument names the model; the functions are the same as the programs of a computer run,
+# app/models/hazardmodelentries.h. A module made by a function, started by the worker, which copies the files of a run
+# into its file system and back, with the proj.db of the program: no data of its own)
+add_executable(fasthazard_models fhmodels.cpp fhwebnet.cpp)
+fh_wasm_module(fasthazard_models app fasthazard_models NO_PAGE)
+target_link_libraries(fasthazard_models PRIVATE FH::models)
+target_link_options(fasthazard_models PRIVATE
+  "-sMODULARIZE=1" "-sEXPORT_NAME=FastHazardModels" "-sENVIRONMENT=worker" "-sINVOKE_RUN=0"
+  "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain")
+# (the version of app/ covers both modules: the program is linked after the models)
+add_dependencies(fasthazard_app fasthazard_models)

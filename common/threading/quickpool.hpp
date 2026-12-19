@@ -57,6 +57,15 @@
 //! quickpool namespace
 namespace quickpool {
 
+//! (FastHazard) a pointer of the thread that the tasks of its parallel loops
+//! see as theirs (the run of a model that a loop belongs to, when a program
+//! runs several: common/ffrun.h)
+inline void*& task_context()
+{
+    static thread_local void* context = nullptr;
+    return context;
+}
+
 // 1. --------------------------------------------------------------------------
 
 //! Memory related utilities.
@@ -297,8 +306,10 @@ struct Worker
     bool done() const { return (tasks_left() == 0); }
 
     //! @param others pointer to the vector of all workers.
-    void run(std::shared_ptr<mem::aligned::vector<Worker>> others)
+    //! @return the number of indices this call did (FastHazard)
+    size_t run(std::shared_ptr<mem::aligned::vector<Worker>> others)
     {
+        size_t did = 0;
         State s, s_old; // temporary state variables
         do {
             s = state.load();
@@ -313,6 +324,7 @@ struct Worker
                 // and, if so, replace by advanced state.
                 if (state.compare_exchange_weak(s_old, s)) {
                     f(s_old.pos); // succeeded, do work
+                    did++;
                 } else {
                     continue; // failed, try again
                 }
@@ -324,6 +336,7 @@ struct Worker
                 this->steal_range(*others);
             }
         } while (!this->done());
+        return did;
     }
 
     //! @param workers vector of all workers.
@@ -913,17 +926,39 @@ class ThreadPool
     //! @param begin first index of the loop.
     //! @param end the loop runs in the range `[begin, end)`.
     //! @param f a function taking `int` argument (the 'loop body').
+    //!
+    //! (FastHazard) The loop is done when this returns, on whichever thread it
+    //! is called (also on a thread that did not create the pool, and for
+    //! loops of several threads at once: it waits for its own loop only).
+    //! The calling thread works on the loop too, so a loop inside a task of the
+    //! pool can not wait for tasks that no worker is free to start. The tasks
+    //! see the task_context() of the thread that started the loop.
     template<class UnaryFunction>
     void parallel_for(int begin, int end, UnaryFunction f)
     {
-        // each worker has its dedicated range, but can steal part of
-        // another worker's ranges when done with own
-        auto n = std::min(end - begin, static_cast<int>(active_threads_));
-        auto workers = loop::create_workers<UnaryFunction>(f, begin, end, n);
-        for (int k = 0; k < n; k++) {
-            this->push([=] { workers->at(k).run(workers); });
+        const int count = end - begin;
+        if (count <= 0) {
+            return;
         }
-        this->wait();
+        // each worker has its dedicated range, but can steal part of
+        // another worker's ranges when done with own; the indices that are
+        // done are counted, as a range can be stolen while an index of it runs
+        auto done = std::make_shared<std::atomic<int>>(0);
+        void* context = task_context();
+        auto n = std::max(1, std::min(count, static_cast<int>(active_threads_)));
+        auto workers = loop::create_workers<UnaryFunction>(f, begin, end, n);
+        for (int k = 1; k < n; k++) {
+            this->push([=] {
+                void* outer = task_context();
+                task_context() = context;
+                done->fetch_add(static_cast<int>(workers->at(k).run(workers)), std::memory_order_acq_rel);
+                task_context() = outer;
+            });
+        }
+        done->fetch_add(static_cast<int>(workers->at(0).run(workers)), std::memory_order_acq_rel);
+        while (done->load(std::memory_order_acquire) < count) {
+            std::this_thread::yield();
+        }
     }
 
     //! @brief computes a iterator-based parallel for loop.

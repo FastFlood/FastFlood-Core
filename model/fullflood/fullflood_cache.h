@@ -332,7 +332,7 @@ inline void MaterializeSuperCellCache(std::vector<std::vector<GeoMapf *>> &flows
  * supercell state: the volume and momentum of the subcells give the new level and velocity shift.
  * The subcells must have been rebuilt (MaterializeSuperCellCache) before these changes were made.
  */
-inline void FoldSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, float dx)
+inline void FoldSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, const FFCacheLists * cache, int r, int c, float dx)
 {
     double vol = 0.0;
     double mx = 0.0;
@@ -380,7 +380,7 @@ inline void FoldSuperCellCache(std::vector<std::vector<GeoMapf *>> &flowstates, 
         tx = flowstates[0][58]->data[r][c];
         ty = flowstates[0][59]->data[r][c];
     }
-    float dl = SolveCacheLevelShift(flowstates,r,c,dx,vol_pool,flowstates[0][53]->data[r][c],s_min,a_valid,tx,ty);
+    float dl = SolveCacheLevelShift(flowstates, cache,r,c,dx,vol_pool,flowstates[0][53]->data[r][c],s_min,a_valid,tx,ty);
 
     double px0 = 0.0;
     double py0 = 0.0;
@@ -1227,7 +1227,7 @@ inline void ApplyCacheTilt(std::vector<std::vector<GeoMapf *>> &flowstates, int 
     }
     flowstates[0][58]->data[r][c] = tx;
     flowstates[0][59]->data[r][c] = ty;
-    FoldSuperCellCache(flowstates,r,c,dx);
+    FoldSuperCellCache(flowstates,nullptr,r,c,dx);
     MaterializeSuperCellCache(flowstates,r,c,dx);
 }
 
@@ -1336,7 +1336,6 @@ static inline void FlowGridCachify(double _dt,float dx, std::vector<std::vector<
             CheckCacheifyDo(_dt,dx,flowstates,HCache, UXCache, UYCache,courant,r,c,0, scale_req, threshold_cache_rel, do_ocean, ocean_level, rain_fac);
         }
     });
-    GetTPool().waitext();
 
     //keep the current state at the finest level for the next check
     //(the subcells of cached supercells hold their rebuilt state, see MaterializeSuperCellCache)
@@ -1360,7 +1359,6 @@ static inline void FlowGridCachify(double _dt,float dx, std::vector<std::vector<
             UYCache->data[r2][c2] = uy;
         }
     });
-    GetTPool().waitext();
 }
 
 
@@ -1390,7 +1388,6 @@ static inline void FlowGridUnCachify(double _dt,float dx, std::vector<std::vecto
         GetTPool().parallel_for(0,(int)(blocks.size()),[&](int k){
             fits[k] = CompareCacheEdges(flowstates,blocks[k] / DEM->nrCols(),blocks[k] % DEM->nrCols(),dx);
         });
-        GetTPool().waitext();
         for(size_t k = 0; k < blocks.size(); k++)
         {
             int r = blocks[k] / DEM->nrCols();
@@ -1423,7 +1420,6 @@ static inline void FlowGridUnCachify(double _dt,float dx, std::vector<std::vecto
             CheckCacheifyUnDo(_dt,dx,flowstates, HCache, UXCache, UYCache,courant,r,c,0, scale_req, threshold_cache_rel, do_ocean, ocean_level, rain_fac, crit_change);
         }
     });
-    GetTPool().waitext();
 }
 
 //rebuild the subcells of all cached supercells (after the 2D solver, before output and the next cache check)
@@ -1442,7 +1438,6 @@ static inline void FlowGridCacheMaterialize(float dx, std::vector<std::vector<Ge
             MaterializeSuperCellCache(flowstates,r,c,dx);
         }
     });
-    GetTPool().waitext();
 }
 
 //take changes made to the rebuilt subcells of cached supercells back into the supercell state (after the channel exchange)
@@ -1458,10 +1453,9 @@ static inline void FlowGridCacheFold(float dx, std::vector<std::vector<GeoMapf *
         int c = j % DEM->nrCols();
         if(flowstates[0][17]->data[r][c] > 0.5f)
         {
-            FoldSuperCellCache(flowstates,r,c,dx);
+            FoldSuperCellCache(flowstates,nullptr,r,c,dx);
         }
     });
-    GetTPool().waitext();
 }
 
 

@@ -64,3 +64,16 @@ TEST(FastriskCLISuite, OfflineRun)
     FHTestOffline() = false;
     ASSERT_EQ(r,0);
 }
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FastriskCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(frmainclifunc,"fastrisk",[](const std::string & dir)
+    {
+        return Args(dir,Inputs(dir));
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
+}

@@ -150,7 +150,7 @@ int FFApp::MainLoop()
     }
     glfwMakeContextCurrent(nullptr);
 
-    m_GraphicsThread = std::thread([this](){
+    m_GraphicsThread = FFRunThread([this](){
 
         while(true)
         {

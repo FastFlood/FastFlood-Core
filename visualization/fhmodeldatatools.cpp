@@ -5,6 +5,7 @@
 #include "../common/registry/clitools.h"
 #include "fhdatasources.h"
 #include "fhmodeldatatools.h"
+#include "../model/inputprepare/coastlevel.h"
 
 void FHRegisterModelDataTools()
 {
@@ -175,5 +176,91 @@ void FHRegisterModelDataTools()
             {
                 return Out(ctx,FetchERA5LStormWindSpeed(ref,rp,FHDataToken(),""),"speed","Storm wind of " + Num(rp) + " years","StormWind");
             });
+        });
+
+    // any of the data above for an area, as the input fields of the forms load it: on the grid of an elevation model
+    // (given, else the FastFlood elevation of the area, made first), or on a coarse grid of the area for its values
+    std::vector<std::string> ids;
+    for(const Layer & l : Layers()) ids.push_back(l.id);
+    ToolParam area = ParamRegion("area","The area (longitude and latitude), for example the current map view");
+    ToolParam layer = ParamChoice("layer","Which data",ids,"elevation");
+    ToolParam rp = ParamNumber("return_period","The return period of the climate extremes and the sea level (years)",100.0,1.0,10000.0,"years");
+    ToolParam dem = ParamData("dem","An elevation model whose grid the data gets (empty: the FastFlood elevation of the area, or the coarse grid)","Map");
+    dem.optional = true;
+    ToolParam grid = ParamChoice("grid","Without an elevation model: the FastFlood elevation of the area (for inputs of the models), or a grid of about 100 m (quick, for the values of the area)",{"elevation","coarse"},"elevation");
+    ToolParam detail = ParamChoice("detail","The detail of the FastFlood elevation (its resolution follows the size of the area)",{"low","medium","high","veryhigh"},"medium");
+    Add("FastFloodData","FastFlood data for an area","Data","The data of the FastFlood models for an area: the elevation, land use, Manning roughness, infiltration, soil, soil moisture, "
+        "the climate extremes of a return period, or the sea level at the coast (a value). The values of the area (mean, median, spread) are in the log and the result.",
+        {"fastflood","data","area","elevation","land use","manning","infiltration","soil moisture","wind","temperature","sea level","statistics"},
+        {area,layer,rp,dem,grid,detail},
+        {ToolOutput("data","Map","The data on the grid")},
+        [](ToolContext & ctx)
+        {
+            const Layer * l = FindLayer(ctx.args.GetText("layer","elevation"));
+            if(l == nullptr) { ctx.error = "No data " + ctx.args.GetText("layer",""); return false; }
+            double ulx, uly, brx, bry;
+            if(!CLIRegionFromArgs(ctx.args,"area",ulx,uly,brx,bry)) { ctx.error = "No area"; return false; }
+            BoundingBox box(ulx,brx,bry,uly);
+            const double rpv = ctx.args.GetNumber("return_period",100.0);
+            const std::string token = FHDataToken();
+            if(token.empty()) { ctx.error = "Sign in to load the data of FastFlood"; return false; }
+            if(!l->map)
+            {
+                // the sea level: a value for the coast of the area
+                FFCoastLevel sea;
+                std::string err;
+                bool ok = Fetch(ctx,"Sea level",[&]() { return FFCoastLevelOf(AreaGrid(box,1000.0,64),rpv,token,"","",0.0,"",sea,err); });
+                if(!ok) { if(!err.empty()) ctx.error = err; return false; }
+                ctx.result_text = Num(sea.level);
+                ctx.Log("Sea level of " + Num(rpv) + " years at the coast: " + Num(sea.level) + " m (tide " + Num(sea.tide) + " m)");
+                return true;
+            }
+            // the grid: the elevation model given, the FastFlood elevation, or the coarse grid
+            std::shared_ptr<GeoMapf> ref;
+            std::shared_ptr<DataItem> keep;
+            if(GeoMapf * d = ctx.args.GetData<GeoMapf>("dem")) ref = std::shared_ptr<GeoMapf>(d,[](GeoMapf *){});
+            else if(ctx.args.GetText("grid","elevation") == "coarse" && l->id != "elevation") ref = AreaGrid(box);
+            else
+            {
+                const ToolInfo * et = GetToolRegistry().Find("FastFloodElevation");
+                if(et == nullptr) { ctx.error = "No FastFloodElevation"; return false; }
+                ToolContext e;
+                e.add_to_catalog = false;
+                e.args.Set("area",box);
+                e.args.Set("detail",ctx.args.GetText("detail","medium"));
+                ctx.Progress(0.1,"Elevation");
+                if(!et->run(e)) { ctx.error = e.error.empty()? "The elevation could not be made" : e.error; return false; }
+                for(const auto & o : e.Outputs()) if(o && o->Name() == "elevation") keep = o;
+                GeoMapf * m = keep? keep->As<GeoMapf>() : nullptr;
+                if(m == nullptr) { ctx.error = "No elevation for the area"; return false; }
+                ref = std::shared_ptr<GeoMapf>(m,[](GeoMapf *){});
+            }
+            std::shared_ptr<GeoMapf> out;
+            std::shared_ptr<DataItem> made;
+            if(l->id == "elevation") out = ref;
+            else
+            {
+                const ToolInfo * t = GetToolRegistry().Find(l->tool);
+                if(t == nullptr) { ctx.error = "No " + l->tool; return false; }
+                ToolContext sub;
+                sub.add_to_catalog = false;
+                sub.args.Set("dem",ref.get());
+                sub.args.Set("return_period",rpv);
+                ctx.Progress(0.5,l->label);
+                if(!t->run(sub)) { ctx.error = sub.error.empty()? "The " + l->label + " could not be loaded" : sub.error; return false; }
+                for(const auto & o : sub.Outputs()) if(o && o->Name() == l->output) made = o;
+                GeoMapf * m = made? made->As<GeoMapf>() : nullptr;
+                if(m == nullptr) { ctx.error = "No " + l->label + " for the area"; return false; }
+                out = std::shared_ptr<GeoMapf>(m,[](GeoMapf *){});
+            }
+            Stats st = StatsOf(*out);
+            char b[256];
+            std::snprintf(b,sizeof(b),"%g %g %g %g %g %g",st.mean,st.min,st.p10,st.median,st.p90,st.max);
+            ctx.result_text = b;
+            ctx.Log("Values of the area: mean " + Num(st.mean) + ", median " + Num(st.median) + ", 10% " + Num(st.p10) + ", 90% " + Num(st.p90) +
+                    ", from " + Num(st.min) + " to " + Num(st.max) + " " + l->unit);
+            std::string name = "FastFlood " + l->label + (l->return_period? " " + Num(rpv) + " years" : "");
+            ctx.Output(out->GetCopy(),name,l->label + " (" + l->unit + ")","FastFloodData");
+            return true;
         });
 }

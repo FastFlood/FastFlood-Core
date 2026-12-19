@@ -12,6 +12,7 @@
 #include "ffprepstructures.h"
 #include "ffprepchannels.h"
 #include "ffprepfinalize.h"
+#include "ffprepwave.h"
 
 /*
  * @brief
@@ -112,6 +113,10 @@ inline int LoadInputPrepareOutput(ArgParser &g_parser,FFInputs &g_input)
     ctx.workers.Run([&ctx]() { FFPrepWorkerClimateOut(ctx); });
     ctx.workers.Run([&ctx]() { FFPrepWorkerRain(ctx); });
     ctx.workers.Run([&ctx]() { FFPrepWorkerOcean(ctx); });
+    if(std::shared_ptr<FFWaveJob> wave_job = FFPrepWaveJob(ctx))
+    {
+        ctx.workers.Run([&ctx,wave_job]() { FFPrepWorkerWave(ctx,wave_job); });
+    }
 
     FF_PREP_STEP(FFPrepAllocateResults);
     FF_PREP_STEP(FFPrepObservations);
@@ -156,6 +161,9 @@ inline int LoadInputPrepareOutput(ArgParser &g_parser,FFInputs &g_input)
         clear_maps();
         return -1;
     }
+
+    //the waves of the wind enter at the coast, and raise the sea (after the sea level of the ocean thread)
+    FF_PREP_STEP(FFPrepWaveBoundary);
 
     //the water areas change the elevation models, which the boundary condition thread reads, so they are applied after it
     if(do_osmwater)

@@ -116,7 +116,6 @@ inline void WindowDistributeWRDir2(GeoMapf  *OtherA, GeoMapf  *OtherB, GeoMapf  
             }
         }
     });
-    GetTPool().waitext();
 
     //(the largest window decides which source rows can reach a band)
     int wmax = 0;
@@ -198,7 +197,6 @@ inline void WindowDistributeWRDir2(GeoMapf  *OtherA, GeoMapf  *OtherB, GeoMapf  
             }
         }
     });
-    GetTPool().waitext();
 
     GetTPool().parallel_for(0,rows,[&](int r)
     {
@@ -214,7 +212,6 @@ inline void WindowDistributeWRDir2(GeoMapf  *OtherA, GeoMapf  *OtherB, GeoMapf  
             }
         }
     });
-    GetTPool().waitext();
 
     delete mapwa;
     delete mapwb;

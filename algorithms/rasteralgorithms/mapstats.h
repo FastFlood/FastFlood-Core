@@ -96,7 +96,6 @@ inline double MapReduceByOperatorMultiThreaded(const GeoMap<T>* map, Callable &&
         }
 
     });
-    GetTPool().waitext();
 
     return result.load();
 
@@ -136,7 +135,6 @@ inline double MapReduceByOperatorMultiThreadedCounted(const GeoMap<T> *map, Call
 
     });
 
-    GetTPool().waitext();
     count = count_t;
     return result.load();
 
@@ -206,7 +204,6 @@ inline GeoMap<T>* MapWindowReduceByOperatorMultiThreadedCounted(const GeoMap<T> 
 
 
     });
-    GetTPool().waitext();
 
     return res;
 

@@ -17,14 +17,6 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
 {
     //tglob_in;
 
-    /*std::vector<std::vector<GeoMapf*>> flowstates =
-      {
-        {FF_FULLFLOOD.R27DEM,FF_FULLFLOOD.R27DEMM,FF_FULLFLOOD.R27SGA,FF_FULLFLOOD.R27MAN,FF_FULLFLOOD.R27FlowH,FF_FULLFLOOD.R27FlowUX,FF_FULLFLOOD.R27FlowUY,FF_FULLFLOOD.R27FlowHN,FF_FULLFLOOD.R27FlowUXN,FF_FULLFLOOD.R27FlowUYN},
-        {FF_FULLFLOOD.R9DEM,FF_FULLFLOOD.R9DEMM,FF_FULLFLOOD.R3SGA,FF_FULLFLOOD.R9MAN,FF_FULLFLOOD.R9FlowH,FF_FULLFLOOD.R9FlowUX,FF_FULLFLOOD.R9FlowUY,FF_FULLFLOOD.R9FlowHN,FF_FULLFLOOD.R9FlowUXN,FF_FULLFLOOD.R9FlowUYN},
-        {FF_FULLFLOOD.R3DEM,FF_FULLFLOOD.R9DEMM,FF_FULLFLOOD.R3SGA,FF_FULLFLOOD.R3MAN,FF_FULLFLOOD.R3FlowH,FF_FULLFLOOD.R3FlowUX,FF_FULLFLOOD.R3FlowUY,FF_FULLFLOOD.R3FlowHN,FF_FULLFLOOD.R3FlowUXN,FF_FULLFLOOD.R3FlowUYN},
-        {FF_FULLFLOOD.DEM,FF_FULLFLOOD.DEM,FF_FULLFLOOD.SGA,FF_FULLFLOOD.MAN,FF_FULLFLOOD.FlowH,FF_FULLFLOOD.FlowUX,FF_FULLFLOOD.FlowUY,FF_FULLFLOOD.FlowHN,FF_FULLFLOOD.FlowUXN,FF_FULLFLOOD.FlowUYN},
-      }*/
-
     FF::cout << "saint venant solve: " << _dt << " "  << mindt << " " << courant << std::endl;
     GeoMapf * DEM = flowstates[0][0];
 
@@ -237,7 +229,7 @@ static inline void flow_saintvenantdtandflow3Casc(double tglob_in,  double _dt,f
                             }
                         }
                         //flowstates[0][7]->data[r][c] += rain_fac * flowstates[0][10]->data[r][c] * dt/(3600000.0);
-                        DoMassMomentum3Casc(tglob,courant,dt,dx, flowstates,r,c,0, do_ocean, ocean_level,rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
+                        DoMassMomentum3Casc(tglob,courant,dt,dx, flowstates,nullptr,r,c,0, do_ocean, ocean_level,rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
                     }
                 }
             }
@@ -369,7 +361,7 @@ static inline void Parallelize_Loop(int start, int end,const F &f)
             end_h = end;
         }
         //FF::cout << " i " << start_h << " " << end_h << std::endl;
-        threads.push_back(std::thread([start_h, end_h,f]()
+        threads.push_back(FFRunThread([start_h, end_h,f]()
         {
             //FF::cout << " call f " << start_h << " " << end_h << std::endl;
             f(start_h, end_h);
@@ -384,7 +376,26 @@ static inline void Parallelize_Loop(int start, int end,const F &f)
 
 }
 
-inline double g_mindt_thread[256];
+//what the solver of a run keeps (FF_FULLFLOODT::solver_work): the leaves of the supercells and the lists of the cached
+//supercells, made again for every outer timestep, and the outputs per pixel of a step (fullflood_step.h), kept so their
+//memory is reused
+struct FFSolverWork
+{
+    FFLeafPath leaves;
+    FFCacheLists cache;
+    std::vector<float> out_qchan;
+    std::vector<float> out_qedge;
+    std::vector<double> out_rain;
+    std::vector<unsigned char> out_flag;
+};
+inline FFSolverWork & FF_FULLFLOODT::SolverWork()
+{
+    if(!solver_work)
+    {
+        solver_work = std::make_shared<FFSolverWork>();
+    }
+    return *solver_work;
+}
 
 //statistics of one call of the solver (one outer timestep), used for the step log
 struct FFSolveStats
@@ -396,7 +407,7 @@ struct FFSolveStats
     FFDtLimit lim;               //cell with the smallest required timestep in this outer step
 };
 
-static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, FFSolveStats * stats = nullptr, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
+static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, double _dt,float dx, std::vector<std::vector<GeoMapf *>> &flowstates, FFSolverWork & work, GeoMapf * QX1 = nullptr, GeoMapf * QX2 = nullptr,GeoMapf * QY1 = nullptr,GeoMapf * QY2 = nullptr, float courant = 0.1, float mindt = 0.0, float courant_forced = 0.25f, bool do_ocean = false, float ocean_level = 0.0, float rain_fac = 1.0, bool do_flow = true, float src_fac = 1.0f, FFSolveStats * stats = nullptr, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
 {
     /*
      * One outer timestep (_dt) of the cascading grid, as a series of global sub-steps.
@@ -425,12 +436,12 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
 
     //leaves of every supercell, with the fast path for the simple leaves (see fullflood_leafpath.h)
     //the grid and the caches do not change during this outer timestep
-    static FFLeafPath lp;
+    FFLeafPath & lp = work.leaves;
     FFLeafPathList(flowstates,dx,lp);
     const FFLevelView * views = lp.views.data();
 
     //lists of the cached supercells (see FFCacheSCListBuild), used while this outer timestep is solved
-    FFCacheLists &cache_lists = GetFFCacheLists();
+    FFCacheLists &cache_lists = work.cache;
     cache_lists.active = false;
     cache_lists.dx = dx;
     cache_lists.nr = n_rows0;
@@ -439,7 +450,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
     GetTPool().parallel_for(0,n_super,[&](int j){
         FFCacheSCListBuild(flowstates,j / n_cols0,j % n_cols0,dx,cache_lists.sc[j]);
     });
-    GetTPool().waitext();
     cache_lists.active = true;
 
     //per supercell results of the parallel passes (one entry per supercell, so no locking is needed)
@@ -494,7 +504,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
             flowstates[0][48]->Drc = 0.0;
             fi(0,r,c,fi);
         });
-        GetTPool().waitext();
     }
 
     //copy the new state into the current state, count the updated cells and find the earliest local time
@@ -622,7 +631,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
                 flowstates[0][13]->data[r][c] = dt_req;
             }
         });
-        GetTPool().waitext();
 
         dt = 1e6;
         int j_lim = -1;
@@ -682,7 +690,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
                     }
                 }
             });
-            GetTPool().waitext();
         }
 
         //pass 3: mass and momentum
@@ -699,7 +706,7 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
             }
             if(lp.generic[j])
             {
-                DoMassMomentum3Casc(tglob, courant,dt,dx, flowstates,r,c,0, do_ocean, ocean_level, rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
+                DoMassMomentum3Casc(tglob, courant,dt,dx, flowstates,&cache_lists,r,c,0, do_ocean, ocean_level, rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
                 return;
             }
             //the simple leaves that step are collected per level in batches, that are updated together (vectorized)
@@ -710,7 +717,7 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
                 const FFLeaf &lf = lp.leaves[i];
                 if(!(lf.simple & FF_LEAF_SELF) || lf.l > 3)
                 {
-                    DoMassMomentum3Casc(tglob, courant,dt,lp.dxl[lf.l], flowstates,lf.r,lf.c,lf.l, do_ocean, ocean_level, rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
+                    DoMassMomentum3Casc(tglob, courant,dt,lp.dxl[lf.l], flowstates,&cache_lists,lf.r,lf.c,lf.l, do_ocean, ocean_level, rain_fac,src_fac,cache_limited_momentum,kinematic_frac);
                     continue;
                 }
                 //(see the leaf part of DoMassMomentum3Casc)
@@ -754,7 +761,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
                 }
             }
         });
-        GetTPool().waitext();
 
         //pass 4: copy to the current state, count updates, keep the earliest local time per supercell
         GetTPool().parallel_for(0,n_super,[&](int j){
@@ -788,7 +794,6 @@ static inline void flow_saintvenantdtandflow3Casc_threadpool(double tglob_in, do
                 flowstates[0][48]->data[r][c] = t_min;
             }
         });
-        GetTPool().waitext();
 
         if(stats != nullptr)
         {

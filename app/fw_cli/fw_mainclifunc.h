@@ -5,6 +5,7 @@
 #ifndef FW_MAINCLIFUNC_H
 #define FW_MAINCLIFUNC_H
 
+#include "../../common/ffrunasync.h"
 #include "../util/platform/fhprojpaths.h"
 #include <chrono>
 #include <cstdio>
@@ -82,7 +83,7 @@ int fwmainclifunc(int argc, const char ** argv)
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         return -1;
     }
@@ -90,10 +91,10 @@ int fwmainclifunc(int argc, const char ** argv)
 
     if(g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 
@@ -107,15 +108,8 @@ int fwmainclifunc(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores",0));
         FF::cout << "try setting threads to"<< g_parser.GetValueI("cores",0)<<std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of threads: " << omp_get_num_threads() << " " << std::thread::hardware_concurrency() << std::endl;
-
-        }
-
-    }
+    // (the threads a parallel loop of this thread gets)
+    FF::coutI << "Number of threads: " << omp_get_max_threads() << " " << std::thread::hardware_concurrency() << std::endl;
 #endif
 
     int pool_threads = std::thread::hardware_concurrency();
@@ -194,7 +188,7 @@ int fwmainclifunc(int argc, const char ** argv)
         // Fetch directional wind boundary conditions in parallel for all 12 directions
         std::vector<std::future<std::shared_ptr<GeoMapf>>> futures;
         for (int i = 0; i < 12; ++i) {
-            futures.push_back(std::async(std::launch::async, [&input, i, customurl]() {
+            futures.push_back(FFRunAsync([&input, i, customurl]() {
                 return FetchERA5LGEVWindSpeed(input.DEM, input.return_period, i, input.ff_input_token, customurl);
             }));
         }
@@ -390,6 +384,8 @@ int fwmainclifunc(int argc, const char ** argv)
         }
     } else {
         //based on this DEM, start the modelling
+        // (a run inside FastHazard that was asked to stop: common/ffrun.h)
+        if(FFRunStopped()) return -1;
         if(FWCallModel(input,false) < 0)
         {
             FF::coutE << "Error while running model" << std::endl;
@@ -398,6 +394,7 @@ int fwmainclifunc(int argc, const char ** argv)
     }
 
     //write output to disk
+    if(FFRunStopped()) return -1;
     if(FWOutputResults(g_parser, input) < 0)
     {
         FF::coutE << "Error while writing model output" << std::endl;
@@ -411,7 +408,7 @@ int fwmainclifunc(int argc, const char ** argv)
 
         /* Getting number of milliseconds as a double. */
         std::chrono::duration<double, std::milli> ms_double = t2 - t1;
-        std::cout << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
+        FF::coutI << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
     }
 
 

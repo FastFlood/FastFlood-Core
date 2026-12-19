@@ -45,7 +45,7 @@ static LSMVector3 F_HLL2FL(float h_L,float u_L,float v_L,float h_R,float u_R,flo
         if(h_L > 0.0 || h_R > 0.0 )
         {
 
-            //std::cout << h_L << " " << h_R << " "<< t1 << " "  << t2 << std::endl;
+            //FF::coutI << h_L << " " << h_R << " "<< t1 << " "  << t2 << std::endl;
         }
         ret.x = t1*q_R + t2*q_L - t3*(h_R - h_L);
         ret.y = t1*(q_R*u_R + grav_h_R*h_R*0.5) + t2*(q_L*u_L + grav_h_L*h_L*0.5) - t3*(q_R - q_L);
@@ -247,8 +247,8 @@ static inline void flow_saintvenant(GeoMapf * DEM,GeoMapf * N,GeoMapf * H,GeoMap
 
                 if(h > 0.01f )
                 {
-                    //std::cout << "h: " << h << " - " << sx_zh << " " << sy_zh << " " << h_x1 << " " << h_x2 << " " << h_corr_x1 << " " << h_corr_x2 << " " << h_corr_x1b << " " << h_corr_x2b << " " << hll_x1.y << "  " << hll_x2.y  <<  " " << zc_x1 << " " << zc_x2 << std::endl;
-                    //std::cout << "f: " << tx*(hll_x2.y - hll_x1.y + f_centre_x) << " " << hll_x2.y - hll_x1.y << " " <<  f_centre_x << " " << hll_y2.z - hll_y1.z << std::endl;
+                    //FF::coutI << "h: " << h << " - " << sx_zh << " " << sy_zh << " " << h_x1 << " " << h_x2 << " " << h_corr_x1 << " " << h_corr_x2 << " " << h_corr_x1b << " " << h_corr_x2b << " " << hll_x1.y << "  " << hll_x2.y  <<  " " << zc_x1 << " " << zc_x2 << std::endl;
+                    //FF::coutI << "f: " << tx*(hll_x2.y - hll_x1.y + f_centre_x) << " " << hll_x2.y - hll_x1.y << " " <<  f_centre_x << " " << hll_y2.z - hll_y1.z << std::endl;
                 }
 
                 float qxn = h * vx - tx*(hll_x2.y - hll_x1.y + f_centre_x) - tx*(hll_y2.z - hll_y1.z);//- 0.5 * GRAV *hn*sx_zh * dt;
@@ -455,7 +455,7 @@ static inline void flow_saintvenantdtandflow(double _dt, GeoMapf * DEM,GeoMapf *
 
         //#pragma omp single
         //{
-        //    std::cout << "dt  " << dt << std::endl;
+        //    FF::coutI << "dt  " << dt << std::endl;
         //}
 
             //do flow calc
@@ -582,8 +582,8 @@ static inline void flow_saintvenantdtandflow(double _dt, GeoMapf * DEM,GeoMapf *
 
                         if(h > 0.01f )
                         {
-                            //std::cout << "h: " << h << " - " << sx_zh << " " << sy_zh << " " << h_x1 << " " << h_x2 << " " << h_corr_x1 << " " << h_corr_x2 << " " << h_corr_x1b << " " << h_corr_x2b << " " << hll_x1.y << "  " << hll_x2.y  <<  " " << zc_x1 << " " << zc_x2 << std::endl;
-                            //std::cout << "f: " << tx*(hll_x2.y - hll_x1.y + f_centre_x) << " " << hll_x2.y - hll_x1.y << " " <<  f_centre_x << " " << hll_y2.z - hll_y1.z << std::endl;
+                            //FF::coutI << "h: " << h << " - " << sx_zh << " " << sy_zh << " " << h_x1 << " " << h_x2 << " " << h_corr_x1 << " " << h_corr_x2 << " " << h_corr_x1b << " " << h_corr_x2b << " " << hll_x1.y << "  " << hll_x2.y  <<  " " << zc_x1 << " " << zc_x2 << std::endl;
+                            //FF::coutI << "f: " << tx*(hll_x2.y - hll_x1.y + f_centre_x) << " " << hll_x2.y - hll_x1.y << " " <<  f_centre_x << " " << hll_y2.z - hll_y1.z << std::endl;
                         }
 
                         float qxn = h * vx - tx*(hll_x2.y - hll_x1.y + f_centre_x) - tx*(hll_y2.z - hll_y1.z);//- 0.5 * GRAV *hn*sx_zh * dt;
@@ -1267,7 +1267,7 @@ inline std::vector<GeoMapf*> DynamicWave(GeoMapf * DEM,GeoMapf * N,GeoMapf * HI,
         dt = std::min(t_end - t,std::max(dt,1e-6));
 
 
-        std::cout << "dt " << dt << std::endl;
+        FF::coutI << "dt " << dt << std::endl;
 
         //then update fluxes
         flow_saintvenant(DEM,N,H,VX,VY,HN,VXN,VYN,nullptr,nullptr,nullptr,nullptr,dt);
@@ -1288,7 +1288,7 @@ inline std::vector<GeoMapf*> DynamicWave(GeoMapf * DEM,GeoMapf * N,GeoMapf * HI,
         }
     }
 
-    std::cout << "iter " << iter << std::endl;*/
+    FF::coutI << "iter " << iter << std::endl;*/
 
 
     delete H;
@@ -2344,7 +2344,7 @@ inline GeoMapf * SimilaritySpread(GeoMapf * Val1, GeoMapf * Val2, GeoMapf * in_P
 
                 stop = false;
                 i = i+1;
-                std::cout << "i = " << i << std::endl;
+                FF::coutI << "i = " << i << std::endl;
             }
 
             #pragma omp barrier
@@ -2356,7 +2356,7 @@ inline GeoMapf * SimilaritySpread(GeoMapf * Val1, GeoMapf * Val2, GeoMapf * in_P
                 i2 = i;
                 if(i2>= iter_max)
                 {
-                    std::cout << "should break" <<std::endl;
+                    FF::coutI << "should break" <<std::endl;
                     stop = true;
                     do_stop = true;
                 }
@@ -2367,7 +2367,7 @@ inline GeoMapf * SimilaritySpread(GeoMapf * Val1, GeoMapf * Val2, GeoMapf * in_P
 
             if(do_stop)
             {
-                std::cout << "do break " << std::endl;
+                FF::coutI << "do break " << std::endl;
                 break;
             }
 

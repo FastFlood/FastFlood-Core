@@ -247,10 +247,10 @@ inline double PolygonAreaOnSphereKM(const std::vector<double>& lat_deg,
 //
 //     try {
 //         double area_km2 = PolygonAreaOnSphereKM(lat, lon);
-//         std::cout << "Polygon area ≈ " << area_km2 << " km²\n";
+//         FF::coutI << "Polygon area ≈ " << area_km2 << " km²\n";
 //     }
 //     catch (const std::invalid_argument& e) {
-//         std::cerr << "Error: " << e.what() << "\n";
+//         FF::coutE << "Error: " << e.what() << "\n";
 //     }
 //
 //     return 0;

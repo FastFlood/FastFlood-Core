@@ -82,10 +82,11 @@ extern "C"
 }
 #endif
 
-int main(int argc, const char ** argv)
+#include "../models/hazardmodelentries.h"
+
+// the model as a function: run by the program fastflood (app/models/modelmain.cpp), by the models module of the
+// browser and the Android app (wasm/fhmodels.cpp) and by FastHazard itself (app/models/hazardmodelentries.h)
+int FastFloodMain(int argc, const char ** argv)
 {
-    std::setlocale(LC_NUMERIC, "C");
-
     return MainCLIFunc(argc, argv);
-
 }

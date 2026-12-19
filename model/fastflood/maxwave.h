@@ -1689,7 +1689,7 @@ inline GeoMapf * DiffusiveMaxWaveCulverts(GeoMapf * DEM,GeoMapf * H, int iter, f
     bool transfer_all = false;
 
 
-    printf("start diffusive max wave with culverts\n");
+    FF_PRINTF("start diffusive max wave with culverts\n");
 
     //MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
      GeoMapf *map = new GeoMapf(nullptr,DEM->data.nr_cols(),DEM->data.nr_rows(),  DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data),DEM->projection(),"");
@@ -2228,7 +2228,7 @@ inline GeoMapf * DiffusiveMaxWaveCulverts(GeoMapf * DEM,GeoMapf * H, int iter, f
 inline GeoMapf * DiffusiveQMaxWave(GeoMapf * DEM,GeoMapf * H, int iter, float couranti, float power = 0.6)
 {
 
-	printf("start diffusive max q wave\n");
+	FF_PRINTF("start diffusive max q wave\n");
 
 
     float power2 = 1.0/std::max(1e-12f,power);
@@ -2641,7 +2641,7 @@ inline GeoMapf * DiffusiveMaxWaveDeposition(GeoMapf * DEM,GeoMapf * H, int iter,
 {
 
 
-	printf("start diffusive max wave\n");
+	FF_PRINTF("start diffusive max wave\n");
 
     //MaskedRaster<float> raster_data(DEM->data.nr_rows(), DEM->data.nr_cols(), DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());
      GeoMapf *map = new GeoMapf(nullptr,DEM->data.nr_cols(),DEM->data.nr_rows(),  DEM->data.north(), DEM->data.west(), DEM->data.cell_size(),DEM->data.cell_sizeY());//std::move(raster_data),DEM->projection(),"");

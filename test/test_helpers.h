@@ -13,9 +13,15 @@
 #include <filesystem>
 #include <memory>
 #include <cstdlib>
+#include <functional>
+#include <set>
+#include <mutex>
+#include <sstream>
+#include <thread>
 #include <gtest/gtest.h>
 #include "gdal_priv.h"
 #include "common/fferror.h"
+#include "common/ffrun.h"
 #include "geospatial/map/map.h"
 #include "geospatial/geoprojection.h"
 #include "io/iogdal.h"
@@ -203,7 +209,7 @@ inline int FHTestRunCLI(F func, const std::vector<std::string> & args)
     std::vector<const char *> argv;
     for(const std::string & a : args) argv.push_back(a.c_str());
     // the error of an earlier run would end this one
-    ff_error = "";
+    FFLastError() = "";
     return func((int)(argv.size()),argv.data());
 }
 
@@ -258,6 +264,143 @@ inline ::testing::AssertionResult FHTestOutputOk(const std::string & file)
     for(float x : v) if(std::isfinite(x) && !(has_nd && x == (float)(nd))) n++;
     if(n == 0) return ::testing::AssertionFailure() << file << ": no values";
     return ::testing::AssertionSuccess() << file << ": " << w << " by " << h << " cells of " << cx << ", " << n << " values";
+}
+
+// --- the models inside one program ------------------------------------------------------------------------------------
+// FastHazard runs the models in its own memory too, several at once (common/ffrun.h, CommandLineSettings::in_app): a run
+// has its own output, folder and stop, and nothing of it is shared with another run.
+
+// one run of a command line program as FastHazard runs it inside: its exit code and the lines of its output
+struct FHTestInAppRun
+{
+    int code = -1;
+    std::vector<std::string> lines;
+};
+template<typename F>
+inline FHTestInAppRun FHTestRunInApp(F func, const std::vector<std::string> & args, const std::string & dir)
+{
+    FHTestInAppRun r;
+    std::mutex m;
+    FFRunContext run;
+    run.folder = dir;
+    run.print = [&](const std::string & line) { std::lock_guard<std::mutex> lock(m); r.lines.push_back(line); };
+    FFRunScope scope(run);
+    r.code = FHTestRunCLI(func,args);
+    return r;
+}
+
+// the values of two rasters are the same (the not-a-number cells too)
+inline bool FHTestSameRaster(const std::string & a, const std::string & b)
+{
+    std::unique_ptr<GeoMapf> ma(readRaster(a)), mb(readRaster(b));
+    if(!ma || !mb || ma->nrRows() != mb->nrRows() || ma->nrCols() != mb->nrCols()) return false;
+    for(int r = 0; r < ma->nrRows(); r++)
+    {
+        for(int c = 0; c < ma->nrCols(); c++)
+        {
+            float x = ma->data[r][c], y = mb->data[r][c];
+            bool nx = std::isnan(x) || pcr::isMV(x), ny = std::isnan(y) || pcr::isMV(y);
+            if(nx != ny || (!nx && x != y)) return false;
+        }
+    }
+    return true;
+}
+
+// the features of two vector files are the same: their count, geometry (as text) and attributes, layer by layer
+inline bool FHTestSameVector(const std::string & a, const std::string & b)
+{
+    auto describe = [](const std::string & f) -> std::string
+    {
+        GDALDataset * ds = (GDALDataset *)(GDALOpenEx(f.c_str(),GDAL_OF_VECTOR | GDAL_OF_READONLY,nullptr,nullptr,nullptr));
+        if(ds == nullptr) return "";
+        std::string d;
+        for(int l = 0; l < ds->GetLayerCount(); l++)
+        {
+            OGRLayer * layer = ds->GetLayer(l);
+            layer->ResetReading();
+            d += std::string(layer->GetName()) + ":";
+            while(OGRFeature * ft = layer->GetNextFeature())
+            {
+                for(int i = 0; i < ft->GetFieldCount(); i++) d += std::string(ft->GetFieldAsString(i)) + "|";
+                if(OGRGeometry * g = ft->GetGeometryRef())
+                {
+                    char * wkt = nullptr;
+                    g->exportToWkt(&wkt);
+                    if(wkt != nullptr) { d += wkt; CPLFree(wkt); }
+                }
+                d += "\n";
+                OGRFeature::DestroyFeature(ft);
+            }
+        }
+        GDALClose(ds);
+        return d;
+    };
+    std::string da = describe(a);
+    return !da.empty() && da == describe(b);
+}
+
+// two runs of a program at the same time, inside this process, give the same outputs (maps, vectors) as a run alone, each in its own folder,
+// and print nothing outside their logs. prepare(dir) makes the inputs of a run in its folder and gives its arguments
+// (after the name of the program)
+template<typename F>
+inline ::testing::AssertionResult FHTestInAppParallel(F func, const std::string & name,
+                                                      const std::function<std::vector<std::string>(const std::string &)> & prepare)
+{
+    const std::string alone = FHTestDir(name + "_inapp_alone"), a = FHTestDir(name + "_inapp_a"), b = FHTestDir(name + "_inapp_b");
+    auto args = [&](const std::string & dir)
+    {
+        std::vector<std::string> r = {name};
+        for(const std::string & x : prepare(dir)) r.push_back(x);
+        return r;
+    };
+    const std::vector<std::string> args_alone = args(alone), args_a = args(a), args_b = args(b);
+    std::set<std::string> inputs;
+    for(const auto & e : std::filesystem::directory_iterator(alone)) inputs.insert(e.path().filename().string());
+
+    // (what reaches the standard output while the runs go: nothing may)
+    std::ostringstream leaked;
+    std::streambuf * out = std::cout.rdbuf(leaked.rdbuf());
+    FHTestInAppRun ra = FHTestRunInApp(func,args_alone,alone);
+    FHTestInAppRun r1, r2;
+    std::thread t1([&]() { r1 = FHTestRunInApp(func,args_a,a); });
+    std::thread t2([&]() { r2 = FHTestRunInApp(func,args_b,b); });
+    t1.join();
+    t2.join();
+    std::cout.rdbuf(out);
+
+    if(ra.code != 0 || r1.code != 0 || r2.code != 0)
+    {
+        return ::testing::AssertionFailure() << name << ": exit codes " << ra.code << ", " << r1.code << ", " << r2.code
+                                             << (ra.lines.empty()? std::string() : "; last line alone: " + ra.lines.back());
+    }
+    if(ra.lines.empty() || r1.lines.empty() || r2.lines.empty())
+    {
+        return ::testing::AssertionFailure() << name << ": a run printed nothing to its log";
+    }
+    if(!leaked.str().empty())
+    {
+        return ::testing::AssertionFailure() << name << ": printed outside the log of its run: " << leaked.str().substr(0,300);
+    }
+    size_t compared = 0;
+    for(const auto & e : std::filesystem::directory_iterator(alone))
+    {
+        std::string f = e.path().filename().string();
+        const std::string ext = e.path().extension().string();
+        const bool raster = ext == ".tif" || ext == ".tiff", vector = ext == ".gpkg" || ext == ".geojson" || ext == ".shp";
+        if(inputs.count(f) > 0 || !(raster || vector)) continue;
+        for(const std::string & other : {a,b})
+        {
+            std::string o = other + "/" + f;
+            if(!std::filesystem::exists(o)) return ::testing::AssertionFailure() << name << ": " << o << " is missing";
+            if(raster? !FHTestSameRaster(e.path().string(),o) : !FHTestSameVector(e.path().string(),o))
+            {
+                return ::testing::AssertionFailure() << name << ": " << o << " differs from the run alone";
+            }
+        }
+        compared++;
+    }
+    if(compared == 0) return ::testing::AssertionFailure() << name << ": no outputs to compare";
+    return ::testing::AssertionSuccess() << name << ": " << compared << " outputs the same in both runs";
 }
 
 #endif // FH_TEST_HELPERS_H

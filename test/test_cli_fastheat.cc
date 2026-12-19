@@ -81,6 +81,19 @@ TEST(FastheatCLISuite, OnlineAutoHazard)
     for(const std::string & c : FHTestOnlineArea()) a.push_back(c);
     std::vector<std::string> rest = {"heat","50","low","-utciout",dir + "/utci.tif"};
     a.insert(a.end(),rest.begin(),rest.end());
-    ASSERT_EQ(RunProgram(a),0) << ff_error;
+    ASSERT_EQ(RunProgram(a),0) << FFLastError();
     EXPECT_TRUE(FHTestOutputOk(dir + "/utci.tif"));
+}
+
+// inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
+// and all their output in their own logs
+TEST(FastheatCLISuite, InAppParallelRuns)
+{
+    FHTestOffline() = true;
+    ::testing::AssertionResult r = FHTestInAppParallel(fhmainclifunc,"fastheat",[](const std::string & dir)
+    {
+        return Args(dir,Inputs(dir));
+    });
+    FHTestOffline() = false;
+    EXPECT_TRUE(r);
 }

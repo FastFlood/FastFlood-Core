@@ -75,18 +75,18 @@ inline int fdmainclifunc(int argc, const char ** argv)
     // Parse command line arguments
     if (parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "Use -help for an explanation on usage." << std::endl;
         return -1;
     }
 
     if (g_parser.IsArgSet("verbose"))
     {
-        g_doprint_debug = true;
+        FFSetDebug(true);
     }
     else
     {
-        g_doprint_debug = false;
+        FFSetDebug(false);
     }
 
 #if FF_HAS_OMP
@@ -97,14 +97,8 @@ inline int fdmainclifunc(int argc, const char ** argv)
         omp_set_num_threads(g_parser.GetValueI("cores", 0));
         FF::coutI << "Setting thread count to: " << g_parser.GetValueI("cores", 0) << std::endl;
     }
-    #pragma omp parallel
-    {
-        #pragma omp single
-        {
-            FF::coutI << "Number of worker threads: " << omp_get_num_threads()
+    FF::coutI << "Number of worker threads: " << omp_get_max_threads()
                       << " (Hardware concurrency: " << std::thread::hardware_concurrency() << ")" << std::endl;
-        }
-    }
 #endif
 
     CLIHelpPrinting(g_parser);
@@ -143,6 +137,8 @@ inline int fdmainclifunc(int argc, const char ** argv)
     }
 
     // 2. Call Simulation Model
+    // (a run inside FastHazard that was asked to stop: common/ffrun.h)
+    if(FFRunStopped()) return -1;
     int sim_res = FDCallModel(input);
     if (sim_res != 0)
     {
@@ -151,6 +147,7 @@ inline int fdmainclifunc(int argc, const char ** argv)
     }
 
     // 3. Write Output Rasters
+    if(FFRunStopped()) return -1;
     int out_res = FDOutputResults(g_parser, input);
     if (out_res != 0)
     {

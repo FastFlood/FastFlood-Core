@@ -279,9 +279,9 @@ inline PopulationExposureResult ComputePopulationExposure(
         delete bands_pop[0];
     }
 
-    std::cout << "Thresholded impact numbers population: " << std::endl;
+    FF::coutI << "Thresholded impact numbers population: " << std::endl;
     for (size_t i = 0; i < res.depths.size(); ++i) {
-        std::cout << "Threshold " << res.depths[i] << " count "
+        FF::coutI << "Threshold " << res.depths[i] << " count "
                   << static_cast<long long>(res.count_impacted[i])
                   << " out of total " << static_cast<long long>(res.count_total[i]) << std::endl;
     }

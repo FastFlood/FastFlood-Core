@@ -44,8 +44,6 @@
 
 inline int frmainclifunc(int argc, const char ** argv)
 {
-    std::setlocale(LC_NUMERIC, "C");
-
     FF::coutI << "FastRisk command line tool, version " << FASTHAZARD_VERSION_STRING << " , " << __DATE__ << std::endl;
     FF::coutI << "This software is a commercial property of FastHazard, the Netherlands" << std::endl;
     FF::coutI << "Do not share this software without explicit permission of its original owner" << std::endl;
@@ -74,12 +72,12 @@ inline int frmainclifunc(int argc, const char ** argv)
 
     if (parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "Use -help for an explanation on usage" << std::endl;
         return -1;
     }
 
-    g_doprint_debug = g_parser.IsArgSet("verbose");
+    FFSetDebug(g_parser.IsArgSet("verbose"));
 
 #if FF_HAS_OMP
     omp_set_num_threads(std::thread::hardware_concurrency());
@@ -174,8 +172,8 @@ inline int frmainclifunc(int argc, const char ** argv)
     }
 
     if (i1_path.empty()) {
-        ff_error = "No primary intensity input provided. Use -i1 <file_or_cog> or -autorisk.";
-        FF::coutE << ff_error << std::endl;
+        FFLastError() = "No primary intensity input provided. Use -i1 <file_or_cog> or -autorisk.";
+        FF::coutE << FFLastError() << std::endl;
         return 1;
     }
 
@@ -239,44 +237,44 @@ inline int frmainclifunc(int argc, const char ** argv)
         }
 
         // Print Property Report Exhibit to Console
-        std::cout << "\n========================================================\n";
-        std::cout << "         PROPERTY LOSS & VULNERABILITY EXHIBIT\n";
-        std::cout << "========================================================\n";
-        std::cout << "Hazard Peril:           " << hazard_type << "\n";
-        std::cout << "Vulnerability Model:    " << bldg_vcurve.name << " + Continuous Grounds Curve\n";
-        std::cout << "Currency:               " << mon_unit << "\n\n";
+        FF::coutI << "\n========================================================\n";
+        FF::coutI << "         PROPERTY LOSS & VULNERABILITY EXHIBIT\n";
+        FF::coutI << "========================================================\n";
+        FF::coutI << "Hazard Peril:           " << hazard_type << "\n";
+        FF::coutI << "Vulnerability Model:    " << bldg_vcurve.name << " + Continuous Grounds Curve\n";
+        FF::coutI << "Currency:               " << mon_unit << "\n\n";
 
-        std::cout << "STRUCTURE (COVERAGE A):\n";
-        std::cout << "  Footprint Area:       " << std::fixed << std::setprecision(1) << prop_res.structure_area_m2 << " m2 (" << prop_res.structure_area_m2 * 10.7639 << " sqft)\n";
-        std::cout << "  Replacement Cost:     " << mon_unit << " " << std::setprecision(2) << prop_res.structure_rcv << "\n";
+        FF::coutI << "STRUCTURE (COVERAGE A):\n";
+        FF::coutI << "  Footprint Area:       " << std::fixed << std::setprecision(1) << prop_res.structure_area_m2 << " m2 (" << prop_res.structure_area_m2 * 10.7639 << " sqft)\n";
+        FF::coutI << "  Replacement Cost:     " << mon_unit << " " << std::setprecision(2) << prop_res.structure_rcv << "\n";
         if (intensity_unit == "m") {
-            std::cout << "  " << intensity_label << ":    " << prop_res.depth_at_grade_m << " m (" << prop_res.depth_at_grade_m * 3.28084 << " ft)\n";
-            std::cout << "  First Floor Height:   " << prop_res.first_floor_height_m << " m (" << prop_res.first_floor_height_m * 3.28084 << " ft)\n";
-            std::cout << "  Depth Relative FFE:   " << prop_res.depth_rel_ffe_m << " m (" << prop_res.depth_rel_ffe_m * 3.28084 << " ft)\n";
+            FF::coutI << "  " << intensity_label << ":    " << prop_res.depth_at_grade_m << " m (" << prop_res.depth_at_grade_m * 3.28084 << " ft)\n";
+            FF::coutI << "  First Floor Height:   " << prop_res.first_floor_height_m << " m (" << prop_res.first_floor_height_m * 3.28084 << " ft)\n";
+            FF::coutI << "  Depth Relative FFE:   " << prop_res.depth_rel_ffe_m << " m (" << prop_res.depth_rel_ffe_m * 3.28084 << " ft)\n";
         } else {
-            std::cout << "  " << intensity_label << ":    " << prop_res.depth_at_grade_m << " " << intensity_unit << "\n";
+            FF::coutI << "  " << intensity_label << ":    " << prop_res.depth_at_grade_m << " " << intensity_unit << "\n";
         }
-        std::cout << "  Structural Damage:    " << prop_res.structural_damage_pct << " %\n";
-        std::cout << "  Structural Loss:      " << mon_unit << " " << prop_res.structural_loss << "\n\n";
+        FF::coutI << "  Structural Damage:    " << prop_res.structural_damage_pct << " %\n";
+        FF::coutI << "  Structural Loss:      " << mon_unit << " " << prop_res.structural_loss << "\n\n";
 
         if (grounds_sf) {
-            std::cout << "GROUNDS & SITE (COVERAGE B):\n";
-            std::cout << "  Grounds / Site Area:  " << prop_res.grounds_area_m2 << " m2 (" << prop_res.grounds_area_m2 * 10.7639 << " sqft)\n";
-            std::cout << "  Grounds Valuation:    " << mon_unit << " " << prop_res.grounds_rcv << "\n";
+            FF::coutI << "GROUNDS & SITE (COVERAGE B):\n";
+            FF::coutI << "  Grounds / Site Area:  " << prop_res.grounds_area_m2 << " m2 (" << prop_res.grounds_area_m2 * 10.7639 << " sqft)\n";
+            FF::coutI << "  Grounds Valuation:    " << mon_unit << " " << prop_res.grounds_rcv << "\n";
             if (intensity_unit == "m") {
-                std::cout << "  Max Flood on Site:    " << prop_res.grounds_depth_m << " m (" << prop_res.grounds_depth_m * 3.28084 << " ft)\n";
+                FF::coutI << "  Max Flood on Site:    " << prop_res.grounds_depth_m << " m (" << prop_res.grounds_depth_m * 3.28084 << " ft)\n";
             } else {
-                std::cout << "  Max Site Intensity:   " << prop_res.grounds_depth_m << " " << intensity_unit << "\n";
+                FF::coutI << "  Max Site Intensity:   " << prop_res.grounds_depth_m << " " << intensity_unit << "\n";
             }
-            std::cout << "  Ingress/Egress:       " << prop_res.access_status << " (" << prop_res.access_notes << ")\n";
-            std::cout << "  Grounds Damage:       " << prop_res.grounds_damage_pct << " %\n";
-            std::cout << "  Grounds Loss:         " << mon_unit << " " << prop_res.grounds_loss << "\n\n";
+            FF::coutI << "  Ingress/Egress:       " << prop_res.access_status << " (" << prop_res.access_notes << ")\n";
+            FF::coutI << "  Grounds Damage:       " << prop_res.grounds_damage_pct << " %\n";
+            FF::coutI << "  Grounds Loss:         " << mon_unit << " " << prop_res.grounds_loss << "\n\n";
         }
 
-        std::cout << "--------------------------------------------------------\n";
-        std::cout << "TOTAL PROPERTY VALUE:   " << mon_unit << " " << prop_res.total_property_rcv << "\n";
-        std::cout << "TOTAL ESTIMATED LOSS:   " << mon_unit << " " << prop_res.total_loss << " (" << prop_res.total_damage_pct << "%)\n";
-        std::cout << "========================================================\n\n";
+        FF::coutI << "--------------------------------------------------------\n";
+        FF::coutI << "TOTAL PROPERTY VALUE:   " << mon_unit << " " << prop_res.total_property_rcv << "\n";
+        FF::coutI << "TOTAL ESTIMATED LOSS:   " << mon_unit << " " << prop_res.total_loss << " (" << prop_res.total_damage_pct << "%)\n";
+        FF::coutI << "========================================================\n\n";
 
         // Save structure and grounds vector outputs
         if (g_parser.IsArgSet("bout")) {
@@ -329,6 +327,12 @@ inline int frmainclifunc(int argc, const char ** argv)
     ShapeFile* roads = nullptr;
     ShapeFile* agriplots = nullptr;
     ShapeFile* full_osm = nullptr;
+    // (the layers are freed when this ends, also when a run inside FastHazard stops early: common/ffrun.h)
+    struct FreeLayers
+    {
+        std::vector<ShapeFile **> layers;
+        ~FreeLayers() { for(ShapeFile ** l : layers) { delete *l; *l = nullptr; } }
+    } free_layers{{&build,&roads,&agriplots,&full_osm}};
 
     bool want_buildings = is_autorisk || g_parser.IsArgSet("d_buildings") || g_parser.IsArgSet("buildings") || g_parser.IsArgSet("bout");
     bool want_roads = is_autorisk || g_parser.IsArgSet("d_roads") || g_parser.IsArgSet("roads") || g_parser.IsArgSet("rout");
@@ -380,6 +384,7 @@ inline int frmainclifunc(int argc, const char ** argv)
     // Prepare raster reader with intelligent size / portfolio checking
     I1_reader.PrepareForExposure(total_elements, has_bbox ? &total_bbox : nullptr);
 
+    if(FFRunStopped()) return -1;
     // 2. Inverse Rasterization / Sample Intensity on Elements
     std::shared_ptr<GeoMapf> full_raster = I1_reader.GetRaster();
     if (full_raster) {
@@ -408,6 +413,7 @@ inline int frmainclifunc(int argc, const char ** argv)
         sample_layer_ondemand(agriplots);
     }
 
+    if(FFRunStopped()) return -1;
     // 3. Loss Calculations
     FastRisk::PortfolioRiskSummary summary;
     summary.hazard_type = hazard_type;
@@ -453,6 +459,7 @@ inline int frmainclifunc(int argc, const char ** argv)
         if (data_globaladm) delete data_globaladm;
     }
 
+    if(FFRunStopped()) return -1;
     // 5. Export Output Vector Layers
     if (build && g_parser.IsArgSet("bout")) {
         FastRisk::SaveVectorOutputs(build, g_parser.GetValue("bout", 0), "buildings", export_pmtiles);
@@ -477,12 +484,6 @@ inline int frmainclifunc(int argc, const char ** argv)
             FF::coutI << "Assessment report written to " << rep_path << std::endl;
         }
     }
-
-    // Cleanup
-    if (build) delete build;
-    if (roads) delete roads;
-    if (agriplots) delete agriplots;
-    if (full_osm) delete full_osm;
 
     auto t2 = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double, std::milli> ms_double = t2 - t1;

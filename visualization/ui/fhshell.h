@@ -478,6 +478,7 @@ private:
     void DrawToolForm();
     // the hazard forms (as the website): the area, the return period and the choices that make the scenario; then, with the
     // advanced options, the level of detail (fhpanelsform.cpp). drawn: the parameters drawn
+    bool DrawAdvancedToggle(ToolForm & form, const char * tip);
     void DrawHazardEssentials(ToolForm & form, std::set<std::string> & drawn);
     void DrawHazardDetail(ToolForm & form, std::set<std::string> & drawn);
     // a tab of a hazard form that is another tool (Hazard, Scenario): opened at the start of the next frame
@@ -503,9 +504,51 @@ private:
     void DrawFiles();
     void DrawSaveLayerModal();
     void DrawGeoToolModal();
+    // new data from scratch (ui/fhcreatedata.cpp): a raster, vector layer or 3D field with a system, an extent and cells
+    // that are typed, copied from open data, the map view or dragged on the map
+    struct CreateData
+    {
+        int kind = 0;                 // 0 raster, 1 vector layer, 2 3D field
+        bool open = false;            // open the dialog in the next frame
+        std::string name, crs = "EPSG:4326";
+        bool has_extent = false;
+        double box[4] = {0,0,1,1};    // west, south, east, north in the system
+        double cell = 0.001;
+        std::string fill = "0";
+        int geometry = 2;             // points, lines, polygons
+        std::vector<std::pair<std::string,int>> fields = {{"id",1},{"name",2}};
+        std::string levels = "2, 10, 50, 100, 200";
+        bool terrain_following = true;
+        std::string ground;
+        std::string message;
+    };
+    CreateData m_Create;
+    static constexpr const char * kCreateDataTarget = "##createdata";
+    void OpenCreateData(int kind);
+    void CreateDataCopyFrom(const std::string & name);
+    void CreateDataAreaDrawn(const BoundingBox & wgs84);
+    void DrawCreateDataModal();
     void OpenSaveLayerModal(const std::string & layer_name, bool is_vector);
     void OpenGeoToolModal(int kind, const std::string & src_layer = "");
     bool DrawField(const ToolParam & p, FormField & f);
+    // the menu next to an input (ui/fhinputassist.cpp): a map from the data of FastFlood for the area, the selected map
+    // shown or filled with a value; a number from the values of the area or a return period
+    struct InputAssist
+    {
+        std::shared_ptr<ToolRun> run;
+        std::string layer;
+        bool fill = false;           // fills the field with the map (else: the values of the area)
+        double return_period = 100.0;
+        std::string error;
+        bool has_stats = false;
+        double stats[6] = {0,0,0,0,0,0};   // mean, min, 10%, median, 90%, max
+        bool set_value = false;      // a value of a return period: into the field when it comes
+    };
+    std::map<std::string,InputAssist> m_InputAssist;
+    std::string m_InputAssistFill = "0";
+    // the width the menu button of a field takes (0: the field has none)
+    float InputAssistWidth(const ToolParam & p);
+    bool DrawInputAssist(const ToolParam & p, FormField & f);
 
     // helpers
     bool BeginDrawer(const char * title, const char * icon);
@@ -770,6 +813,7 @@ private:
     // the card of the results of the last run (fhguide.cpp): numbers, compare, export, run again, as script
     size_t m_ResultRun = 0;
     bool m_ResultCard = false;
+    bool m_ResultCardFolded = false;   // on a phone (docked below the map): only its header
     float m_ResultFade = 1.0f;
     struct ResultLine { std::string name, kind, text; };
     std::vector<ResultLine> m_ResultLines;

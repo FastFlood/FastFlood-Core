@@ -1039,7 +1039,7 @@ namespace FastWildfireModel
     {
         if (!DEM)
         {
-            std::cerr << "[FastWildfire] Error: DEM raster is required." << std::endl;
+            FF::coutE << "[FastWildfire] Error: DEM raster is required." << std::endl;
             return -1;
         }
 
@@ -1048,12 +1048,12 @@ namespace FastWildfireModel
 
         if (params.log_verbose)
         {
-            std::cout << "[FastWildfire] Initializing simulation on domain (" << rows << "x" << cols << ")..." << std::endl;
-            std::cout << "               Return Period Ext:  " << params.return_period_ext << " years" << std::endl;
-            std::cout << "               Return Period Comp: " << params.return_period_comp << " years" << std::endl;
-            std::cout << "               Drought Factor DF:  " << params.drought_factor << std::endl;
-            std::cout << "               Hybrid Weight omega: " << params.omega << std::endl;
-            std::cout << "               FSM Decay Scale tau: " << params.tau_0 << " s" << std::endl;
+            FF::coutI << "[FastWildfire] Initializing simulation on domain (" << rows << "x" << cols << ")..." << std::endl;
+            FF::coutI << "               Return Period Ext:  " << params.return_period_ext << " years" << std::endl;
+            FF::coutI << "               Return Period Comp: " << params.return_period_comp << " years" << std::endl;
+            FF::coutI << "               Drought Factor DF:  " << params.drought_factor << std::endl;
+            FF::coutI << "               Hybrid Weight omega: " << params.omega << std::endl;
+            FF::coutI << "               FSM Decay Scale tau: " << params.tau_0 << " s" << std::endl;
         }
 
         // Compute reference elevation for terrain lapse rate downscaling
@@ -1356,7 +1356,7 @@ namespace FastWildfireModel
 
         if (params.log_verbose)
         {
-            std::cout << "[FastWildfire] Simulating " << (endSec - startSec) << " directional sector(s)..." << std::endl;
+            FF::coutI << "[FastWildfire] Simulating " << (endSec - startSec) << " directional sector(s)..." << std::endl;
         }
 
         const double dx = std::max(0.1, std::abs(DEM->cellSizeX()));
@@ -1877,7 +1877,7 @@ namespace FastWildfireModel
 
         if (params.log_verbose)
         {
-            std::cout << "[FastWildfire] Simulation completed successfully." << std::endl;
+            FF::coutI << "[FastWildfire] Simulation completed successfully." << std::endl;
         }
 
         return 0;

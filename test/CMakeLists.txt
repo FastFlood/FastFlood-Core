@@ -77,6 +77,8 @@ add_executable(
   test_cli_fasttsunami.cc
   test_cli_fasterosion.cc
   test_cli_fastrisk.cc
+  test_ffrun.cc
+  test_windwaves.cc
 )
 
 set(FF_TEST_API_KEY "" CACHE STRING "API Key for running simulation tests requiring network access")

@@ -668,7 +668,7 @@ inline int FHInputPrepare(ArgParser &parser, FHInputs &input)
 
         if (!bands_ch.empty() && bands_ch[0])
         {
-            writeRaster(*bands_ch[0], "ch_test.tif");
+            if(FFDebug()) writeRaster(*bands_ch[0],FFRunPath("ch_test.tif"));
             input.CH = std::shared_ptr<GeoMapf>(bands_ch[0]);
             bands_ch[0] = nullptr;
         }

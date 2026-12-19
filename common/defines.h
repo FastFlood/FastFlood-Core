@@ -186,15 +186,5 @@ inline void swapf(T &x, T&y)
 
 
 
-//Manning multiplier used in the cross-section (channel/floodplain) conveyance of the rapid FastFlood model
-//(the former compile-time constant MANNING_MULT_CSCPROF = 2.0; can be set at run time with -man_cscprof).
-//Why 2.0: the cross-section solves use the SLOPE map, which is the SUM of the four one-sided gradients
-//(|gx1|+|gx2|+|gy1|+|gy2|, about 2x to 2.8x the true bed slope), floored at 0.001, and normal depth without
-//backwater. Q ~ sqrt(S)/n, so the slope alone needs n x 1.4-1.7; the rest compensates the slope floor on
-//flat rivers and the missing backwater/storage. Lowering it (1.0) gives too little water compared with the
-//dynamic model and the observations.
-// default 1.0 since the conveyance uses the reach slope with a minimum of 1e-5: the factor 2.0 compensated the former
-//minimum slope of 1e-2, which made lowland rivers too shallow; -man_cscprof 2 gives the former behaviour of the factor
-inline float g_ff_manning_mult_cscprof = 1.0f;
 
 #endif

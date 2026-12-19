@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include "globalffdataconstants.h"
+#include "../model/fastflood/fastfloodoptions.h"
 
 typedef struct BoundaryCondition
 {
@@ -23,6 +24,17 @@ typedef struct BoundaryCondition
 
 typedef struct FFInputs
 {
+    // the settings of the model of this run (-man_cscprof, -backwater, ...: ffprepoptions.h), shared by the copies of
+    // the inputs that the run makes (calibration, process feeds)
+    std::shared_ptr<FastFloodOptions> ff_options = std::make_shared<FastFloodOptions>();
+    // the hydrology of the run over the area (applyhydrology.h): mean depths in mm over the duration; with the results
+    // of the model the water balance of the run (ffwaterbalance.h)
+    struct Hydrology
+    {
+        bool set = false;
+        double rain_mm = 0.0, infiltration_mm = 0.0, runoff_mm = 0.0, recharge_mm = 0.0, drainage_mm = 0.0;
+        double area_km2 = 0.0, saturated_pct = -1.0;
+    } hydrology;
 
 
     std::shared_ptr<GeoMapf> DEM = nullptr;
@@ -104,6 +116,17 @@ typedef struct FFInputs
     bool do_wave = false;
     double wave_h = 0.0;
     double wave_freq = 1.0;
+    // the waves raised by the wind at the coast (-d_wave, -wavewind; ffprepwave.h), reported with the results
+    struct Waves
+    {
+        bool set = false;
+        double wind_ms = 0.0, from_deg = -1.0;   // the wind over the sea and the direction it comes from (-1: not known)
+        double fetch_km = 0.0, depth_m = 0.0;    // the fetch and its mean depth
+        bool fetch_open = false;                 // the fetch reached the edge of the bathymetry: at least this long
+        double offshore_h = 0.0, period_s = 0.0; // the waves at the end of the fetch
+        double coast_depth_m = 0.0;              // the depth where the waves enter the model (0: not known)
+        double coast_h = 0.0, setup_m = 0.0;     // the waves that enter, after breaking, and the rise of the sea they cause
+    } waves;
 
     bool do_bath = false;
     double bath_gradient = 0.15;
@@ -436,6 +459,8 @@ typedef struct FFInputs
         c_da_cond = other.c_da_cond;
 
         ff_input_out_dir = other.ff_input_out_dir;
+        ff_options = other.ff_options;
+        hydrology = other.hydrology;
         accuracy_setting = other.accuracy_setting;
 
         quality_p = other.quality_p;
@@ -498,6 +523,7 @@ typedef struct FFInputs
         do_wave = other.do_wave;
         wave_h = other.wave_h;
         wave_freq = other.wave_freq;
+        waves = other.waves;
 
         do_bath = other.do_bath;
         bath_gradient = other.bath_gradient;
@@ -548,7 +574,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.DEM = LoadFFInputMap(parser.GetValue("dem",0));
         if(!inputs.DEM)
         {
-            ff_error = "Error while reading dem raster: " + parser.GetValue("dem",0);
+            FFLastError() = "Error while reading dem raster: " + parser.GetValue("dem",0);
             return -1;
         }
     }
@@ -558,7 +584,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.MANNING = LoadFFInputMap(parser.GetValue("man",0));
         if(!inputs.MANNING )
         {
-            ff_error = "Error while reading man raster: " + parser.GetValue("man",0);
+            FFLastError() = "Error while reading man raster: " + parser.GetValue("man",0);
             return -1;
         }
     }
@@ -569,7 +595,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         if(!inputs.RAIN)
         {
             FF::cout << "rain raster can not be read, will try to read csv file instead" << std::endl;
-            //ff_error = "Error while reading rain raster: " + parser.GetValue("rain",0);
+            //FFLastError() = "Error while reading rain raster: " + parser.GetValue("rain",0);
             //return -1;
         }
     }
@@ -579,7 +605,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.INFILTRATION = LoadFFInputMap(parser.GetValue("inf",0));
         if(!inputs.INFILTRATION )
         {
-            ff_error = "Error while reading infil raster: " + parser.GetValue("inf",0);
+            FFLastError() = "Error while reading infil raster: " + parser.GetValue("inf",0);
             return -1;
         }
 
@@ -590,7 +616,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.SM = LoadFFInputMap(parser.GetValue("sm",0));
         if(!inputs.SM)
         {
-            ff_error = "Error while reading sm raster: " + parser.GetValue("sm",0);
+            FFLastError() = "Error while reading sm raster: " + parser.GetValue("sm",0);
             return -1;
         }
     }
@@ -599,7 +625,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.CHDMULT = LoadFFInputMap(parser.GetValue("mult_chan",0));
         if(!inputs.CHDMULT)
         {
-            ff_error = "Error while reading channel dimension multiplier raster: " + parser.GetValue("mult_chan",0);
+            FFLastError() = "Error while reading channel dimension multiplier raster: " + parser.GetValue("mult_chan",0);
             return -1;
         }
     }
@@ -610,7 +636,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
             inputs.WHREFINE = LoadFFInputMap(parser.GetValue("refine",1));
             if(!inputs.WHREFINE)
             {
-                ff_error = "Error while reading input water height for refinement: " + parser.GetValue("refine",1);
+                FFLastError() = "Error while reading input water height for refinement: " + parser.GetValue("refine",1);
                 return -1;
             }
         }
@@ -618,7 +644,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         inputs.DEMREFINE = LoadFFInputMap(parser.GetValue("refine",0));
         if(!inputs.WHREFINE)
         {
-            ff_error = "Error while reading input dem for refinement: " + parser.GetValue("refine",0);
+            FFLastError() = "Error while reading input dem for refinement: " + parser.GetValue("refine",0);
             return -1;
         }
 

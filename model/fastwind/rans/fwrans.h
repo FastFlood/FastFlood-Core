@@ -25,6 +25,7 @@
  */
 
 #include <vector>
+#include "../../../common/ffrun.h"
 #include <cmath>
 #include <algorithm>
 #include <functional>
@@ -270,6 +271,7 @@ public:
     {
         for(int it = 0; it < P.max_iterations; it++)
         {
+            if(FFRunStopped()) return false;
             residual = Iterate();
             iterations = it + 1;
             if(progress && it % 10 == 0 && !progress((double)(it) / P.max_iterations)) return false;

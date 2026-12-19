@@ -36,7 +36,11 @@
 #include "../ffinputprepare.h"
 #include "fd_mainclifunc.h"
 
-int main(int argc, const char ** argv)
+#include "../models/hazardmodelentries.h"
+
+// the model as a function: run by the program fastdrought (app/models/modelmain.cpp), by the models module of the
+// browser and the Android app (wasm/fhmodels.cpp) and by FastHazard itself (app/models/hazardmodelentries.h)
+int FastDroughtMain(int argc, const char ** argv)
 {
     return fdmainclifunc(argc, argv);
 }

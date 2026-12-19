@@ -803,11 +803,11 @@ inline void DoMassMomentum3CascCalcCached(double tglob, double courant, double _
  * in steady, friction-dominated flow, so no momentum equation is needed: the supercell behaves as a non-linear reservoir
  * whose outflow grows with its storage, with the spatial detail of the fine solution.
  */
-inline void DoMassCachedSuperCellStream(double tglob, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c,
+inline void DoMassCachedSuperCellStream(double tglob, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, const FFCacheLists * cache, int r, int c,
                                         bool do_ocean, float ocean_level, float rain_fac, float src_fac, float dt_frac_r, const FFCacheBlockState &bs)
 {
     bool sdt = flowstates[0][21] != nullptr;
-    const FFCacheSCList * scl = GetCacheSCList(r,c,dx);
+    const FFCacheSCList * scl = GetCacheSCList(cache,r,c,dx);
     double a_valid = flowstates[0][18]->data[r][c];
     double vol = ((double)(bs.hbar)) * a_valid;
 
@@ -984,11 +984,11 @@ inline bool GetLeafStateAtTime(std::vector<std::vector<GeoMapf *>> &flowstates, 
  *   scheme has no numerical diffusion, and in deep water with little friction neighboring supercells (each a single
  *   large cell for the momentum) oscillated against each other, a checkerboard in the discharge.
  */
-inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c,
+inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, const FFCacheLists * cache, int r, int c,
                                           bool do_ocean, float ocean_level, float rain_fac, float src_fac, bool limited_momentum = false)
 {
     bool sdt = flowstates[0][21] != nullptr;
-    const FFCacheSCList * scl = GetCacheSCList(r,c,dx);
+    const FFCacheSCList * scl = GetCacheSCList(cache,r,c,dx);
     float dt_frac_r = 0.0;
     if(sdt)
     {
@@ -1005,7 +1005,7 @@ inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _
     FFCacheBlockState bs = GetCacheBlockState(flowstates,r,c,tglob,true);
     if(bs.stream)
     {
-        DoMassCachedSuperCellStream(tglob,_dt,dx,flowstates,r,c,do_ocean,ocean_level,rain_fac,src_fac,dt_frac_r,bs);
+        DoMassCachedSuperCellStream(tglob,_dt,dx,flowstates, cache,r,c,do_ocean,ocean_level,rain_fac,src_fac,dt_frac_r,bs);
         return;
     }
     double a_valid = flowstates[0][18]->data[r][c];
@@ -1271,7 +1271,7 @@ inline void DoMassMomentumCachedSuperCell(double tglob, double courant, double _
     double vol_pool = std::max(0.0,vol - vol_frozen);
     double vol_pool_new = std::max(0.0,vol_new - vol_frozen);
     float dl_guess = a_wet > 0.0? bs.dl + (float)((vol_pool_new - vol_pool)/a_wet) : (float)(s_min);
-    float dl_new = SolveCacheLevelShift(flowstates,r,c,dx,vol_pool_new,dl_guess,s_min,a_valid,bs.tx,bs.ty);
+    float dl_new = SolveCacheLevelShift(flowstates, cache,r,c,dx,vol_pool_new,dl_guess,s_min,a_valid,bs.tx,bs.ty);
 
     //momentum: forces divided over the subcells by water height, then the implicit friction of each subcell
     double fx = fx_e + fx_in;
@@ -1470,7 +1470,7 @@ inline void DoMassMomentum3CascCalc(double tglob,double courant, double _dt,floa
  *
  */
 
-inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, int r, int c, int l, bool do_ocean, float ocean_level, float rain_fac, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
+inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float dx,std::vector<std::vector<GeoMapf *>> &flowstates, const FFCacheLists * cache, int r, int c, int l, bool do_ocean, float ocean_level, float rain_fac, float src_fac = 1.0f, bool cache_limited_momentum = false, float kinematic_frac = 0.0f)
 {
 
   if(!(r>-1 && c > -1 && r < flowstates[l][0]->Rows() && c < flowstates[l][0]->Cols()))
@@ -1489,7 +1489,7 @@ inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float d
       if(is_cache)
       {
           //cached supercell, one update for the whole supercell
-          DoMassMomentumCachedSuperCell(tglob,courant,_dt,dx,flowstates,r,c,do_ocean,ocean_level,rain_fac,src_fac,cache_limited_momentum);
+          DoMassMomentumCachedSuperCell(tglob,courant,_dt,dx,flowstates, cache,r,c,do_ocean,ocean_level,rain_fac,src_fac,cache_limited_momentum);
       }else
       {
           //or do all
@@ -1497,7 +1497,7 @@ inline void DoMassMomentum3Casc(double tglob, double courant, double _dt,float d
           {
               for (int c2 = 0; c2 < 3; c2++)
               {
-                  DoMassMomentum3Casc(tglob,courant,_dt,dx/ 3.0,flowstates, r * 3 + r2,c*3 + c2, l+1, do_ocean, ocean_level, rain_fac, src_fac, cache_limited_momentum, kinematic_frac);
+                  DoMassMomentum3Casc(tglob,courant,_dt,dx/ 3.0,flowstates, cache, r * 3 + r2,c*3 + c2, l+1, do_ocean, ocean_level, rain_fac, src_fac, cache_limited_momentum, kinematic_frac);
               }
           }
       }

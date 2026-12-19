@@ -24,7 +24,7 @@ inline static ShapeFile * ShapeToPoints(ShapeFile * in, bool centroids, float bo
     rect.max.x = b.GetMaxX();
     rect.max.y = b.GetMaxY();
 
-    std::cout << "layer found, "  << l->GetFeatureCount()<< std::endl;
+    FF::coutI << "layer found, "  << l->GetFeatureCount()<< std::endl;
     if(!centroids)
     {
         for(int findex = 0; findex < l->GetFeatureCount(); findex++)
@@ -429,7 +429,7 @@ inline static ShapeFile * Vonoroi(ShapeFile * in, bool centroids)
     }
 
 
-std::cout << "do output" << std::endl;
+FF::coutI << "do output" << std::endl;
 
 
     //get all the points
@@ -437,8 +437,8 @@ std::cout << "do output" << std::endl;
     //generate diagram
     jcv_diagram_generate(pointdata.size(),pointdata.data(),nullptr,&diagram);
 
-    std::cout << pointdata.size() << std::endl;
-    std::cout << diagram.numsites << std::endl;
+    FF::coutI << pointdata.size() << std::endl;
+    FF::coutI << diagram.numsites << std::endl;
 
     ShapeLayer* lay = new ShapeLayer();
     lay->AddAttribute("ID",ATTRIBUTE_TYPE_INT64);
@@ -467,10 +467,10 @@ std::cout << "do output" << std::endl;
             e = e->next;
         }
 
-        std::cout << "pre "<< r->GetVertexCount() << std::endl;
+        FF::coutI << "pre "<< r->GetVertexCount() << std::endl;
         //r->CloseIfNot();
         r->RemoveSelfIntersection();
-        std::cout << "post "<<  r->GetVertexCount() << std::endl;
+        FF::coutI << "post "<<  r->GetVertexCount() << std::endl;
         if(r->Is_ClockWise())
         {
             r->Reverse();
@@ -484,11 +484,11 @@ std::cout << "do output" << std::endl;
         lay->SetFeatureAttribute(fid,std::string("ID"),to_string<int>(site->index));
     }
 
-    std::cout << "created layer " << std::endl;
+    FF::coutI << "created layer " << std::endl;
 
     ret->AddLayer(lay);
 
-    std::cout << lay->GetFeatureCount() << std::endl;
+    FF::coutI << lay->GetFeatureCount() << std::endl;
 
     //return result
     jcv_diagram_free( &diagram );

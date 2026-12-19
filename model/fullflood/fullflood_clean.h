@@ -310,14 +310,5 @@ inline void FullFloodCleanState(FF_FULLFLOODT & S)
   S.VyMax_History.clear();
 }
 
-extern "C"
-{
-
-inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_clean()
-{
-  FF::cout << "clean up fullflood"  <<std::endl;
-  FullFloodCleanState(FF_FULLFLOOD);
-}
-}
 
 #endif

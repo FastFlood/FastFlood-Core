@@ -32,7 +32,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
         //adjust infiltration (ksat) and soil moisture (by 1/..)
        /* if (g_input.INFILTRATION) {
 
-            std::cout << "apply precalibration for hydrology" << std::endl;
+            FF::coutI << "apply precalibration for hydrology" << std::endl;
             for(int r = 0; r < g_input.INFILTRATION->nrRows();r++)
             {
                 for(int c = 0; c < g_input.INFILTRATION->nrCols();c++)
@@ -153,7 +153,7 @@ inline int FFPrepFinalize(FFPrepContext &ctx)
     //pre-calibration (-precalib, calib_pre_1_17_man): the calibrated Manning multiplier (flood extent calibration, burnt
     //in at the calibration sites), on the river area only: the channel cells of the rivers (the roughness set above),
     //the carved river beds and the mapped waterways. Not on the land: a hillslope roughness calibrated on river floods
-    //would make the flash floods unrealistic. The 1D channel roughness follows in the models (g_ff_precalib_man).
+    //would make the flash floods unrealistic. The 1D channel roughness follows in the models (FastFloodOptions::precalib_man).
     //User roughness polygons below still override.
     if(g_input.ff_precalib_MAN && g_input.MANNING)
     {

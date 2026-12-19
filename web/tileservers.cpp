@@ -281,9 +281,9 @@ static bool FHFetchTile(const std::string & url, std::vector<unsigned char> & da
 
 void TileServerInfo::DownloadWebTiles(int multi, std::vector<std::tuple<int,int,int>> tiles, int max_count, std::function<void(int, std::vector<std::shared_ptr<GeoMapf>>,std::shared_ptr<Image>)> callback)
 {
-    if(g_doprint_debug)
+    if(FFDebug())
     {
-        std::cout << "download tiles: "<< tiles.size() << std::endl;
+        FF::coutI << "download tiles: "<< tiles.size() << std::endl;
     }
     if(m_CustomTileFetcher || m_CustomImageFetcher)
     {

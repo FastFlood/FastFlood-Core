@@ -459,21 +459,31 @@ void FHShell::DrawSettings()
             }
             FHUI::Tooltip("In scripts and in the console the name of a file is its data: slope.tif = Slope(dem.tif); loads dem.tif from the working folder and saves slope.tif (maps, vectors and tables). The editor completes the names of the files of the working folder.");
         }
-        // the programs of the hazard models: not where programs can not be started, the browser; fhplatform.h
-        if(!fhplatform::Caps().run_programs)
+        // the hazard models: their programs (not where programs can not be started, the browser; fhplatform.h), and
+        // inside FastHazard when it has them (common/registry/clitools.h)
+        const bool programs = fhplatform::Caps().run_programs, in_app = (bool)(CLIInAppModels());
+        if(programs || in_app)
         {
-            ImGui::EndChild();
-            EndDrawer();
-            return;
-        }
-        FHUI::SectionHeader("Models");
-        CommandLineSettings & cs = GetCommandLineSettings();
-        ImGui::TextColored(c.text_secondary,"Programs: %s",cs.program_dir.empty()? "next to this program" : cs.program_dir.c_str());
-        ImGui::TextColored(c.text_secondary,"Runs: %s",cs.run_dir.empty()? "FastHazard/runs in your home folder" : cs.run_dir.c_str());
-        ImGui::TextColored(c.text_secondary,"Cores: %s",cs.cores <= 0? "automatic" : std::to_string(cs.cores).c_str());
-        if(FHUI::SecondaryButton(ICON_LC_SETTINGS_2 "  Change",ImVec2(-1,0)))
-        {
-            OpenTool("SetHazardSettings");
+            FHUI::SectionHeader("Models");
+            CommandLineSettings & cs = GetCommandLineSettings();
+            if(in_app && ImGui::Checkbox("Run inside FastHazard",&cs.in_app))
+            {
+                GeneralSettingsManager::getInstance().setSetting<std::string>("ModelsInApp",cs.in_app? "1" : "0");
+            }
+            if(in_app)
+            {
+                FHUI::Tooltip("The models run in the memory of FastHazard, several at once, without starting their programs. Off: every run is a program of its own (its own memory; a model that fails does not touch FastHazard).");
+            }
+            if(programs)
+            {
+                ImGui::TextColored(c.text_secondary,"Programs: %s",cs.program_dir.empty()? "next to this program" : cs.program_dir.c_str());
+                ImGui::TextColored(c.text_secondary,"Runs: %s",cs.run_dir.empty()? "FastHazard/runs in your home folder" : cs.run_dir.c_str());
+                ImGui::TextColored(c.text_secondary,"Cores: %s",cs.cores <= 0? "automatic" : std::to_string(cs.cores).c_str());
+                if(FHUI::SecondaryButton(ICON_LC_SETTINGS_2 "  Change",ImVec2(-1,0)))
+                {
+                    OpenTool("SetHazardSettings");
+                }
+            }
         }
         ImGui::EndChild();
         EndDrawer();

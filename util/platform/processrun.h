@@ -20,7 +20,9 @@
         #define NOMINMAX
     #endif
     #include <windows.h>
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__)
+    #include "processrunweb.h"
+#else
     #include <unistd.h>
     #include <signal.h>
     #include <fcntl.h>
@@ -165,7 +167,9 @@ private:
     std::atomic<bool> m_KillRequested = false;
 #if defined(_WIN32)
     HANDLE m_Process = nullptr;
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__)
+    int m_WebRun = -1;       //the run of the models module (processrunweb.h)
+#else
     pid_t m_Pid = -1;
 #endif
 
@@ -217,7 +221,12 @@ public:
         {
             TerminateProcess(m_Process,1);
         }
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__)
+        if(m_WebRun > 0)
+        {
+            FHWebProcessKill(m_WebRun);
+        }
+#else
         if(m_Pid > 0)
         {
             //the whole process group, so programs started by the program stop too
@@ -234,7 +243,60 @@ public:
         m_Partial.clear();
 
 #if defined(__EMSCRIPTEN__)
-        res.error = "Running programs is not supported on this platform";
+        //the browser and the Android app: the programs of the hazard models, run by the models module in a worker of
+        //their own (processrunweb.h); the output as from a process, line by line
+        int id = FHWebProcessStart(program,args,working_dir,res.error);
+        if(id < 0)
+        {
+            return res;
+        }
+        res.started = true;
+        {
+            std::lock_guard<std::mutex> lock(m_Mutex);
+            m_WebRun = id;
+        }
+        m_Running = true;
+        bool asked = false;
+        while(true)
+        {
+            if(!asked && (m_KillRequested || (cancel && cancel())))
+            {
+                asked = true;
+                m_KillRequested = true;
+                FHWebProcessKill(id);
+            }
+            std::vector<std::string> lines;
+            int code = -1;
+            std::string error;
+            bool ended = FHWebProcessWait(id,100,lines,code,error);
+            for(const std::string & l : lines)
+            {
+                if(on_line)
+                {
+                    on_line(l);
+                }
+            }
+            if(ended)
+            {
+                res.exit_code = code;
+                if(!error.empty() && !m_KillRequested)
+                {
+                    res.error = error;
+                }
+                break;
+            }
+        }
+        {
+            std::lock_guard<std::mutex> lock(m_Mutex);
+            m_WebRun = -1;
+        }
+        FHWebProcessRelease(id);
+        m_Running = false;
+        res.killed = m_KillRequested;
+        if(res.killed)
+        {
+            res.exit_code = -1;
+        }
         return res;
 #elif defined(_WIN32)
         // no shell: the program and the arguments as the program splits them again

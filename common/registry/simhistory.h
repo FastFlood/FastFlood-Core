@@ -174,10 +174,9 @@ public:
         if(hz == "heat") return "AutoHazardHeat";
         if(hz == "drought") return "AutoHazardDrought";
         if(hz == "fire" || hz == "wildfire") return "AutoHazardWildfire";
-        if(hz == "coast" || hz == "wave") return "AutoHazardCoastal";
+        if(hz == "coast" || hz == "wave") return "AutoHazardWave";
         if(hz == "tsunami") return "AutoHazardTsunami";
         if(hz == "noise") return "AutoHazardNoise";
-        if(hz == "erosion") return "AutoHazardErosion";
         return "AutoHazardFlood";
     }
 

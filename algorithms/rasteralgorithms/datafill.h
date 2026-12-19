@@ -661,7 +661,6 @@ inline GeoMapf * DEMFilterHydroCut(GeoMapf* DEM, int iters = 15)
         }
     });
 
-    GetTPool().waitext();
 
     //now do about 10 iterations or so to sweep enfore monotonic decreasing DEM over the landscape
 

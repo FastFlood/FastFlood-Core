@@ -486,18 +486,22 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                     if(!m.empty() && m.size() < 48) hint = m;
                 }
             }
+            const float assist_w = InputAssistWidth(p);
+            if(assist_w > 0.0f) ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - assist_w);
             if(ImGui::InputTextWithHint("##v",hint.c_str(),&f.text,integer? ImGuiInputTextFlags_CharsDecimal : ImGuiInputTextFlags_CharsScientific))
             {
                 f.set = !f.text.empty();
                 changed = true;
             }
+            const bool edited = ImGui::IsItemDeactivatedAfterEdit(), editing = ImGui::IsItemActive();
+            if(assist_w > 0.0f) changed = DrawInputAssist(p,f) || changed;
             bool bad = false;
             double v = 0.0;
             if(!f.text.empty())
             {
                 try { size_t used = 0; v = std::stod(f.text,&used); bad = used != f.text.size() || !std::isfinite(v); } catch(...) { bad = true; }
             }
-            if(ImGui::IsItemDeactivatedAfterEdit() && !f.text.empty() && !bad)
+            if(edited && !f.text.empty() && !bad)
             {
                 double c0 = v;
                 if(std::isfinite(p.min)) v = std::max(v,p.min);
@@ -516,7 +520,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 ImGui::TextColored(c.error,"%s  Not a number",ICON_LC_CIRCLE_ALERT);
             }else if(std::isfinite(p.min) || std::isfinite(p.max))
             {
-                if(ImGui::IsItemActive())
+                if(editing)
                 {
                     std::ostringstream o;
                     o.precision(6);
@@ -658,7 +662,8 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 }
             }
             float bs = ImGui::GetFrameHeight();
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - bs - 6.0f * s);
+            const float assist_w = InputAssistWidth(p);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - bs - 6.0f * s - assist_w);
             std::string cur = f.text.empty()? (items.empty()? "No " + (p.data_type.empty()? std::string("data") : p.data_type) + " yet" : (p.optional? "(none)" : "(choose)")) : f.text;
             if(ImGui::BeginCombo("##v",cur.c_str()))
             {
@@ -682,6 +687,7 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             }
             ImGui::SameLine(0,6.0f * s);
             bool open_file = FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Open a file",false,bs);
+            if(assist_w > 0.0f) changed = DrawInputAssist(p,f) || changed;
             //a band of an image: the tool can run on all its bands (ApplyToBands), the result an image again
             {
                 std::shared_ptr<DataItem> sel = f.text.empty()? nullptr : GetDataCatalog().Find(f.text);
@@ -721,14 +727,17 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         case ParamType::Folder:
         {
             float bs = ImGui::GetFrameHeight();
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - bs - 6.0f * s);
+            const float assist_w = InputAssistWidth(p);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - bs - 6.0f * s - assist_w);
             if(ImGui::InputTextWithHint("##v",p.type == ParamType::Folder? "Folder" : "File",&f.text))
             {
                 f.set = !f.text.empty();
                 changed = true;
             }
             ImGui::SameLine(0,6.0f * s);
-            if(FHUI::IconButton(p.type == ParamType::Folder? ICON_LC_FOLDER : ICON_LC_FOLDER_OPEN,"Browse",false,bs))
+            const bool browse = FHUI::IconButton(p.type == ParamType::Folder? ICON_LC_FOLDER : ICON_LC_FOLDER_OPEN,"Browse",false,bs);
+            if(assist_w > 0.0f) changed = DrawInputAssist(p,f) || changed;
+            if(browse)
             {
                 std::vector<std::string> res;
                 auto picked = std::make_shared<bool>(false);   // (set by the dialog only when it answers at once)
@@ -1825,21 +1834,22 @@ void FHShell::DrawToolForm()
     }
     ImGui::Spacing();
 
-    //not possible without signing in: say so before the form is filled in
+    //not possible without signing in (or without a key for the models): one short line before the form is filled in,
+    //the whole story in its tooltip, the account one click away
     {
         std::string problem = FormAccessProblem(form);
         if(!problem.empty())
         {
-            FHUI::BeginCard("##access");
-            ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(c.warning,"%s  %s",ICON_LC_LOCK,problem.c_str());
-            ImGui::PopTextWrapPos();
-            if(FHUI::SecondaryButton(ICON_LC_CIRCLE_USER "  Sign in"))
+            const bool signed_in = GetSessionManager().Current().signed_in;
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            ImGui::TextColored(c.warning,"%s  %s",ICON_LC_LOCK,signed_in? "Your account can not run this yet" : "Sign in to run this");
+            FHUI::Tooltip(problem.c_str());
+            ImGui::SameLine(0,8.0f * s);
+            if(ImGui::TextLink(signed_in? "Account" : "Sign in"))
             {
                 ShowDrawer(Drawer::Account);
             }
-            FHUI::EndCard();
-            ImGui::Spacing();
+            ImGui::PopFont();
         }
     }
 
@@ -1869,17 +1879,16 @@ void FHShell::DrawToolForm()
             if(tabs[i].tool == form.tool.id && tabs[i].form_tab == (kind == 0? form.form_tab : 0)) cur = (int)(i);
         }
         int nt = tabs.size() > 1? FHSegmented("##haztab",[&tabs]{ std::vector<std::string> l; for(const Tab & t : tabs) l.push_back(t.label); return l; }(),cur) : -1;
+        // (what the tab is: in its tooltip, not a line of its own)
+        if(tabs.size() > 1 && cur < (int)(tabs.size()))
+        {
+            FHUI::Tooltip(tabs[(size_t)(cur)].what);
+        }
         if(nt >= 0 && nt != cur)
         {
             const Tab & t = tabs[(size_t)(nt)];
             if(t.tool == form.tool.id) form.form_tab = t.form_tab;
             else { m_FormSwitchTool = t.tool; m_FormSwitchTab = t.form_tab; }
-        }
-        if(tabs.size() > 1 && cur < (int)(tabs.size()))
-        {
-            ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(c.text_secondary,"%s",tabs[(size_t)(cur)].what);
-            ImGui::PopTextWrapPos();
         }
         ImGui::Spacing();
     }
@@ -2209,13 +2218,7 @@ void FHShell::DrawToolForm()
             drawn.insert(p->name);
             ImGui::Spacing();
         }
-        bool adv = GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1" || form.show_advanced;
-        if(ImGui::Checkbox("Show advanced options",&adv))
-        {
-            GeneralSettingsManager::getInstance().setSetting<std::string>("HazardFormAdvanced",adv? "1" : "0");
-            form.show_advanced = false;
-        }
-        FHUI::Tooltip("The solver, the processes, the climate, the level of detail, barriers, the setup of the model (elevation, land use, rainfall, ...), the options of the simulation and the output files. The defaults suit most uses.");
+        bool adv = DrawAdvancedToggle(form,"The solver, the processes, the climate, the level of detail, barriers, the setup of the model (elevation, land use, rainfall, ...), the options of the simulation and the output files. The defaults suit most uses.");
         if(adv)
         {
         ImGui::Spacing();
@@ -2310,15 +2313,7 @@ void FHShell::DrawToolForm()
     if(hazard_form)
     {
         DrawHazardEssentials(form,drawn);
-        ImGui::Spacing();
-        bool adv = GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1" || form.show_advanced;
-        if(ImGui::Checkbox("Show advanced options",&adv))
-        {
-            GeneralSettingsManager::getInstance().setSetting<std::string>("HazardFormAdvanced",adv? "1" : "0");
-            form.show_advanced = false;
-        }
-        FHUI::Tooltip("The level of detail, the processes, the setup of the model (elevation, land use, rainfall, ...), the output files, any option of the model and large areas in tiles. The defaults suit most uses.");
-        advanced_open = adv;
+        advanced_open = DrawAdvancedToggle(form,"The level of detail, the processes, the setup of the model (elevation, land use, rainfall, ...), the output files, any option of the model and large areas in tiles. The defaults suit most uses.");
         if(advanced_open)
         {
             ImGui::Spacing();
@@ -2910,6 +2905,27 @@ std::string FHSspLabel(const std::string & k)
     if(k.size() == 6 && k.rfind("ssp",0) == 0) return "SSP" + k.substr(3,1) + "-" + k.substr(4,1) + "." + k.substr(5,1);
     return k;
 }
+}
+
+// the advanced options of the hazard forms, shown or not (remembered for all forms): a small chevron with "Advanced"
+// under the essentials, not a line of its own with a checkbox; whether they are shown
+bool FHShell::DrawAdvancedToggle(ToolForm & form, const char * tip)
+{
+    const FHUI::Palette & c = FHUI::Colors();
+    bool adv = GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1" || form.show_advanced;
+    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+    ImGui::PushStyleColor(ImGuiCol_Text,c.text_secondary);
+    std::string label = std::string(adv? ICON_LC_CHEVRON_DOWN : ICON_LC_CHEVRON_RIGHT) + " Advanced##advtoggle";
+    if(ImGui::Selectable(label.c_str(),false,ImGuiSelectableFlags_None,ImVec2(ImGui::CalcTextSize(label.c_str(),nullptr,true).x,0)))
+    {
+        adv = !adv;
+        GeneralSettingsManager::getInstance().setSetting<std::string>("HazardFormAdvanced",adv? "1" : "0");
+        form.show_advanced = false;
+    }
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+    FHUI::Tooltip(tip);
+    return adv;
 }
 
 void FHShell::DrawHazardEssentials(ToolForm & form, std::set<std::string> & drawn)

@@ -3,6 +3,7 @@
 
 #include "../geospatial/map/map.h"
 #include "../common/object.h"
+#include <memory>
 #include "../algorithms/rasteralgorithms/rasterize.h"
 #include "../algorithms/rasteralgorithms/demchannel.h"
 #include "../algorithms/rasteralgorithms/dinfinite.h"
@@ -22,6 +23,9 @@ static const int FF_CULVERT_SNAP = 3;
 //a reservoir smaller than 9 cells (a point) also takes the water of the cells within this many cells around it
 static const int FF_RESERVOIR_GROW = 2;
 
+//what the solver of a run keeps (fullflood_svsolve.h)
+struct FFSolverWork;
+
 extern "C"
 {
 
@@ -30,6 +34,10 @@ class FF_FULLFLOODT : public Object
 {
 
 public:
+
+  //what the solver of this run keeps between its steps (made at the first step, fullflood_svsolve.h)
+  std::shared_ptr<FFSolverWork> solver_work;
+  inline FFSolverWork & SolverWork();
 
 
   double qout = 0.0;
@@ -347,6 +355,21 @@ public:
   double mb_out = 0.0;         //open boundary outflow and channel outlets
   double mb_storage0 = 0.0;    //storage at the start of the simulation
   double mb_storage_prev = 0.0;//storage at the end of the previous step
+  //the water balance at the end of the last outer timestep (fullflood_step.h; FFWaterBalanceRow, the columns as shown)
+  struct WaterBalance
+  {
+      double time_h = 0.0;
+      double inflow_m3 = 0.0;       //rain and discharge boundary conditions, since the start
+      double outflow_m3 = 0.0;      //open boundary, channel outlets and storm water drainage, since the start
+      double drained_m3 = 0.0;      //of which the storm water drainage
+      double storage_m3 = 0.0;      //on the land (2D)
+      double channel_m3 = 0.0;      //in the channels
+      double reservoir_m3 = 0.0;    //in the reservoirs
+      double q_in = 0.0, q_out = 0.0;   //m3/s in the last step
+      double error_pct = 0.0;       //mass balance error, % of all water
+      double wet_km2 = -1.0;        //area with more than 10 cm of water (-1: no depth map)
+      double max_depth_m = 0.0;
+  } balance;
 
   //time (s) over which the discharge boundary conditions are ramped up at the start, avoids a dam-break like start
   float src_ramp_time = 1800.0;
@@ -939,7 +962,7 @@ public:
       if(n_culverts > 0 )
       {
 
-          printf("do culverts ");
+          FF_PRINTF("do culverts ");
 
           for(int i = 0; i <n_culverts; i++)
           {
@@ -1205,7 +1228,6 @@ public:
   }
 };
 
-inline FF_FULLFLOODT FF_FULLFLOOD;
 
 }
 

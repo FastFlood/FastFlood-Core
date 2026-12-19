@@ -79,11 +79,11 @@ inline int ftmainclifunc(int argc, const char ** argv)
     AddCLTsunamiOptions(g_parser);
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explanation on usage" << std::endl;
         return -1;
     }
-    g_doprint_debug = g_parser.IsArgSet("verbose");
+    FFSetDebug(g_parser.IsArgSet("verbose"));
 #if FF_HAS_OMP
     if(g_parser.IsArgSet("cores")) { omp_set_dynamic(0); omp_set_num_threads(g_parser.GetValueI("cores",0)); }
 #endif
@@ -299,7 +299,8 @@ inline int ftmainclifunc(int argc, const char ** argv)
     {
         int p = (int)(f * 20.0);
         if(p != last) { last = p; FF::coutI << "[FastTsunami] " << (int)(f * 100.0) << "% (" << what << ")" << std::endl; }
-        return true;
+        // (false stops the simulation: a run inside FastHazard that was asked to stop, common/ffrun.h)
+        return !FFRunStopped();
     };
 
     FF::coutI << "[FastTsunami] Simulating" << std::endl;
@@ -354,7 +355,7 @@ inline int ftmainclifunc(int argc, const char ** argv)
     {
         auto t2 = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double, std::milli> ms = t2 - t1;
-        std::cout << "duration: " << ms.count() / 1000.0 << " s\n";
+        FF::coutI << "duration: " << ms.count() / 1000.0 << " s\n";
     }
     return 0;
 }

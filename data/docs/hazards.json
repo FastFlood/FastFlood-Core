@@ -1091,8 +1091,8 @@
   {
    "key": "hazard:coast",
    "kind": "hazard",
-   "title": "FastCoast (FastWave)",
-   "subtitle": "Coastal Storm Surge, Astronomical Tides & Wave Transformation",
+   "title": "FastWave",
+   "subtitle": "Coastal Floods from Tide, Storm Surge, Sea Level Rise & Wind Waves",
    "badge": "Marine & Coastal",
    "sections": [
     {
@@ -1121,44 +1121,49 @@
      "items": [
       {
        "title": "Coastal Topography & Nearshore Bathymetry",
-       "text": "Governs shallow-water wave shoaling, breaking depth (gamma_b = 0.78), and overtopping heights. Source: Copernicus 30m / ETOPO Global Bathymetry"
+       "text": "Sets the fetch, the depth over which the waves grow, and where they break (0.78 times the depth). Source: Copernicus 30m / ETOPO 2022 Global Bathymetry"
       },
       {
        "title": "Extreme Storm Surge Residual",
        "text": "Inverted barometer effect and wind setup pushing oceanic water masses against shorelines. Source: Global Tide and Surge Reanalysis (GTSR)"
       },
       {
-       "title": "Significant Wave Height (Hs) & Period (Tp)",
-       "text": "Defines the incoming wave energy spectrum and wavelength governing EurOtop runup. Source: ERA5 Ocean Wave Reanalysis"
+       "title": "Extreme Wind of the Storm",
+       "text": "The wind of the return period from each of 12 directions drives the waves over the fetch. Source: ERA5-Land extreme value statistics"
       }
      ]
     },
     {
      "header": "How the model works",
-     "text": "A coastal flood is made of three things stacked together: the regular tide, the extra storm surge pushed by atmospheric pressure, and the giant waves riding on top. When waves hit shallow water, they break and lose energy, but push a rush of water inland. FastCoast calculates how big those waves are, when they break, and how much water surges over seawalls and beaches."
+     "text": "A coastal flood is made of layers stacked on the sea: the tide, the storm surge pushed up by the wind and low pressure, sea level rise, and the waves riding on top. FastWave is FastFlood for the sea. For the area and the return period it takes the tide and surge of the coast, and the extreme wind of the storm from each of 12 directions. Over the global bathymetry it measures how far that wind blows over open sea (the fetch) and how deep that sea is, and grows the waves from wind, fetch and depth. Where the waves reach the model they break on the depth of the water, the broken waves raise the sea at the shore (wave setup), and what is left of them runs over the land, losing height with distance and roughness. Every part can also be set by hand."
     },
     {
      "header": "Equations",
      "items": [
       {
-       "title": "Wave Action & Cross-Shore Energy Conservation",
-       "code": "(∂ (E c_g))/(∂ x) = -D_bottom - D_breaking",
-       "text": "Models forward energy flux dissipation across shallow waters from bottom friction and depth-limited wave breaking."
+       "title": "Wind wave growth (Shore Protection Manual, shallow water)",
+       "code": "g H_s / U_A² = 0.283 tanh(0.530 (g d/U_A²)^0.75) tanh( 0.00565 (g F/U_A²)^0.5 / tanh(0.530 (g d/U_A²)^0.75) )",
+       "text": "The significant wave height H_s grows with the wind (U_A = 0.71 U_10^1.23), the fetch F and the depth d of the sea; the peak period follows from a formula of the same form."
       },
       {
-       "title": "EurOtop 2% Wave Runup Elevation",
-       "code": "R_2\\% = 1.65 · γ_b γ_f γ_β · ξ_m-1,0 · H_m0",
-       "text": "Calculates the highest 2% of wave runup crests overtopping coastal slopes, incorporating slope permeability and berm roughness."
+       "title": "Depth-limited breaking and wave setup",
+       "code": "H_b = min(H_s, 0.78 d),   η = 0.19 H_b",
+       "text": "Waves higher than about 0.78 times the depth break; the broken waves raise the mean sea level at the shore by about a fifth of their height."
+      },
+      {
+       "title": "Wave decay over the land",
+       "code": "H(x + Δx) = H(x) exp( -c n f Δx / max(h, H) )",
+       "text": "Over the land the waves lose height with the roughness n (Manning), their frequency f and the depth h of the water."
       }
      ]
     },
     {
      "header": "Common practice",
-     "text": "Complies with the European EurOtop Overtopping Manual, USACE Coastal Engineering Manual (CEM), and SWAN nearshore wave model physics."
+     "text": "Wave growth follows the Shore Protection Manual and the USACE Coastal Engineering Manual (CEM); breaking and setup follow the common depth-limited rules of the EurOtop manual and the CEM."
     },
     {
      "header": "What is new in the Fast approach",
-     "text": "Traditional coupled tide-surge-wave models like ADCIRC + SWAN require high-performance computing clusters and hours per run. FastCoast executes multi-peril compound coastal inundation and wave overtopping across regional coastlines in under 10 seconds."
+     "text": "Traditional coupled tide-surge-wave models like ADCIRC + SWAN require high-performance computing clusters and hours per run. FastWave runs compound coastal floods of tide, surge, sea level rise and wind waves across regional coastlines in seconds, with the waves set up automatically from the wind, fetch and bathymetry."
     },
     {
      "header": "Statistics of extremes",
@@ -1245,9 +1250,9 @@
    "examples": [
     {
      "title": "Command line",
-     "code": "fastwave -key $API_KEY -sim \\\n  -autohazard -90.15 30.05 -89.95 29.90 coastal 50 high \\\n  -ocean 2.80 -wave 3.5 0.1 \\\n  -whout surge_wh_50yr.tif \\\n  -vout surge_v_50yr.tif \\\n  -cog",
+     "code": "fastflood -key $API_KEY -sim \\\n  -autohazard -90.15 30.05 -89.95 29.90 coastal 50 high \\\n  -d_wave \\\n  -whout surge_wh_50yr.tif \\\n  -vout surge_v_50yr.tif \\\n  -cog",
      "language": "cli",
-     "text": ""
+     "text": "Waves set by hand instead: -wavewind 30 -wavefetch 120 -wavedepth 25 (wind in m/s, fetch in km, depth in m), or -wave 3.5 0.1 (height in m, frequency in 1/s)."
     }
    ],
    "links": [

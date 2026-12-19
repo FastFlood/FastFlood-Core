@@ -52,7 +52,7 @@ inline int writeRasterProjected(
 
     if(!driver) {
 
-        ff_error = "Raster driver does not exist " + format;
+        FFLastError() = "Raster driver does not exist " + format;
         return -1;
     }
 
@@ -69,7 +69,7 @@ inline int writeRasterProjected(
     // All is well, write using GDAL.
     return writeGDALRaster(raster, pathName, *driver,bandn,compress);
     }else {
-        ff_error = "Raster driver can not be used to create dataset " + format;
+        FFLastError() = "Raster driver can not be used to create dataset " + format;
         return -1;
     }
 
@@ -109,35 +109,33 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
             }
 
         }
-#ifdef FF_HAS_SLOPE_USED
         if(g_parser.IsArgSet("slopeout"))
         {
-            if(g_ff_slope_used != nullptr)
+            if(g_input.ff_options->slope_used)
             {
                 //the slope map is on the model grid in meters without the geo-reference: write it on the discharge
                 //output grid (the same rows and columns) so it has the right cell size and projection
-                if(g_input.ff_ret_Q && g_input.ff_ret_Q->nrRows() == g_ff_slope_used->nrRows() && g_input.ff_ret_Q->nrCols() == g_ff_slope_used->nrCols())
+                if(g_input.ff_ret_Q && g_input.ff_ret_Q->nrRows() == g_input.ff_options->slope_used->nrRows() && g_input.ff_ret_Q->nrCols() == g_input.ff_options->slope_used->nrCols())
                 {
                     GeoMapf * so = g_input.ff_ret_Q->GetCopy0();
                     for(int r = 0; r < so->nrRows(); r++)
                     {
                         for(int c = 0; c < so->nrCols(); c++)
                         {
-                            so->data[r][c] = g_ff_slope_used->data[r][c];
+                            so->data[r][c] = g_input.ff_options->slope_used->data[r][c];
                         }
                     }
                     writeRasterProjected(*so,g_input.ff_input_out_dir +g_parser.GetValue("slopeout",0),format,-1,true,do_proj,p);
                     delete so;
                 }else
                 {
-                    writeRasterProjected(*g_ff_slope_used,g_input.ff_input_out_dir +g_parser.GetValue("slopeout",0),format,-1,true,do_proj,p);
+                    writeRasterProjected(*g_input.ff_options->slope_used,g_input.ff_input_out_dir +g_parser.GetValue("slopeout",0),format,-1,true,do_proj,p);
                 }
             }else
             {
                 FF::cout << "-slopeout: no cross-section slope (the static FastFlood cross sections did not run)" << std::endl;
             }
         }
-#endif
         if(g_parser.IsArgSet("qout"))
         {
             writeRasterProjected(*g_input.ff_ret_Q,g_input.ff_input_out_dir +g_parser.GetValue("qout",0),format,-1,true,do_proj,p);
@@ -374,7 +372,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
             //output current routing network,
             //directly take input if any was given
 
-            std::cout << "channelout " << g_input.csc << std::endl;
+            FF::coutI << "channelout " << g_input.csc << std::endl;
             {
 
                 GeoMapf * demptr = g_input.DEM.get();
@@ -566,7 +564,7 @@ inline int CLIFFOutputWrite(ArgParser &g_parser,FFInputs & g_input)
 
         if(g_parser.IsArgSet("exposure"))
         {
-            std::cout << "exposure analysis"<<std::endl;
+            FF::coutI << "exposure analysis"<<std::endl;
 
             ShapeFile* data_globalosm =
                     DownloadAndParseGlobalPMTiles(

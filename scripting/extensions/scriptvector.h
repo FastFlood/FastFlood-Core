@@ -174,7 +174,7 @@ inline ShapeLayer * AS_ShapeFile::GetLayer(int index)
 {
     if(index < 0 || index >= m_Layers.size())
     {
-        ff_error = ("Shapefile::GetLayer(int) out of bounds, index does not represent a valid layer");
+        FFLastError() = ("Shapefile::GetLayer(int) out of bounds, index does not represent a valid layer");
         throw 1;
     }
     return m_Layers.at(index);

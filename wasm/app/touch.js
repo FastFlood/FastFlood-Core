@@ -2,7 +2,9 @@
 // touches on the canvas become the mouse and wheel events the program already understands:
 //   one finger      a press where it moves more than a few pixels or is let go (a drag, or a click)
 //   hold            the right button (the menus of the map, of layers, ...)
-//   two fingers     pan (a drag of the point between them) and pinch to zoom (steps of the wheel at that point)
+//   two fingers     on the map (fhGesture, MapWidget::TouchGesture): a flat map pans and zooms with them at once; in
+//                   3D they zoom, a twist turns the view, and dragging them turns and tilts it. Elsewhere (a panel, or
+//                   a program without fhGesture) a drag of the point between them and steps of the wheel
 // The touches are taken before GLFW sees them (capture on the window) and the page does not scroll or zoom itself.
 // When a text field of the program has the keyboard (fhTextInput, called by app/fh/app.cpp), a hidden field of the
 // page takes the focus, so that a phone shows its keyboard; what is typed goes to the program as keys.
@@ -13,9 +15,9 @@
     if (!canvas) return;
     const MOVE = 8;            // pixels before a press becomes a drag
     const HOLD = 550;          // ms for the right button
-    const PINCH_GAIN = 2;      // the map zooms this power of the change of the distance of the fingers (1: as much)
+    const PINCH_GAIN = 2;      // the wheel steps of a pinch: this power of the change of the distance of the fingers
     let start = null;          // {x, y, t, pressed, timer}
-    let pinch = null;          // {d0, x, y, notches}
+    let pinch = null;          // {d0, x, y, notches, d, a, gesture}
 
     const mouse = (type, x, y, button) => canvas.dispatchEvent(new MouseEvent(type, {
         bubbles: true, cancelable: true, clientX: x, clientY: y, screenX: x, screenY: y,
@@ -25,7 +27,11 @@
         bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY: dy, deltaMode: 0,
     }));
     const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2,
-        d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
+        d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY),
+        a: Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI });
+    // the point in the window of the program (pixels of CSS from the top left of the canvas)
+    const local = (x, y) => { const r = canvas.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
+    const gesture = () => window.Module && window.Module._fhGesture;
     const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
     // (the first few pinches and taps on text fields in the console, so the start log of the Android app shows what the
     // fingers did)
@@ -61,9 +67,10 @@
             // (a second finger: the drag of the first ends, the two together pan and zoom)
             release();
             const m = mid(e.touches);
-            pinch = { d0: m.d, x: m.x, y: m.y, notches: 0 };
+            // (the program learns where the fingers are: on the map they move it themselves, else they are the mouse)
             mouse('mousemove', m.x, m.y, 0);
-            mouse('mousedown', m.x, m.y, 0);
+            pinch = { d0: m.d, x: m.x, y: m.y, notches: 0, d: m.d, a: m.a, gesture: !!gesture() };
+            if (!pinch.gesture) mouse('mousedown', m.x, m.y, 0);
         }
     }, { capture: true, passive: false });
 
@@ -73,7 +80,17 @@
         if (pinch && e.touches.length >= 2) {
             const m = mid(e.touches);
             mouse('mousemove', m.x, m.y, 0);
-            if (pinch.d0 > 0 && m.d > 0) {
+            if (pinch.gesture) {
+                // (the change since the last move: the program adds them up until its next frame)
+                let turn = m.a - pinch.a;
+                if (turn > 180) turn -= 360; else if (turn < -180) turn += 360;
+                const p = local(m.x, m.y);
+                if (pinch.d > 0 && m.d > 0) {
+                    gesture()(p.x, p.y, m.x - pinch.x, m.y - pinch.y, m.d / pinch.d, turn);
+                    note('gesture', 'two fingers: ' + Math.round(m.x - pinch.x) + ',' + Math.round(m.y - pinch.y) + ' px, x' + (m.d / pinch.d).toFixed(3) + ', ' + turn.toFixed(1) + ' degrees');
+                }
+                pinch.x = m.x; pinch.y = m.y; pinch.d = m.d; pinch.a = m.a;
+            } else if (pinch.d0 > 0 && m.d > 0) {
                 // (the map zooms 1.25 times per step of the wheel: the steps that the distance of the fingers has
                 // grown or shrunk since they came down, times PINCH_GAIN, one wheel event per step; zooming exactly
                 // as much as the fingers moved felt slow on a phone, as the map also eases into each step)
@@ -102,7 +119,7 @@
         if (!onCanvas(e) && !start && !pinch) return;
         stop(e);
         if (pinch) {
-            if (e.touches.length < 2) { mouse('mouseup', pinch.x, pinch.y, 0); pinch = null; }
+            if (e.touches.length < 2) { if (!pinch.gesture) mouse('mouseup', pinch.x, pinch.y, 0); pinch = null; }
             return;
         }
         if (start) {

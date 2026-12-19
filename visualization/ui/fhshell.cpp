@@ -326,7 +326,11 @@ void FHShell::OnMouseButton(int button, int action, int mods)
                 BoundingBox b(std::min(lon0,lon1),std::max(lon0,lon1),std::min(lat0,lat1),std::max(lat0,lat1));
                 m_Area = b;
                 m_ShowArea = true;
-                if(m_Form && !m_DrawTarget.empty())
+                if(m_DrawTarget == kCreateDataTarget)
+                {
+                    CreateDataAreaDrawn(b);
+                    m_DrawTarget.clear();
+                }else if(m_Form && !m_DrawTarget.empty())
                 {
                     ToolForm & target_form = (m_Form->form_tab == 1 && m_Form->custom_form)? *m_Form->custom_form : *m_Form;
                     FormField & f = target_form.fields[m_DrawTarget];
@@ -705,6 +709,26 @@ extern "C" EMSCRIPTEN_KEEPALIVE void fhBack()
 {
     g_FHBack = true;
 }
+
+// two fingers on the map (wasm/app/touch.js): what they did since the last frame, added up; the page calls this on its
+// own thread, between the frames, which apply it to the map (MapWidget::TouchGesture)
+struct FHGesture
+{
+    bool any = false;
+    double x = 0.0, y = 0.0, dx = 0.0, dy = 0.0, scale = 1.0, rotate = 0.0;
+};
+static FHGesture g_FHGesture;
+extern "C" EMSCRIPTEN_KEEPALIVE void fhGesture(double x, double y, double dx, double dy, double scale, double rotate)
+{
+    FHGesture & g = g_FHGesture;
+    g.any = true;
+    g.x = x;
+    g.y = y;
+    g.dx += dx;
+    g.dy += dy;
+    g.scale *= scale;
+    g.rotate += rotate;
+}
 #endif
 
 void FHShell::Frame()
@@ -744,6 +768,21 @@ void FHShell::Frame()
     // function of the dialog that asked for them, else opened as data
     // the Back key of a phone (fhBack, from the page): an open menu or dialog closes (Escape), else the open panel, else
     // Escape (the welcome, a tool of the map)
+    // two fingers: on the map they move it, on a panel of the interface they scroll it
+    if(g_FHGesture.any)
+    {
+        FHGesture g = g_FHGesture;
+        g_FHGesture = FHGesture();
+        Ref<MapWidget> mw = m_Window? m_Window->GetMapWidget() : Ref<MapWidget>();
+        if(ImGui::GetIO().WantCaptureMouse)
+        {
+            ImGui::GetIO().AddMouseWheelEvent((float)(g.dx/40.0),(float)(g.dy/40.0));
+        }else if(mw)
+        {
+            nanogui::Vector2i o = mw->absolutePosition();
+            mw->TouchGesture(g.x - o[0],g.y - o[1],g.dx,g.dy,g.scale,g.rotate);
+        }
+    }
     if(g_FHBack.exchange(false))
     {
         ImGuiIO & bio = ImGui::GetIO();
@@ -934,6 +973,7 @@ void FHShell::FrameContents()
     DrawSaveLayerModal();
     DrawProjectDialog();
     DrawGeoToolModal();
+    DrawCreateDataModal();
     m_FilePicker.DrawModal();
     DrawProbeTable();
     if(m_ShowSeries)
@@ -1940,6 +1980,21 @@ void FHShell::DrawRibbonData()
     }
     DrawStationsMenu();
     FHUI::RibbonGroupEnd("Data");
+    // new data from scratch, with the system, extent and cells of other data, the map view or an area dragged on the map
+    FHUI::RibbonGroupBegin();
+    if(FHUI::RibbonButton(ICON_LC_GRID_3X3,"Raster",false,"Create a raster: a grid of cells with one value, to edit or use as an input"))
+    {
+        OpenCreateData(0);
+    }
+    if(FHUI::RibbonButton(ICON_LC_PEN_TOOL,"Vector",false,"Create a vector layer of points, lines or polygons with attributes, to draw in"))
+    {
+        OpenCreateData(1);
+    }
+    if(FHUI::RibbonButton(ICON_LC_BOX,"3D field",false,"Create a 3D field: values on levels above the ground or at heights, shown in the 3D view"))
+    {
+        OpenCreateData(2);
+    }
+    FHUI::RibbonGroupEnd("Create");
     FHUI::RibbonGroupBegin();
     if(FHUI::RibbonButton(ICON_LC_SAVE,"Save",false,"Save the selected data in a file (any format)",!m_SelectedData.empty()))
     {

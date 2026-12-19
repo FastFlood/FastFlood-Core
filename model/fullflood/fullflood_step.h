@@ -84,6 +84,22 @@ inline FFLeafStats FullFloodDomainStats(std::vector<std::vector<GeoMapf *>> &flo
     return st;
 }
 
+//the water balance of the last step as a row of the series "Water balance" (common/ffrun.h): what the program reports
+//every step and the live simulation shows
+inline FFSeriesRow FFWaterBalanceRow(const FF_FULLFLOODT::WaterBalance & wb)
+{
+    FFSeriesRow r = {{"Time (h)",wb.time_h},{"Inflow (m3/s)",wb.q_in},{"Outflow (m3/s)",wb.q_out},
+                     {"Rain and inflow (m3)",wb.inflow_m3},{"Outflow (m3)",wb.outflow_m3},{"On land (m3)",wb.storage_m3},
+                     {"In channels (m3)",wb.channel_m3},{"In reservoirs (m3)",wb.reservoir_m3},{"Drained (m3)",wb.drained_m3},
+                     {"Balance error (%)",wb.error_pct}};
+    if(wb.wet_km2 >= 0.0)
+    {
+        r.push_back({"Flooded area (km2)",wb.wet_km2});
+        r.push_back({"Deepest water (m)",wb.max_depth_m});
+    }
+    return r;
+}
+
 extern "C"
 {
 
@@ -601,10 +617,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
       flow_saintvenantdtandflow3Casc(FULLFLOOD.time_sec,_dt,27.0 * FULLFLOOD.DEM->cellSizeX(),flowstates,nullptr,nullptr,nullptr,nullptr,courant, dt_min,courant_forced,FULLFLOOD.do_ocean,FULLFLOOD.ocean_level,rain_fac,do_flow,src_fac,FULLFLOOD.cache_limited_momentum,FULLFLOOD.kinematic_frac);
   }else
   {
-      flow_saintvenantdtandflow3Casc_threadpool(FULLFLOOD.time_sec,_dt,27.0 * FULLFLOOD.DEM->cellSizeX(),flowstates,nullptr,nullptr,nullptr,nullptr,courant, dt_min,courant_forced,FULLFLOOD.do_ocean,FULLFLOOD.ocean_level,rain_fac,do_flow,src_fac,&solve_stats,FULLFLOOD.cache_limited_momentum,FULLFLOOD.kinematic_frac);
+      flow_saintvenantdtandflow3Casc_threadpool(FULLFLOOD.time_sec,_dt,27.0 * FULLFLOOD.DEM->cellSizeX(),flowstates,FULLFLOOD.SolverWork(),nullptr,nullptr,nullptr,nullptr,courant, dt_min,courant_forced,FULLFLOOD.do_ocean,FULLFLOOD.ocean_level,rain_fac,do_flow,src_fac,&solve_stats,FULLFLOOD.cache_limited_momentum,FULLFLOOD.kinematic_frac);
   }
 #else
-  flow_saintvenantdtandflow3Casc_threadpool(FULLFLOOD.time_sec,_dt,27.0 * FULLFLOOD.DEM->cellSizeX(),flowstates,nullptr,nullptr,nullptr,nullptr,courant, dt_min,courant_forced,FULLFLOOD.do_ocean,FULLFLOOD.ocean_level,rain_fac,do_flow,src_fac,&solve_stats,FULLFLOOD.cache_limited_momentum,FULLFLOOD.kinematic_frac);
+  flow_saintvenantdtandflow3Casc_threadpool(FULLFLOOD.time_sec,_dt,27.0 * FULLFLOOD.DEM->cellSizeX(),flowstates,FULLFLOOD.SolverWork(),nullptr,nullptr,nullptr,nullptr,courant, dt_min,courant_forced,FULLFLOOD.do_ocean,FULLFLOOD.ocean_level,rain_fac,do_flow,src_fac,&solve_stats,FULLFLOOD.cache_limited_momentum,FULLFLOOD.kinematic_frac);
 #endif
   //FF::cout << "Convert For Visualize " <<std::endl;
 
@@ -632,10 +648,10 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
   //the pixels are done in parallel (per row). The sums (outflow and rainfall volume) are done afterwards in the order of
   //the pixels, from the contribution of each pixel, so they are the same as when summed in one loop
   //(flag 1: outflow of a channel outlet, 2: outflow over the edge of the domain, 4: rainfall volume)
-  static std::vector<float> out_qchan;
-  static std::vector<float> out_qedge;
-  static std::vector<double> out_rain;
-  static std::vector<unsigned char> out_flag;
+  std::vector<float> & out_qchan = FULLFLOOD.SolverWork().out_qchan;
+  std::vector<float> & out_qedge = FULLFLOOD.SolverWork().out_qedge;
+  std::vector<double> & out_rain = FULLFLOOD.SolverWork().out_rain;
+  std::vector<unsigned char> & out_flag = FULLFLOOD.SolverWork().out_flag;
   size_t n_out = (size_t)(FULLFLOOD.DEM->Rows()) * (size_t)(FULLFLOOD.FlowH->Cols());
   out_qchan.resize(n_out);
   out_qedge.resize(n_out);
@@ -914,7 +930,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
                   }
             }
   });
-  GetTPool().waitext();
 
   //the sums, in the order of the pixels
   for(size_t i = 0; i < n_out; i++)
@@ -981,6 +996,37 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
     //storage change relative to inflow: goes to zero when a steady state develops (without inflow: relative to the storage)
     double dsdt_pct = 100.0 * (storage - FULLFLOOD.mb_storage_prev)/std::max(1e-9,step_in > 1e-6 * storage? step_in : storage);
     FULLFLOOD.mb_storage_prev = storage;
+    {
+        FF_FULLFLOODT::WaterBalance & wb = FULLFLOOD.balance;
+        wb.time_h = FULLFLOOD.time_sec/3600.0;
+        wb.inflow_m3 = FULLFLOOD.mb_in;
+        wb.outflow_m3 = FULLFLOOD.mb_out;
+        wb.drained_m3 = FULLFLOOD.drain_total;
+        wb.storage_m3 = st.storage;
+        wb.channel_m3 = v_chan;
+        wb.reservoir_m3 = v_res;
+        wb.q_in = step_in/std::max(1e-9,(double)_dt);
+        wb.q_out = step_out/std::max(1e-9,(double)_dt);
+        wb.error_pct = mb_err;
+        if(FULLFLOOD.OutH != nullptr)
+        {
+            const double cell = std::fabs((double)FULLFLOOD.OutH->cellSizeX() * FULLFLOOD.OutH->cellSizeY());
+            size_t wet = 0;
+            float hmax = 0.0f;
+            for(int r = 0; r < FULLFLOOD.OutH->nrRows(); r++)
+            {
+                for(int c = 0; c < FULLFLOOD.OutH->nrCols(); c++)
+                {
+                    float h = FULLFLOOD.OutH->data[r][c];
+                    if(pcr::isMV(h) || !std::isfinite(h)) continue;
+                    if(h > 0.1f) wet++;
+                    hmax = std::max(hmax,h);
+                }
+            }
+            wb.wet_km2 = (double)wet * cell/1.0e6;
+            wb.max_depth_m = hmax;
+        }
+    }
 
     //grid and timestep statistics
     double dx1 = std::fabs(FULLFLOOD.DEM->cellSizeX());
@@ -1044,11 +1090,6 @@ inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step_onstate(FF_FULLFLOODT &F
 
 
 
-inline void EMSCRIPTEN_KEEPALIVE do_algo_fullflood_step(float _dt, float courant, float dt_min, float courant_forced, int steps_per_history, float scale_req, bool use_openmp =true, bool do_flow = true)
-{
-    do_algo_fullflood_step_onstate(FF_FULLFLOOD,_dt,courant,dt_min,courant_forced,steps_per_history,scale_req,use_openmp,do_flow);
-
-}
 
 }
 #endif

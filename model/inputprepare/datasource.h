@@ -1,6 +1,7 @@
 #ifndef FF_DATASOURCE_H
 #define FF_DATASOURCE_H
 
+#include "../../common/ffrunasync.h"
 #include <string>
 #include <vector>
 #include <map>
@@ -515,7 +516,7 @@ inline void FFPrefetch(FFDataRequest req)
         e.keep = req.keep;
         s->entries[key] = e;
         std::weak_ptr<FFDataSession> sw = s;
-        s->background.push_back(std::async(std::launch::async,[req,key,p,sw]()
+        s->background.push_back(FFRunAsync([req,key,p,sw]()
         {
             bool failed = false;
             try

@@ -11,7 +11,7 @@
 
 (() => {
     // the files that are kept: the module, its data and the example data, in the folder of the service worker
-    const KEEP = /(\.wasm|\.data|fasthazard(_app)?\.js|fasthazard\.worker\.js|proj\/proj\.db|\/data\/[^?]+)$/;
+    const KEEP = /(\.wasm|\.data|fasthazard(_app|_models)?\.js|fasthazard\.worker\.js|proj\/proj\.db|\/data\/[^?]+)$/;
     const scope = new URL(self.registration ? self.registration.scope : self.location.href);
     const prefix = 'fh-module:' + scope.pathname + ':';
     let version = null, stale = true, pending = null;

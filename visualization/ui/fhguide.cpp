@@ -5,6 +5,7 @@
 
 #if FF_HAS_VISUAL
 
+#include "fhseriesview.h"
 #include "fhpanelsshared.h"
 #include "../../common/threading/fhprogress.h"
 #include "fhshortcuts.h"
@@ -1105,6 +1106,7 @@ void FHShell::DrawResultCard()
         m_ResultLinesFor = key;
         m_ResultLines.clear();
         m_ResultFade = 1.0f;
+        m_ResultCardFolded = false;
         for(const auto & o : ctx->Outputs())
         {
             if(o->GetMeta("input","") == "1") continue;
@@ -1264,12 +1266,23 @@ void FHShell::DrawResultCard()
             if(!f.empty()) fig.files.push_back({o->Name(),f});
         }
     }
-    //at the bottom left of the map
-    float x = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
-    ImGui::SetNextWindowPos(ImVec2(x,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
-    ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0),ImVec2(380.0f * s,FLT_MAX));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,10.0f * s);
-    ImGui::Begin("##resultcard",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+    //at the bottom left of the map; on a phone, where the tool is a sheet below the map, docked to the bottom of the map:
+    //as wide as the map, at most 45% of its height (it scrolls), and folded to its header with a tap
+    const bool docked = m_Sheet;
+    if(docked)
+    {
+        float mw = m_MapMax.x - m_MapMin.x, mh = m_MapMax.y - m_MapMin.y;
+        ImGui::SetNextWindowPos(ImVec2(m_MapMin.x,m_MapMax.y),ImGuiCond_Always,ImVec2(0.0f,1.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(mw,0),ImVec2(mw,std::max(120.0f * s,0.45f * mh)));
+    }else
+    {
+        float x = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
+        ImGui::SetNextWindowPos(ImVec2(x,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0),ImVec2(380.0f * s,FLT_MAX));
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,docked? 0.0f : 10.0f * s);
+    ImGui::Begin("##resultcard",nullptr,(docked? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse : ImGuiWindowFlags_NoDecoration) |
+                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
     ImGui::PopStyleVar();
     //the header: the hazard (its picture and name), what ran and how long it took
     {
@@ -1288,8 +1301,19 @@ void FHShell::DrawResultCard()
         ImGui::TextColored(c.text_secondary,"%s",sub.c_str());
         ImGui::PopFont();
         ImGui::EndGroup();
-        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetFrameHeight() - 10.0f * s);
+        float bw = ImGui::GetFrameHeight();
+        ImGui::SameLine(ImGui::GetWindowWidth() - (docked? 2.0f * bw + 14.0f * s : bw + 10.0f * s));
+        if(docked)
+        {
+            if(FHUI::IconButton(m_ResultCardFolded? ICON_LC_CHEVRON_UP : ICON_LC_CHEVRON_DOWN,m_ResultCardFolded? "Show the results" : "Fold the results",false)) m_ResultCardFolded = !m_ResultCardFolded;
+            ImGui::SameLine(0,4.0f * s);
+        }
         if(FHUI::IconButton(ICON_LC_X,"Close",false)) m_ResultCard = false;
+    }
+    if(docked && m_ResultCardFolded)
+    {
+        ImGui::End();
+        return;
     }
     //the key figures, as tiles
     if(!fig.tiles.empty())
@@ -1492,6 +1516,20 @@ void FHShell::DrawResultCard()
     if(sim)
     {
         if(FHChip(ICON_LC_CHART_LINE "  Time series",false,"The water height, velocity and discharge in time at a point, the discharge through a line, the water balance (the simulation panel)")) ShowDrawer(Drawer::Simulation);
+    }
+    //the numbers the run reported (the water balance, the hydrology: fhseriesview.h), closed: one tap away
+    {
+        std::vector<ToolSeries> series = ctx->Series();
+        for(const ToolSeries & t : series)
+        {
+            std::string note = t.rows.size() > 1? std::to_string(t.rows.size()) + " steps" : std::string();
+            if(FHUI::BeginSection(("##series" + t.name).c_str(),ICON_LC_DROPLETS,t.name.c_str(),note.empty()? nullptr : note.c_str(),false,
+                                  "What came in, went out and stayed: the numbers of the run"))
+            {
+                FHDrawToolSeries(t.name.c_str(),t,130.0f * s);
+                FHUI::EndSection();
+            }
+        }
     }
     //what can be done with it
     if(FHChip(ICON_LC_REFRESH_CW "  Run again\xe2\x80\xa6",false,"The form of the tool with the settings of this run, to change and run again"))

@@ -1120,16 +1120,8 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
     {
         return true;
     }
-    //a zoom that is still easing in is finished at once, not dropped: a pinch pans (the point between the fingers)
-    //while it zooms, and the zoom of every step that was still to come would otherwise be lost
-    if(m_Animating)
-    {
-        m_MapSpacePosition = m_TargetSpacePosition;
-        m_MapSpaceSize = m_TargetSpaceSize;
-        m_Animating = false;
-    }
+    FinishZoom();
 
-    float ratio = screen()->pixelRatio();
     //3D: the right mouse button (or ctrl) turns and tilts the view
     if(m_Mode == MAPWIDGET3D && ((button & (1 << GLFW_MOUSE_BUTTON_RIGHT)) || (modifiers & GLFW_MOD_CONTROL)))
     {
@@ -1137,6 +1129,25 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
         SetPitch(m_Pitch - rel[1] * 0.3);
         return true;
     }
+    PanPixels(rel[0],rel[1]);
+    return true;
+}
+
+void MapWidget::FinishZoom()
+{
+    //a zoom that is still easing in is finished at once, not dropped: the map moves on from where the zoom goes, and
+    //the zoom of every step that was still to come would otherwise be lost
+    if(m_Animating)
+    {
+        m_MapSpacePosition = m_TargetSpacePosition;
+        m_MapSpaceSize = m_TargetSpaceSize;
+        m_Animating = false;
+    }
+}
+
+void MapWidget::PanPixels(double relx, double rely)
+{
+    float ratio = screen()->pixelRatio();
     if(m_Mode == MAPWIDGET3D)
     {
         //move along the turned view
@@ -1145,7 +1156,7 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
         //on the screen right is (cos b, -sin b) on the map and up is (sin b, cos b); the ground under a tilted view
         //moves more per pixel up and down
         double tilt = std::min(3.0,1.0/std::max(0.2,std::cos(m_Pitch * M_PI/180.0)));
-        double dx = rel[0] * sx, dy = -rel[1] * sx * tilt;
+        double dx = relx * sx, dy = -rely * sx * tilt;
         double rx = dx * std::cos(b) + dy * std::sin(b);
         double ry = -dx * std::sin(b) + dy * std::cos(b);
         if(IsGlobe())
@@ -1156,20 +1167,45 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
         m_MapSpacePosition = m_MapSpacePosition - nanogui::Vector2f({(float)(rx),(float)(ry)});
         const double e = 20037508.342789;
         m_MapSpacePosition[1] = (float)(std::max(-e,std::min(e - m_MapSpaceSize[1],(double)m_MapSpacePosition[1])));
-        return true;
+        return;
     }
     //get coordinates per pixel
     double scalex = m_MapSpaceSize[0]/std::max(1.0,(double)m_TargetSize[0]);
     double scaley = m_MapSpaceSize[1]/std::max(1.0,(double)m_TargetSize[1]);
 
     //get coordinate relative movement
-    double movx = ratio*scalex * rel[0];
-    double movy = ratio*scaley * rel[1];
+    double movx = ratio*scalex * relx;
+    double movy = ratio*scaley * rely;
 
     //move window range
-    m_MapSpacePosition = m_MapSpacePosition - nanogui::Vector2f({movx,-movy});
+    m_MapSpacePosition = m_MapSpacePosition - nanogui::Vector2f({(float)(movx),(float)(-movy)});
+}
 
-    return true;
+void MapWidget::TouchGesture(double px, double py, double dx, double dy, double scale, double rotate)
+{
+    if(!m_Interactive || !std::isfinite(scale) || scale <= 0.0)
+    {
+        return;
+    }
+    FinishZoom();
+    if(m_Mode == MAPWIDGET3D)
+    {
+        //zoom around the center of the view (as the wheel does in 3D), turn with the twist, and the drag of both fingers
+        //as the right button
+        if(std::fabs(scale - 1.0) > 1e-6)
+        {
+            ZoomAt(1.0/scale,0.5 * size()[0],0.5 * size()[1],false);
+        }
+        SetBearing(m_Bearing - rotate - dx * 0.4);
+        SetPitch(m_Pitch - dy * 0.3);
+        return;
+    }
+    //a flat map: the place under the fingers stays under them, it moves with them and zooms around them
+    PanPixels(dx,dy);
+    if(std::fabs(scale - 1.0) > 1e-6)
+    {
+        ZoomAt(1.0/scale,CompareDrawX(px),py,false);
+    }
 }
 
 /// Handle a mouse enter/leave event (default implementation: record this fact, but do nothing)

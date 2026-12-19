@@ -33,6 +33,9 @@
 #include "../../util/platform/fhlinkhandler.h"
 #include "../../visualization/ui/fhsplash.h"
 #include "../../common/fhcache.h"
+#if FH_HAS_INAPP_MODELS
+#include "../models/hazardmodelentries.h"
+#endif
 #endif
 
 #if FF_HAS_OMP
@@ -141,7 +144,7 @@ int main(int argc, const char ** argv)
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)
     {
-        FF::coutE << "Error encountered while parsing input: " << ff_error << std::endl;
+        FF::coutE << "Error encountered while parsing input: " << FFLastError() << std::endl;
         FF::coutE << "use -help for an explenation on usage" <<std::endl;
         return -1;
     }
@@ -243,6 +246,13 @@ int main(int argc, const char ** argv)
         GetCommandLineSettings().cores = g_parser.GetValueI("cores",0);
     }
 #endif
+#if FH_HAS_INAPP_MODELS
+    // the hazard models inside FastHazard (app/models): in its memory when chosen in the settings of the models or with
+    // -models_in_app, else as programs of their own
+    CLIInAppModels() = [](const std::string & program) { return FindHazardModel(program); };
+    GetCommandLineSettings().in_app = g_parser.IsArgSet("models_in_app") ||
+                                      GeneralSettingsManager::getInstance().getSetting<std::string>("ModelsInApp","0") == "1";
+#endif
 
     auto t1 = std::chrono::high_resolution_clock::now();
 
@@ -279,7 +289,7 @@ int main(int argc, const char ** argv)
         }
         if(init < 0)
         {
-            FF::coutE << "Could not open visual interface, closing app: " << ff_error << std::endl;
+            FF::coutE << "Could not open visual interface, closing app: " << FFLastError() << std::endl;
             FF::coutE << "use -help for an explenation on usage" <<std::endl;
             return -1;
         }else
@@ -311,7 +321,7 @@ int main(int argc, const char ** argv)
         std::cout.flush();
         std::cerr.flush();
         std::fflush(nullptr);
-        std::_Exit(ff_error.empty()? 0 : 1);
+        std::_Exit(FFLastError().empty()? 0 : 1);
     }
 #endif
 
@@ -324,9 +334,9 @@ int main(int argc, const char ** argv)
         FF::coutI << "duration: " <<  ms_double.count()/ 1000.0<< " s\n";
     }
 
-    if(ff_error.size() > 0)
+    if(FFLastError().size() > 0)
     {
-        FF::coutI << ff_error << std::endl;
+        FF::coutI << FFLastError() << std::endl;
         FF::coutI << "fatal error, closing" << std::endl;
     }else
     {

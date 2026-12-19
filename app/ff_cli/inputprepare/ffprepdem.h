@@ -328,8 +328,8 @@ inline int FFPrepAutoRefine(FFPrepContext &ctx)
                 GeoMapf * DEM_lr = GetFastFloodPrimaryModelOptimizedDEM(g_input.DEM.get(),size_target);
                 g_input.DEMREFINE = g_input.DEM;
                 g_input.DEM = std::shared_ptr<GeoMapf>(DEM_lr);
-                std::cout << "DEM res: " << g_input.DEMREFINE->Cols() << " " << g_input.DEMREFINE->Rows() << std::endl;
-                std::cout << "DEM lr res: "<< g_input.DEM->Cols() << "  " << g_input.DEM->Rows() << std::endl;
+                FF::coutI << "DEM res: " << g_input.DEMREFINE->Cols() << " " << g_input.DEMREFINE->Rows() << std::endl;
+                FF::coutI << "DEM lr res: "<< g_input.DEM->Cols() << "  " << g_input.DEM->Rows() << std::endl;
             }
 
             g_input.MANNINGREFINE = g_input.MANNING;
@@ -390,7 +390,7 @@ inline int FFPrepDEMShapes(FFPrepContext &ctx)
         if(FFHasFeatures(items_bh_add)) FFRasterizeAttributeAlias(g_input.DEM.get(), items_bh_add.get(), "bh_add", "buildingheight_add", true);
 
         //the depressions drawn by the user (cells the elevation shapes lowered): the steady model never fills them for
-        //the routing without storing water in them first, see g_ff_user_depr
+        //the routing without storing water in them first, see FastFloodOptions::user_depr
         if(g_input.DEMNOSHAPES)
         {
             std::shared_ptr<GeoMapf> lowered = g_input.DEM->GetCopySP0();
@@ -522,7 +522,7 @@ inline int FFBurnWaterwayLines(GeoMapf * chdem, GeoMapf * dem, GeoMapf * dem_nos
     return (int)nburn;
 }
 
-//the mapped waterways for the pre-distribution (g_input.WATERWAY, see g_ff_predist_da): the OpenStreetMap rivers and
+//the mapped waterways for the pre-distribution (g_input.WATERWAY, see FastFloodOptions::predist_da): the OpenStreetMap rivers and
 //canals (the lines also burned into the routing; streams, drains and ditches are left to the drainage area threshold)
 //and the permanent water of the bathymetry estimate. A city canal or a mapped river then keeps its water level even
 //where it drains less than the threshold, while the flow over the streets around it keeps the cascade.
@@ -761,10 +761,8 @@ inline int FFPrepBathymetry(FFPrepContext &ctx)
     //drainage area that matches the SWOT attributes to them
     o.guide_osm = ctx.data_globalriver_osm;
     o.guide_rivers = ctx.data_globalriver;
-#ifdef FF_HAS_SLOPE_USED
     // the minimum slope of the large rivers for -reachout; the flood model only, see FFLargeRiverSlope
-    o.slope_min_da = g_ff_slopemin_da; o.slope_min_c = g_ff_slopemin_c; o.slope_min_e = g_ff_slopemin_e;
-#endif
+    o.slope_min_da = g_input.ff_options->slopemin_da; o.slope_min_c = g_input.ff_options->slopemin_c; o.slope_min_e = g_input.ff_options->slopemin_e;
     if(g_parser.IsArgSet("reachout")) o.reach_out = g_input.ff_input_out_dir + g_parser.GetValue("reachout",0);
     if(o.mult <= 0.0)
     {

@@ -96,10 +96,14 @@ inline int FSCallModel(FSInputs &input)
 
 
 
-         GeoMapf * LSSUS_REGIONAL = WindowAverageCasc(input.LSSUS.get(),800,dx);
-
-         writeRaster(*input.fs_ret_FOS,"fos_initial.tif");
-         writeRaster(*LSSUS_REGIONAL,"lssus.tif");
+        // the susceptibility of the region (a window of 800 m), when there is a susceptibility map (downloaded)
+        std::unique_ptr<GeoMapf> lssus_regional(input.LSSUS? WindowAverageCasc(input.LSSUS.get(),800,dx) : nullptr);
+        GeoMapf * LSSUS_REGIONAL = lssus_regional.get();
+        if(FFDebug())
+        {
+            writeRaster(*input.fs_ret_FOS,FFRunPath("fos_initial.tif"));
+            if(LSSUS_REGIONAL) writeRaster(*LSSUS_REGIONAL,FFRunPath("lssus.tif"));
+        }
         // Apply automatic calibration and run again
         if(input.do_cal_fos || input.do_arcstability) {
              std::vector<float> fos_values;
@@ -186,7 +190,7 @@ inline int FSCallModel(FSInputs &input)
                     }
 
                     GeoMapf * qmap2 = WindowAverage(qmap,20.0,1.0);
-                    writeRaster(*qmap2,"QMAP.tif");
+                    if(FFDebug()) writeRaster(*qmap2,FFRunPath("QMAP.tif"));
                     delete qmap;
                     qmap = qmap2;
                     qmap2= nullptr;

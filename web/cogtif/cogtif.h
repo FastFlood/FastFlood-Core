@@ -2,6 +2,9 @@
 #define COGTIF_H
 
 #include <string>
+#include "../../common/ffrun.h"
+#include "../../io/gdalinit.h"
+#include "../../common/fferror.h"
 #include <vector>
 #include <memory>
 #include <cmath>
@@ -236,7 +239,7 @@ private:
             long http_code = 0;
             curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
             if (res != CURLE_OK) {
-                std::cerr << "curl_easy_perform() failed: " << curl_easy_strerror(res) << " URL: " << m_url << " Range: " << range << std::endl;
+                FF::coutE << "curl_easy_perform() failed: " << curl_easy_strerror(res) << " URL: " << m_url << " Range: " << range << std::endl;
                 buffer.clear();
             } else if (http_code >= 400) {
                 buffer.clear();
@@ -570,7 +573,7 @@ private:
         }
 
         int still_running = 1;
-        while(still_running) {
+        while(still_running && !FFRunStopped()) {
             curl_multi_perform(multi_handle, &still_running);
             if(still_running) curl_multi_poll(multi_handle, NULL, 0, 1000, NULL);
         }
@@ -606,7 +609,7 @@ public:
     COGTiff(const std::string& url, const std::string& token = "") : m_url(url), m_token(token) {}
 
     bool Initialize() {
-        if (GDALGetDriverCount() == 0) GDALAllRegister();
+        InitializeGDAL();
 
         m_headerCache = FetchRange(0, 65536);
         if (m_headerCache.size() < 8) return false;

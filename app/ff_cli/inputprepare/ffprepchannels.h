@@ -42,7 +42,7 @@ inline int FFPrepRouting(FFPrepContext &ctx)
 
             //writeRaster(*DEM2,"dem_monotonic_increase.tif");
         }else {
-            DEM2 = SpreadMonotonicReconstructFlatRes(DEM,g_input.delta,70 + 10 * g_input.accuracy_setting);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
+            DEM2 = SpreadMonotonicReconstructFlatRes(DEM,g_input.delta,70 + 10 * g_input.accuracy_setting,g_input.ff_options->flatres);//SpreadDirectionalAbsMaxMD(Seeds,DEM,GradX1,GradX2,GradY1,GradY2);
 
         }
 
@@ -97,14 +97,15 @@ inline int FFPrepRouting(FFPrepContext &ctx)
 
         //river splits (side channels, distributaries) inside the permanent water of the bathymetry estimate: found
         //once here and applied to this routing and to the one of the model (-riversplit 0: off), see demchannel.h
-        FFRiverSplitReset();
-        g_ff_riversplit_mask = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
+        FFRiverSplits & splits = g_input.ff_options->riversplit;
+        splits.Reset();
+        splits.mask = g_input.BATHDEPTH? g_input.BATHDEPTH.get() : nullptr;
         DoRiverSplitSearchAndPatch(g_input.DEM.get(),g_input.DEM.get(),DEM2,GradX1,GradX2,GradY1,GradY2,
                                    g_input.vals_da_cond.size(),
                                    g_input.vals_da_cond.size() ==0?0:g_input.vals_da_cond.data(),
                                    g_input.vals_da_cond.size() ==0?0:g_input.r_da_cond.data(),
                                    g_input.vals_da_cond.size() ==0?0:g_input.c_da_cond.data(),
-                                   dx,70 + 10 * g_input.accuracy_setting);
+                                   dx,70 + 10 * g_input.accuracy_setting,splits);
         //-splitout: the splits as lines (from the main river cell along the forced path), with their fraction
         if(g_parser.IsArgSet("splitout"))
         {
@@ -124,9 +125,9 @@ inline int FFPrepRouting(FFPrepContext &ctx)
             const double w0 = g_input.DEM->west(), n0 = g_input.DEM->north();
             const double cx = g_input.DEM->cellSizeX(), cy = g_input.DEM->cellSizeY();
             const int ncol = g_input.DEM->nrCols();
-            if(g_ff_riversplit_cols == ncol)
+            if(splits.cols == ncol)
             {
-                for(const FFRiverSplit & sp : g_ff_riversplits)
+                for(const FFRiverSplit & sp : splits.splits)
                 {
                     Feature * f = new Feature();
                     LSMLine * ln = new LSMLine();
@@ -262,7 +263,7 @@ inline int FFPrepBaseflow(FFPrepContext &ctx)
             //estimate baseflow from this
             g_input.do_qbase = true;
 
-            std::cout << "Baseflow ref value: " << value * 2 << " for drainage area: " << da_max << " at grid da : " << da_best << std::endl;
+            FF::coutI << "Baseflow ref value: " << value * 2 << " for drainage area: " << da_max << " at grid da : " << da_best << std::endl;
             g_input.qbase_val = value * 2;
 
         }else {
@@ -285,7 +286,7 @@ inline int FFPrepChannels(FFPrepContext &ctx)
     double &dx = ctx.dx;
     double &dx_hr = ctx.dx_hr;
 
-    //workers.push_back(std::thread([&]()
+    //workers.push_back(FFRunThread([&]()
     //{
         if(g_parser.IsArgSet("channelout") || (g_parser.IsArgSet("channel") && (!g_input.nowater || g_parser.IsArgSet("chwout") || g_parser.IsArgSet("chhout"))))
         {
