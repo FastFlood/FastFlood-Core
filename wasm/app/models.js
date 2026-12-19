@@ -137,9 +137,19 @@ window.fhModels = (() => {
   function modelWorker() {
     self.onmessage = async (e) => {
       const r = e.data;
-      let pending = '', timer = 0;
-      const flush = () => { timer = 0; if (pending) { postMessage({ t: 'out', s: pending }); pending = ''; } };
-      const line = (s) => { pending += s + '\n'; if (pending.length > 65536) flush(); else if (!timer) timer = setTimeout(flush, 50); };
+      // the output to the page in pieces: by the clock while the model runs (callMain holds this worker, so no timer
+      // fires until it returns), and the rest by a timer and at the end
+      let pending = '', timer = 0, sent = performance.now();
+      const flush = () => {
+        if (timer) { clearTimeout(timer); timer = 0; }
+        if (pending) { postMessage({ t: 'out', s: pending }); pending = ''; }
+        sent = performance.now();
+      };
+      const line = (s) => {
+        pending += s + '\n';
+        if (pending.length > 65536 || performance.now() - sent > 100) flush();
+        else if (!timer) timer = setTimeout(flush, 50);
+      };
       let memory, limit = 0;
       for (const gb of [4, 2, 1]) {
         try { memory = new WebAssembly.Memory({ initial: 4096, maximum: gb * 16384, shared: true }); limit = gb * 2 ** 30; break; } catch (err) { }
@@ -157,6 +167,12 @@ window.fhModels = (() => {
           print: line, printErr: line,
           preRun: [(m) => {
             Object.assign(m.ENV, r.env);
+            // the threads of a run come from the pool made at the start (a worker that is busy with callMain can not
+            // make more): at most cores + 2 of OpenMP (all its teams together) and 6 of FFRunAsync (common/ffrunasync.h),
+            // with the pool of the program (cores) within the 2 cores + 12 of -sPTHREAD_POOL_SIZE (wasm/CMakeLists.txt)
+            m.ENV.KMP_DEVICE_THREAD_LIMIT = String(r.cores + 2);
+            m.ENV.KMP_WARNINGS = '0';
+            m.ENV.FF_ASYNC_MAX_THREADS = '6';
             if (limit) m.ENV.FH_MEMORY_LIMIT = String(limit);
           }],
         });

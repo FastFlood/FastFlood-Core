@@ -18,6 +18,7 @@
  */
 
 #include <string>
+#include <algorithm>
 #include <mutex>
 #include <cstdlib>
 #include <fstream>
@@ -33,12 +34,21 @@
 #include <wincrypt.h>
 #endif
 
-// whether curl uses the TLS of Windows itself (Schannel)
+// whether curl uses the TLS of Windows itself (Schannel). A curl with several TLS backends (MSYS2: "OpenSSL/3.4.1
+// (Schannel)") names the ones it does not use in parentheses: only the one in use counts
 inline bool FHCurlUsesSchannel()
 {
     curl_version_info_data * v = curl_version_info(CURLVERSION_NOW);
     std::string ssl = (v != nullptr && v->ssl_version != nullptr)? v->ssl_version : "";
-    return ssl.find("Schannel") != std::string::npos || ssl.find("schannel") != std::string::npos;
+    std::string active;
+    int depth = 0;
+    for(char ch : ssl)
+    {
+        if(ch == '(') depth++;
+        else if(ch == ')') depth = std::max(0,depth - 1);
+        else if(depth == 0) active += ch;
+    }
+    return active.find("Schannel") != std::string::npos || active.find("schannel") != std::string::npos;
 }
 
 #ifdef _WIN32

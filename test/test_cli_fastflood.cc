@@ -191,6 +191,24 @@ TEST(FastFloodCLISuite, OnlinePreparedInputs)
     EXPECT_TRUE(FHTestOutputOk(dir + "/man.tif"));
 }
 
+// the same flood on any number of cores, to the last bit: the parallel loops add in the order of one thread (the volume
+// the cross sections spread to the cells around them, flowwidthq.h)
+TEST(FastFloodCLISuite, SameResultOnAnyNumberOfCores)
+{
+    Offline off;
+    std::vector<std::string> dirs;
+    for(const char * cores : {"1","3"})
+    {
+        std::string dir = FHTestDir(std::string("ffcli_cores_") + cores);
+        std::string dem = ValleyDEM(dir);
+        ASSERT_EQ(FastFlood({"-cores",cores,"-sim","-dem",dem,"-man","0.05","-inf","0","-rain","50","-dur","1","-nobathest",
+                             "-whout",dir + "/wh.tif","-vout",dir + "/v.tif"}),0);
+        dirs.push_back(dir);
+    }
+    EXPECT_TRUE(FHTestSameRaster(dirs[0] + "/wh.tif",dirs[1] + "/wh.tif"));
+    EXPECT_TRUE(FHTestSameRaster(dirs[0] + "/v.tif",dirs[1] + "/v.tif"));
+}
+
 // inside FastHazard, two runs at the same time (common/ffrun.h): the same outputs as a run alone, each in its own folder,
 // and all their output in their own logs
 TEST(FastFloodCLISuite, InAppParallelRuns)

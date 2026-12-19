@@ -515,8 +515,10 @@ inline void FFPrefetch(FFDataRequest req)
         e.result = p->get_future().share();
         e.keep = req.keep;
         s->entries[key] = e;
-        std::weak_ptr<FFDataSession> sw = s;
-        s->background.push_back(FFRunAsync([req,key,p,sw]()
+    }
+    //(started without the lock: the download takes it when it fails, and it can run on this thread, FFRunAsync)
+    std::weak_ptr<FFDataSession> sw = s;
+    auto background = FFRunAsync([req,key,p,sw]()
         {
             bool failed = false;
             try
@@ -540,8 +542,9 @@ inline void FFPrefetch(FFDataRequest req)
                     it->second.keep = false;
                 }
             }
-        }));
-    }
+        });
+    std::lock_guard<std::mutex> lock(s->m);
+    s->background.push_back(std::move(background));
 }
 
 //the result of a request: within a session shared (take tells if this caller is the only user), otherwise downloaded

@@ -621,6 +621,10 @@ class TaskManager
                     return true;
                 } else {
                     // Throw away task if pool has stopped or errored.
+                    // (FastHazard) It counts as done: a worker that
+                    // waits until all tasks are done would wait forever
+                    // for tasks no one runs (the destructor joins it).
+                    todo_.fetch_sub(1, mem::release);
                     return false;
                 }
             }
@@ -1023,7 +1027,9 @@ class ThreadPool
                     // inner while to save some time calling done()
                     while (task_manager_.try_pop(task, id))
                         this->execute_safely(task);
-                } while (!task_manager_.done());
+                    // (FastHazard) a stopped pool runs nothing more: the
+                    // tasks still queued are thrown away, not waited for
+                } while (!task_manager_.done() && !task_manager_.stopped());
             }
         });
     }

@@ -1,3 +1,5 @@
+#include <chrono>
+#include <future>
 #include <gtest/gtest.h>
 #include "test_helpers.h"
 #include "common/defines.h"
@@ -74,6 +76,32 @@ TEST(FFRunSuite, ParallelForWaitsOnAnyThread)
         }
     });
     t.join();
+}
+
+// a pool that ends with tasks still queued (a parallel_for leaves the tasks of the ranges its caller did itself): its
+// destructor returns, the workers do not wait for tasks that will never run
+TEST(FFRunSuite, PoolEndsWithTasksQueued)
+{
+    for(int k = 0; k < 20; k++)
+    {
+        auto ended = std::make_shared<std::promise<void>>();
+        std::future<void> done = ended->get_future();
+        std::thread([ended]()
+        {
+            {
+                quickpool::ThreadPool pool(2);
+                for(int i = 0; i < 200; i++) pool.push([]() { std::this_thread::sleep_for(std::chrono::microseconds(50)); });
+                std::thread t([&pool]()
+                {
+                    std::vector<int> v(1000,0);
+                    pool.parallel_for(0,1000,[&v](int i) { v[i] = i; });
+                });
+                t.join();
+            }
+            ended->set_value();
+        }).detach();
+        ASSERT_EQ(done.wait_for(std::chrono::seconds(20)),std::future_status::ready) << "the pool did not end (round " << k << ")";
+    }
 }
 
 TEST(FFRunSuite, StopAndFolder)

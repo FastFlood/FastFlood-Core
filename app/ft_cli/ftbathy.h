@@ -14,8 +14,32 @@
 #include "gdal_version.h"
 #include "cpl_conv.h"
 #include "cpl_vsi_error.h"
+#include "cpl_http.h"
 #include <string>
 #include <vector>
+
+// why an address on the web can not be read: the first bytes asked with the curl of GDAL (the same settings, the same
+// certificates as the open): the error of curl, the answer of the server, or that it answers with something that is not
+// a raster
+inline std::string FTWhyNoAnswer(const std::string & url)
+{
+    char ** opt = CSLAddString(nullptr,"HEADERS=Range: bytes=0-1023");
+    opt = CSLAddString(opt,"TIMEOUT=60");
+    CPLErrorReset();
+    CPLHTTPResult * r = CPLHTTPFetch(url.c_str(),opt);
+    CSLDestroy(opt);
+    std::string why;
+    if(r == nullptr) why = CPLGetLastErrorMsg();
+    else
+    {
+        if(r->pszErrBuf != nullptr && r->pszErrBuf[0] != '\0') why = r->pszErrBuf;
+        else if(r->nStatus != 0) why = "curl error " + std::to_string(r->nStatus);
+        else if(r->nDataLen <= 0) why = "the server sent nothing";
+        else why = "the server answers, but not with a raster GDAL can read";
+        CPLHTTPDestroyResult(r);
+    }
+    return why.empty()? std::string("no answer (check the address in a browser, and the connection)") : why;
+}
 
 // warps the rasters at paths (files, /vsicurl/ addresses) onto target (its cells keep their value where none covers
 // them); false with err when none could be read
@@ -45,7 +69,7 @@ inline bool FTWarpFiles(GeoMapf & target, const std::vector<std::string> & paths
         // why: the answer of the server or of curl (a certificate, a refused request), else what GDAL says
         std::string w = VSIGetLastErrorMsg();
         if(w.empty()) w = CPLGetLastErrorMsg();
-        if(w.empty() && p.rfind("/vsicurl/",0) == 0) w = "no answer, or not a raster (check the address in a browser, and the connection)";
+        if(w.empty() && p.rfind("/vsicurl/",0) == 0) w = FTWhyNoAnswer(p.substr(9));
         FF::coutI << "Could not open " << p << (w.empty()? "" : ": " + w) << std::endl;
         if(why.empty()) why = w;
     }

@@ -2352,9 +2352,23 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
     }
     FF::cout << "do actual distribution " << std::endl;
         
-        #pragma omp parallel for collapse(2)
-        for (int r = 0; r < DEM->Rows(); r++)
+        // (the volume a cell spreads goes to the cells of the levels around it: the additions are kept per row while the
+        // rows run in parallel, then added row after row, in the order of a run on one thread, so that the sums are the
+        // same on any number of threads and no addition is lost to another thread adding to the same cell at once;
+        // a block of rows at a time keeps the list small)
+        struct VolAdd { int lev, r, c; double v; };   // (the value as the expression gives it: added as += did)
+        const int vol_rows = DEM->Rows();
+        const int vol_block = 256;
+        std::vector<std::vector<VolAdd>> vol_adds((size_t)std::min(vol_block,vol_rows));
+        for(int r0 = 0; r0 < vol_rows; r0 += vol_block)
         {
+        const int r1 = std::min(vol_rows,r0 + vol_block);
+        #pragma omp parallel for schedule(static)
+        for (int r = r0; r < r1; r++)
+        {
+            std::vector<VolAdd> & adds = vol_adds[(size_t)(r - r0)];
+            adds.clear();
+            auto vol_add = [&adds](int lev, int rr, int cc, double v) { adds.push_back({lev,rr,cc,v}); };
             for(int c = 0; c < DEM->Cols(); c++)
             {
                 if(!pcr::isMV(DEM->data[r][c]) && (!(std::fabs(q_estI->data[r][c] - q->data[r][c]) < 1e-4)))
@@ -2554,7 +2568,7 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                                 P_estI->data[r][c] = PN;
 
                                 //add volume here
-                                VolI[0]->data[r][c] += lenf * AN/dx;
+                                vol_add(0,r,c,lenf * AN/dx);
                                 
                             }
                             
@@ -2649,19 +2663,19 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                             
                             if((c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)  < DEMAVI[i_left_p]->nrCols()))
                             {
-                                VolI[i_left_p]->data[r_ilp][c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)] += (dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]);
+                                vol_add(i_left_p,r_ilp,c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),(dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]));
                             }
                             if((c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (c_irp +  (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrCols()))
                             {
-                                VolI[i_right_p]->data[r_irp][c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]);
+                                vol_add(i_right_p,r_irp,c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),(dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]));
                             }
                             if((r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) < DEMAVI[i_left_p]->nrRows()))
                             {
-                                VolI[i_left_p]->data[r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)][c_ilp] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]);
+                                vol_add(i_left_p,r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),c_ilp,(dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]));
                             }
                             if((r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (r_irp +  (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrRows()))
                             {
-                                VolI[i_right_p]->data[r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)][c_irp] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]);
+                                vol_add(i_right_p,r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),c_irp,(dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]));
                             }
 
                             break;
@@ -2707,19 +2721,19 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                             if((c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)  < DEMAVI[i_left_p]->nrCols()))
                             {
-                                VolI[i_left_p]->data[r_ilp][c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)] += (dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]);
+                                vol_add(i_left_p,r_ilp,c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),(dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]));
                             }
                             if((c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (c_irp +  (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrCols()))
                             {
-                                VolI[i_right_p]->data[r_irp][c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]);
+                                vol_add(i_right_p,r_irp,c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),(dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]));
                             }
                             if((r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) < DEMAVI[i_left_p]->nrRows()))
                             {
-                                VolI[i_left_p]->data[r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)][c_ilp] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]);
+                                vol_add(i_left_p,r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),c_ilp,(dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]));
                             }
                             if((r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (r_irp +  (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrRows()))
                             {
-                                VolI[i_right_p]->data[r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)][c_irp] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]);
+                                vol_add(i_right_p,r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),c_irp,(dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]));
                             }
                         }
 
@@ -2786,19 +2800,19 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                 
                             if((c + (WX1[0]->data[r][c]>0.0?1:-1) > -1) && (c + (WX1[0]->data[r][c]>0.0?1:-1)  < DEMAVI[0]->nrCols()))
                             {
-                                VolI[0]->data[r][c] += (dx/dxi_left) *vol * 0.5*  std::fabs(WX1[0]->data[r][c]);
+                                vol_add(0,r,c,(dx/dxi_left) *vol * 0.5*  std::fabs(WX1[0]->data[r][c]));
                             }
                             if((c + (WX2[0]->data[r][c]>0.0?1:-1) > -1) && (c +  (WX2[0]->data[r][c]>0.0?1:-1) < DEMAVI[0]->nrCols()))
                             {
-                                VolI[0]->data[r][c ] += (dx/dxi_right) *vol *0.5*  std::fabs(WX2[0]->data[r][c]);
+                                vol_add(0,r,c,(dx/dxi_right) *vol *0.5*  std::fabs(WX2[0]->data[r][c]));
                             }
                             if((r + (WY1[0]->data[r][c]>0.0?1:-1) > -1) && (r + (WY1[0]->data[r][c]>0.0?1:-1) < DEMAVI[0]->nrRows()))
                             {
-                                VolI[0]->data[r ][c] += (dx/dxi_left) *vol *0.5*  std::fabs(WY1[0]->data[r][c]);
+                                vol_add(0,r,c,(dx/dxi_left) *vol *0.5*  std::fabs(WY1[0]->data[r][c]));
                             }
                             if((r + (WY2[0]->data[r][c]>0.0?1:-1) > -1) && (r +  (WY2[0]->data[r][c]>0.0?1:-1) < DEMAVI[0]->nrRows()))
                             {
-                                VolI[0]->data[r ][c] += (dx/dxi_right) *vol *0.5*  std::fabs(WY2[0]->data[r][c]);
+                                vol_add(0,r,c,(dx/dxi_right) *vol *0.5*  std::fabs(WY2[0]->data[r][c]));
                             }
 
 
@@ -2838,19 +2852,19 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                                 if((c_il + (WX1[i_left]->data[r_il][c_il]>0.0?1:-1) > -1) && (c_il + (WX1[i_left]->data[r_il][c_il]>0.0?1:-1)  < DEMAVI[i_left]->nrCols()))
                                 {
-                                    VolI[i_left]->data[r_il][c_il + (WX1[i_left]->data[r_il][c_il]>0.0?1:-1)] += (dx/dxi_left) *vol * std::fabs(WX1[i_left]->data[r_il][c_il]);
+                                    vol_add(i_left,r_il,c_il + (WX1[i_left]->data[r_il][c_il]>0.0?1:-1),(dx/dxi_left) *vol * std::fabs(WX1[i_left]->data[r_il][c_il]));
                                 }
                                 if((c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (c_irp +  (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrCols()))
                                 {
-                                    VolI[i_right_p]->data[r_irp][c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)] += (dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]);
+                                    vol_add(i_right_p,r_irp,c_irp + (WX2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),(dx/dxi_right_p) *vol * std::fabs(WX2[i_right_p]->data[r_irp][c_irp]));
                                 }
                                 if((r_il + (WY1[i_left]->data[r_il][c_il]>0.0?1:-1) > -1) && (r_il + (WY1[i_left]->data[r_il][c_il]>0.0?1:-1) < DEMAVI[i_left]->nrRows()))
                                 {
-                                    VolI[i_left]->data[r_il + (WY1[i_left]->data[r_il][c_il]>0.0?1:-1)][c_il] += (dx/dxi_left) *vol * std::fabs(WY1[i_left]->data[r_il][c_il]);
+                                    vol_add(i_left,r_il + (WY1[i_left]->data[r_il][c_il]>0.0?1:-1),c_il,(dx/dxi_left) *vol * std::fabs(WY1[i_left]->data[r_il][c_il]));
                                 }
                                 if((r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) > -1) && (r_irp +  (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1) < DEMAVI[i_right_p]->nrRows()))
                                 {
-                                    VolI[i_right_p]->data[r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1)][c_irp] += (dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]);
+                                    vol_add(i_right_p,r_irp + (WY2[i_right_p]->data[r_irp][c_irp]>0.0?1:-1),c_irp,(dx/dxi_right_p) *vol * std::fabs(WY2[i_right_p]->data[r_irp][c_irp]));
                                 }
 
                                 i_left = i_left + 1;    
@@ -2887,19 +2901,19 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
 
                                 if((c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)  < DEMAVI[i_left_p]->nrCols()))
                                 {
-                                    VolI[i_left_p]->data[r_ilp][c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)] += (dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]);
+                                    vol_add(i_left_p,r_ilp,c_ilp + (WX1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),(dx/dxi_left_p) *vol * std::fabs(WX1[i_left_p]->data[r_ilp][c_ilp]));
                                 }
                                 if((c_ir + (WX2[i_right]->data[r_ir][c_ir]>0.0?1:-1) > -1) && (c_ir +  (WX2[i_right]->data[r_ir][c_ir]>0.0?1:-1) < DEMAVI[i_right]->nrCols()))
                                 {
-                                    VolI[i_right]->data[r_ir][c_ir + (WX2[i_right]->data[r_ir][c_ir]>0.0?1:-1)] += (dx/dxi_right) *vol * std::fabs(WX2[i_right]->data[r_ir][c_ir]);
+                                    vol_add(i_right,r_ir,c_ir + (WX2[i_right]->data[r_ir][c_ir]>0.0?1:-1),(dx/dxi_right) *vol * std::fabs(WX2[i_right]->data[r_ir][c_ir]));
                                 }
                                  if((r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) > -1) && (r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1) < DEMAVI[i_left_p]->nrRows()))
                                 {
-                                    VolI[i_left_p]->data[r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1)][c_ilp] += (dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]);
+                                    vol_add(i_left_p,r_ilp + (WY1[i_left_p]->data[r_ilp][c_ilp]>0.0?1:-1),c_ilp,(dx/dxi_left_p) *vol * std::fabs(WY1[i_left_p]->data[r_ilp][c_ilp]));
                                 }
                                 if((r_ir + (WY2[i_right]->data[r_ir][c_ir]>0.0?1:-1) > -1) && (r_ir +  (WY2[i_right]->data[r_ir][c_ir]>0.0?1:-1) < DEMAVI[i_right]->nrRows()))
                                 {
-                                    VolI[i_right]->data[r_ir + (WY2[i_right]->data[r_ir][c_ir]>0.0?1:-1)][c_ir] += (dx/dxi_right) *vol * std::fabs(WY2[i_right]->data[r_ir][c_ir]);
+                                    vol_add(i_right,r_ir + (WY2[i_right]->data[r_ir][c_ir]>0.0?1:-1),c_ir,(dx/dxi_right) *vol * std::fabs(WY2[i_right]->data[r_ir][c_ir]));
                                 }
 
                                 i_right = i_right + 1;     
@@ -2908,6 +2922,12 @@ inline std::vector<GeoMapf *> GetFlowCrossSectionalVolumeFromRiverDischargePreDi
                     }
                 }
             }
+        }
+
+        for(int r = r0; r < r1; r++)
+        {
+            for(const VolAdd & a : vol_adds[(size_t)(r - r0)]) VolI[a.lev]->data[a.r][a.c] += a.v;
+        }
         }
 
     //writeRaster(*test,"test.tif");
