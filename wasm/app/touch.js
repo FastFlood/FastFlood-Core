@@ -182,7 +182,16 @@
             note('text', 'tap on a text field: the keyboard field ' + (document.activeElement === field ? 'has' : 'did not get') + ' the focus');
         }
     };
+    // (a password field of the program, on === 2: the hidden field is a password field too, so that the keyboard shows
+    // no suggestions of what is typed and keeps none of it; its manager of passwords may still offer to fill it in)
+    const kind = (password) => {
+        const type = password ? 'password' : 'text';
+        if (field.type === type) return;
+        field.type = type;
+        field.autocomplete = password ? 'current-password' : 'off';
+    };
     window.fhTextInput = (on) => {
+        kind(on === 2);
         if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); android(true); }
         else { field.blur(); canvas.focus({ preventScroll: true }); android(false); }
     };

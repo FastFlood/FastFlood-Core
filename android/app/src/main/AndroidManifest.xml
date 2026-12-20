@@ -14,6 +14,9 @@
         android:networkSecurityConfig="@xml/network_security"
         android:theme="@style/Theme.FastHazard">
 
+        <!-- the website of the account shares its saved sign-ins with the app (strings.xml, asset_statements) -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
         <!-- the page keeps running when the screen turns or the keyboard opens (the program resizes its canvas) -->
         <activity
             android:name=".MainActivity"

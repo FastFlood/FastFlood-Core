@@ -92,25 +92,15 @@ inline void PMTileCoordinateToWorld(ShapeFile* shapes, double ulx, double uly, d
 inline ShapeFile * MergePMTiles(const std::vector<ShapeFile*> &resshapes)
 {
 
-    if(resshapes.size() > 0)
+    // (a tile that could not be read is no tile: nullptr is skipped)
+    ShapeFile * reta = nullptr;
+    for(ShapeFile * s : resshapes)
     {
-        ShapeFile * reta = resshapes[0]->GetCopy();
-        if(!reta)
-        {
-            return new ShapeFile();
-        }
-        for(size_t i = 1; i < resshapes.size(); i++)
-        {
-            ShapeFile * ret = resshapes[i];
-
-
-            AddShapeFileInTo(reta,resshapes[i]);
-        }
-        return reta;
-    }else
-    {
-        return new ShapeFile();
+        if(s == nullptr) continue;
+        if(reta == nullptr) reta = s->GetCopy();
+        else AddShapeFileInTo(reta,s);
     }
+    return reta != nullptr? reta : new ShapeFile();
 
 }
 
@@ -212,7 +202,7 @@ inline std::vector<ShapeFile*> DownloadAndParsePMShapes(const std::string &url, 
     {
         for(int k = tile_tl_yi; k < tile_br_yi+1; k++)
         {
-            if(!data[i_tile])
+            if(!data[i_tile] || data[i_tile].value() == nullptr)   // (not downloaded, or not read: the tile is left out)
             {
                 i_tile +=1;
                 continue;
@@ -241,7 +231,7 @@ inline std::vector<ShapeFile*> DownloadAndParsePMShapes(const std::string &url, 
     {
         for(int k = tile_tl_yi; k < tile_br_yi+1; k++)
         {
-            if(!data[i_tile])
+            if(!data[i_tile] || data[i_tile].value() == nullptr)   // (not downloaded, or not read: the tile is left out)
             {
                 i_tile +=1;
                 continue;

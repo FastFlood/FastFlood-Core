@@ -29,6 +29,7 @@ if (window.fhAndroid) window.coi = { shouldRegister: () => false };
 <body>
 <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 <script src="touch.js"></script>
+<script src="secure.js"></script>
 <script src="models.js"></script>
 <div class="start" id="start">
   <div>
@@ -253,6 +254,8 @@ function fhWebRoute() {
 window.fhBack = () => { if (Module._fhBack) Module._fhBack(); };
 
 async function fhLoad() {
+  // (the remembered session comes from the Android app first: the program restores it as it starts, secure.js)
+  if (window.fhSecretsReady) await window.fhSecretsReady;
   if (!window.fhAndroid) {
     const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
     return;

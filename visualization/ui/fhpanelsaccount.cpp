@@ -7,6 +7,7 @@
 #include "fhpanelsshared.h"
 #include "../../util/platform/fhlinkhandler.h"
 #include "fhcredentials.h"
+#include "../../util/platform/fhpasswordmanager.h"
 #include "../../util/platform/openexternal.h"
 #include <algorithm>
 #include "../../common/fhcache.h"
@@ -26,14 +27,33 @@ void FHShell::StartSignIn()
     m_SignInMessage.clear();
     std::string user = m_SignInUser, pw = m_SignInPassword;
     bool remember = m_SignInRemember;
+    // (the password manager of the device keeps it after a sign-in that worked: Android and browsers ask the user
+    // themselves, on a computer when the box was checked; not one that came from it)
+    const bool from_store = m_SignInFromStore;
+    const bool save = !from_store && m_PasswordStore == 1 && (fhpasswords::AsksToSave() || m_SignInSavePassword);
+    m_SignInFromStore = false;
     m_SignInPassword.clear();
-    FHRunInBackground([this, user, pw, remember]()
+    FHRunInBackground([this, user, pw, remember, save, from_store]()
     {
         std::string err;
         bool ok = GetSessionManager().SignIn(user,pw,remember,err);
-        UIPost([this, ok, err]()
+        if(ok && save)
+        {
+            fhpasswords::Save(user,pw);
+        }
+        UIPost([this, ok, err, save, from_store]()
         {
             m_SigningIn = false;
+            if(ok && save && !fhpasswords::AsksToSave())
+            {
+                m_PasswordSaved = 1;
+            }
+            if(!ok && from_store)
+            {
+                m_SignInMessage = (err.empty()? std::string("Could not sign in") : err) +
+                                  ". The saved password may be out of date: type it, and save it again.";
+                return;
+            }
             if(ok)
             {
                 std::string key = GetSessionManager().Key();
@@ -53,6 +73,35 @@ void FHShell::StartSignIn()
             }
         });
     },"signing in");
+}
+
+void FHShell::UseSavedSignIn(bool quiet)
+{
+    if(m_PasswordAsking || m_SigningIn)
+    {
+        return;
+    }
+    m_PasswordAsking = true;
+    if(!quiet) m_SignInMessage.clear();
+    fhpasswords::Get([this, quiet](const std::string & user, const std::string & pw, const std::string & err)
+    {
+        UIPost([this, quiet, user, pw, err]()
+        {
+            m_PasswordAsking = false;
+            if(user.empty() || pw.empty())
+            {
+                if(!quiet)
+                {
+                    m_SignInMessage = !err.empty()? err : "No saved password for FastHazard in " + m_PasswordStoreName;
+                }
+                return;
+            }
+            m_SignInUser = user;
+            m_SignInPassword = pw;
+            m_SignInFromStore = true;
+            StartSignIn();
+        });
+    });
 }
 
 void FHShell::RestoreSession()
@@ -342,6 +391,47 @@ void FHShell::DrawAccountBody()
     enter |= ImGui::InputText("##pw",&m_SignInPassword,ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::Spacing();
     ImGui::Checkbox("Keep me signed in",&m_SignInRemember);
+    // the password manager of the device: a saved sign-in, and saving this one
+    if(m_PasswordStore < 0)
+    {
+        m_PasswordStore = fhpasswords::Available()? 1 : 0;
+        m_PasswordStoreName = m_PasswordStore == 1? fhpasswords::StoreName() : std::string();
+        if(m_PasswordStore == 1 && !fhpasswords::AsksToSave()) m_PasswordSaved = fhpasswords::HasSaved()? 1 : 0;
+    }
+    if(m_PasswordStore == 1)
+    {
+        const bool asks = fhpasswords::AsksToSave();
+        // (Android and browsers: offered once, as an app does when its sign-in shows; the device shows its own choice)
+        if(asks && !m_PasswordOffered && !m_SigningIn && !GetSessionManager().HasRemembered())
+        {
+            m_PasswordOffered = true;
+            UseSavedSignIn(true);
+        }
+        if(!asks)
+        {
+            ImGui::Checkbox(("Save my password in " + m_PasswordStoreName).c_str(),&m_SignInSavePassword);
+            FHUI::Tooltip("Kept by the credential store of the system, protected by your login of this computer; next time \"Use the saved password\" signs in with it");
+        }
+        if(asks || m_PasswordSaved == 1)
+        {
+            ImGui::Spacing();
+            ImGui::BeginDisabled(m_PasswordAsking || m_SigningIn);
+            if(FHUI::SecondaryButton(ICON_LC_KEY_ROUND "  Use the saved password",ImVec2(-1,0)))
+            {
+                UseSavedSignIn(false);
+            }
+            ImGui::EndDisabled();
+            FHUI::Tooltip(("Signs in with the user name and password saved in " + m_PasswordStoreName).c_str());
+            if(!asks)
+            {
+                if(ImGui::SmallButton("Forget the saved password"))
+                {
+                    fhpasswords::Forget();
+                    m_PasswordSaved = 0;
+                }
+            }
+        }
+    }
     ImGui::Spacing();
     if(!m_SignInMessage.empty())
     {

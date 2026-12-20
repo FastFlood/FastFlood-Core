@@ -226,6 +226,14 @@ private:
     bool m_SignInRemember = true;
     std::string m_SignInMessage;
     bool m_SigningIn = false;
+    // the sign-in in the password manager of the device (util/platform/fhpasswordmanager.h)
+    int m_PasswordStore = -1;          // -1 not asked yet, 0 none here, 1 there is one
+    std::string m_PasswordStoreName;
+    int m_PasswordSaved = -1;          // desktop: -1 not asked yet, 0 none saved, 1 saved
+    bool m_SignInSavePassword = false; // desktop: save it after the sign-in (Android and browsers ask themselves)
+    bool m_SignInFromStore = false;    // the sign-in came from the password manager (then it is not saved again)
+    bool m_PasswordAsking = false;
+    bool m_PasswordOffered = false;    // Android and browsers: offered once when the form first shows
     std::string m_ModulePanel;         // id of the open panel of a module
     bool m_OpeningCustom = false;
     bool m_ShowLegend = true;          // the colors and the value at the cursor of the top raster layer, on the map
@@ -597,6 +605,7 @@ private:
     void SaveActiveScript(bool ask);
     void FormatActiveScript();
     void StartSignIn();
+    void UseSavedSignIn(bool quiet);   // asks the password manager for a saved sign-in, and signs in with it
     void RestoreSession();
     void CheckSession();
     void DrawModulePanel();

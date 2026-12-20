@@ -2,4 +2,9 @@
 <resources>
     <string name="app_name">FastHazard</string>
     <string name="open_with">Open with</string>
+    <!-- the website of the account: a sign-in the user saved there (Chrome, Google Password Manager) is also offered in
+         the app, and one saved in the app on the website, once the website names the app in its
+         /.well-known/assetlinks.json (relation delegate_permission/common.get_login_creds); without that file nothing
+         changes -->
+    <string name="asset_statements" translatable="false">[{\"include\": \"https://www.fastflood.org/.well-known/assetlinks.json\"}]</string>
 </resources>

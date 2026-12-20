@@ -7,6 +7,7 @@
  *  - Windows: the Credential Manager (generic credentials "FastHazard/<name>", per user, protected by Windows),
  *  - macOS: the login Keychain (generic passwords of the service "FastHazard"), through the Security framework,
  *  - Linux and other: the Secret Service (GNOME Keyring, KWallet, KeePassXC) through libsecret,
+ *  - the Android app (the web build in it): the app, encrypted with a key of the Android Keystore (wasm/app/secure.js),
  *  - the last resort, when the system has none of these (a server without a desktop, a minimal container): a file
  *    in <home>/FastHazard/secrets/ that only the user can read (permissions 0600 on Linux and macOS; on Windows the
  *    folder of the user).
@@ -34,7 +35,10 @@
     #endif
     #include <windows.h>
     #include <wincred.h>
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__)
+    #include <emscripten/emscripten.h>
+    #include <cstdint>
+#else
     #include <dlfcn.h>
     #include <sys/stat.h>
     #include <fcntl.h>
@@ -375,6 +379,50 @@ inline void SystemErase(const std::string & name)
     s.ClearSync(&s.schema,nullptr,nullptr,"service",Service(),"name",name.c_str(),(char *)(nullptr));
 }
 
+#elif defined(__EMSCRIPTEN__)
+
+// --- the web build: the store of the page, window.fhSecrets (wasm/app/secure.js) ------------------------------------
+// In the Android app the secrets are kept by the app, encrypted with a key of the Android Keystore that never leaves
+// the device (MainActivity.kt); in a browser there is none (the file is used). The page is asked on its own thread
+// (MAIN_THREAD_EM_ASM: also from a thread of the program, which waits for the answer).
+
+inline bool SystemStoreThere()
+{
+    return MAIN_THREAD_EM_ASM_INT({ return (typeof window !== 'undefined' && window.fhSecrets)? 1 : 0; }) != 0;
+}
+
+inline bool SystemStore(const std::string & name, const std::string & value)
+{
+    return MAIN_THREAD_EM_ASM_INT({
+        if (typeof window === 'undefined' || !window.fhSecrets) return 0;
+        return window.fhSecrets.store(UTF8ToString($0), UTF8ToString($1)) ? 1 : 0;
+    }, name.c_str(), value.c_str()) != 0;
+}
+
+inline bool SystemLoad(const std::string & name, std::string & value)
+{
+    char * v = (char *)(uintptr_t)MAIN_THREAD_EM_ASM_INT({
+        if (typeof window === 'undefined' || !window.fhSecrets) return 0;
+        const v = window.fhSecrets.load(UTF8ToString($0));
+        return (typeof v === 'string' && v.length > 0) ? stringToNewUTF8(v) : 0;
+    }, name.c_str());
+    if(v == nullptr)
+    {
+        return false;
+    }
+    value = v;
+    std::memset(v,0,value.size());
+    std::free(v);
+    return !value.empty();
+}
+
+inline void SystemErase(const std::string & name)
+{
+    MAIN_THREAD_EM_ASM({
+        if (typeof window !== 'undefined' && window.fhSecrets) window.fhSecrets.erase(UTF8ToString($0));
+    }, name.c_str());
+}
+
 #else
 
 inline bool SystemStore(const std::string &, const std::string &) { return false; }
@@ -433,6 +481,20 @@ inline void Erase(const std::string & name)
     FileErase(name);
 }
 
+// whether the system has a credential store here (not the file of the last resort)
+inline bool SystemAvailable()
+{
+#if defined(_WIN32)
+    return true;
+#elif defined(__APPLE__)
+    return MacKeychain::Get().ok;
+#elif !defined(__EMSCRIPTEN__)
+    return SecretService::Get().ok;
+#else
+    return SystemStoreThere();
+#endif
+}
+
 // where secrets are kept on this computer, as text
 inline std::string SystemName()
 {
@@ -443,7 +505,7 @@ inline std::string SystemName()
 #elif !defined(__EMSCRIPTEN__)
     return SecretService::Get().ok? "the Secret Service (keyring)" : "a protected file";
 #else
-    return "a file";
+    return SystemStoreThere()? "the Android Keystore" : "a file";
 #endif
 }
 

@@ -80,6 +80,10 @@ kotlin {
 dependencies {
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.activity:activity-ktx:1.10.1")
+    // the password manager of the device (MainActivity: Credential Manager; the Play services part for Android 13 and
+    // older, where Google Password Manager answers)
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
 }
 
 // the web build must be there: an APK without it would only show an empty page

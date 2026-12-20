@@ -91,6 +91,7 @@ bool FFApp::Frame()
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
 #include "imgui.h"
+#include "imgui_internal.h"
 
 // whether the pointer was on a text field in the last frame (for the keyboard of a phone, see FHPageFrame)
 static int g_FHTextUnderPointer = 0;
@@ -108,8 +109,14 @@ static void FHPageFrame(void * app)
     frames++;
     g_FHTextUnderPointer = ImGui::GetCurrentContext() != nullptr && ImGui::GetMouseCursor() == ImGuiMouseCursor_TextInput? 1 : 0;
     // a text field of the interface wants the keyboard: on a phone the page shows its keyboard, wasm/app/touch.js
+    // (0: none, 1: text, 2: a password, so that the keyboard does not show or suggest what is typed)
     static int last = -1;
-    int want = ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput? 1 : 0;
+    int want = 0;
+    if(ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().WantTextInput)
+    {
+        const ImGuiInputTextState * st = ImGui::GetInputTextState(ImGui::GetActiveID());
+        want = (st != nullptr && (st->Flags & ImGuiInputTextFlags_Password))? 2 : 1;
+    }
     if(want != last)
     {
         last = want;

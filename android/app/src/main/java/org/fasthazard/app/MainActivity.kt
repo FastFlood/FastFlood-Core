@@ -29,6 +29,20 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.credentials.CreatePasswordRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPasswordOption
+import androidx.credentials.PasswordCredential
+import androidx.credentials.exceptions.CreateCredentialCancellationException
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.lifecycleScope
+import androidx.webkit.JavaScriptReplyProxy
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
@@ -58,6 +72,9 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private var filePick: ValueCallback<Array<Uri>>? = null
+    // the remembered session of the account (Android Keystore) and the password manager of the device (wasm/app/secure.js)
+    private val secrets by lazy { SecretStore(this) }
+    private val credentials by lazy { CredentialManager.create(this) }
 
     // the start of the program, shown by the app itself: what the page said, what failed, and whether the page still
     // answers. A page whose program hangs can not show anything (its thread is busy), the app can. Hidden once the
@@ -227,6 +244,16 @@ class MainActivity : ComponentActivity() {
             }
         }, "FastHazardAndroid")
 
+        // the secrets and the saved sign-ins (wasm/app/secure.js): a message channel for the page of the APK alone (its
+        // origin, its main frame), so no other page can ask for them
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "FastHazardSecure", setOf(ORIGIN)) { _, message, origin, mainFrame, reply ->
+                if (mainFrame && origin.toString().trimEnd('/') == ORIGIN) secureMessage(message.data, reply)
+            }
+        } else {
+            note("secure messages: not supported by this WebView (the session is kept by the page)")
+        }
+
         // the page may use SharedArrayBuffer (only this origin: the page of the APK itself)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.CROSS_ORIGIN_ISOLATED_ALLOWLIST)) {
@@ -377,6 +404,44 @@ class MainActivity : ComponentActivity() {
             // (no network, a name that does not resolve, a timeout)
             if (failedHosts.add(host)) note("could not reach $host: ${e.javaClass.simpleName} ${e.message ?: ""}")
             answer(502, "Bad Gateway", "could not reach $host: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    // a message of the page on its secure channel (secure.js): {op, seq, ...}; the answer carries the same seq
+    private fun secureMessage(text: String?, reply: JavaScriptReplyProxy) {
+        val m = try { JSONObject(text ?: return) } catch (e: Exception) { return }
+        val seq = m.optInt("seq", 0)
+        fun answer(o: JSONObject) = reply.postMessage(o.put("seq", seq).toString())
+        when (m.optString("op")) {
+            "secrets" -> answer(JSONObject().put("secrets", JSONObject(secrets.all())))
+            "secret-store" -> secrets.put(m.optString("name"), m.optString("value"))
+            "secret-erase" -> secrets.remove(m.optString("name"))
+            // a saved sign-in: the password manager of the device shows its own choice (or nothing when it has none)
+            "password-get" -> lifecycleScope.launch {
+                try {
+                    val r = credentials.getCredential(this@MainActivity, GetCredentialRequest(listOf(GetPasswordOption())))
+                    val c = r.credential
+                    if (c is PasswordCredential) answer(JSONObject().put("id", c.id).put("password", c.password))
+                    else answer(JSONObject())
+                } catch (e: NoCredentialException) {
+                    answer(JSONObject())
+                } catch (e: GetCredentialCancellationException) {
+                    answer(JSONObject())
+                } catch (e: GetCredentialException) {
+                    answer(JSONObject().put("error", e.errorMessage?.toString() ?: e.type))
+                }
+            }
+            // after a sign-in: the password manager asks the user whether to save it
+            "password-save" -> lifecycleScope.launch {
+                try {
+                    credentials.createCredential(this@MainActivity, CreatePasswordRequest(m.optString("id"), m.optString("password")))
+                    answer(JSONObject())
+                } catch (e: CreateCredentialCancellationException) {
+                    answer(JSONObject())
+                } catch (e: CreateCredentialException) {
+                    answer(JSONObject().put("error", e.errorMessage?.toString() ?: e.type))
+                }
+            }
         }
     }
 
