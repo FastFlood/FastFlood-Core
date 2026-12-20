@@ -137,9 +137,12 @@ add_executable(fasthazard_models fhmodels.cpp fhwebnet.cpp)
 fh_wasm_module(fasthazard_models app fasthazard_models NO_PAGE)
 target_link_libraries(fasthazard_models PRIVATE FH::models)
 target_link_options(fasthazard_models PRIVATE
-  # (all threads of a run made at the start: the worker of a run is busy with callMain and can not make one later, a
-  # thread beyond the pool never starts; app/models.js bounds OpenMP and FFRunAsync to fit, this setting comes after the
-  # one of fh_wasm_module and replaces it)
+  # the model on a thread of its own (fhmodels.cpp): the thread of the worker stays free to start the threads other
+  # threads ask for (OpenMP in a download, FFRunAsync), to run their file system and to pass on the output; held by the
+  # model, as before, a thread asked for by another thread never started and the run waited forever
+  "-sPROXY_TO_PTHREAD=1"
+  # (a pool made at the start, so that a run does not wait for workers to load; app/models.js bounds OpenMP and
+  # FFRunAsync; this setting comes after the one of fh_wasm_module and replaces it)
   "-sPTHREAD_POOL_SIZE=2*(navigator.hardwareConcurrency||2)+12"
   "-sMODULARIZE=1" "-sEXPORT_NAME=FastHazardModels" "-sENVIRONMENT=worker" "-sINVOKE_RUN=0"
   "-sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain")

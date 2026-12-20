@@ -31,6 +31,7 @@
 #include "../fh/initializeapp.h"
 #include "../../common/registry/scenariolink.h"
 #include "../../util/platform/fhlinkhandler.h"
+#include "../../util/platform/fhlinkforward.h"
 #include "../../visualization/ui/fhsplash.h"
 #include "../../common/fhcache.h"
 #if FH_HAS_INAPP_MODELS
@@ -140,6 +141,21 @@ int main(int argc, const char ** argv)
     }
     argc = (int)args_kept.size();
     argv = args_kept.data();
+    //a link alone (as the browser starts the program, fhlinkhandler.h: -nosplash and the link): to the FastHazard of
+    //this user that is open already, which shows it; this one then ends (fhlinkforward.h)
+    if(!GetStartupLink().empty())
+    {
+        bool only_link = true;
+        for(int i = 1; i < argc; i++)
+        {
+            if(std::string(argv[i]) != "-nosplash") only_link = false;
+        }
+        if(only_link && FHForwardLink(GetStartupLink()))
+        {
+            std::cout << "The link was opened in the FastHazard that is open" << std::endl;
+            return 0;
+        }
+    }
 #endif
     //parse arguments
     if(parse_args(g_parser, argc, argv) < 0)

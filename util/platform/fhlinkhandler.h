@@ -162,4 +162,63 @@ inline bool FHRegisterLinkHandler(std::string & err)
 #endif
 }
 
+// the program the links of this user open now (the registration of this or another copy), empty when none
+inline std::string FHLinkHandlerProgram()
+{
+    std::string cmd;
+#if defined(_WIN32)
+    using namespace fhlinkhandler_detail;
+    std::wstring w = GetValue(L"Software\\Classes\\fasthazard\\shell\\open\\command");
+    if(!w.empty())
+    {
+        int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+        cmd.assign((size_t)n, '\0');
+        WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), cmd.data(), n, nullptr, nullptr);
+    }
+#elif defined(__linux__) && !defined(__EMSCRIPTEN__)
+    const char * home = std::getenv("HOME");
+    if(home == nullptr)
+    {
+        return "";
+    }
+    std::ifstream f(std::filesystem::path(home) / ".local/share/applications/fasthazard-links.desktop");
+    std::string line;
+    while(std::getline(f, line))
+    {
+        if(line.rfind("Exec=", 0) == 0) { cmd = line.substr(5); break; }
+    }
+#endif
+    // the command starts with the program, in quotes ("C:\...\fh.exe" -nosplash "%1")
+    if(cmd.size() > 2 && cmd[0] == '"')
+    {
+        size_t e = cmd.find('"', 1);
+        if(e != std::string::npos) return cmd.substr(1, e - 1);
+    }
+    return "";
+}
+
+// at the start: links registered for a copy of the program that is no longer there (its folder moved or removed, a
+// new version unpacked elsewhere) are registered for this one. Links of another copy that is there are left to it,
+// and nothing is registered when the user never asked for it (the settings, or fh -registerlinks)
+inline void FHLinkHandlerRepair()
+{
+    if(!FHLinkHandlerSupported() || FHLinkHandlerRegistered())
+    {
+        return;
+    }
+    std::string other = FHLinkHandlerProgram();
+    std::error_code ec;
+#if defined(__cpp_char8_t)
+    const std::filesystem::path there(std::u8string(other.begin(), other.end()));
+#else
+    const std::filesystem::path there = std::filesystem::u8path(other);
+#endif
+    if(other.empty() || std::filesystem::exists(there, ec))
+    {
+        return;
+    }
+    std::string err;
+    FHRegisterLinkHandler(err);
+}
+
 #endif // FHLINKHANDLER_H

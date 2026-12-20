@@ -7,6 +7,9 @@
 #include "fhpanelsshared.h"
 #include "fhseriesview.h"
 #include "../../common/registry/scenariolink.h"
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
 
 // --- runs ---------------------------------------------------------------------------------------------------------------
 
@@ -304,6 +307,47 @@ void FHShell::DrawRuns()
                     Message("Share link copied", e.share_url, 1);
                 }
             }
+#if defined(__EMSCRIPTEN__)
+            //the program on this computer or phone (fasthazard://open?modelid=..., registered by it, fhlinkhandler.h and
+            //the Android app): the run is shared first when it has no link yet (the share service carries it)
+            ImGui::SameLine();
+            if(ImGui::SmallButton(ICON_LC_MONITOR_UP " Desktop app"))
+            {
+                auto open_app = [this](const std::string & url)
+                {
+                    fhlink::Parsed p = fhlink::Parse(url);
+                    if(p.kind != fhlink::Parsed::Kind::ShareId || !fhlink::ValidId(p.id))
+                    {
+                        Message("Could not open in the app","The run has no share link",2);
+                        return;
+                    }
+                    // (the page goes to the link: the browser gives it to the program registered for it, or ignores it)
+                    std::string app = fhlink::AppUrl(p.id);
+                    MAIN_THREAD_EM_ASM({ window.location.href = UTF8ToString($0); }, app.c_str());
+                    Message("Opening in the FastHazard app","Nothing happens? Install FastHazard, and let it open the links of the website (Open shared, in the program)",1);
+                };
+                if(!e.share_url.empty())
+                {
+                    open_app(e.share_url);
+                }else if(!modal_busy)
+                {
+                    modal_busy = true;
+                    std::string eid = e.id;
+                    FHRunInBackground([this, eid, open_app]()
+                    {
+                        std::string url, err;
+                        bool ok = GetSimulationHistory().ShareToWeb(eid, "", "", url, err);
+                        UIPost([this, ok, url, err, open_app]()
+                        {
+                            modal_busy = false;
+                            if(ok) open_app(url);
+                            else Message("Could not open in the app",err,2);
+                        });
+                    },"opening a run in the app");
+                }
+            }
+            if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Opens this run in the FastHazard app on this device (shares it first when it has no link yet)");
+#endif
             if(has_dir)
             {
                 ImGui::SameLine();

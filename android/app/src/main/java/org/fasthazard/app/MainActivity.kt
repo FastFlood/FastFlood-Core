@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity() {
     // the remembered session of the account (Android Keystore) and the password manager of the device (wasm/app/secure.js)
     private val secrets by lazy { SecretStore(this) }
     private val credentials by lazy { CredentialManager.create(this) }
+    // a fasthazard:// link the app was opened with, for the page once it has loaded (wasm/app/links.js)
+    private var pendingLink: String? = null
+    private var pageLoaded = false
 
     // the start of the program, shown by the app itself: what the page said, what failed, and whether the page still
     // answers. A page whose program hangs can not show anything (its thread is busy), the app can. Hidden once the
@@ -287,6 +290,12 @@ class MainActivity : ComponentActivity() {
                     else -> loader.shouldInterceptRequest(request.url)
                 }
 
+            override fun onPageFinished(view: WebView, url: String) {
+                pageLoaded = true
+                pendingLink?.let { giveLink(it) }
+                pendingLink = null
+            }
+
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 note("failed: ${request.url} (${error.description})")
             }
@@ -344,6 +353,7 @@ class MainActivity : ComponentActivity() {
             }
         })
 
+        if (savedInstanceState == null) pendingLink = linkOf(intent)
         if (savedInstanceState == null) web.loadUrl("$ORIGIN/index.html") else web.restoreState(savedInstanceState)
     }
 
@@ -405,6 +415,26 @@ class MainActivity : ComponentActivity() {
             if (failedHosts.add(host)) note("could not reach $host: ${e.javaClass.simpleName} ${e.message ?: ""}")
             answer(502, "Bad Gateway", "could not reach $host: ${e.message ?: e.javaClass.simpleName}")
         }
+    }
+
+    // the app is open already and gets a link (launchMode singleTask)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = linkOf(intent) ?: return
+        if (pageLoaded) giveLink(link) else pendingLink = link
+    }
+
+    // a link of the website for the program: fasthazard://open?..., at most 100 kB (the program checks it again)
+    private fun linkOf(i: Intent?): String? {
+        if (i?.action != Intent.ACTION_VIEW) return null
+        val uri = i.data ?: return null
+        if (uri.scheme != "fasthazard") return null
+        return uri.toString().takeIf { it.length <= 100000 }
+    }
+
+    // to the page, as a quoted string of JavaScript (wasm/app/links.js waits for the program)
+    private fun giveLink(link: String) {
+        web.evaluateJavascript("window.fhOpenLink && window.fhOpenLink(${JSONObject.quote(link)})", null)
     }
 
     // a message of the page on its secure channel (secure.js): {op, seq, ...}; the answer carries the same seq

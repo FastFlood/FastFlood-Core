@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 #include "common/registry/scenariolink.h"
+#include "common/registry/simhistory.h"
+#include <algorithm>
 
 using fhlink::Parse;
 using Kind = fhlink::Parsed::Kind;
@@ -47,4 +49,31 @@ TEST(ScenarioLink, RefusesOtherSitesAndOddIds)
     // a word pasted on the map is not a link: only addresses and fasthazard: open something
     EXPECT_FALSE(fhlink::IsLink("Rotterdam"));
     EXPECT_TRUE(fhlink::IsLink("https://global.fastflood.org/?modelid=abc123"));
+}
+
+// the user's own data in a request of the website (an uploaded file, a signed link to one, a custom source): named, so
+// that the program says these inputs do not come along; drawn inputs and the global data do
+TEST(ScenarioLink, OwnDataOfTheWebsiteIsNamed)
+{
+    nlohmann::json jb = nlohmann::json::parse(R"({
+        "autohazard": {"bbox": [5.0, 52.0, 5.1, 52.1], "processes": "flashflood"},
+        "dem": {"type": "url", "url": "https://bucket.example/u/dem.tif?X-Amz-Signature=abc"},
+        "barriers": {"type": "geojson", "geojson": {"type": "FeatureCollection", "features": []}},
+        "culverts": "userfile::my_culverts.geojson",
+        "landuse": {"source": "custom", "file": "lu.tif"},
+        "rain": true,
+        "adaptations": [{"type": "geojson", "geojson": {}}, {"type": "url", "url": "https://x"}]
+    })");
+    std::vector<std::string> own = SimulationHistoryManager::OwnDataInputs(jb);
+    std::sort(own.begin(),own.end());
+    EXPECT_EQ(own,(std::vector<std::string>{"adaptations","culverts","dem","landuse"}));
+    EXPECT_TRUE(SimulationHistoryManager::OwnDataInputs(nlohmann::json::parse(R"({"autohazard":{"bbox":[1,2,3,4]},"rain":true})")).empty());
+    EXPECT_TRUE(SimulationHistoryManager::OwnDataInputs(nlohmann::json::array()).empty());
+
+    // a shared scenario of the share service: its entry names them
+    nlohmann::json share = {{"ff_share",2},{"hazard_type","flood"},{"title","t"},{"json_body",jb}};
+    SharedSimEntry e;
+    std::string err;
+    ASSERT_TRUE(SimulationHistoryManager::EntryFromShare(share,fhlink::Parse("AbC123"),e,err)) << err;
+    EXPECT_EQ(e.own_data.size(),4u);
 }

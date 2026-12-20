@@ -191,6 +191,14 @@ inline std::string & GetStartupLink()
     return s;
 }
 
+// what the window does with a link that comes while it runs (from another fh of this user, fhlinkforward.h; from the
+// Android app or the page, app/fh/app.cpp): set by the window when it has started, called on its thread (UIOpenLink)
+inline std::function<void(const std::string &)> & GetLinkReceiver()
+{
+    static std::function<void(const std::string &)> f;
+    return f;
+}
+
 // --- running functions on the thread of the window ----------------------------------------------------------------------
 
 class UIInvokeQueue
@@ -286,6 +294,20 @@ inline void UIPost(std::function<void()> f)
 {
     UIInvokeQueue & q = UIInvokeQueue::Get();
     q.Post(std::move(f));
+}
+
+// a link to a scenario for the window, from any thread: to its receiver, or kept for its start (GetStartupLink)
+inline void UIOpenLink(const std::string & link)
+{
+    if(link.empty() || link.size() > 100000)
+    {
+        return;
+    }
+    UIPost([link]()
+    {
+        if(GetLinkReceiver()) GetLinkReceiver()(link);
+        else GetStartupLink() = link;
+    });
 }
 
 // quotes a text as a script string literal

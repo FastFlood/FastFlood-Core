@@ -5,6 +5,7 @@
 #include "../../util/platform/fhplatform.h"
 #include <vector>
 #include <mutex>
+#include <functional>
 #include <fstream>
 #include <filesystem>
 #include <ctime>
@@ -31,6 +32,8 @@ struct SharedSimEntry
     std::string share_title;
     std::string share_description;
     std::string run_dir;        // folder of the results on this computer (empty: not known, or a run of the website)
+    std::vector<std::string> own_data;  // inputs of the website that were the user's own data (OwnDataInputs): not
+                                        // in a shared scenario, the program uses its global data for them
 };
 
 class SimulationHistoryManager
@@ -428,6 +431,52 @@ public:
         return EntryFromShare(raw, p, out_entry, err);
     }
 
+    // the inputs of a request of the website that are the user's own data, by their key: an uploaded file
+    // ("userfile::name", {source: "custom", file}), a link to one ({type: "url", url}, a signed link of the storage of
+    // the account) or the result of an earlier run. A shared scenario does not bring them (a signed link expires, the
+    // files are the user's), so the program runs such a scenario with its global data for them, and says so. Drawn
+    // inputs ({type: "geojson"}) and the global data (true) are in the scenario itself.
+    static std::vector<std::string> OwnDataInputs(const nlohmann::json & jb)
+    {
+        std::vector<std::string> keys;
+        if(!jb.is_object())
+        {
+            return keys;
+        }
+        // (depth: the request has its inputs at the top, some in an object of a module; no more is looked at)
+        std::function<bool(const nlohmann::json &, int)> own = [&own](const nlohmann::json & v, int depth) -> bool
+        {
+            if(v.is_string())
+            {
+                const std::string & t = v.get_ref<const std::string &>();
+                return t.rfind("userfile::",0) == 0 || t.rfind("blob:",0) == 0 || t.find("X-Amz-Signature") != std::string::npos;
+            }
+            if(v.is_object())
+            {
+                if(v.contains("type") && v["type"].is_string() && v["type"].get<std::string>() == "url") return true;
+                if(v.contains("source") && v["source"].is_string() && v["source"].get<std::string>() == "custom") return true;
+                if(depth >= 3) return false;
+                for(auto it = v.begin(); it != v.end(); ++it) if(own(it.value(),depth + 1)) return true;
+                return false;
+            }
+            if(v.is_array() && depth < 3)
+            {
+                size_t n = 0;
+                for(const auto & x : v)
+                {
+                    if(++n > 64) break;
+                    if(own(x,depth + 1)) return true;
+                }
+            }
+            return false;
+        };
+        for(auto it = jb.begin(); it != jb.end(); ++it)
+        {
+            if(own(it.value(),0)) keys.push_back(it.key());
+        }
+        return keys;
+    }
+
     // a shared scenario from what the share service (or the link) gave: the envelope {ff_share, hazard_type, title,
     // description, region, json_body} or the request of the model alone. No network, nothing run: also fuzzed
     // (test/fuzz/fuzz_scenariolink.cc)
@@ -520,6 +569,7 @@ public:
         e.share_title = title;
         e.share_description = desc;
         e.share_url = p.id.empty() ? "" : fhlink::WebUrl(HazardRoute(hz), p.id);
+        e.own_data = OwnDataInputs(jb);
         out_entry = e;
         return true;
     }

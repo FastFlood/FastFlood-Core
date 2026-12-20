@@ -29,6 +29,8 @@
 #include "../scripting/workingdirectory.h"
 #include "../util/platform/pathutils.h"
 #include "../util/platform/openexternal.h"
+#include "../util/platform/fhlinkforward.h"
+#include "../util/platform/fhlinkhandler.h"
 #include "fhunicode.h"
 #include "layers/geo/mapvectorlayer.h"
 #include "layers/geo/mappmtileslayer.h"
@@ -153,6 +155,25 @@ FFUIWindow::FFUIWindow(GLFWwindow * w, std::shared_ptr<GraphicsManager> g) : Scr
         m_Shell->OpenScenarioLink(GetStartupLink(),"opened from a link");
         GetStartupLink().clear();
     }
+    //the links of the website while this program is open: the fh the browser starts gives them to this one, which
+    //shows them in front (fhlinkforward.h, a way of this user alone; the text is checked as any link is,
+    //OpenScenarioLink); the links of a copy that was moved or removed open this one (fhlinkhandler.h)
+    GetLinkReceiver() = [this](const std::string & link)
+    {
+        if(!m_Shell)
+        {
+            return;
+        }
+        m_Shell->OpenScenarioLink(link,"opened from a link");
+        if(m_Window != nullptr)
+        {
+            if(glfwGetWindowAttrib(m_Window,GLFW_ICONIFIED)) glfwRestoreWindow(m_Window);
+            glfwShowWindow(m_Window);
+            glfwFocusWindow(m_Window);
+        }
+    };
+    FHLinkHandlerRepair();
+    FHListenForLinks([](const std::string & link) { UIOpenLink(link); });
 
     //the script of fh -run (see FHStartupScript): runs once the window is drawn, its output is also written to the
     //console; afterwards the program closes, with an error when the script failed, unless -noquit

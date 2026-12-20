@@ -137,8 +137,7 @@ window.fhModels = (() => {
   function modelWorker() {
     self.onmessage = async (e) => {
       const r = e.data;
-      // the output to the page in pieces: by the clock while the model runs (callMain holds this worker, so no timer
-      // fires until it returns), and the rest by a timer and at the end
+      // the output to the page in pieces: by the clock, and the rest by a timer and at the end
       let pending = '', timer = 0, sent = performance.now();
       const flush = () => {
         if (timer) { clearTimeout(timer); timer = 0; }
@@ -156,7 +155,13 @@ window.fhModels = (() => {
       }
       try {
         importScripts(r.script);
+        // the end of the run: the model runs on a thread of its own (-sPROXY_TO_PTHREAD, wasm/fhmodels.cpp), callMain
+        // only starts it; fhRunDone gives its exit code, an abort of the module its reason
+        let finish;
+        const finished = new Promise((resolve) => { finish = resolve; });
         const M = await FastHazardModels({
+          fhRunDone: (c) => finish({ code: c, error: '' }),
+          onAbort: (what) => finish({ code: -1, error: 'the model stopped: ' + (what || 'an error') }),
           wasmMemory: memory,
           mainScriptUrlOrBlob: r.script,
           locateFile: (path, prefix) => (r.threads && path.endsWith('.worker.js')) ? r.threads : prefix + path,
@@ -167,9 +172,9 @@ window.fhModels = (() => {
           print: line, printErr: line,
           preRun: [(m) => {
             Object.assign(m.ENV, r.env);
-            // the threads of a run come from the pool made at the start (a worker that is busy with callMain can not
-            // make more): at most cores + 2 of OpenMP (all its teams together) and 6 of FFRunAsync (common/ffrunasync.h),
-            // with the pool of the program (cores) within the 2 cores + 12 of -sPTHREAD_POOL_SIZE (wasm/CMakeLists.txt)
+            // the threads of a run: at most cores + 2 of OpenMP (all its teams together) and 6 of FFRunAsync
+            // (common/ffrunasync.h), with the pool of the program (cores) within the 2 cores + 12 workers made at the
+            // start (-sPTHREAD_POOL_SIZE, wasm/CMakeLists.txt), so that a run does not wait for more to load
             m.ENV.KMP_DEVICE_THREAD_LIMIT = String(r.cores + 2);
             m.ENV.KMP_WARNINGS = '0';
             m.ENV.FF_ASYNC_MAX_THREADS = '6';
@@ -193,13 +198,14 @@ window.fhModels = (() => {
         const snapshot = () => { const m = new Map(); for (const p of roots) walk(p, m); return m; };
         const before = snapshot();
         if (r.dir) FS.chdir(r.dir);
-        let code = -1, error = '';
         try {
-          code = M.callMain([r.program, ...r.args]);
+          M.callMain([r.program, ...r.args]);
         } catch (err) {
-          if (err && err.name === 'ExitStatus') code = err.status;
-          else { error = 'the model stopped: ' + (err && err.message || err); }
+          // ('unwind': Emscripten handing over to the thread of the model, no error)
+          if (err && err.name === 'ExitStatus') finish({ code: err.status, error: '' });
+          else if (err !== 'unwind') finish({ code: -1, error: 'the model stopped: ' + (err && err.message || err) });
         }
+        const { code, error } = await finished;
         flush();
         // the files it wrote, back to the program
         const after = snapshot(), back = [];

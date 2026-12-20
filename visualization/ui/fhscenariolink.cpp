@@ -2,12 +2,14 @@
 // the command line (fh -open <link>, or the link alone as fasthazard:// gives it), the clipboard (Ctrl+V on the map),
 // the palette or the runs. The scenario is fetched and shown first: what it is, where, what of its settings are used
 // here; nothing runs before Run it here. See common/registry/scenariolink.h for the links.
+#include <algorithm>
 #include "../../common/defines.h"
 
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
 #include "../../common/registry/scenariolink.h"
+#include "../../util/platform/fhlinkhandler.h"
 
 namespace
 {
@@ -131,6 +133,31 @@ void FHShell::DrawScenarioOpen()
         ImGui::EndDisabled();
         ImGui::SameLine();
         if(FHUI::SecondaryButton("Cancel", ImVec2(120.0f * s, 0))) close = true;
+        // the "Open in FastHazard" of the website opens this program once its links are registered here (for this user,
+        // fhlinkhandler.h; also in the settings): offered while they are not (asked when the dialog shows)
+        static int registered = -1;
+        static std::string register_msg;
+        if(ImGui::IsWindowAppearing()) { registered = -1; register_msg.clear(); }
+        if(registered < 0) registered = (!FHLinkHandlerSupported() || FHLinkHandlerRegistered())? 1 : 0;
+        if(registered == 0 || !register_msg.empty())
+        {
+            ImGui::Spacing();
+            ImGui::Separator();
+            ImGui::Spacing();
+            if(register_msg.empty())
+            {
+                ImGui::TextColored(c.text_secondary, "Links of the website can open here directly, without pasting.");
+                if(ImGui::SmallButton(ICON_LC_LINK "  Open the links of fastflood.org in this program"))
+                {
+                    std::string err;
+                    register_msg = FHRegisterLinkHandler(err)? "Done: the links of the website now open this program." : err;
+                    registered = -1;
+                }
+            }else
+            {
+                ImGui::TextColored(c.text_secondary, "%s", register_msg.c_str());
+            }
+        }
     }else if(o.state == 1)
     {
         ImGui::TextColored(c.text_secondary, ICON_LC_LOADER "  Loading the scenario...");
@@ -169,13 +196,27 @@ void FHShell::DrawScenarioOpen()
         ImGui::TextColored(c.text_secondary, "Runs here as");
         ImGui::SameLine(110.0f * s);
         ImGui::TextUnformatted((e.tool_id + (e.args_text.empty()? "" : ": " + e.args_text)).c_str());
+        // the user's own data on the website (uploaded files, results of earlier runs): not in a shared scenario
+        if(!e.own_data.empty())
+        {
+            std::string own;
+            for(const std::string & k : e.own_data) own += (own.empty()? "" : ", ") + k;
+            ImGui::Spacing();
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(c.warning, ICON_LC_TRIANGLE_ALERT "  This scenario used data of its own on the website (%s): uploaded files "
+                               "or the results of an earlier run do not come with a shared scenario. Here the global data are used for them.",
+                               own.c_str());
+            ImGui::PopTextWrapPos();
+        }
         // what the website set that the program does not take over: said, not hidden
         std::string other;
         if(e.json_body.is_object())
         {
             for(auto it = e.json_body.begin(); it != e.json_body.end(); ++it)
             {
-                if(!UsedHere(it.key())) other += (other.empty()? "" : ", ") + it.key();
+                if(UsedHere(it.key())) continue;
+                if(std::find(e.own_data.begin(),e.own_data.end(),it.key()) != e.own_data.end()) continue;
+                other += (other.empty()? "" : ", ") + it.key();
             }
         }
         if(!other.empty())

@@ -1542,6 +1542,12 @@ void FHShell::DrawRibbonHome()
     {
         OpenProjectDialog(1);
     }
+    // a scenario shared on the hazard web tools of fastflood.org (Share there, then its link here): fetched, shown, run
+    // here with the data of the program (fhscenariolink.cpp)
+    if(FHUI::RibbonButton(ICON_LC_LINK,"Open shared",false,"Open a simulation shared on the hazard web tools of fastflood.org: paste its link (or its id), see what it is, and run it here with the global data"))
+    {
+        AskScenarioLink();
+    }
     FHUI::RibbonGroupEnd("Project");
     FHUI::RibbonGroupBegin();
     if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors and tables (any format GDAL reads)","open").c_str()))

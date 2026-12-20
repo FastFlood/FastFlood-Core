@@ -92,6 +92,7 @@ bool FFApp::Frame()
 #include <emscripten/emscripten.h>
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "../../visualization/uicommands.h"
 
 // whether the pointer was on a text field in the last frame (for the keyboard of a phone, see FHPageFrame)
 static int g_FHTextUnderPointer = 0;
@@ -127,6 +128,13 @@ static void FHPageFrame(void * app)
 // at the end of a tap (wasm/app/touch.js): whether the finger is on a text field. A frame is drawn first, so the
 // interface has seen where the finger is (a quick tap ends before the next frame of the display); the page then gives
 // its hidden field the focus during the touch itself, the only moment a phone opens its keyboard for a page
+// a link to a scenario of fastflood.org from the page (wasm/app/links.js: the fasthazard:// links the Android app gets,
+// MainActivity): shown by the window as any link (uicommands.h UIOpenLink; checked there, fhlink::Parse)
+extern "C" EMSCRIPTEN_KEEPALIVE void fhOpenLink(const char * link)
+{
+    if(link != nullptr) UIOpenLink(link);
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE int fhTextUnderPointer()
 {
     if(g_FHPageApp != nullptr)
