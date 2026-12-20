@@ -388,13 +388,13 @@ inline void SystemErase(const std::string & name)
 
 inline bool SystemStoreThere()
 {
-    return MAIN_THREAD_EM_ASM_INT({ return (typeof window !== 'undefined' && window.fhSecrets)? 1 : 0; }) != 0;
+    return MAIN_THREAD_EM_ASM_INT({ return (typeof window !== "undefined" && window.fhSecrets)? 1 : 0; }) != 0;
 }
 
 inline bool SystemStore(const std::string & name, const std::string & value)
 {
     return MAIN_THREAD_EM_ASM_INT({
-        if (typeof window === 'undefined' || !window.fhSecrets) return 0;
+        if (typeof window === "undefined" || !window.fhSecrets) return 0;
         return window.fhSecrets.store(UTF8ToString($0), UTF8ToString($1)) ? 1 : 0;
     }, name.c_str(), value.c_str()) != 0;
 }
@@ -402,9 +402,9 @@ inline bool SystemStore(const std::string & name, const std::string & value)
 inline bool SystemLoad(const std::string & name, std::string & value)
 {
     char * v = (char *)(uintptr_t)MAIN_THREAD_EM_ASM_INT({
-        if (typeof window === 'undefined' || !window.fhSecrets) return 0;
+        if (typeof window === "undefined" || !window.fhSecrets) return 0;
         const v = window.fhSecrets.load(UTF8ToString($0));
-        return (typeof v === 'string' && v.length > 0) ? stringToNewUTF8(v) : 0;
+        return (typeof v === "string" && v.length > 0) ? stringToNewUTF8(v) : 0;
     }, name.c_str());
     if(v == nullptr)
     {
@@ -419,7 +419,7 @@ inline bool SystemLoad(const std::string & name, std::string & value)
 inline void SystemErase(const std::string & name)
 {
     MAIN_THREAD_EM_ASM({
-        if (typeof window !== 'undefined' && window.fhSecrets) window.fhSecrets.erase(UTF8ToString($0));
+        if (typeof window !== "undefined" && window.fhSecrets) window.fhSecrets.erase(UTF8ToString($0));
     }, name.c_str());
 }
 

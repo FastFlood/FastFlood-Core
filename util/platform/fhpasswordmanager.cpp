@@ -27,15 +27,17 @@ std::map<int,Done> g_waiting;
 int g_next = 0;
 }
 
+// (the code of the page in EM_ASM is an argument of a macro: double quotes only, and no comma outside parentheses)
+
 bool Available()
 {
-    return MAIN_THREAD_EM_ASM_INT({ return (typeof window !== 'undefined' && window.fhPasswords && window.fhPasswords.available) ? 1 : 0; }) != 0;
+    return MAIN_THREAD_EM_ASM_INT({ return (typeof window !== "undefined" && window.fhPasswords && window.fhPasswords.available) ? 1 : 0; }) != 0;
 }
 
 std::string StoreName()
 {
     char * v = (char *)(uintptr_t)MAIN_THREAD_EM_ASM_INT({
-        return (typeof window !== 'undefined' && window.fhPasswords) ? stringToNewUTF8(window.fhPasswords.name || '') : 0;
+        return (typeof window !== "undefined" && window.fhPasswords) ? stringToNewUTF8(window.fhPasswords.name || "") : 0;
     });
     std::string name = v != nullptr? std::string(v) : std::string();
     std::free(v);
@@ -57,13 +59,11 @@ void Get(Done done)
     }
     // (the answer comes later, from the page: fhPasswordAnswer below)
     MAIN_THREAD_ASYNC_EM_ASM({
-        const answer = (u, p, e) => {
-            const a = stringToNewUTF8(u || ''), b = stringToNewUTF8(p || ''), c = stringToNewUTF8(e || '');
-            _fhPasswordAnswer($0, a, b, c);
-        };
-        if (!window.fhPasswords || !window.fhPasswords.available) { answer('', '', 'No password manager here'); return; }
-        window.fhPasswords.get().then((r) => answer(r ? r.id : '', r ? r.password : '', ''),
-                                      (e) => answer('', '', String((e && e.message) || e || 'The password manager did not answer')));
+        const id = $0;
+        const answer = (u) => (p) => (e) => _fhPasswordAnswer(id, stringToNewUTF8(u || ""), stringToNewUTF8(p || ""), stringToNewUTF8(e || ""));
+        if (!window.fhPasswords || !window.fhPasswords.available) { answer("")("")("No password manager here"); return; }
+        window.fhPasswords.get().then((r) => answer(r ? r.id : "")(r ? r.password : "")(""),
+                                      (x) => answer("")("")(String((x && x.message) || x || "The password manager did not answer")));
     }, id);
 }
 
