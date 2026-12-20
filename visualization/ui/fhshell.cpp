@@ -450,7 +450,7 @@ bool FHShell::ScreenToLonLat(const ImVec2 & p, double & lon, double & lat)
     {
         return false;
     }
-    float ratio = std::max(0.1f,m_Window->pixelRatio());
+    const float ratio = m_Window->InterfacePerWidgetPixel();
     double x,y;
     if(!mw->ScreenToMapView((p.x - m_MapMin.x)/ratio,(p.y - m_MapMin.y)/ratio,x,y))
     {
@@ -467,7 +467,7 @@ bool FHShell::LonLatToScreen(double lon, double lat, ImVec2 & p)
     {
         return false;
     }
-    float ratio = std::max(0.1f,m_Window->pixelRatio());
+    const float ratio = m_Window->InterfacePerWidgetPixel();
     p = ImVec2(m_MapMin.x + (float)(px * ratio),m_MapMin.y + (float)(py * ratio));
     return true;
 }
@@ -527,7 +527,7 @@ void FHShell::DrawTileGrids()
         }else
         {
         //the zoom level of the view
-        double res = (vx1 - vx0) / (double)(px_w / std::max(0.1f,m_Window->pixelRatio()));
+        double res = (vx1 - vx0) / (double)(px_w / m_Window->InterfacePerWidgetPixel());
         int z = ti.min_zoom;
         double best = 1e300;
         for(int tz = ti.min_zoom; tz <= std::min(ti.max_zoom,30); tz++)
@@ -2478,7 +2478,6 @@ void FHShell::DrawMapControls()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,8.0f * s);
     ImGui::Begin("##zoom",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
     Ref<MapWidget> mw = m_Window->GetMapWidget();
-    float ratio = std::max(0.1f,m_Window->pixelRatio());
     if(FHUI::IconButton(ICON_LC_PLUS,"Zoom in",false,bs))
     {
         mw->ZoomAt(0.5,mw->size()[0] * 0.5,mw->size()[1] * 0.5,true);
@@ -2508,7 +2507,6 @@ void FHShell::DrawMapControls()
     }
     ImGui::End();
     ImGui::PopStyleVar(3);
-    (void)ratio;
 
     //scale bar (bottom left)
     double lon0,lat0,lon1,lat1;

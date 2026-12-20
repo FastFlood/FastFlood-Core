@@ -5,6 +5,7 @@
 
 #if FF_HAS_VISUAL
 
+#include <algorithm>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -214,6 +215,17 @@ public:
     // transforms between the projection of the map and longitude/latitude
     bool MapToWGS84(double x, double y, double & lon, double & lat);
     bool WGS84ToMap(double lon, double lat, double & x, double & y);
+    // the pixels of the interface (ImGui: the rectangle of the map, the mouse) in one pixel of the widgets (the map
+    // widget): the ratio of the framebuffer to the window on a desktop; in a page (and the Android app) both count in
+    // pixels of the page, the framebuffer has devicePixelRatio times more
+    float InterfacePerWidgetPixel() const
+    {
+#if defined(__EMSCRIPTEN__)
+        return 1.0f;
+#else
+        return std::max(0.1f,pixelRatio());
+#endif
+    }
     GLFWwindow * GLFW() { return m_Window; }
 
 private:

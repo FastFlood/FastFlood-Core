@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include "test_helpers.h"
 #include "app/ft_cli/ft_mainclifunc.h"
+#include <filesystem>
 
 // the fasttsunami command line program (ftmainclifunc, the same function as fasttsunami.exe): the options, the
 // scenarios of a place, runs offline on an island (a crater in the sea, a displacement map) with the frames
@@ -112,6 +113,53 @@ TEST(FasttsunamiCLISuite, NoSourceFails)
     int r = RunProgram({"-sim","-dem",Island(dir),"-bathy","100"});
     FHTestOffline() = false;
     EXPECT_LT(r,0);
+}
+
+// a raster on the web is read with the curl of the program (not every GDAL has curl): of a cloud optimized GeoTIFF only
+// the window over the area, of another raster the whole file; both the cells of the raster, without missing values
+TEST(FasttsunamiCLISuite, BathymetryOfARasterOnTheWeb)
+{
+    std::string dir = FHTestDir("fasttsunami_webraster");
+    // a sea floor of 2 x 2 degrees at 0.01 degrees: the depth is the column number
+    const int n = 200;
+    std::unique_ptr<GeoMapf> b(new GeoMapf(MaskedRaster<float>(n,n,40.0,140.0,0.01,-0.01),GeoProjection::GetFromEPSG(4326).GetWKT(),""));
+    for(int r = 0; r < n; r++) for(int c = 0; c < n; c++) b->data[r][c] = -(float)(c);
+    std::string plain = FHTestWrite(b.get(),dir,"plain.tif");
+    std::string cog = dir + "/cog.tif";
+    {
+        GDALDatasetH src = GDALOpen(plain.c_str(),GA_ReadOnly);
+        ASSERT_NE(src,nullptr);
+        char ** opt = CSLAddString(nullptr,"BLOCKSIZE=64");
+        GDALDatasetH out = GDALCreateCopy(GDALGetDriverByName("COG"),cog.c_str(),src,FALSE,opt,nullptr,nullptr);
+        CSLDestroy(opt);
+        ASSERT_NE(out,nullptr);
+        GDALClose(out);
+        GDALClose(src);
+    }
+    // the area: half a degree in the middle
+    GeoMapf area(MaskedRaster<float>(10,10,39.25,140.75,0.05,-0.05),GeoProjection::GetFromEPSG(4326).GetWKT(),"");
+    for(const std::string & f : {cog,plain})
+    {
+        std::string why;
+        // a file:// address (on Windows file:///C:/...)
+        std::string path = std::filesystem::absolute(f).generic_string();
+        GDALDatasetH h = FTOpenWebRaster("file://" + std::string(path.front() == '/'? "" : "/") + path,area,why);
+        ASSERT_NE(h,nullptr) << f << ": " << why;
+        int nc = GDALGetRasterXSize(h), nr = GDALGetRasterYSize(h);
+        double gt[6];
+        GDALGetGeoTransform(h,gt);
+        if(f == cog)
+        {
+            // the window only (and a margin of 3 cells): 50 + 6 cells (one more where the edge is on a cell edge)
+            EXPECT_TRUE(nc >= 56 && nc <= 58) << nc;
+            EXPECT_TRUE(nr >= 56 && nr <= 58) << nr;
+        }
+        std::vector<float> v((size_t)(nc) * nr);
+        ASSERT_EQ(GDALRasterIO(GDALGetRasterBand(h,1),GF_Read,0,0,nc,nr,v.data(),nc,nr,GDT_Float32,0,0),CE_None);
+        int c0 = (int)(std::lround((gt[0] - 140.0) / 0.01));
+        for(int r = 0; r < nr; r++) for(int c = 0; c < nc; c++) ASSERT_EQ(v[(size_t)(r) * nc + c],-(float)(c0 + c)) << f << " " << r << " " << c;
+        GDALClose(h);
+    }
 }
 
 // with a key: an earthquake of Mw 8 on the Japan Trench off a stretch of the coast of Sendai, the elevation model and the

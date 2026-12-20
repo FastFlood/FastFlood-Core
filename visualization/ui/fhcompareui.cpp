@@ -410,7 +410,7 @@ void FHShell::DrawCompareDifferenceSettings()
     if(st.stats.valid)
     {
         double lon0,lat0,lon1,lat1,lon2,lat2;
-        float ratio = std::max(0.1f,m_Window->pixelRatio());
+        const float ratio = m_Window->InterfacePerWidgetPixel();
         ImVec2 mc(0.5f * (m_MapMin.x + m_MapMax.x),0.5f * (m_MapMin.y + m_MapMax.y));
         double px_m2 = std::nan("");
         if(ScreenToLonLat(mc,lon0,lat0) && ScreenToLonLat(ImVec2(mc.x + 100.0f * ratio,mc.y),lon1,lat1) && ScreenToLonLat(ImVec2(mc.x,mc.y + 100.0f * ratio),lon2,lat2))
@@ -466,7 +466,7 @@ void FHShell::DrawCompareOverlay()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
-    float ratio = std::max(0.1f,m_Window->pixelRatio());
+    const float ratio = m_Window->InterfacePerWidgetPixel();
     float mw_w = m_MapMax.x - m_MapMin.x, mw_h = m_MapMax.y - m_MapMin.y;
     ImDrawList * dl = ImGui::GetBackgroundDrawList();
     dl->PushClipRect(m_MapMin,m_MapMax,true);

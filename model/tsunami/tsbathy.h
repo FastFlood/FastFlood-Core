@@ -5,8 +5,8 @@
  * The sea floor of a tsunami model: global bathymetry merged with the elevation of the land.
  *
  *  - ETOPO 2022 (NOAA NCEI, 15 arc seconds, bedrock and ice surface relief of land and sea, GeoTIFF tiles of 15 x 15
- *    degrees named by their north-west corner): the tiles of an area are read over the network as windows (GDAL
- *    /vsicurl/, nothing else is downloaded) and warped onto the grid of the model (cubic). The address can be another
+ *    degrees named by their north-west corner): the tiles of an area are read over the network as windows (the blocks
+ *    of the cloud optimized GeoTIFFs over the area, nothing else is downloaded) and warped onto the grid of the model. The address can be another
  *    copy of the tiles (a mirror, a folder): -bathyurl with {NS}{lat}{EW}{lon}, or any raster (GEBCO, a survey) with
  *    -bathy
  *  - the merge with the elevation of the land (one's own model, a downloaded one): where the elevation is a value above

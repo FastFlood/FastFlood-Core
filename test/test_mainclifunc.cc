@@ -57,5 +57,8 @@ TEST(MainCliFuncSuite, AutoForecastSimulation) {
 
     int result = MainCLIFunc(argc, argv);
 
-    EXPECT_TRUE(result == 0 || result == -1);
+    // the run ends (0), or ends with an error (1) when the forecast of these days is not on the server (yet): data, not
+    // a fault of the program. Stopped or refused arguments (-1) are a fault
+    if(result == 1) GTEST_SKIP() << "no forecast on the server now";
+    EXPECT_EQ(result,0);
 }
