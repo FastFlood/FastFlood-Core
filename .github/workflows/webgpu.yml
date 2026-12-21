@@ -31,7 +31,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Libraries, software GPU, shader tools
         run: |
@@ -53,7 +53,7 @@ jobs:
           ls -R wgpu | head -20
 
       - name: naga
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/naga
           key: naga-cli-31
@@ -63,7 +63,7 @@ jobs:
       - name: The WGSL of the solver is current
         run: python3 tools/gpu/make_wgsl.py --check
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .ccache
           key: ccache-webgpu-${{ github.sha }}
