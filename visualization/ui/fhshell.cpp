@@ -63,6 +63,8 @@ float FHScreenUIScale(GLFWwindow * win);
 
 FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_Window(window), m_GLFW(glfw), m_NVG(nvg)
 {
+    // the back of the device or the browser (uicommands.h)
+    GetBackReceiver() = [this](bool go) { return go? Back() : CanGoBack(); };
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImPlot::CreateContext();
@@ -209,6 +211,7 @@ float FHScreenUIScale(GLFWwindow * win)
 
 FHShell::~FHShell()
 {
+    GetBackReceiver() = nullptr;
     if(m_Sim)
     {
         m_Sim->Stop();
@@ -896,18 +899,12 @@ void FHShell::FrameContents()
     m_RibbonHeight = m_Small? TabHeight() + 42.0f * s : 116.0f * s;
     m_StatusHeight = (m_Small? 24.0f : 28.0f) * s;
     // (the script editor and the agent beside the map: not on a narrow screen, where they cover it)
-    float editor_w = m_Sheet? 0.0f : (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
+    float editor_w = m_FullPage? 0.0f : (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
     //the map: everything between the ribbon and the status bar, left of the script editor
     m_MapMin = ImVec2(0.0f,m_RibbonHeight);
     m_MapMax = ImVec2(std::max(100.0f,io.DisplaySize.x - editor_w),std::max(m_RibbonHeight + 50.0f,io.DisplaySize.y - m_StatusHeight));
-    // a panel as a sheet: the map above it
-    m_SheetHeight = 0.0f;
-    if(m_Sheet && m_Drawer != Drawer::None)
-    {
-        float mh = m_MapMax.y - m_MapMin.y;
-        m_SheetHeight = std::clamp(m_SheetFrac * mh,std::min(160.0f * s,mh * 0.5f),std::max(mh - 110.0f * s,mh * 0.5f));
-        m_MapMax.y -= m_SheetHeight;
-    }
+    // (the pages a panel came from: only while it is a page)
+    if(m_Drawer == Drawer::None || !m_FullPage) m_DrawerBack.clear();
     TouchScroll();
 
     UpdateRuns();
@@ -938,6 +935,9 @@ void FHShell::FrameContents()
     DrawStatusBar();
     // an export of the map as on the screen: one frame without the panels
     bool clean = ExportHidesPanels();
+    // a page over the screen (a panel or the layers on a small screen): what is on the map is under it, not drawn
+    const bool page = m_FullPage && !PageHidden() && (m_Drawer != Drawer::None || m_ShowLayers);
+    const bool map_ui = !clean && !page;
     if(m_ShowEditor && !clean)
     {
         DrawEditor();
@@ -946,21 +946,22 @@ void FHShell::FrameContents()
     {
         DrawAgent();
     }
-    if(!clean)
+    if(map_ui)
     {
         DrawMapControls();
     }
     // the comparison: its labels and divider also in an export as on the screen, its bar not
     DrawCompareOverlay();
-    if(!clean)
+    if(map_ui)
     {
         DrawCompareBar();
     }
-    if(m_ShowLegend)
+    if(m_ShowLegend && !page)
     {
         DrawLegend();
     }
-    if(m_ShowLayers && !clean)
+    // (the layers as a page under the page of a panel: not drawn)
+    if(m_ShowLayers && !clean && !(m_FullPage && m_Drawer != Drawer::None))
     {
         DrawLayers();
     }
@@ -976,13 +977,16 @@ void FHShell::FrameContents()
     DrawCreateDataModal();
     m_FilePicker.DrawModal();
     DrawProbeTable();
-    if(m_ShowSeries)
+    if(m_ShowSeries && !page)
     {
         DrawTimeSeries();
     }
-    DrawLayerTools();
-    DrawMeasureTool();
-    DrawSelection();
+    if(!page)
+    {
+        DrawLayerTools();
+        DrawMeasureTool();
+        DrawSelection();
+    }
     DrawServices();
     DrawOpenData();
     DrawWeather();
@@ -992,8 +996,9 @@ void FHShell::FrameContents()
     DrawShortcuts();
     DrawPalette();
     DrawStructure();
-    if(!clean) DrawNotices();
-    if(!clean) DrawResultCard();
+    if(map_ui) DrawNotices();
+    if(map_ui) DrawResultCard();
+    else m_ResultDockHeight = 0.0f;
     TrackStyles();
     UpdateRecent();
     DrawDocs();
@@ -1004,7 +1009,7 @@ void FHShell::FrameContents()
         m_CrashChecked = true;
         CheckCrashReports();
     }
-    if(m_ShowSourceChart)
+    if(m_ShowSourceChart && !page)
     {
         DrawSourceChart();
     }
@@ -1013,7 +1018,7 @@ void FHShell::FrameContents()
         DrawStart();
     }
     DrawMapContextMenu();
-    DrawFeatureCard();
+    if(!page) DrawFeatureCard();
     if(!m_TableData.empty())
     {
         DrawAttributeTable();
@@ -1038,6 +1043,18 @@ void FHShell::FrameContents()
 
     m_WantMouse = io.WantCaptureMouse;
     m_WantKeyboard = io.WantCaptureKeyboard || io.WantTextInput;
+#if defined(__EMSCRIPTEN__)
+    // the back of the browser closes the pages of a small screen (wasm/app/back.js keeps an entry in the history of the
+    // page while one is open); on a large screen it leaves the page, as before
+    {
+        int page_back = m_FullPage && CanGoBack()? 1 : 0;
+        if(page_back != m_PageBackState)
+        {
+            m_PageBackState = page_back;
+            EM_ASM({ if(window.fhBackState) window.fhBackState($0); },page_back);
+        }
+    }
+#endif
 
     //popups, menus and dialogs stay inside the window (one that opens near an edge, or grows, is moved back in)
     {
@@ -2510,7 +2527,7 @@ void FHShell::DrawMapControls()
 
     //scale bar (bottom left)
     double lon0,lat0,lon1,lat1;
-    ImVec2 a(m_MapMin.x + 20.0f * s,m_MapMax.y - 20.0f * s);
+    ImVec2 a(m_MapMin.x + 20.0f * s,MapBottom() - 20.0f * s);
     float probe = 100.0f * s;
     if(ScreenToLonLat(ImVec2(a.x,a.y),lon0,lat0) && ScreenToLonLat(ImVec2(a.x + probe,a.y),lon1,lat1))
     {
@@ -2557,7 +2574,7 @@ void FHShell::DrawMapControls()
             float wrap = one <= beside? 0.0f : std::max(120.0f * s,right - m_MapMin.x - 32.0f * s);
             ImVec2 ts = f->CalcTextSizeA(ImGui::GetFontSize(),FLT_MAX,wrap,att.c_str());
             float lift = one <= beside? 0.0f : 46.0f * s;
-            ImVec2 p(right - ts.x - 10.0f * s,m_MapMax.y - ts.y - 6.0f * s - lift);
+            ImVec2 p(right - ts.x - 10.0f * s,MapBottom() - ts.y - 6.0f * s - lift);
             fg->AddRectFilled(ImVec2(p.x - 6.0f * s,p.y - 2.0f * s),ImVec2(p.x + ts.x + 6.0f * s,p.y + ts.y + 2.0f * s),ImGui::ColorConvertFloat4ToU32(ImVec4(c.surface.x,c.surface.y,c.surface.z,0.75f)),3.0f * s);
             fg->AddText(f,ImGui::GetFontSize(),p,ImGui::ColorConvertFloat4ToU32(c.text_secondary),att.c_str(),nullptr,wrap);
             ImGui::PopFont();
@@ -2695,6 +2712,14 @@ void FHShell::DrawMapControls()
         if(m_MapTool == MapTool::DrawStructure) hint = ICON_LC_BRIDGE "   Click the points of the structure, double click ends it    Esc to stop";
         if(m_MapTool == MapTool::DrawSource) hint = ICON_LC_MOUNTAIN "   Click the corners of the source area, double click closes it    Esc to stop";
         if(m_MapTool == MapTool::EditVector) hint = ICON_LC_PENCIL "   Editing shapes    right button and wheel: move the map    Esc to stop";
+        // (a finger: no Escape, no mouse buttons; the cross of the bar stops it, as the back of the device does)
+        std::string hint_text = hint;
+        if(FHUI::Touch())
+        {
+            size_t cut = std::min(hint_text.find("    Esc"),hint_text.find("    Left button"));
+            cut = std::min(cut,hint_text.find("    right button"));
+            if(cut != std::string::npos) hint_text.erase(cut);
+        }
         //a bar with the hint and a button that stops the tool (a window, so a click on it does not go to the map)
         float cx = (m_MapMin.x + right) * 0.5f;
         ImGui::SetNextWindowPos(ImVec2(cx,m_MapMin.y + 12.0f * s),ImGuiCond_Always,ImVec2(0.5f,0.0f));
@@ -2706,7 +2731,7 @@ void FHShell::DrawMapControls()
         ImGui::Begin("##maptoolhint",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing);
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(hint);
+        ImGui::TextUnformatted(hint_text.c_str());
         ImGui::SameLine(0.0f,12.0f * s);
         ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered,ImVec4(c.surface.x,c.surface.y,c.surface.z,0.18f));
@@ -2739,7 +2764,7 @@ void FHShell::DrawToasts()
     {
         m_Toasts.pop_front();
     }
-    float y = m_MapMax.y - 16.0f * s;
+    float y = MapBottom() - 16.0f * s;
     float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
 
     //work with a progress (opening files, the display caches of large layers): a card with a bar and the time left,
@@ -2988,8 +3013,8 @@ float FHShell::TabHeight() const
 }
 
 // the layout for the size of the window and the kind of screen: the setting "InterfaceLayout" (auto, full, compact),
-// automatic: small below about 900 x 600 (in units of the interface) or on a phone, a sheet for the panels when the map
-// is narrow
+// automatic: small below about 900 x 600 (in units of the interface) or on a phone; the panels pages over the screen
+// on a touch screen and when the window is narrow or low
 void FHShell::LayoutForScreen()
 {
     ImGuiIO & io = ImGui::GetIO();
@@ -3012,7 +3037,7 @@ void FHShell::LayoutForScreen()
     if(m_Small && mode == "auto" && (w < 940.0f || h < 640.0f)) small = true;
     m_Small = small;
     FHUI::SetCompact(small);
-    m_Sheet = small && w < 760.0f && h > w * 0.9f;
+    m_FullPage = small && (FHUI::Touch() || w < 760.0f || h < 520.0f);
 }
 
 // on a touch screen a swipe over a list or a panel scrolls it, as on a phone: a drag that goes mostly up or down, also
@@ -4332,8 +4357,8 @@ void FHShell::DrawLegend()
     }
     //a card above the scale bar
     float w = 220.0f * s;
-    float x0 = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 14.0f * s;
-    float y1 = m_MapMax.y - 52.0f * s;
+    float x0 = m_MapMin.x + LayersOnSide() + 14.0f * s;
+    float y1 = MapBottom() - 52.0f * s;
     ImGui::SetNextWindowPos(ImVec2(x0,y1),ImGuiCond_Always,ImVec2(0.0f,1.0f));
     ImGui::SetNextWindowSize(ImVec2(w,0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(10.0f * s,8.0f * s));

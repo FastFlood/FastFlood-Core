@@ -199,6 +199,15 @@ inline std::function<void(const std::string &)> & GetLinkReceiver()
     return f;
 }
 
+// the back of the device or the browser (the Android app, the page, app/fh/app.cpp): the interface closes what is open on
+// top of the map. go: do it (true when something closed), else only whether something would. Set by the interface,
+// called on the thread of the window
+inline std::function<bool(bool go)> & GetBackReceiver()
+{
+    static std::function<bool(bool)> f;
+    return f;
+}
+
 // --- running functions on the thread of the window ----------------------------------------------------------------------
 
 class UIInvokeQueue

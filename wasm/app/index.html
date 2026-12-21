@@ -31,6 +31,7 @@ if (window.fhAndroid) window.coi = { shouldRegister: () => false };
 <script src="touch.js"></script>
 <script src="secure.js"></script>
 <script src="links.js"></script>
+<script src="back.js"></script>
 <script src="models.js"></script>
 <div class="start" id="start">
   <div>
@@ -250,9 +251,6 @@ function fhWebRoute() {
   if (meta && meta.content) route.FH_WEB_PROXY = meta.content;
   return route;
 }
-
-// the Back key of the Android app (MainActivity.kt): to the program, which closes what is open
-window.fhBack = () => { if (Module._fhBack) Module._fhBack(); };
 
 async function fhLoad() {
   // (the remembered session comes from the Android app first: the program restores it as it starts, secure.js)

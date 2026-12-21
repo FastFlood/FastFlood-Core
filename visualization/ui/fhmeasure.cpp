@@ -266,7 +266,7 @@ void FHShell::DrawMeasureTool()
     {
         result = pts.size() >= 2? "Distance " + FHMeasureLength(total) : std::string("Click two or more points");
     }
-    float left = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f);
+    float left = m_MapMin.x + LayersOnSide();
     float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f);
     ImGui::SetNextWindowPos(ImVec2((left + right) * 0.5f,m_MapMin.y + 12.0f * s),ImGuiCond_Always,ImVec2(0.5f,0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,8.0f * s);

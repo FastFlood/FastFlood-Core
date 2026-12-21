@@ -947,7 +947,7 @@ void FHShell::DrawTimeSeries()
     }
 
     ImVec2 size(480.0f * s,250.0f * s);
-    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 16.0f * s,m_MapMax.y - 56.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
+    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 16.0f * s,MapBottom() - 56.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
     FHUI::CapNextWindow();
     ImGui::SetNextWindowSize(size);
     ImGui::Begin("##series",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);

@@ -166,7 +166,7 @@ void FHShell::DrawSourceChart()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 16.0f * s,m_MapMax.y - 56.0f * s),ImGuiCond_Appearing,ImVec2(0.0f,1.0f));
+    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 16.0f * s,MapBottom() - 56.0f * s),ImGuiCond_Appearing,ImVec2(0.0f,1.0f));
     FHUI::CapNextWindow();
     ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(520.0f * s,280.0f * s)),ImGuiCond_Appearing);
     bool open = true;

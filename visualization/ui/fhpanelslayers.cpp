@@ -1100,10 +1100,16 @@ void FHShell::DrawLayers()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     float h = m_MapMax.y - m_MapMin.y;
+    // a page over the screen on a phone or a small window (out of the way while a map tool waits for the map), else at
+    // the left side of the map
+    const bool page = m_FullPage;
+    if(PageHidden()) return;
     // (on a small screen it leaves some of the map)
-    if(m_Small) m_LayersWidth = std::min(m_LayersWidth,std::max(220.0f * s,(m_MapMax.x - m_MapMin.x) * 0.85f));
-    ImGui::SetNextWindowPos(m_MapMin);
-    ImGui::SetNextWindowSize(ImVec2(m_LayersWidth,h));
+    if(m_Small && !page) m_LayersWidth = std::min(m_LayersWidth,std::max(220.0f * s,(m_MapMax.x - m_MapMin.x) * 0.85f));
+    const float lw = page? ImGui::GetIO().DisplaySize.x : m_LayersWidth;
+    if(page) h = ImGui::GetIO().DisplaySize.y;
+    ImGui::SetNextWindowPos(page? ImVec2(0,0) : m_MapMin);
+    ImGui::SetNextWindowSize(ImVec2(lw,h));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,12.0f * s));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
@@ -1112,18 +1118,26 @@ void FHShell::DrawLayers()
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(3);
     ImVec2 wp = ImGui::GetWindowPos();
-    ImGui::GetWindowDrawList()->AddLine(ImVec2(wp.x + m_LayersWidth - 1,wp.y),ImVec2(wp.x + m_LayersWidth - 1,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
+    if(!page) ImGui::GetWindowDrawList()->AddLine(ImVec2(wp.x + lw - 1,wp.y),ImVec2(wp.x + lw - 1,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
+    else if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
     bool panel_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
 
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(c.accent,"%s",ICON_LC_LAYERS);
+    // (a page: the arrow back to the map instead of the icon, and no close button)
+    if(page)
+    {
+        if(FHUI::IconButton(ICON_LC_ARROW_LEFT,"Back to the map",false,ImGui::GetFrameHeight()) || PageSwipedBack()) m_ShowLayers = false;
+    }else
+    {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(c.accent,"%s",ICON_LC_LAYERS);
+    }
     ImGui::SameLine(0,10.0f * s);
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Layers");
     ImGui::PopFont();
     float bs = ImGui::GetFrameHeight();
-    ImGui::SameLine(m_LayersWidth - 4.0f * bs - 26.0f * s);
+    ImGui::SameLine(lw - (page? 3.0f : 4.0f) * bs - (page? 20.0f : 26.0f) * s);
     // the legend is of the map, not of a layer: here, not in the style of every layer
     if(FHUI::IconButton(ICON_LC_LIST,m_ShowLegend? "Hide the legend (the colors and the value at the cursor, on the map)" : "Show the legend (the colors and the value at the cursor, on the map)",m_ShowLegend,bs))
     {
@@ -1186,10 +1200,13 @@ void FHShell::DrawLayers()
         m_OpenWebLayer = false;
         ImGui::OpenPopup("##weblayer");
     }
-    ImGui::SameLine(0,4.0f * s);
-    if(FHUI::IconButton(ICON_LC_X,"Close (Ctrl+L)",false,bs))
+    if(!page)
     {
-        m_ShowLayers = false;
+        ImGui::SameLine(0,4.0f * s);
+        if(FHUI::IconButton(ICON_LC_X,"Close (Ctrl+L)",false,bs))
+        {
+            m_ShowLayers = false;
+        }
     }
     ImGui::Spacing();
 

@@ -676,7 +676,7 @@ void FHShell::DrawWeather()
     //--- the window: at the bottom of the map, as a timeline ---
     float mw = m_MapMax.x - m_MapMin.x;
     float ww = std::min(mw - 24.0f * s,860.0f * s);
-    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 0.5f * mw,m_MapMax.y - 12.0f * s),ImGuiCond_Appearing,ImVec2(0.5f,1.0f));
+    ImGui::SetNextWindowPos(ImVec2(m_MapMin.x + 0.5f * mw,MapBottom() - 12.0f * s),ImGuiCond_Appearing,ImVec2(0.5f,1.0f));
     ImGui::SetNextWindowSize(ImVec2(ww,0.0f),ImGuiCond_Appearing);
     if(!ImGui::Begin(ICON_LC_CLOUD_SUN "  Weather forecast###weather",&m_WeatherOpen,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {

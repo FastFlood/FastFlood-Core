@@ -16,6 +16,13 @@ void FHShell::ShowDrawer(Drawer d)
     {
         d = Drawer::None;
     }
+    // a page opened from another page: Back goes to it
+    if(d == Drawer::None) m_DrawerBack.clear();
+    else if(m_FullPage && m_Drawer != Drawer::None && m_Drawer != Drawer::Account && m_Drawer != d)   // (the account: a tab of the settings)
+    {
+        m_DrawerBack.erase(std::remove(m_DrawerBack.begin(),m_DrawerBack.end(),d),m_DrawerBack.end());
+        m_DrawerBack.push_back(m_Drawer);
+    }
     m_Drawer = d;
     if(d != Drawer::None)
     {
@@ -1001,26 +1008,101 @@ void FHShell::MapInput()
     }
     if(ImGui::IsKeyPressed(ImGuiKey_Escape,false) && m_MapTool == MapTool::Navigate && !io.WantTextInput)
     {
-        if(m_ShowShortcuts)
-        {
-            m_ShowShortcuts = false;
-        }else if(!m_SelFeatures.empty())
-        {
-            SetSelection(m_SelLayer,{});
-        }else if(m_MeasureOn && !m_MeasureDrawing)
-        {
-            m_MeasureOn = false;
-        }else if(m_ShowStart)
-        {
-            m_ShowStart = false;
-        }else if(m_ShowSeries)
-        {
-            m_ShowSeries = false;
-        }else if(m_Drawer != Drawer::None)
-        {
-            ShowDrawer(Drawer::None);
-        }
+        CloseTop();
     }
+}
+
+// what is open on top of the map, the last first: Escape closes one at a time
+bool FHShell::CloseTop()
+{
+    if(m_ShowShortcuts)
+    {
+        m_ShowShortcuts = false;
+    }else if(!m_SelFeatures.empty())
+    {
+        SetSelection(m_SelLayer,{});
+    }else if(m_MeasureOn && !m_MeasureDrawing)
+    {
+        m_MeasureOn = false;
+    }else if(m_ShowStart)
+    {
+        m_ShowStart = false;
+    }else if(m_ShowSeries)
+    {
+        m_ShowSeries = false;
+    }else if(m_Drawer != Drawer::None)
+    {
+        DrawerBack();
+    }else
+    {
+        return false;
+    }
+    return true;
+}
+
+// the panel closed; a page: the page it was opened from
+void FHShell::DrawerBack()
+{
+    if(m_FullPage && !m_DrawerBack.empty())
+    {
+        Drawer before = m_DrawerBack.back();
+        m_DrawerBack.pop_back();
+        m_Drawer = before == Drawer::Tool && !m_Form? Drawer::None : before;
+    }else
+    {
+        ShowDrawer(Drawer::None);
+    }
+}
+
+bool FHShell::CanGoBack() const
+{
+    return m_MapTool != MapTool::Navigate || m_ShowShortcuts || !m_SelFeatures.empty() || (m_MeasureOn && !m_MeasureDrawing) ||
+           m_ShowStart || m_ShowSeries || m_Drawer != Drawer::None || (m_FullPage && (m_ShowLayers || m_ResultCard));
+}
+
+bool FHShell::Back()
+{
+    // a map tool: stopped (a page it hid comes back)
+    if(m_MapTool != MapTool::Navigate)
+    {
+        StopMapTool();
+        return true;
+    }
+    if(CloseTop()) return true;
+    // the pages of a small screen: the layers, then the results at the bottom of the map
+    if(m_FullPage && m_ShowLayers)
+    {
+        m_ShowLayers = false;
+        return true;
+    }
+    if(m_FullPage && m_ResultCard)
+    {
+        m_ResultCard = false;
+        return true;
+    }
+    return false;
+}
+
+// a swipe of a finger from the left edge of a page to the right, mostly sideways (the back gesture of a phone where the
+// system has none, a page in a browser): true once, as it is let go far enough
+bool FHShell::PageSwipedBack()
+{
+    ImGuiIO & io = ImGui::GetIO();
+    float s = FHUI::Scale();
+    const bool finger = FHUI::Touch() || io.MouseSource == ImGuiMouseSource_TouchScreen;
+    static bool from_edge = false;
+    if(!finger) { from_edge = false; return false; }
+    if(ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+    {
+        from_edge = io.MouseClickedPos[0].x < 24.0f * s;
+    }
+    if(from_edge && ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+    {
+        from_edge = false;
+        ImVec2 d(io.MousePos.x - io.MouseClickedPos[0].x,io.MousePos.y - io.MouseClickedPos[0].y);
+        return d.x > std::max(90.0f * s,io.DisplaySize.x * 0.25f) && d.x > 2.0f * std::fabs(d.y);
+    }
+    return false;
 }
 
 // --- the drawer ---------------------------------------------------------------------------------------------------------
@@ -1030,20 +1112,30 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     float h = m_MapMax.y - m_MapMin.y;
-    // a sheet below the map on narrow screens, else at the side of the map
-    bool sheet = m_Sheet && m_SheetHeight > 0.0f;
-    if(sheet)
+    ImGuiIO & io = ImGui::GetIO();
+    // a page over the whole screen on a phone or a small window, else at the side of the map
+    const bool page = m_FullPage;
+    if(page)
     {
-        h = m_SheetHeight;
-        ImGui::SetNextWindowPos(ImVec2(m_MapMin.x,m_MapMax.y));
-        ImGui::SetNextWindowSize(ImVec2(m_MapMax.x - m_MapMin.x,h));
+        h = io.DisplaySize.y;
+        ImGui::SetNextWindowPos(ImVec2(0,0));
+        ImGui::SetNextWindowSize(io.DisplaySize);
     }else
     {
         m_DrawerWidth = std::min(m_DrawerWidth,std::max(280.0f * s,(m_MapMax.x - m_MapMin.x) * 0.6f));
         ImGui::SetNextWindowPos(ImVec2(m_MapMax.x - m_DrawerWidth,m_MapMin.y));
         ImGui::SetNextWindowSize(ImVec2(m_DrawerWidth,h));
     }
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,sheet? ImVec2(16.0f * s,14.0f * s) : ImVec2(18.0f * s,14.0f * s));
+    // a page that steps aside while one of its map tools waits for the map (the bar of the tool says what to do there):
+    // an empty window out of sight, the panel keeps its state
+    if(PageHidden())
+    {
+        ImGui::SetNextWindowPos(ImVec2(-10000.0f,-10000.0f));
+        ImGui::SetNextWindowSize(ImVec2(1,1));
+        ImGui::Begin("##drawer",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoFocusOnAppearing);
+        return false;
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,page? ImVec2(16.0f * s,12.0f * s) : ImVec2(18.0f * s,14.0f * s));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
     ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
@@ -1056,29 +1148,10 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     ImGui::PopStyleVar(3);
     ImDrawList * dl = ImGui::GetWindowDrawList();
     ImVec2 wp = ImGui::GetWindowPos();
-    if(sheet)
+    if(page)
     {
-        //a sheet: a shadow above it, a handle in the middle of its top edge, dragged up or down to resize it
-        float ww = ImGui::GetWindowWidth();
-        for(int i = 1; i <= 6; i++)
-        {
-            float a = 0.06f * (1.0f - i/7.0f);
-            ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(wp.x,wp.y - i * s),ImVec2(wp.x + ww,wp.y - (i - 1) * s),ImGui::ColorConvertFloat4ToU32(ImVec4(0,0,0,a)));
-        }
-        dl->AddLine(wp,ImVec2(wp.x + ww,wp.y),ImGui::ColorConvertFloat4ToU32(c.border));
-        ImVec2 cur = ImGui::GetCursorPos();
-        ImGui::SetCursorPos(ImVec2(0,0));
-        ImGui::InvisibleButton("##sheetsize",ImVec2(ww,12.0f * s));
-        bool act = ImGui::IsItemActive();
-        if(ImGui::IsItemHovered() || act) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
-        dl->AddRectFilled(ImVec2(wp.x + ww * 0.5f - 18.0f * s,wp.y + 4.0f * s),ImVec2(wp.x + ww * 0.5f + 18.0f * s,wp.y + 8.0f * s),
-                          ImGui::ColorConvertFloat4ToU32(act? c.accent : c.text_disabled),2.0f * s);
-        if(act)
-        {
-            float total = m_MapMax.y - m_MapMin.y + m_SheetHeight;
-            if(total > 0.0f) m_SheetFrac = std::clamp(m_SheetFrac - ImGui::GetIO().MouseDelta.y / total,0.2f,0.9f);
-        }
-        ImGui::SetCursorPos(ImVec2(cur.x,std::max(cur.y,14.0f * s)));
+        // (a page is above the map and the ribbon: it is brought to the front when it appears)
+        if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
     }else
     {
     //a shadow and a border on the left side
@@ -1104,17 +1177,25 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     ImGui::SetCursorPos(cur);
     }
 
-    //header
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextColored(c.accent,"%s",icon);
-    ImGui::SameLine(0,10.0f * s);
+    //header (a page: the arrow back to the page before it, or to the map, instead of the icon)
     float bs = ImGui::GetFrameHeight();
+    bool back = false;
+    if(page)
+    {
+        back = FHUI::IconButton(ICON_LC_ARROW_LEFT,m_DrawerBack.empty()? "Back to the map" : "Back",false,bs);
+        back = PageSwipedBack() || back;
+    }else
+    {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(c.accent,"%s",icon);
+    }
+    ImGui::SameLine(0,10.0f * s);
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
     ImGui::AlignTextToFramePadding();
     {
         // the title cut to the room left of the help and close buttons, the whole title on hover
         std::string t = fhi18n::Text(title);
-        float room = ImGui::GetWindowWidth() - bs * 2.0f - 24.0f * s - ImGui::GetCursorPosX();
+        float room = ImGui::GetWindowWidth() - bs * (page? 1.0f : 2.0f) - 24.0f * s - ImGui::GetCursorPosX();
         bool cut = ImGui::CalcTextSize(t.c_str()).x > room;
         if(cut)
         {
@@ -1134,22 +1215,31 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
         else if(m_Drawer == Drawer::Adaptation) help = "topic:adaptation";
         else if(m_Drawer == Drawer::Simulation) help = "topic:live-simulation";
         else if(m_Drawer == Drawer::Reference || m_Drawer == Drawer::Console) help = "topic:scripts";
-        ImGui::SameLine(ImGui::GetWindowWidth() - bs * 2.0f - 16.0f * s);
+        ImGui::SameLine(ImGui::GetWindowWidth() - bs * (page? 1.0f : 2.0f) - (page? 12.0f : 16.0f) * s);
         if(FHUI::IconButton(ICON_LC_CIRCLE_HELP,"Help",false,bs))
         {
             OpenDoc(help);
         }
     }
-    ImGui::SameLine(ImGui::GetWindowWidth() - bs - 12.0f * s);
     bool open = true;
-    if(FHUI::IconButton(ICON_LC_X,"Close (Esc)",false,bs))
+    if(!page)
     {
-        open = false;
+        ImGui::SameLine(ImGui::GetWindowWidth() - bs - 12.0f * s);
+        if(FHUI::IconButton(ICON_LC_X,"Close (Esc)",false,bs))
+        {
+            open = false;
+        }
     }
     ImGui::Spacing();
     if(!open)
     {
         m_Drawer = Drawer::None;
+    }
+    // back: the page before it (the panel of this frame is still drawn, the other one the next frame)
+    if(back)
+    {
+        DrawerBack();
+        open = false;
     }
     return open;
 }

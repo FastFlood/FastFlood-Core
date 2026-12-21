@@ -169,15 +169,28 @@ private:
     float m_RibbonHeight = 0.0f;
     float m_TopRightLeft = 0.0f;           // the left edge of the buttons at the right of the tab row, of the last frame
     float m_StatusHeight = 0.0f;
-    // small windows and phones: a ribbon of icons; on narrow ones the panels open as a sheet at the bottom of the map
-    // instead of at its side (m_SheetFrac: its part of the height, dragged by its handle)
+    // small windows and phones: a ribbon of icons; on phones and narrow or low windows the panels (and the layers) are
+    // pages over the whole screen, as in an app: closed by their arrow, the back of the device or the browser, or a swipe
+    // from the left edge (Back). A page steps aside while one of its map tools waits for a drawing or a click on the map
     bool m_Small = false;
-    bool m_Sheet = false;
-    float m_SheetFrac = 0.5f;
-    float m_SheetHeight = 0.0f;
+    bool m_FullPage = false;
     float TabHeight() const;
-    // the panel at the side of the map (not as a sheet below it)
-    bool DrawerOnSide() const { return m_Drawer != Drawer::None && !m_Sheet; }
+    // the panel at the side of the map (not a page over it)
+    bool DrawerOnSide() const { return m_Drawer != Drawer::None && !m_FullPage; }
+    // a page is hidden now: a map tool waits for the map
+    bool PageHidden() const { return m_FullPage && m_MapTool != MapTool::Navigate; }
+    // the pages before the one shown (full page): Back goes to them
+    std::vector<Drawer> m_DrawerBack;
+    // a swipe from the left edge of a page to the right: Back (true at the end of the swipe)
+    bool PageSwipedBack();
+    // the browser knows that Back closes a page (wasm/app/back.js), the state it was told last
+    int m_PageBackState = -1;
+    // the result card docked at the bottom of the map (full page), its height of the last frame: what else is at the
+    // bottom of the map goes above it (MapBottom)
+    float m_ResultDockHeight = 0.0f;
+    float MapBottom() const { return m_MapMax.y - m_ResultDockHeight; }
+    // the width of the layers at the left side of the map (none when they are a page, or closed)
+    float LayersOnSide() const { return m_ShowLayers && !m_FullPage? m_LayersWidth : 0.0f; }
     void LayoutForScreen();
     void TouchScroll();
     ImVec2 m_MapMin = ImVec2(0,0);
@@ -829,7 +842,7 @@ private:
     // the card of the results of the last run (fhguide.cpp): numbers, compare, export, run again, as script
     size_t m_ResultRun = 0;
     bool m_ResultCard = false;
-    bool m_ResultCardFolded = false;   // on a phone (docked below the map): only its header
+    bool m_ResultCardMore = false;     // on a phone (docked below the map): also the layers, controls and files of the results
     float m_ResultFade = 1.0f;
     struct ResultLine { std::string name, kind, text; };
     std::vector<ResultLine> m_ResultLines;
@@ -964,6 +977,13 @@ public:
 
     // actions (also used by the script functions)
     void ShowDrawer(Drawer d);
+    // the back of the device, the browser or the page: closes what is open on top of the map, the last first (a map tool,
+    // a menu, a panel, the page before it); false when nothing was open. CanGoBack: whether Back closes something
+    bool Back();
+    bool CanGoBack() const;
+    // Escape: the last of what is open on top of the map (a menu, a selection, a panel) closed; false when none was
+    bool CloseTop();
+    void DrawerBack();
     bool ShowPanel(const std::string & name);
     // the card of a feature of a vector layer (index of the feature, from 0); false when it has none
     bool ShowFeatureCard(const std::string & layer, int feature);

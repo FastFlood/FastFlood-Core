@@ -155,8 +155,8 @@ class MainActivity : ComponentActivity() {
         saveAs.launch(s.name)
     }
 
-    // the Back key: first to the program (it closes what is open, as Escape does), the app closes on a second press
-    // within 2 seconds
+    // the Back key and gesture: first to the program (wasm/app/back.js: it closes what is open, a map tool, a menu, a
+    // panel, the page before it); with nothing open the app closes on a second press within 2 seconds
     private var backAt = 0L
 
     // <input type="file"> of the page: the documents picker of Android
@@ -344,12 +344,14 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                val now = SystemClock.elapsedRealtime()
-                if (!started || now - backAt < 2000) { finish(); return }
-                backAt = now
-                // (Escape to the program: it closes a dialog, a menu or a panel)
-                web.evaluateJavascript("window.fhBack && window.fhBack()", null)
-                Toast.makeText(this@MainActivity, "Press back again to close FastHazard", Toast.LENGTH_SHORT).show()
+                if (!started) { finish(); return }
+                web.evaluateJavascript("window.fhBack ? window.fhBack() : 0") { closed ->
+                    if (closed == "1") return@evaluateJavascript
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - backAt < 2000) { finish(); return@evaluateJavascript }
+                    backAt = now
+                    Toast.makeText(this@MainActivity, "Press back again to close FastHazard", Toast.LENGTH_SHORT).show()
+                }
             }
         })
 

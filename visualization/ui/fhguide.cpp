@@ -1070,6 +1070,7 @@ double FHAreaAbove(GeoMapf * m, double t, double cell)
 
 void FHShell::DrawResultCard()
 {
+    m_ResultDockHeight = 0.0f;
     if(!m_ResultCard) return;
     //the results of a run of a tool, or of the live simulation when it is done
     std::shared_ptr<ToolRun> run;
@@ -1106,7 +1107,7 @@ void FHShell::DrawResultCard()
         m_ResultLinesFor = key;
         m_ResultLines.clear();
         m_ResultFade = 1.0f;
-        m_ResultCardFolded = false;
+        m_ResultCardMore = false;
         for(const auto & o : ctx->Outputs())
         {
             if(o->GetMeta("input","") == "1") continue;
@@ -1266,34 +1267,37 @@ void FHShell::DrawResultCard()
             if(!f.empty()) fig.files.push_back({o->Name(),f});
         }
     }
-    //at the bottom left of the map; on a phone, where the tool is a sheet below the map, docked to the bottom of the map:
-    //as wide as the map, at most 45% of its height (it scrolls), and folded to its header with a tap
-    const bool docked = m_Sheet;
+    //at the bottom left of the map; on a phone (where the panels are pages), docked to the bottom of the map and compact:
+    //as wide as the map, its header, key figures and the depths; the rest a tap away, at most 40% of the map high (it
+    //scrolls). What else is at the bottom of the map goes above it (MapBottom)
+    const bool docked = m_FullPage;
     if(docked)
     {
         float mw = m_MapMax.x - m_MapMin.x, mh = m_MapMax.y - m_MapMin.y;
         ImGui::SetNextWindowPos(ImVec2(m_MapMin.x,m_MapMax.y),ImGuiCond_Always,ImVec2(0.0f,1.0f));
-        ImGui::SetNextWindowSizeConstraints(ImVec2(mw,0),ImVec2(mw,std::max(120.0f * s,0.45f * mh)));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(mw,0),ImVec2(mw,std::max(110.0f * s,(m_ResultCardMore? 0.4f : 0.3f) * mh)));
     }else
     {
-        float x = m_MapMin.x + (m_ShowLayers? m_LayersWidth : 0.0f) + 12.0f * s;
+        float x = m_MapMin.x + LayersOnSide() + 12.0f * s;
         ImGui::SetNextWindowPos(ImVec2(x,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
         ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0),ImVec2(380.0f * s,FLT_MAX));
     }
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,docked? 0.0f : 10.0f * s);
+    if(docked) ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,8.0f * s));
     ImGui::Begin("##resultcard",nullptr,(docked? ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse : ImGuiWindowFlags_NoDecoration) |
                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(docked? 2 : 1);
+    if(docked) m_ResultDockHeight = ImGui::GetWindowHeight();
     //the header: the hazard (its picture and name), what ran and how long it took
     {
         std::string hz_name = m_ResultHazard.empty()? title : FHHazardLabel(m_ResultHazard);
         if(!hz_name.empty()) hz_name[0] = (char)(std::toupper((unsigned char)(hz_name[0])));
         ImTextureID img = m_ResultHazard.empty()? (ImTextureID)(0) : FHUI::HazardImage(m_ResultHazard == "landslide"? "slide" : m_ResultHazard);
-        float ih = ImGui::GetTextLineHeight() * 2.2f;
+        float ih = ImGui::GetTextLineHeight() * (docked? 1.8f : 2.2f);
         if(img) { ImGui::Image(img,ImVec2(ih,ih)); ImGui::SameLine(0,10.0f * s); }
         else { ImGui::TextColored(c.success,"%s",ICON_LC_CIRCLE_CHECK); ImGui::SameLine(); }
         ImGui::BeginGroup();
-        ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
+        ImGui::PushFont(FHUI::Font(docked? FHUI::FontBold : FHUI::FontTitle));
         ImGui::TextUnformatted(hz_name.c_str());
         ImGui::PopFont();
         std::string sub = (m_ResultHazard.empty()? std::string() : title + "  \xc2\xb7  ") + (sim? "simulated " + FHTimeText(elapsed) : "done in " + FHTimeText(elapsed));
@@ -1305,23 +1309,18 @@ void FHShell::DrawResultCard()
         ImGui::SameLine(ImGui::GetWindowWidth() - (docked? 2.0f * bw + 14.0f * s : bw + 10.0f * s));
         if(docked)
         {
-            if(FHUI::IconButton(m_ResultCardFolded? ICON_LC_CHEVRON_UP : ICON_LC_CHEVRON_DOWN,m_ResultCardFolded? "Show the results" : "Fold the results",false)) m_ResultCardFolded = !m_ResultCardFolded;
+            if(FHUI::IconButton(m_ResultCardMore? ICON_LC_CHEVRON_DOWN : ICON_LC_CHEVRON_UP,m_ResultCardMore? "Less" : "More: the layers, controls and files of the results",false)) m_ResultCardMore = !m_ResultCardMore;
             ImGui::SameLine(0,4.0f * s);
         }
         if(FHUI::IconButton(ICON_LC_X,"Close",false)) m_ResultCard = false;
-    }
-    if(docked && m_ResultCardFolded)
-    {
-        ImGui::End();
-        return;
     }
     //the key figures, as tiles
     if(!fig.tiles.empty())
     {
         ImGui::Spacing();
-        float avail = std::max(ImGui::GetContentRegionAvail().x,300.0f * s);
-        int n = (int)(std::min<size_t>(fig.tiles.size(),4));
-        float gap = 6.0f * s, tw = (avail - gap * (float)(n - 1)) / (float)(n), th = ImGui::GetTextLineHeight() * 2.9f;
+        float avail = docked? ImGui::GetContentRegionAvail().x : std::max(ImGui::GetContentRegionAvail().x,300.0f * s);
+        int n = (int)(std::min<size_t>(fig.tiles.size(),docked && avail < 400.0f * s? 3 : 4));
+        float gap = 6.0f * s, tw = (avail - gap * (float)(n - 1)) / (float)(n), th = ImGui::GetTextLineHeight() * (docked? 2.4f : 2.9f);
         ImDrawList * dl = ImGui::GetWindowDrawList();
         for(int i = 0; i < n; i++)
         {
@@ -1329,8 +1328,8 @@ void FHShell::DrawResultCard()
             ImVec2 p0 = ImGui::GetCursorScreenPos();
             dl->AddRectFilled(p0,ImVec2(p0.x + tw,p0.y + th),ImGui::GetColorU32(c.surface_hover),8.0f * s);
             ImGui::BeginGroup();
-            ImGui::SetCursorScreenPos(ImVec2(p0.x + 8.0f * s,p0.y + 5.0f * s));
-            ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
+            ImGui::SetCursorScreenPos(ImVec2(p0.x + 8.0f * s,p0.y + (docked? 3.0f : 5.0f) * s));
+            ImGui::PushFont(FHUI::Font(docked? FHUI::FontBold : FHUI::FontTitle));
             ImGui::TextUnformatted(fig.tiles[(size_t)(i)].value.c_str());
             ImGui::PopFont();
             ImGui::SetCursorScreenPos(ImVec2(p0.x + 8.0f * s,ImGui::GetCursorScreenPos().y - 2.0f * s));
@@ -1375,6 +1374,12 @@ void FHShell::DrawResultCard()
             FHUI::Tooltip((FHAreaText(fig.classes[i].area) + " with " + fig.classes[i].label + " of water").c_str());
         }
         ImGui::PopFont();
+    }
+    // docked: the rest a tap away (the chevron in the header)
+    if(docked && !m_ResultCardMore)
+    {
+        ImGui::End();
+        return;
     }
     ImGui::Spacing();
     //the outputs: a click shows the layer; a hazard model: its own controls (layers on and off, arrows, the wind at a

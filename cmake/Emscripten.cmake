@@ -37,6 +37,13 @@ set(FH_WASM_DEPS "${_fh_wasm_deps_default}" CACHE PATH "The libraries for WebAss
 if(NOT EXISTS "${FH_WASM_DEPS}/lib/libgdal.a")
   message(FATAL_ERROR "No libraries for WebAssembly in ${FH_WASM_DEPS}: external/wasm-deps is missing; run wasm/deps/build_deps.sh (or set -DFH_WASM_DEPS=<prefix>)")
 endif()
+# the vector tiles the models download (rivers, roads, buildings) are read by the MVT driver of GDAL: libraries built
+# without it give models without them (wasm/deps/build_deps.sh enables it; run the workflow wasm-deps again)
+file(STRINGS "${FH_WASM_DEPS}/lib/libgdal.a" _fh_gdal_mvt REGEX "RegisterOGRMVT" LIMIT_COUNT 1)
+if(NOT _fh_gdal_mvt)
+  message(WARNING "The GDAL of ${FH_WASM_DEPS} has no MVT driver: the models get no rivers, roads or buildings (no river "
+          "boundary conditions). Build the libraries again (the workflow wasm-deps, or wasm/deps/build_deps.sh).")
+endif()
 # (the toolchain finds packages only below CMAKE_FIND_ROOT_PATH: the prefix of the libraries is added to it)
 list(APPEND CMAKE_FIND_ROOT_PATH "${FH_WASM_DEPS}")
 list(APPEND CMAKE_PREFIX_PATH "${FH_WASM_DEPS}")

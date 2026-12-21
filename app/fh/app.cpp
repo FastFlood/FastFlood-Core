@@ -125,9 +125,6 @@ static void FHPageFrame(void * app)
     }
 }
 
-// at the end of a tap (wasm/app/touch.js): whether the finger is on a text field. A frame is drawn first, so the
-// interface has seen where the finger is (a quick tap ends before the next frame of the display); the page then gives
-// its hidden field the focus during the touch itself, the only moment a phone opens its keyboard for a page
 // a link to a scenario of fastflood.org from the page (wasm/app/links.js: the fasthazard:// links the Android app gets,
 // MainActivity): shown by the window as any link (uicommands.h UIOpenLink; checked there, fhlink::Parse)
 extern "C" EMSCRIPTEN_KEEPALIVE void fhOpenLink(const char * link)
@@ -135,6 +132,22 @@ extern "C" EMSCRIPTEN_KEEPALIVE void fhOpenLink(const char * link)
     if(link != nullptr) UIOpenLink(link);
 }
 
+// the back of the Android app or of the browser (wasm/app/back.js): the interface closes what is open on top of the map
+// (uicommands.h GetBackReceiver); 1 when it did, 0 when nothing was open (the app or the page goes back itself).
+// fhCanGoBack: whether it would
+extern "C" EMSCRIPTEN_KEEPALIVE int fhBack()
+{
+    return GetBackReceiver() && GetBackReceiver()(true)? 1 : 0;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int fhCanGoBack()
+{
+    return GetBackReceiver() && GetBackReceiver()(false)? 1 : 0;
+}
+
+// at the end of a tap (wasm/app/touch.js): whether the finger is on a text field. A frame is drawn first, so the
+// interface has seen where the finger is (a quick tap ends before the next frame of the display); the page then gives
+// its hidden field the focus during the touch itself, the only moment a phone opens its keyboard for a page
 extern "C" EMSCRIPTEN_KEEPALIVE int fhTextUnderPointer()
 {
     if(g_FHPageApp != nullptr)
