@@ -157,18 +157,19 @@ if ! stamp geos-$GEOS_VERSION; then
         -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS"
     cmake --build "$BUILD/geos" -j "$JOBS"
     cmake --install "$BUILD/geos"
-    rm -f "$PREFIX/.gdal-$GDAL_VERSION-mvt"    # (GDAL again, with GEOS)
+    rm -f "$PREFIX/.gdal-$GDAL_VERSION-tiles"    # (GDAL again, with GEOS)
     done_ geos-$GEOS_VERSION
 fi
 
 # --- GDAL ------------------------------------------------------------------------------------------------------------
-if ! stamp gdal-$GDAL_VERSION-mvt; then   # (-mvt: the drivers changed, an older build is built again)
+if ! stamp gdal-$GDAL_VERSION-tiles; then   # (-tiles: the drivers of vector tiles were added, an older build is built again)
     fetch "https://github.com/OSGeo/gdal/releases/download/v$GDAL_VERSION/gdal-$GDAL_VERSION.tar.gz" gdal.tar.gz
     rm -rf "$BUILD/gdal-src" && mkdir -p "$BUILD/gdal-src" && tar xzf "$SRC/gdal.tar.gz" -C "$BUILD/gdal-src" --strip-components=1
     drivers=()
     for d in GTIFF VRT MEM PNG JPEG COG; do drivers+=("-DGDAL_ENABLE_DRIVER_$d=ON"); done
-    # (MVT: the vector tiles of rivers, waterways and roads that the models download; without it they are not read)
-    for d in GEOJSON SHAPE GPKG CSV FLATGEOBUF MEM VRT SQLITE MVT; do drivers+=("-DOGR_ENABLE_DRIVER_$d=ON"); done
+    # (PMTiles and MVT: the archives of vector tiles of rivers, waterways, roads and buildings that the models download;
+    # without them they are not read. MVT needs SQLite; PMTiles is not built with MVT unless asked for)
+    for d in GEOJSON SHAPE GPKG CSV FLATGEOBUF MEM VRT SQLITE MVT PMTILES; do drivers+=("-DOGR_ENABLE_DRIVER_$d=ON"); done
     rm -rf "$BUILD/gdal"
     emcmake cmake -S "$BUILD/gdal-src" -B "$BUILD/gdal" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH="$PREFIX" \
@@ -183,7 +184,7 @@ if ! stamp gdal-$GDAL_VERSION-mvt; then   # (-mvt: the drivers changed, an older
         -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS"
     cmake --build "$BUILD/gdal" -j "$JOBS"
     cmake --install "$BUILD/gdal"
-    done_ gdal-$GDAL_VERSION-mvt
+    done_ gdal-$GDAL_VERSION-tiles
 fi
 
 # --- the OpenMP runtime of LLVM --------------------------------------------------------------------------------------

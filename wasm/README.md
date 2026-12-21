@@ -40,7 +40,8 @@ Android app is built and run the same way: `android/run.sh` or `android\run.bat`
 git clone https://github.com/emscripten-core/emsdk && cd emsdk && ./emsdk install 3.1.51 && ./emsdk activate 3.1.51
 source ./emsdk_env.sh && cd ..
 
-# FastHazard (the libraries for WebAssembly are prebuilt in external/wasm-deps)
+# FastHazard (the libraries for WebAssembly are prebuilt in external/wasm-deps, external/wasm-deps-em7: see below;
+# run.py builds them first when they are missing)
 emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-wasm --target fasthazard_web fasthazard_app
 
@@ -52,6 +53,56 @@ node wasm/run_examples.mjs build-wasm/wasm/toolbox [part of a title]
 `build-wasm/wasm` is then what is served: `index.html` (the choice), `toolbox/` (its page, `fasthazard.js` and
 `.wasm`, the example data in `data/`, `proj/proj.db`, `examples.json`) and `app/` (its page, `fasthazard_app.js`,
 `.wasm` and `.data`: the example data and `proj.db` packed; and the models module, `fasthazard_models.js` and `.wasm`).
+
+## The libraries for WebAssembly
+
+The program links zlib, OpenSSL, curl, SQLite, PROJ, GEOS, GDAL and the OpenMP runtime of LLVM, built for
+WebAssembly with threads and the exceptions of WebAssembly. They are prebuilt in the repository, one folder per major
+version of Emscripten, because libraries of one major version do not link with another:
+
+| Folder | Emscripten | Made by |
+|---|---|---|
+| `external/wasm-deps` | 3 (3.1.51, as CI) | the workflow `wasm-deps` (Actions > wasm-deps > Run workflow, with "pull request") |
+| `external/wasm-deps-em7` | 7 (7.0.5, as the Android app) | `deps\build_deps.bat 7.0.5` on Windows (in WSL), or `build_deps.sh` + `package_deps.sh` |
+| `build/wasm-deps` | any | your own `deps/build_deps.sh` (taken before the others when it is there) |
+
+`cmake/Emscripten.cmake` takes the folder of the Emscripten it builds with (`-DFH_WASM_DEPS=<folder>` to choose one),
+and warns at the configuration when its GDAL can not read vector tiles.
+
+**GDAL needs its PMTiles and MVT drivers.** The models download rivers, waterways, roads and buildings as PMTiles
+archives of Mapbox Vector Tiles, which GDAL reads with its PMTiles and MVT drivers. Without them every archive fails
+("This GDAL has no PMTiles or MVT driver" in the log of a run): a fluvial flood model then has no rivers and so no river
+boundary conditions, and the other models no roads or buildings. `deps/build_deps.sh` builds GDAL with
+`-DOGR_ENABLE_DRIVER_MVT=ON -DOGR_ENABLE_DRIVER_PMTILES=ON` (MVT needs SQLite, built with it; PMTiles is not built with
+MVT unless asked for, the optional drivers being off). A prefix with an older GDAL gets GDAL built again (the stamp
+`.gdal-<version>-tiles`); the other libraries stay.
+
+**`run.py` checks them before every build** (`run.bat`, `run.sh`, `android\run.bat` all go through it): when the
+folder of the active Emscripten is missing, or its GDAL lacks those drivers, it builds the libraries and puts them there
+first, then configures `build-wasm` with them:
+
+- Windows: in WSL (`deps/build_deps_wsl.sh`): its own emsdk of the same version in `~/.fasthazard/emsdk` of Linux,
+  the build in `~/.fasthazard/wasm-deps/<version>` (on the disk of Linux: much faster than a Windows folder), then
+  copied into the repository by `package_deps.sh`. WSL is needed once: as administrator `wsl --install -d Ubuntu`,
+  restart. The first time about an hour; a second time only what is missing (GDAL again: about 20 minutes).
+- Linux and macOS: with the Emscripten that is active, in `~/.fasthazard/wasm-deps/<version>`, then copied.
+
+`--no-deps` skips this (the build then warns). To build them by hand:
+
+```bash
+# Windows (in a terminal, Emscripten 7 as the Android app; WSL does the work)
+wasm\deps\build_deps.bat 7.0.5
+
+# Linux, macOS, WSL: with the Emscripten of that version active (emsdk activate <version>)
+wasm/deps/build_deps.sh ~/.fasthazard/wasm-deps/7.0.5      # zlib ... GDAL, the OpenMP runtime
+wasm/deps/package_deps.sh ~/.fasthazard/wasm-deps/7.0.5    # into external/wasm-deps-em7, with the licences
+```
+
+Then commit the folder (`external/wasm-deps-em7`), so other computers and CI need no build of them. To check a folder:
+`grep -c RegisterOGRPMTiles external/wasm-deps-em7/lib/libgdal.a` and the same for `RegisterOGRMVT` (1 or more: the
+driver is there). Delete `build-wasm`
+once when its configuration points at a folder that has changed version (`run.py` configures again by itself when the
+folder differs).
 
 ## The hazard models of the program
 
@@ -102,7 +153,7 @@ Every part has one job, and each fact is in one place:
 | `weaken_omp_locks.py` | makes the locks of `omp critical` weak symbols before the link (wasm-ld refuses them as duplicates) |
 | `examples.py`, `manifest.cmake` | `examples.json` (the examples of the documentation that run on the example data) and `data/files.json` |
 | `fhnode.mjs`, `smoke_test.mjs`, `run_examples.mjs` | the module under node, for the CI |
-| `deps/build_deps.sh`, `deps/package_deps.sh` | the libraries (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL, the OpenMP runtime of LLVM), built and copied with their licences to `external/wasm-deps` (Emscripten 3) or `external/wasm-deps-em<major>`; on Windows `deps\build_deps.bat [version]` does both in WSL |
+| `deps/build_deps.sh`, `deps/package_deps.sh` | the libraries (zlib, OpenSSL, curl, sqlite, PROJ, GEOS, GDAL with its PMTiles and MVT drivers, the OpenMP runtime of LLVM), built and copied with their licences to `external/wasm-deps` (Emscripten 3) or `external/wasm-deps-em<major>`; on Windows `deps\build_deps.bat [version]` does both in WSL; `run.py` does it when they are missing or GDAL can not read vector tiles (see "The libraries for WebAssembly") |
 
 **Adding a command** (something the toolbox asks of the C++): a function and a line in `Dispatch` in
 `fasthazard_web.cpp`, a line in `handle` in `toolbox/worker.js`, and `request('name', {...})` in `app.js`. Long work

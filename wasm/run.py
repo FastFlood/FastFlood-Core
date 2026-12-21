@@ -3,6 +3,7 @@
 it cross-origin isolated (the headers threads need) and opens it in the browser.
 
     python3 wasm/run.py [toolbox | app | all] [--port 8000] [--build build-wasm] [--no-open] [--no-build | --build-only]
+                        [--no-deps]
 
     toolbox   the algorithms on a map (wasm/toolbox)
     app       the FastHazard program itself in the page (app/fh)
@@ -12,6 +13,11 @@ run.sh (Linux), run.command (macOS, a double click) and run.bat (Windows) call t
 is installed in the usual places (tools/wasm/activate_emsdk); android/run builds the page of the app with --build-only.
 Any static server works too (the pages make themselves cross-origin isolated with coi-serviceworker.js); this one also
 sends the headers itself.
+
+Before a build it checks the libraries for WebAssembly of the Emscripten that is active (external/wasm-deps for 3,
+external/wasm-deps-em<major> for a newer one): missing, or a GDAL without its PMTiles and MVT drivers (the vector tiles
+of rivers, roads and buildings), they are built and put there first (wasm/deps: in WSL on Windows; about an hour the first time,
+--no-deps leaves them as they are). wasm/README.md, "The libraries for WebAssembly".
 """
 import argparse
 import gzip
@@ -94,8 +100,77 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def build(build_dir, targets):
-    """Configures (once) and builds, with emcmake (the libraries are prebuilt in external/wasm-deps): what changed."""
+def deps_folder(em_version):
+    """The libraries for WebAssembly that cmake/Emscripten.cmake takes for this version of Emscripten, and whether they
+    are a prefix of your own (build/wasm-deps, made with build_deps.sh: left to you)."""
+    own = os.path.join(ROOT, "build", "wasm-deps")
+    if os.path.exists(os.path.join(own, "lib", "libgdal.a")):
+        return own, True
+    major = em_version.split(".")[0]
+    return os.path.join(ROOT, "external", "wasm-deps" if major == "3" else "wasm-deps-em" + major), False
+
+
+def gdal_has_tiles(folder):
+    """True when the GDAL of the folder reads vector tiles (its PMTiles and MVT drivers), False when it does not, None
+    when there is no GDAL."""
+    lib = os.path.join(folder, "lib", "libgdal.a")
+    if not os.path.exists(lib):
+        return None
+    with open(lib, "rb") as f:
+        data = f.read()
+    return b"RegisterOGRPMTiles" in data and b"RegisterOGRMVT" in data
+
+
+def build_deps(em_version):
+    """The libraries for this version of Emscripten built and put in the repository (wasm/deps): in WSL on Windows
+    (build_deps_wsl.sh, its own emsdk of that version), else with the Emscripten that is active."""
+    deps = os.path.join(ROOT, "wasm", "deps")
+    if os.name == "nt":
+        if not shutil.which("wsl"):
+            sys.exit("No WSL to build them in: as administrator run \"wsl --install -d Ubuntu\", restart, and run this again")
+        root = subprocess.check_output(["wsl", "-e", "wslpath", "-a", ROOT.replace("\\", "/")], text=True).strip()
+        subprocess.check_call(["wsl", "-e", "bash", root + "/wasm/deps/build_deps_wsl.sh", em_version])
+    else:
+        prefix = os.path.join(os.path.expanduser("~"), ".fasthazard", "wasm-deps", em_version)
+        subprocess.check_call(["bash", os.path.join(deps, "build_deps.sh"), prefix])
+        subprocess.check_call(["bash", os.path.join(deps, "package_deps.sh"), prefix])
+
+
+def ensure_deps(em_version, skip):
+    """The libraries of this Emscripten checked before a build: missing, or a GDAL without its PMTiles and MVT drivers
+    (no rivers, roads or buildings in the models), they are built first. The folder they are in (for the
+    configuration)."""
+    folder, own = deps_folder(em_version)
+    tiles = gdal_has_tiles(folder)
+    if tiles:
+        return folder
+    why = ("there are no libraries for WebAssembly for Emscripten %s in %s" % (em_version, folder) if tiles is None else
+           "the GDAL of %s has no PMTiles and MVT drivers: the models would get no rivers, roads or buildings" % folder)
+    if own or skip:
+        print("Warning: %s (%s)" % (why, "your own prefix: build_deps.sh builds it again" if own else "--no-deps"))
+        return folder
+    print("%s. They are built now and put there (about an hour the first time; --no-deps skips this)." % why[0].upper() + why[1:])
+    build_deps(em_version)
+    if not gdal_has_tiles(folder):
+        sys.exit("The libraries were built, but the GDAL of %s still has no PMTiles and MVT drivers: see the output above" % folder)
+    return folder
+
+
+def cached(build_dir, name):
+    """A value of the CMake cache of the build folder, None when it is not configured or has none."""
+    cache = os.path.join(build_dir, "CMakeCache.txt")
+    if not os.path.exists(cache):
+        return None
+    with open(cache, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.startswith(name + ":"):
+                return line.split("=", 1)[1].strip()
+    return None
+
+
+def build(build_dir, targets, skip_deps=False):
+    """Configures (when needed) and builds, with emcmake: what changed. The libraries for WebAssembly first, when
+    they are missing or without the drivers of vector tiles (ensure_deps)."""
     emcmake = shutil.which("emcmake")
     if not emcmake:
         sys.exit("Emscripten is not active, and FastHazard for the browser has to be built (in %s).\n"
@@ -104,8 +179,13 @@ def build(build_dir, targets):
     for tool in ("cmake", "ninja"):
         if not shutil.which(tool):
             sys.exit("%s is not on the PATH: install it (python -m pip install cmake ninja), and run this again." % tool)
-    if not os.path.exists(os.path.join(build_dir, "CMakeCache.txt")):
-        subprocess.check_call([emcmake, "cmake", "-S", ROOT, "-B", build_dir, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"])
+    em_version = subprocess.check_output([shutil.which("emcc"), "-dumpversion"], text=True).strip()
+    deps = ensure_deps(em_version, skip_deps)
+    # (configured again when the build folder is new or uses other libraries, such as the folder made just now)
+    configured = cached(build_dir, "FH_WASM_DEPS")
+    if configured is None or os.path.normcase(os.path.abspath(configured)) != os.path.normcase(os.path.abspath(deps)):
+        subprocess.check_call([emcmake, "cmake", "-S", ROOT, "-B", build_dir, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
+                               "-DFH_WASM_DEPS=" + deps.replace("\\", "/")])
     subprocess.check_call(["cmake", "--build", build_dir, "--target"] + [TARGETS[t][0] for t in targets])
 
 
@@ -118,6 +198,8 @@ def main():
     how = ap.add_mutually_exclusive_group()
     how.add_argument("--no-build", action="store_true", help="serve what is built, as it is")
     how.add_argument("--build-only", action="store_true", help="build, and do not serve (android/run does this)")
+    ap.add_argument("--no-deps", action="store_true",
+                    help="do not build the libraries for WebAssembly when they are missing or without PMTiles and MVT")
     a = ap.parse_args()
 
     out = os.path.join(os.path.abspath(a.build), "wasm")
@@ -127,7 +209,7 @@ def main():
         sys.exit("Not built yet in %s: run this without --no-build" % out)
     if not a.no_build:
         if shutil.which("emcmake") or not built or a.build_only:
-            build(os.path.abspath(a.build), wanted)
+            build(os.path.abspath(a.build), wanted, a.no_deps)
         else:
             print("Emscripten is not active: the build in %s is served as it is" % out)
     if a.build_only:

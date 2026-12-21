@@ -327,11 +327,12 @@ inline ShapeFile * GetPMShapeFileFromByteArray(std::string &vectorData, std::str
     // Open the in-memory vector data
     GDALDataset* vectorDataset = static_cast<GDALDataset*>(GDALOpenEx(vsiFilename.c_str(), GDAL_OF_VECTOR, nullptr, nullptr, nullptr));
     if (vectorDataset == nullptr) {
-        // (once: without the MVT driver every tile fails, and the models lose their rivers, roads and buildings)
-        static std::once_flag no_mvt;
-        if(GDALGetDriverByName("MVT") == nullptr)
+        // (once: without the PMTiles and MVT drivers every archive fails, and the models lose their rivers, roads and
+        // buildings; wasm/README.md, "The libraries for WebAssembly")
+        static std::once_flag no_tiles;
+        if(GDALGetDriverByName("PMTiles") == nullptr || GDALGetDriverByName("MVT") == nullptr)
         {
-            std::call_once(no_mvt,[](){ FF::coutE << "This GDAL has no MVT driver: the vector tiles (rivers, roads, buildings) can not be read" << std::endl; });
+            std::call_once(no_tiles,[](){ FF::coutE << "This GDAL has no PMTiles or MVT driver: the vector tiles (rivers, roads, buildings) can not be read" << std::endl; });
         }else
         {
             fprintf(stderr, "Failed to open vector dataset from memory.\n");
