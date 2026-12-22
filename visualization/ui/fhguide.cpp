@@ -1316,8 +1316,7 @@ void FHShell::DrawResultCard()
         float ih = ImGui::GetTextLineHeight() * (docked? 1.8f : 2.2f);
         if(img)
         {
-            FHUI::SmoothImages smooth(ImGui::GetWindowDrawList());
-            ImGui::Image(img,ImVec2(ih,ih));
+            FHUI::ImageItem(img,ImVec2(ih,ih));
             ImGui::SameLine(0,10.0f * s);
         }
         else { ImGui::TextColored(c.success,"%s",ICON_LC_CIRCLE_CHECK); ImGui::SameLine(); }

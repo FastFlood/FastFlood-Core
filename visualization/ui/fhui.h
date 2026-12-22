@@ -83,17 +83,12 @@ std::string DataFolder();
 ImTextureID Image(const std::string & name, ImVec2 * size = nullptr);
 // an image file as a texture (cached by its path and time), 0 when it can not be read
 ImTextureID ImageFile(const std::string & path, ImVec2 * size = nullptr);
-// the images drawn to a list while it exists are scaled down smoothly (with their mipmaps): the sampler Dear ImGui
-// binds by itself has none, small icons then look like a coarse pixel pattern
-struct SmoothImages
-{
-    explicit SmoothImages(ImDrawList * dl);
-    ~SmoothImages();
-    SmoothImages(const SmoothImages &) = delete;
-    SmoothImages & operator=(const SmoothImages &) = delete;
-private:
-    ImDrawList * m_List;
-};
+// draws one of them, sharp: on whole pixels of the screen, an icon from a copy of exactly its size
+void DrawImage(ImDrawList * dl, ImTextureID img, const ImVec2 & pos, const ImVec2 & size, ImU32 tint = IM_COL32_WHITE, float rounding = 0.0f);
+// the same as an item of the window, for ImGui::Image
+void ImageItem(ImTextureID img, const ImVec2 & size);
+// an icon of the icon font around a point, sharp at every size and on every screen
+void DrawIcon(ImDrawList * dl, const ImVec2 & center, float size, ImU32 col, const char * icon);
 // the icon image of a hazard (flood, slide, wind, ...)
 ImTextureID HazardImage(const std::string & hazard, ImVec2 * size = nullptr);
 // the nanovg context used to load images (images are loaded through nanovg so they share its texture handling)

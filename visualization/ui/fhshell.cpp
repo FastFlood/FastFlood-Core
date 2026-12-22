@@ -19,6 +19,7 @@ std::vector<std::string> FHOpenDataFiles();
 #include <set>
 #include <thread>
 #include <algorithm>
+#include <utility>
 #include <sstream>
 #include <filesystem>
 #include <fstream>
@@ -30,6 +31,7 @@ std::vector<std::string> FHOpenDataFiles();
 #include "TextEditor.h"
 #include "../windowmanager.h"
 #include "../uicommands.h"
+#include "../../util/platform/fhpasswordmanager.h"
 #include "../uiscripthost.h"
 #include "fhchartspanel.h"
 #include "../../util/session.h"
@@ -65,6 +67,10 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
 {
     // the back of the device or the browser (uicommands.h)
     GetBackReceiver() = [this](bool go) { return go? Back() : CanGoBack(); };
+    fhpasswords::Filled() = [this](const std::string & user, const std::string & password, const std::string &)
+    {
+        UIPost([this, user, password]() { SignInFromStore(user,password); });
+    };
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImPlot::CreateContext();
@@ -212,6 +218,7 @@ float FHScreenUIScale(GLFWwindow * win)
 FHShell::~FHShell()
 {
     GetBackReceiver() = nullptr;
+    fhpasswords::Filled() = nullptr;
     if(m_Sim)
     {
         m_Sim->Stop();
@@ -249,6 +256,20 @@ void FHShell::MapRect(int & x, int & y, int & w, int & h) const
 }
 
 // --- input --------------------------------------------------------------------------------------------------------------
+
+// whether a drag on the map ended because a second finger came down (wasm/app/touch.js says so before it lets the button
+// of the first one go); asking forgets it
+static bool g_FHDragCancelled = false;
+static bool FHDragCancelled()
+{
+    return std::exchange(g_FHDragCancelled,false);
+}
+#if defined(__EMSCRIPTEN__)
+extern "C" EMSCRIPTEN_KEEPALIVE void fhDragCancel()
+{
+    g_FHDragCancelled = true;
+}
+#endif
 
 void FHShell::OnMouseMove(double x, double y)
 {
@@ -316,39 +337,45 @@ void FHShell::OnMouseButton(int button, int action, int mods)
         m_Dragging = true;
         m_DragStart = p;
         m_DragEnd = p;
+        ScreenToLonLat(p,m_DragStartLon,m_DragStartLat);
+        FHDragCancelled();
     }else if(action == GLFW_RELEASE && m_Dragging)
     {
         m_Dragging = false;
         m_DragEnd = p;
+        // (a second finger came down: the two move the map, what the first one began is not meant)
+        if(FHDragCancelled()) return;
+        const bool click = std::fabs(m_DragEnd.x - m_DragStart.x) <= 4 && std::fabs(m_DragEnd.y - m_DragStart.y) <= 4;
         if(m_MapTool == MapTool::DrawArea)
         {
-            double lon0,lat0,lon1,lat1;
-            if(std::fabs(m_DragEnd.x - m_DragStart.x) > 4 && std::fabs(m_DragEnd.y - m_DragStart.y) > 4 &&
-               ScreenToLonLat(m_DragStart,lon0,lat0) && ScreenToLonLat(m_DragEnd,lon1,lat1))
+            // (a click or a line is no area: the tool waits for one)
+            const double lon0 = m_DragStartLon, lat0 = m_DragStartLat;
+            double lon1,lat1;
+            LonLatToScreen(lon0,lat0,m_DragStart);
+            if(std::fabs(m_DragEnd.x - m_DragStart.x) <= 4 || std::fabs(m_DragEnd.y - m_DragStart.y) <= 4 || !ScreenToLonLat(m_DragEnd,lon1,lat1)) return;
+            BoundingBox b(std::min(lon0,lon1),std::max(lon0,lon1),std::min(lat0,lat1),std::max(lat0,lat1));
+            m_Area = b;
+            m_ShowArea = true;
+            if(m_DrawTarget == kCreateDataTarget)
             {
-                BoundingBox b(std::min(lon0,lon1),std::max(lon0,lon1),std::min(lat0,lat1),std::max(lat0,lat1));
-                m_Area = b;
-                m_ShowArea = true;
-                if(m_DrawTarget == kCreateDataTarget)
-                {
-                    CreateDataAreaDrawn(b);
-                    m_DrawTarget.clear();
-                }else if(m_Form && !m_DrawTarget.empty())
-                {
-                    ToolForm & target_form = (m_Form->form_tab == 1 && m_Form->custom_form)? *m_Form->custom_form : *m_Form;
-                    FormField & f = target_form.fields[m_DrawTarget];
-                    f.region = b;
-                    f.has_region = true;
-                    f.set = true;
-                }
+                CreateDataAreaDrawn(b);
+                m_DrawTarget.clear();
+            }else if(m_Form && !m_DrawTarget.empty())
+            {
+                ToolForm & target_form = (m_Form->form_tab == 1 && m_Form->custom_form)? *m_Form->custom_form : *m_Form;
+                FormField & f = target_form.fields[m_DrawTarget];
+                f.region = b;
+                f.has_region = true;
+                f.set = true;
             }
-            m_MapTool = MapTool::Navigate;
-            m_Window->GetMapWidget()->SetInteractive(true);
+            StopMapTool();
+        }else if(!click)
+        {
+            // (the map was dragged)
         }else if(m_MapTool == MapTool::PickPoint)
         {
             double lon,lat;
-            if(std::fabs(m_DragEnd.x - m_DragStart.x) <= 4 && std::fabs(m_DragEnd.y - m_DragStart.y) <= 4 &&
-               ScreenToLonLat(p,lon,lat) && m_Form && !m_PickTarget.empty())
+            if(ScreenToLonLat(p,lon,lat) && m_Form && !m_PickTarget.empty())
             {
                 ToolForm & target_form = (m_Form->form_tab == 1 && m_Form->custom_form)? *m_Form->custom_form : *m_Form;
                 // a point as two numbers (name_x, name_y): in the coordinates of the elevation model of the form (else
@@ -380,9 +407,8 @@ void FHShell::OnMouseButton(int button, int action, int mods)
                     target_form.fields[base + "_x"].set = true;
                     target_form.fields[base + "_y"].text = by;
                     target_form.fields[base + "_y"].set = true;
-                    m_MapTool = MapTool::Navigate;
+                    StopMapTool();
                     m_PickTarget.clear();
-                    m_Window->GetMapWidget()->SetInteractive(true);
                     return;
                 }
                 FormField & f = target_form.fields[m_PickTarget];
@@ -430,12 +456,7 @@ void FHShell::OnKey(int key, int action, int mods)
     ImGui_ImplGlfw_KeyCallback(m_GLFW,key,0,action,mods);
     if(key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
     {
-        if(m_MapTool != MapTool::Navigate)
-        {
-            m_MapTool = MapTool::Navigate;
-            m_Dragging = false;
-            m_Window->GetMapWidget()->SetInteractive(true);
-        }
+        if(m_MapTool != MapTool::Navigate) StopMapTool();
     }
 }
 
@@ -1156,8 +1177,7 @@ void FHShell::DrawRibbon()
     {
         float h = tab_h - 8.0f * s;
         float w = h * lsz.x/lsz.y;
-        FHUI::SmoothImages smooth(dl);
-        dl->AddImage(logo,ImVec2(lx,4.0f * s),ImVec2(lx + w,4.0f * s + h));
+        FHUI::DrawImage(dl,logo,ImVec2(lx,4.0f * s),ImVec2(w,h));
         lx += w + 12.0f * s;
     }else
     {
@@ -1706,7 +1726,7 @@ void FHShell::DrawRibbonHome()
     }
     {
         std::vector<FHRibbonItem> tools;
-        tools.push_back({ICON_LC_SQUARE_DASHED,"Draw area",FHTip("Draw an area on the map (used by the models; again: stop drawing)","drawarea"),[this](){ if(m_MapTool == MapTool::DrawArea) { StopMapTool(); return; } m_MapTool = MapTool::DrawArea; m_DrawTarget.clear(); m_Window->GetMapWidget()->SetInteractive(false); },m_MapTool == MapTool::DrawArea});
+        tools.push_back({ICON_LC_SQUARE_DASHED,"Draw area",FHTip("Draw an area on the map (used by the models; again: stop drawing)","drawarea"),[this](){ if(m_MapTool == MapTool::DrawArea) { StopMapTool(); return; } StartMapTool(MapTool::DrawArea); m_DrawTarget.clear(); },m_MapTool == MapTool::DrawArea});
         tools.push_back({ICON_LC_MOUSE_POINTER_2,"Select",FHTip("Select features of vector layers: click, Shift+click to add, drag a box; then their attributes, zoom, a new layer","select"),[this](){ if(m_MapTool == MapTool::Select) StopMapTool(); else StartSelect(); },m_MapTool == MapTool::Select});
         tools.push_back({ICON_LC_RULER,"Measure",FHTip("Measure distances and areas on the map (geodesic, on the ellipsoid)","measure"),[this](){ if(m_MapTool == MapTool::Measure) StopMapTool(); else StartMeasure(false); },m_MapTool == MapTool::Measure});
         tools.push_back({ICON_LC_CHART_SPLINE,"Profile",FHTip("Draw a line on the map for a profile of a layer (elevation, water height, ...) or of the live simulation","profile"),[this](){ StartProfileOfTop(); },m_MapTool == MapTool::Profile});
@@ -2636,6 +2656,7 @@ void FHShell::DrawMapControls()
         bool ok = false;
         if(m_Dragging && m_MapTool == MapTool::DrawArea)
         {
+            LonLatToScreen(m_DragStartLon,m_DragStartLat,m_DragStart);
             p0 = m_DragStart;
             p1 = m_DragEnd;
             ok = true;
@@ -2750,7 +2771,7 @@ void FHShell::DrawMapControls()
     if(m_MapTool != MapTool::Navigate)
     {
         const char * hint = m_MapTool == MapTool::DrawArea
-            ? ICON_LC_SQUARE_DASHED "   Drag on the map to draw the area    Esc to cancel"
+            ? ICON_LC_SQUARE_DASHED "   Drag on the map to draw the area    right button and wheel: move the map    Esc to cancel"
             : (m_MapTool == MapTool::PickPoint
                 ? ICON_LC_MAP_PIN "   Click on the map to add points    Esc to finish"
                 : ICON_LC_CROSSHAIR "   Click on the map for a time series    Esc to stop");
@@ -2778,8 +2799,19 @@ void FHShell::DrawMapControls()
         ImGui::PushStyleColor(ImGuiCol_Text,c.surface);
         ImGui::Begin("##maptoolhint",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(hint_text.c_str());
+        if(FHUI::Touch())
+        {
+            ImGui::BeginGroup();
+            ImGui::TextUnformatted(hint_text.c_str());
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            ImGui::TextUnformatted(fhi18n::Tr("Two fingers move and zoom the map"));
+            ImGui::PopFont();
+            ImGui::EndGroup();
+        }else
+        {
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(hint_text.c_str());
+        }
         ImGui::SameLine(0.0f,12.0f * s);
         ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered,ImVec4(c.surface.x,c.surface.y,c.surface.z,0.18f));
@@ -2787,9 +2819,7 @@ void FHShell::DrawMapControls()
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding,12.0f * s);
         if(ImGui::Button(ICON_LC_X "##stoptool"))
         {
-            m_MapTool = MapTool::Navigate;
-            m_Dragging = false;
-            m_Window->GetMapWidget()->SetInteractive(true);
+            StopMapTool();
         }
         FHUI::Tooltip("Stop (Esc)");
         ImGui::PopStyleVar();
@@ -2952,7 +2982,7 @@ int StartCard(const char * id, const std::string & image, const char * icon, con
         float k = std::min(bw / isz.x,bh / isz.y);
         float iw = isz.x * k, ih2 = isz.y * k;
         ImVec2 q(a.x + (bw - iw) * 0.5f,a.y + (bh - ih2) * 0.5f);
-        dl->AddImageRounded(tex,q,ImVec2(q.x + iw,q.y + ih2),ImVec2(0,0),ImVec2(1,1),missing? IM_COL32(255,255,255,90) : IM_COL32_WHITE,r - 3.0f * s);
+        FHUI::DrawImage(dl,tex,q,ImVec2(iw,ih2),missing? IM_COL32(255,255,255,90) : IM_COL32_WHITE,r - 3.0f * s);
     }else
     {
         ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
@@ -3186,8 +3216,7 @@ void FHShell::DrawStart()
     if(logo != 0 && lsz.y > 0)
     {
         float h = 44.0f * s;
-        FHUI::SmoothImages smooth(ImGui::GetWindowDrawList());
-        ImGui::Image(logo,ImVec2(h * lsz.x/lsz.y,h));
+        FHUI::ImageItem(logo,ImVec2(h * lsz.x/lsz.y,h));
         ImGui::SameLine(0.0f,16.0f * s);
     }
     ImGui::BeginGroup();
@@ -3266,7 +3295,7 @@ void FHShell::DrawStart()
             if(tex != 0 && isz.y > 0.0f)
             {
                 float ih = chh - 12.0f * s, iw = std::min(ih * isz.x / isz.y,cw * 0.4f);
-                dl->AddImageRounded(tex,ImVec2(p.x + 6.0f * s,p.y + 6.0f * s),ImVec2(p.x + 6.0f * s + iw,p.y + 6.0f * s + ih),ImVec2(0,0),ImVec2(1,1),IM_COL32_WHITE,7.0f * s);
+                FHUI::DrawImage(dl,tex,ImVec2(p.x + 6.0f * s,p.y + 6.0f * s),ImVec2(iw,ih),IM_COL32_WHITE,7.0f * s);
                 tw = iw + 6.0f * s;
             }
             float tx = p.x + tw + 16.0f * s;

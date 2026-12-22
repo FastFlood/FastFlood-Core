@@ -64,7 +64,9 @@
                 }
             }, HOLD);
         } else if (e.touches.length === 2) {
-            // (a second finger: the drag of the first ends, the two together pan and zoom)
+            // (a second finger: the drag of the first ends without its effect, an area that was being drawn, and the two
+            // together pan and zoom)
+            if (start && start.pressed && window.Module && window.Module._fhDragCancel) window.Module._fhDragCancel();
             release();
             const m = mid(e.touches);
             // (the program learns where the fingers are: on the map they move it themselves, else they are the mouse)
@@ -138,15 +140,28 @@
 
     // --- the keyboard of a phone -----------------------------------------------------------------------------------
     if (!matchMedia('(pointer: coarse)').matches) { window.fhTextInput = () => {}; window.fhTextTap = () => {}; return; }
-    const field = document.createElement('input');
-    field.type = 'text';
-    field.autocomplete = 'off';
-    field.setAttribute('autocapitalize', 'off');
-    field.setAttribute('autocorrect', 'off');
-    field.spellcheck = false;
-    field.setAttribute('aria-hidden', 'true');
-    field.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;';
-    document.body.appendChild(field);
+    // a hidden field for each kind of text: any, a password or key of something else (a password field, so that the keyboard
+    // shows no suggestions of what is typed and keeps none of it), and the two of the sign-in to the account, in one form
+    // with the names that password managers look for
+    const hidden = (type, autocomplete, parent) => {
+        const f = document.createElement('input');
+        f.type = type;
+        f.autocomplete = autocomplete;
+        if (autocomplete !== 'off') f.name = f.id = autocomplete;
+        f.setAttribute('autocapitalize', 'off');
+        f.setAttribute('autocorrect', 'off');
+        f.spellcheck = false;
+        f.setAttribute('aria-hidden', 'true');
+        f.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;';
+        parent.appendChild(f);
+        return f;
+    };
+    const signIn = document.createElement('form');
+    signIn.addEventListener('submit', (e) => e.preventDefault());
+    document.body.appendChild(signIn);
+    const text = hidden('text', 'off', document.body), secret = hidden('password', 'off', document.body);
+    const user = hidden('text', 'username', signIn), password = hidden('password', 'current-password', signIn);
+    let field = text;           // the one with the keyboard
     const key = (type, code, name) => window.dispatchEvent(new KeyboardEvent(type, {
         bubbles: true, cancelable: true, key: name, keyCode: code, which: code, charCode: type === 'keypress' ? code : 0,
     }));
@@ -154,45 +169,66 @@
     // (in the Android app the WebView is also asked to open or close its keyboard: it does not always do so itself for a
     // field that a script focused, MainActivity.kt)
     const android = (show) => { try { if (window.FastHazardAndroid && FastHazardAndroid.keyboard) FastHazardAndroid.keyboard(show); } catch (e) { } };
+    // (the field always holds one space, so that the delete key of a phone has something to delete; the fields of the
+    // sign-in are empty until something is typed: a password manager suggests only what fits the text of the field)
+    const reset = (f) => { f.value = ' '; f.setSelectionRange(1, 1); };
+    const focus = (f) => {
+        if (f !== field) field.value = '';
+        field = f;
+        if (f.form) f.value = ''; else reset(f);
+        f.focus({ preventScroll: true });
+        android(true);
+    };
+    // a password manager filled in the sign-in (the suggestion above the keyboard): it sets the whole fields, one after
+    // the other, and nothing is typed. The program signs in with them (fhPasswordFilled, util/platform/fhpasswordmanager.cpp)
+    let filling = 0;
+    const filled = () => {
+        clearTimeout(filling);
+        filling = setTimeout(() => {
+            const u = user.value.trim(), p = password.value === ' ' ? '' : password.value;
+            user.value = password.value = '';
+            const m = window.Module;
+            note('sign-in', 'filled in by the password manager: ' + (u ? 'a user name' : 'no user name') + ', ' + (p ? 'a password' : 'no password'));
+            if ((u || p) && m && m._fhPasswordFilled) m.ccall('fhPasswordFilled', null, ['string', 'string'], [u, p]);
+        }, 150);
+    };
     let typedByKey = false;
-    field.addEventListener('keydown', (e) => {
-        // (a key the keyboard names goes to the program as it is; the rest comes as input below)
-        typedByKey = e.key && e.key.length === 1 && e.keyCode !== 229;
-        if (e.keyCode === 229 || e.key === 'Unidentified') e.stopPropagation();
-    });
-    field.addEventListener('input', (e) => {
-        // (the field always holds one space, so that the delete key of a phone has something to delete)
-        const reset = () => { field.value = ' '; field.setSelectionRange(1, 1); };
-        if (typedByKey) { typedByKey = false; reset(); return; }
-        if (e.inputType === 'deleteContentBackward') tap(8, 'Backspace');
-        else if (e.inputType === 'insertLineBreak') tap(13, 'Enter');
-        else if (e.data) for (const ch of e.data) {
-            const c = ch.codePointAt(0);
-            key('keypress', c, ch);
-        }
-        reset();
-    });
+    for (const f of [text, secret, user, password]) {
+        f.addEventListener('keydown', (e) => {
+            // (a key the keyboard names goes to the program as it is; the rest comes as input below)
+            typedByKey = !!e.key && e.key !== 'Unidentified' && e.keyCode !== 229;
+            if (!typedByKey) e.stopPropagation();
+        });
+        f.addEventListener('input', (e) => {
+            // (typing says what it did, inputType; a field that is set as a whole does not)
+            if (f.form && !e.inputType) { typedByKey = false; filled(); return; }
+            if (typedByKey) typedByKey = false;
+            else if (e.inputType === 'deleteContentBackward') tap(8, 'Backspace');
+            else if (e.inputType === 'insertLineBreak') tap(13, 'Enter');
+            else if (e.data) for (const ch of e.data) {
+                const c = ch.codePointAt(0);
+                key('keypress', c, ch);
+            }
+            reset(f);
+        });
+    }
     // a tap on a text field of the program (it says so for the last frame, app/fh/app.cpp): the field gets the focus
     // during the touch, so the keyboard opens
     window.fhTextTap = () => {
         const m = window.Module;
         if (m && m._fhTextUnderPointer && m._fhTextUnderPointer()) {
-            field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1);
-            android(true);
+            focus(field);
             note('text', 'tap on a text field: the keyboard field ' + (document.activeElement === field ? 'has' : 'did not get') + ' the focus');
         }
     };
-    // (a password field of the program, on === 2: the hidden field is a password field too, so that the keyboard shows
-    // no suggestions of what is typed and keeps none of it; its manager of passwords may still offer to fill it in)
-    const kind = (password) => {
-        const type = password ? 'password' : 'text';
-        if (field.type === type) return;
-        field.type = type;
-        field.autocomplete = password ? 'current-password' : 'off';
-    };
-    window.fhTextInput = (on) => {
-        kind(on === 2);
-        if (on) { field.value = ' '; field.focus({ preventScroll: true }); field.setSelectionRange(1, 1); android(true); }
-        else { field.blur(); canvas.focus({ preventScroll: true }); android(false); }
+    // which text the program wants (app/fh/app.cpp): 0 none, 1 any, 2 a password or key, 3 and 4 the user name and the
+    // password of the account
+    window.fhTextInput = (kind) => {
+        if (kind) { focus([text, secret, user, password][kind - 1]); return; }
+        field.blur();
+        field.value = '';
+        field = text;
+        canvas.focus({ preventScroll: true });
+        android(false);
     };
 })();

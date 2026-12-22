@@ -96,12 +96,24 @@ void FHShell::UseSavedSignIn(bool quiet)
                 }
                 return;
             }
-            m_SignInUser = user;
-            m_SignInPassword = pw;
-            m_SignInFromStore = true;
-            StartSignIn();
+            SignInFromStore(user,pw);
         });
     });
+}
+
+void FHShell::SignInFromStore(const std::string & user, const std::string & password)
+{
+    if(m_SigningIn || GetSessionManager().SignedIn()) return;
+    // (some managers fill one field at a time, or only the password: the rest is what is in the fields already)
+    if(!user.empty()) m_SignInUser = user;
+    if(!password.empty()) m_SignInPassword = password;
+    if(!m_SignInUser.empty() && !m_SignInPassword.empty())
+    {
+        m_SignInFromStore = true;
+        StartSignIn();
+    }
+    // (the field that is being typed in has a text of its own: it takes the new one)
+    if(ImGuiInputTextState * st = ImGui::GetInputTextState(ImGui::GetActiveID())) st->ReloadUserBufAndMoveToEnd();
 }
 
 void FHShell::RestoreSession()
@@ -385,10 +397,12 @@ void FHShell::DrawAccountBody()
     FHFieldLabel("User name or email","",false);
     ImGui::SetNextItemWidth(-1);
     bool enter = ImGui::InputText("##user",&m_SignInUser,ImGuiInputTextFlags_EnterReturnsTrue);
+    if(ImGui::IsItemActive()) UIActiveSignInField() = UISignInField::UserName;
     ImGui::Spacing();
     FHFieldLabel("Password","",false);
     ImGui::SetNextItemWidth(-1);
     enter |= ImGui::InputText("##pw",&m_SignInPassword,ImGuiInputTextFlags_Password | ImGuiInputTextFlags_EnterReturnsTrue);
+    if(ImGui::IsItemActive()) UIActiveSignInField() = UISignInField::Password;
     ImGui::Spacing();
     ImGui::Checkbox("Keep me signed in",&m_SignInRemember);
     // the password manager of the device: a saved sign-in, and saving this one

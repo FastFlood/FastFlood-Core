@@ -153,7 +153,7 @@ void FHShell::DrawDocPage(const std::string & key)
         if(img != 0 && isz.x > 0)
         {
             float h = 44.0f * s;
-            ImGui::Image(ImTextureRef(img),ImVec2(h * isz.x/isz.y,h));
+            FHUI::ImageItem(img,ImVec2(h * isz.x/isz.y,h));
             ImGui::SameLine();
         }
     }
@@ -291,7 +291,7 @@ void FHShell::DrawDocPage(const std::string & key)
                 if(img != 0 && isz.x > 0)
                 {
                     float w = std::min(ImGui::GetContentRegionAvail().x,isz.x);
-                    ImGui::Image(ImTextureRef(img),ImVec2(w,w * isz.y/isz.x));
+                    FHUI::ImageItem(img,ImVec2(w,w * isz.y/isz.x));
                 }else
                 {
                     ImGui::TextColored(c.text_disabled,"(image %s not found)",sec.image.c_str());

@@ -144,7 +144,7 @@ Every part has one job, and each fact is in one place:
 | `app/index.html` | the page of the program: the canvas, the start screen |
 | `glfw_web.cpp` | the window of the program follows the size of the page |
 | `fhmodels.cpp`, `app/models.js` | the models module and the workers of its runs (see above); `../util/platform/processrunweb.cpp` the side of the program |
-| `app/touch.js` | fingers as the mouse, two fingers on the map as `fhGesture` (pan and zoom together, the 3D view turned and tilted) |
+| `app/touch.js` | fingers as the mouse, two fingers on the map as `fhGesture` (pan and zoom together, the 3D view turned and tilted); the keyboard of a phone, and what its password manager fills in for the sign-in |
 | `index.html`, `coi-serviceworker.js` | the choice of the two pages; cross-origin isolation (threads need `SharedArrayBuffer`) on hosts that can not send the headers, such as GitHub Pages ([coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker), MIT) |
 | `run.py`, `run.sh`, `run.command`, `run.bat` | build when needed, serve, open |
 | `CMakeLists.txt` | the targets `fasthazard_web`, `fasthazard_app` and `fasthazard_models`, with what they share in `fh_wasm_module` (threads, memory, network, the files of the page) |

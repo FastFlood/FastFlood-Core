@@ -208,6 +208,15 @@ inline std::function<bool(bool go)> & GetBackReceiver()
     return f;
 }
 
+// which field of the sign-in has the keyboard in this frame, set by the interface while it has: the page of the web build
+// then uses its own field for it, that the password manager of the phone knows (app/fh/app.cpp, wasm/app/touch.js)
+enum class UISignInField { None, UserName, Password };
+inline UISignInField & UIActiveSignInField()
+{
+    static UISignInField f = UISignInField::None;
+    return f;
+}
+
 // --- running functions on the thread of the window ----------------------------------------------------------------------
 
 class UIInvokeQueue

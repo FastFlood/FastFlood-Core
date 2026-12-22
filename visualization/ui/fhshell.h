@@ -278,6 +278,7 @@ private:
     MapTool m_MapTool = MapTool::Navigate;
     bool m_Dragging = false;
     ImVec2 m_DragStart = ImVec2(0,0);
+    double m_DragStartLon = 0.0, m_DragStartLat = 0.0;  // the place there: the map can move while an area is drawn
     ImVec2 m_DragEnd = ImVec2(0,0);
     std::string m_DrawTarget;          // parameter of the form that receives the drawn area
     std::string m_PickTarget;          // parameter of the form that receives clicked map points
@@ -651,6 +652,7 @@ private:
     void FormatActiveScript();
     void StartSignIn();
     void UseSavedSignIn(bool quiet);   // asks the password manager for a saved sign-in, and signs in with it
+    void SignInFromStore(const std::string & user, const std::string & password); // signs in with one it gave
     void RestoreSession();
     void CheckSession();
     void DrawModulePanel();
@@ -713,6 +715,8 @@ private:
     void DrawRasterEdit();
     void StartVectorEdit(const std::string & layer);
     void DrawVectorEdit();
+    // starts a tool of the map that Frame and the mouse handle here (an area, points, values), and stops any tool
+    void StartMapTool(MapTool tool);
     void StopMapTool();
     // the profile of the live simulation, else of the top raster layer (the Profile button, key P)
     void StartProfileOfTop();

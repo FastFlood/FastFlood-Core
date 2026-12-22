@@ -16,6 +16,12 @@ EM_JS_DEPS(fhpasswords, "$stringToNewUTF8,$UTF8ToString");
 namespace fhpasswords
 {
 
+Done & Filled()
+{
+    static Done f;
+    return f;
+}
+
 #if defined(__EMSCRIPTEN__)
 
 // --- the web build: the password manager of the device or the browser, through the page (wasm/app/secure.js) -------
@@ -103,6 +109,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE void fhPasswordAnswer(int id, char * user, char 
         fhpasswords::g_waiting.erase(it);
     }
     if(done) done(u,p,e);
+}
+
+// what a password manager filled into the fields of the page (wasm/app/touch.js; the strings are of the call)
+extern "C" EMSCRIPTEN_KEEPALIVE void fhPasswordFilled(const char * user, const char * password)
+{
+    if(user != nullptr && password != nullptr && fhpasswords::Filled()) fhpasswords::Filled()(user,password,"");
 }
 
 namespace fhpasswords

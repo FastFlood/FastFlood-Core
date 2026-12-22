@@ -141,14 +141,12 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
             {
                 if(picking)
                 {
-                    m_MapTool = MapTool::Navigate;
+                    StopMapTool();
                     m_PickTarget.clear();
-                    m_Window->GetMapWidget()->SetInteractive(true);
                 }else
                 {
-                    m_MapTool = MapTool::PickPoint;
+                    StartMapTool(MapTool::PickPoint);
                     m_PickTarget = p.name;
-                    m_Window->GetMapWidget()->SetInteractive(false);
                 }
             }
             ImGui::Dummy(ImVec2(1,0.0f));
@@ -223,9 +221,8 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
                 StopMapTool();
             }else
             {
-                m_MapTool = MapTool::DrawArea;
+                StartMapTool(MapTool::DrawArea);
                 m_DrawTarget = p.name;
-                m_Window->GetMapWidget()->SetInteractive(false);
             }
         }
         ImGui::SameLine(0,8.0f * s);
@@ -406,14 +403,12 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         {
             if(picking)
             {
-                m_MapTool = MapTool::Navigate;
+                StopMapTool();
                 m_PickTarget.clear();
-                m_Window->GetMapWidget()->SetInteractive(true);
             }else
             {
-                m_MapTool = MapTool::PickPoint;
+                StartMapTool(MapTool::PickPoint);
                 m_PickTarget = p.name;
-                m_Window->GetMapWidget()->SetInteractive(false);
             }
         }
         int remove_idx = -1;
@@ -1888,7 +1883,7 @@ void FHShell::DrawToolForm()
                 if(tex != 0 && isz.x > 0.0f)
                 {
                     float iw = ImGui::GetContentRegionAvail().x;
-                    ImGui::Image(tex,ImVec2(iw,iw * isz.y / isz.x));
+                    FHUI::ImageItem(tex,ImVec2(iw,iw * isz.y / isz.x));
                     FHUI::Tooltip("The example of the help: the inputs and the result, on the example data");
                 }
                 ImGui::PushStyleColor(ImGuiCol_Text,c.accent);

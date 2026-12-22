@@ -73,8 +73,7 @@ void FHShell::DrawTopBar()
         const float lh = 30.0f * s, lw = lh * lsz.x / lsz.y;
         if(right - x - lw > 150.0f * s)
         {
-            FHUI::SmoothImages smooth(dl);
-            dl->AddImage(logo,ImVec2(x,(h - lh) * 0.5f),ImVec2(x + lw,(h + lh) * 0.5f));
+            FHUI::DrawImage(dl,logo,ImVec2(x,(h - lh) * 0.5f),ImVec2(lw,lh));
             x += lw + 10.0f * s;
         }
     }
@@ -118,8 +117,7 @@ void FHShell::DrawNavBar()
     places.push_back({ICON_LC_MENU,"Menu",m_Drawer == Drawer::Menu,[&go](){ go(Drawer::Menu,false); }});
 
     const float pw = w / (float)(places.size());
-    ImFont * small = FHUI::Font(FHUI::FontSmall), * large = FHUI::Font(FHUI::FontIconLarge);
-    const float is = 20.0f * s;
+    ImFont * small = FHUI::Font(FHUI::FontSmall);
     for(size_t i = 0; i < places.size(); i++)
     {
         const Place & pl = places[i];
@@ -138,8 +136,7 @@ void FHShell::DrawNavBar()
         }
         const bool busy = pl.icon == std::string(ICON_LC_LIST_CHECKS) && running > 0;
         const ImU32 col = ImGui::ColorConvertFloat4ToU32(pl.active || busy? c.accent : c.text_secondary);
-        const ImVec2 sz = large->CalcTextSizeA(is,FLT_MAX,0.0f,pl.icon);
-        dl->AddText(large,is,ImVec2(ip.x - sz.x * 0.5f,ip.y - sz.y * 0.5f),col,pl.icon);
+        FHUI::DrawIcon(dl,ip,20.0f * s,col,pl.icon);
         const std::string label = fhi18n::Text(pl.label.c_str());
         const ImVec2 ls = small->CalcTextSizeA(small->LegacySize,FLT_MAX,0.0f,label.c_str());
         dl->AddText(small,small->LegacySize,ImVec2(cx - ls.x * 0.5f,y0 + h - ls.y - 5.0f * s),col,label.c_str());

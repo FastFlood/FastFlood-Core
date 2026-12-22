@@ -16,6 +16,9 @@
  *   fhpasswords::AsksToSave()       true when the device itself asks the user whether to save (Android, a browser);
  *                                   false when the program asks (desktop: a check box)
  *   fhpasswords::Get(done)          a saved sign-in; done(user,password,error) on some thread, user empty when none
+ *   fhpasswords::Filled()           called with a sign-in that a password manager filled into the fields by itself (the
+ *                                   suggestion above the keyboard of a phone, wasm/app/touch.js), on some thread; set
+ *                                   by the interface
  *   fhpasswords::Save(user,pw)      saves it (or lets the device ask the user)
  *   fhpasswords::HasSaved()         desktop: whether one is saved (Android and browsers do not say)
  *   fhpasswords::Forget()           desktop: removes it
@@ -33,6 +36,7 @@ bool Available();
 std::string StoreName();
 bool AsksToSave();
 void Get(Done done);
+Done & Filled();
 void Save(const std::string & user, const std::string & password);
 bool HasSaved();
 void Forget();

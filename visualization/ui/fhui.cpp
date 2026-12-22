@@ -19,6 +19,7 @@
 #include <string>
 #include "glad/glad.h"
 #include "nanovg/nanovg.h"
+#include "nanovg/stb_image.h"
 #define NANOVG_GL3 1
 #include "nanovg/nanovg_gl.h"
 #include "../../util/platform/executablepath.h"
@@ -74,8 +75,12 @@ bool IsLight()
 
 ImFont * Font(FontId id)
 {
-    ImFont * f = s_Fonts[id];
-    return f != nullptr? f : ImGui::GetIO().Fonts->Fonts[0];
+    ImFont * f = s_Fonts[id] != nullptr? s_Fonts[id] : ImGui::GetIO().Fonts->Fonts[0];
+    // Dear ImGui tells a font the pixels of the screen when it becomes the current one (PushFont): one that text is only
+    // drawn with (ImDrawList::AddText) would be made for a screen of one pixel per unit, and look blurry on a phone
+    const float density = ImGui::GetCurrentContext()->CurrentPixelDensity;
+    if(density > 0.0f) f->CurrentRasterizerDensity = density;
+    return f;
 }
 
 std::string DataFolder()
@@ -394,57 +399,82 @@ void SetImageContext(NVGcontext * ctx)
     s_ImageContext = ctx;
 }
 
-ImTextureID Image(const std::string & name, ImVec2 * size)
+// --- images ----------------------------------------------------------------------------------------------------------
+
+// the pixels of an image: red, green, blue and alpha
+struct Pixels
 {
-    auto it = s_Images.find(name);
-    if(it == s_Images.end())
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+};
+
+// an image in another, smaller size: every pixel is the mean of what it covers. The colors count by their alpha, else
+// the color of the empty pixels gives an edge around what is drawn
+static Pixels Shrink(const Pixels & in, int w, int h)
+{
+    Pixels out{w,h,std::vector<uint8_t>((size_t)(w) * (size_t)(h) * 4)};
+    const double sx = (double)(in.w) / w, sy = (double)(in.h) / h;
+    for(int y = 0; y < h; y++)
     {
-        ImTextureID id = 0;
-        ImVec2 sz(0,0);
-        std::string data = DataFolder();
-        if(s_ImageContext != nullptr && !data.empty())
+        const double y0 = y * sy, y1 = std::min((double)(in.h),(y + 1) * sy);
+        for(int x = 0; x < w; x++)
         {
-            std::string path = (std::filesystem::path(data) / "img" / name).string();
-            int img = nvgCreateImage(s_ImageContext,path.c_str(),NVG_IMAGE_GENERATE_MIPMAPS);
-            if(img > 0)
+            const double x0 = x * sx, x1 = std::min((double)(in.w),(x + 1) * sx);
+            double sum[4] = {0.0,0.0,0.0,0.0}, area = 0.0;
+            for(int r = (int)(y0); r < in.h && r < y1; r++)
             {
-                int w = 0, h = 0;
-                nvgImageSize(s_ImageContext,img,&w,&h);
-                id = (ImTextureID)(intptr_t)nvglImageHandleGL3(s_ImageContext,img);
-                sz = ImVec2((float)w,(float)h);
+                const double wy = std::min(y1,r + 1.0) - std::max(y0,(double)(r));
+                for(int k = (int)(x0); k < in.w && k < x1; k++)
+                {
+                    const double f = wy * (std::min(x1,k + 1.0) - std::max(x0,(double)(k)));
+                    const uint8_t * p = &in.rgba[((size_t)(r) * (size_t)(in.w) + (size_t)(k)) * 4];
+                    for(int i = 0; i < 3; i++) sum[i] += f * p[3] * p[i];
+                    sum[3] += f * p[3];
+                    area += f;
+                }
             }
+            uint8_t * q = &out.rgba[((size_t)(y) * (size_t)(w) + (size_t)(x)) * 4];
+            for(int i = 0; i < 3; i++) q[i] = sum[3] > 0.0? (uint8_t)(std::min(255.0,sum[i] / sum[3] + 0.5)) : (uint8_t)(0);
+            q[3] = area > 0.0? (uint8_t)(std::min(255.0,sum[3] / area + 0.5)) : (uint8_t)(0);
         }
-        it = s_Images.insert({name,{id,sz}}).first;
     }
-    if(size != nullptr)
-    {
-        *size = it->second.second;
-    }
-    return it->second.first;
+    return out;
 }
 
-ImTextureID ImageFile(const std::string & path, ImVec2 * size)
+static ImTextureID Upload(const Pixels & px, int flags)
 {
-    // by the time of the file too: a picture that is written again is read again; the tick count is a 128 bit integer
-    // with libc++ (macOS), for which std::to_string has no overload, and fits in 64 bits everywhere
-    std::error_code tec;
-    auto mt = std::filesystem::last_write_time(path,tec);
-    std::string key = "file:" + path + ":" + (tec? std::string("0") : std::to_string(static_cast<long long>(mt.time_since_epoch().count())));
+    const int img = nvgCreateImageRGBA(s_ImageContext,px.w,px.h,flags,px.rgba.data());
+    return img > 0? (ImTextureID)(intptr_t)(nvglImageHandleGL3(s_ImageContext,img)) : (ImTextureID)(0);
+}
+
+// what DrawImage makes the copies in the size of an icon from: the image at a few hundred pixels, and the copies
+struct IconSource
+{
+    Pixels pixels;
+    std::map<std::pair<int,int>,ImTextureID> sizes;
+};
+static std::map<ImTextureID,IconSource> s_IconSources;
+
+// reads an image file as a texture, once for a key
+static ImTextureID LoadImageOnce(const std::string & key, const std::string & path, ImVec2 * size)
+{
     auto it = s_Images.find(key);
     if(it == s_Images.end())
     {
         ImTextureID id = 0;
         ImVec2 sz(0,0);
-        std::error_code ec;
-        if(s_ImageContext != nullptr && std::filesystem::exists(path,ec))
+        int w = 0, h = 0, n = 0;
+        unsigned char * data = s_ImageContext != nullptr && !path.empty()? stbi_load(path.c_str(),&w,&h,&n,4) : nullptr;
+        if(data != nullptr)
         {
-            int img = nvgCreateImage(s_ImageContext,path.c_str(),NVG_IMAGE_GENERATE_MIPMAPS);
-            if(img > 0)
+            Pixels px{w,h,std::vector<uint8_t>(data,data + (size_t)(w) * (size_t)(h) * 4)};
+            stbi_image_free(data);
+            id = Upload(px,NVG_IMAGE_GENERATE_MIPMAPS);
+            if(id != 0)
             {
-                int w = 0, h = 0;
-                nvgImageSize(s_ImageContext,img,&w,&h);
-                id = (ImTextureID)(intptr_t)nvglImageHandleGL3(s_ImageContext,img);
-                sz = ImVec2((float)w,(float)h);
+                sz = ImVec2((float)(w),(float)(h));
+                while(std::min(px.w,px.h) >= 512) px = Shrink(px,px.w / 2,px.h / 2);
+                s_IconSources[id].pixels = std::move(px);
             }
         }
         it = s_Images.insert({key,{id,sz}}).first;
@@ -456,15 +486,74 @@ ImTextureID ImageFile(const std::string & path, ImVec2 * size)
     return it->second.first;
 }
 
-SmoothImages::SmoothImages(ImDrawList * dl) : m_List(dl)
+ImTextureID Image(const std::string & name, ImVec2 * size)
 {
-    const ImGuiPlatformIO & pio = ImGui::GetPlatformIO();
-    if(pio.DrawCallback_SetSamplerFromTex != nullptr && pio.DrawCallback_SetSamplerLinear != nullptr) dl->AddCallback(pio.DrawCallback_SetSamplerFromTex,nullptr);
-    else m_List = nullptr;
+    const std::string data = DataFolder();
+    return LoadImageOnce(name,data.empty()? std::string() : (std::filesystem::path(data) / "img" / name).string(),size);
 }
-SmoothImages::~SmoothImages()
+
+ImTextureID ImageFile(const std::string & path, ImVec2 * size)
 {
-    if(m_List != nullptr) m_List->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear,nullptr);
+    // by the time of the file too: a picture that is written again is read again; the tick count is a 128 bit integer
+    // with libc++ (macOS), for which std::to_string has no overload, and fits in 64 bits everywhere
+    std::error_code tec;
+    auto mt = std::filesystem::last_write_time(path,tec);
+    return LoadImageOnce("file:" + path + ":" + (tec? std::string("0") : std::to_string(static_cast<long long>(mt.time_since_epoch().count()))),path,size);
+}
+
+// the pixels of the screen in one unit of the interface: more than one on a phone, in a browser and on a Retina display
+static float PixelDensity()
+{
+    const float d = ImGui::GetCurrentContext()->CurrentPixelDensity;
+    return d > 0.0f? d : 1.0f;
+}
+
+void DrawImage(ImDrawList * dl, ImTextureID img, const ImVec2 & pos, const ImVec2 & size, ImU32 tint, float rounding)
+{
+    const float d = PixelDensity();
+    const int w = (int)(std::lround(size.x * d)), h = (int)(std::lround(size.y * d));
+    if(img == 0 || w <= 0 || h <= 0) return;
+    // on whole pixels of the screen
+    const ImVec2 a(std::round(pos.x * d) / d,std::round(pos.y * d) / d), b(a.x + (float)(w) / d,a.y + (float)(h) / d);
+    // an icon: a copy of exactly its pixels (they are drawn in a few sizes)
+    auto it = std::min(w,h) <= 192? s_IconSources.find(img) : s_IconSources.end();
+    if(it != s_IconSources.end() && w <= it->second.pixels.w && h <= it->second.pixels.h)
+    {
+        auto copy = it->second.sizes.find({w,h});
+        if(copy == it->second.sizes.end()) copy = it->second.sizes.insert({{w,h},Upload(Shrink(it->second.pixels,w,h),0)}).first;
+        if(copy->second != 0)
+        {
+            dl->AddImageRounded(copy->second,a,b,ImVec2(0,0),ImVec2(1,1),tint,rounding);
+            return;
+        }
+    }
+    // larger, a size that can follow the window: scaled by the graphics card with the mipmaps of the image, which the
+    // sampler that Dear ImGui binds by itself does not use
+    const ImGuiPlatformIO & pio = ImGui::GetPlatformIO();
+    const bool mipmaps = pio.DrawCallback_SetSamplerFromTex != nullptr && pio.DrawCallback_SetSamplerLinear != nullptr;
+    if(mipmaps) dl->AddCallback(pio.DrawCallback_SetSamplerFromTex,nullptr);
+    dl->AddImageRounded(img,a,b,ImVec2(0,0),ImVec2(1,1),tint,rounding);
+    if(mipmaps) dl->AddCallback(pio.DrawCallback_SetSamplerLinear,nullptr);
+}
+
+void ImageItem(ImTextureID img, const ImVec2 & size)
+{
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(size);
+    if(ImGui::IsItemVisible()) DrawImage(ImGui::GetWindowDrawList(),img,p,size);
+}
+
+void DrawIcon(ImDrawList * dl, const ImVec2 & center, float size, ImU32 col, const char * icon)
+{
+    // a whole size, as the font makes its glyphs for (else they are stretched a little), and on whole pixels of the
+    // screen, where Dear ImGui would take whole units of the interface
+    ImFont * f = Font(FontIconLarge);
+    const float fs = std::max(1.0f,std::round(size)), d = PixelDensity();
+    const ImVec2 is = f->CalcTextSizeA(fs,FLT_MAX,0.0f,icon);
+    const ImDrawFlags flags = dl->Flags;
+    dl->Flags |= ImDrawFlags_TextNoPixelSnap;
+    dl->AddText(f,fs,ImVec2(std::round((center.x - is.x * 0.5f) * d) / d,std::round((center.y - is.y * 0.5f) * d) / d),col,icon);
+    dl->Flags = flags;
 }
 
 ImTextureID HazardImage(const std::string & hazard, ImVec2 * size)
@@ -920,11 +1009,8 @@ static IconPainter FontIcon(const char * icon, bool active, bool enabled)
 {
     return [icon, active, enabled](ImDrawList * dl, const ImVec2 & c, const ImVec2 & box)
     {
-        ImFont * f = Font(FontIconLarge);
-        float fs = f->LegacySize * std::min(1.0f,box.y / (24.0f * s_Scale));
-        ImVec2 is = f->CalcTextSizeA(fs,FLT_MAX,0.0f,icon);
-        ImVec4 col = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : (s_Palette.light? ImVec4(0.278f,0.333f,0.412f,1.0f) : s_Palette.text));
-        dl->AddText(f,fs,ImVec2(c.x - is.x * 0.5f,c.y - is.y * 0.5f),Col(col),icon);
+        const ImVec4 col = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : (s_Palette.light? ImVec4(0.278f,0.333f,0.412f,1.0f) : s_Palette.text));
+        DrawIcon(dl,c,Font(FontIconLarge)->LegacySize * std::min(1.0f,box.y / (24.0f * s_Scale)),Col(col),icon);
     };
 }
 
@@ -932,10 +1018,8 @@ static IconPainter ImageIcon(ImTextureID img)
 {
     return [img](ImDrawList * dl, const ImVec2 & c, const ImVec2 & sz)
     {
-        if(img == 0) return;
-        float h = sz.y * 1.2f;
-        SmoothImages smooth(dl);
-        dl->AddImage(img,ImVec2(c.x - h * 0.5f,c.y - h * 0.5f),ImVec2(c.x + h * 0.5f,c.y + h * 0.5f));
+        const float h = sz.y * 1.2f;
+        DrawImage(dl,img,ImVec2(c.x - h * 0.5f,c.y - h * 0.5f),ImVec2(h,h));
     };
 }
 
