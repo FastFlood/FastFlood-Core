@@ -247,3 +247,33 @@ Elevation model	Hoogtemodel	Höhenmodell	Modèle d'élévation	Modelo de elevaci
 Dark theme	Donker thema	Dunkles Design	Thème sombre	Tema oscuro	Tema escuro	Tema scuro	深色主题	ダークテーマ
 Light theme	Licht thema	Helles Design	Thème clair	Tema claro	Tema claro	Tema chiaro	浅色主题	ライトテーマ
 Keyboard shortcuts	Sneltoetsen	Tastenkürzel	Raccourcis clavier	Atajos de teclado	Atalhos de teclado	Scorciatoie da tastiera	键盘快捷键	キーボードショートカット
+Get data	Data ophalen	Daten holen	Obtenir des données	Obtener datos	Obter dados	Ottieni dati	获取数据	データを取得
+Loaded data	Geladen data	Geladene Daten	Données chargées	Datos cargados	Dados carregados	Dati caricati	已加载的数据	読み込んだデータ
+Hazard map	Gevarenkaart	Gefahrenkarte	Carte d'aléa	Mapa de amenaza	Mapa de perigo	Mappa di pericolo	灾害图	ハザードマップ
+Hazard maps	Gevarenkaarten	Gefahrenkarten	Cartes d'aléa	Mapas de amenaza	Mapas de perigo	Mappe di pericolo	灾害图	ハザードマップ
+Live simulations	Live simulaties	Live-Simulationen	Simulations en direct	Simulaciones en vivo	Simulações ao vivo	Simulazioni dal vivo	实时模拟	ライブシミュレーション
+Set up yourself	Zelf instellen	Selbst einrichten	À configurer soi-même	Configurar uno mismo	Configurar você mesmo	Da configurare	自行设置	自分で設定
+Own data	Eigen data	Eigene Daten	Vos données	Datos propios	Dados próprios	Dati propri	自有数据	自分のデータ
+Common tools	Veelgebruikt	Häufige Werkzeuge	Outils courants	Herramientas comunes	Ferramentas comuns	Strumenti comuni	常用工具	よく使うツール
+By category	Per categorie	Nach Kategorie	Par catégorie	Por categoría	Por categoria	Per categoria	按类别	カテゴリ別
+All tools	Alle gereedschappen	Alle Werkzeuge	Tous les outils	Todas las herramientas	Todas as ferramentas	Tutti gli strumenti	所有工具	すべてのツール
+Your data	Je data	Ihre Daten	Vos données	Tus datos	Os seus dados	I tuoi dati	您的数据	あなたのデータ
+From the web, for an area	Van het web, voor een gebied	Aus dem Web, für ein Gebiet	Du web, pour une zone	De la web, para un área	Da web, para uma área	Dal web, per un'area	来自网络（按区域）	ウェブから（地域別）
+Datasets for an area	Datasets voor een gebied	Datensätze für ein Gebiet	Jeux de données d'une zone	Datos para un área	Dados para uma área	Dataset per un'area	区域数据集	地域のデータセット
+More sources	Meer bronnen	Weitere Quellen	Plus de sources	Más fuentes	Mais fontes	Altre fonti	更多来源	その他のソース
+New, empty	Nieuw, leeg	Neu, leer	Nouveau, vide	Nuevo, vacío	Novo, vazio	Nuovo, vuoto	新建（空）	新規（空）
+Menu	Menu	Menü	Menu	Menú	Menu	Menu	菜单	メニュー
+What do you want to do?	Wat wil je doen?	Was möchten Sie tun?	Que voulez-vous faire ?	¿Qué quieres hacer?	O que você quer fazer?	Che cosa vuoi fare?	您想做什么？	何をしますか？
+Map a hazard	Een gevaar in kaart brengen	Eine Gefahr kartieren	Cartographier un aléa	Cartografiar una amenaza	Mapear um perigo	Mappa un pericolo	绘制灾害图	ハザードを地図にする
+Or start with	Of begin met	Oder beginnen mit	Ou commencer par	O empezar con	Ou começar com	Oppure inizia con	或从以下开始	または次から始める
+Your own data	Je eigen data	Ihre eigenen Daten	Vos propres données	Tus propios datos	Os seus próprios dados	I tuoi dati	您自己的数据	自分のデータ
+The example data	De voorbeelddata	Die Beispieldaten	Les données d'exemple	Los datos de ejemplo	Os dados de exemplo	I dati di esempio	示例数据	サンプルデータ
+Choose a hazard, draw the area on the map and run. The data is found for you.	Kies een gevaar, teken het gebied op de kaart en start. De data wordt voor je opgezocht.	Wählen Sie eine Gefahr, zeichnen Sie das Gebiet auf der Karte und starten Sie. Die Daten werden für Sie gefunden.	Choisissez un aléa, dessinez la zone sur la carte et lancez. Les données sont trouvées pour vous.	Elige una amenaza, dibuja el área en el mapa y ejecuta. Los datos se buscan por ti.	Escolha um perigo, desenhe a área no mapa e execute. Os dados são encontrados para você.	Scegli un pericolo, disegna l'area sulla mappa e avvia. I dati vengono trovati per te.	选择灾害，在地图上绘制区域并运行。数据会自动获取。	ハザードを選び、地図に範囲を描いて実行します。データは自動で用意されます。
+More options	Meer opties	Weitere Optionen	Plus d'options	Más opciones	Mais opções	Altre opzioni	更多选项	その他のオプション
+Ready to run	Klaar om te starten	Bereit zum Start	Prêt à lancer	Listo para ejecutar	Pronto para executar	Pronto per l'avvio	可以运行	実行できます
+Draw the area on the map first	Teken eerst het gebied op de kaart	Zeichnen Sie zuerst das Gebiet auf der Karte	Dessinez d'abord la zone sur la carte	Dibuja primero el área en el mapa	Desenhe primeiro a área no mapa	Disegna prima l'area sulla mappa	请先在地图上绘制区域	先に地図に範囲を描いてください
+added to the map	toegevoegd aan de kaart	der Karte hinzugefügt	ajouté à la carte	añadido al mapa	adicionado ao mapa	aggiunto alla mappa	添加到地图	地図に追加
+Not saved	Niet opgeslagen	Nicht gespeichert	Non enregistré	Sin guardar	Não salvo	Non salvato	未保存	保存なし
+No layers yet	Nog geen lagen	Noch keine Ebenen	Pas encore de couches	Aún no hay capas	Ainda sem camadas	Ancora nessun livello	还没有图层	レイヤーはまだありません
+Program	Programma	Programm	Programme	Programa	Programa	Programma	程序	プログラム
+Project and map	Project en kaart	Projekt und Karte	Projet et carte	Proyecto y mapa	Projeto e mapa	Progetto e mappa	项目和地图	プロジェクトと地図

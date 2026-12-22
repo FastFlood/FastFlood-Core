@@ -5,7 +5,7 @@
  * The interface of the FastHazard application
  *
  * The map fills the window. Around it:
- *  - the ribbon at the top: tabs (Home, Models, Tools, Data, Reference, Script) with large buttons, search, 2D/3D, theme
+ *  - the ribbon at the top: tabs (Home, Models, Data, Tools, Script, Agent) with large buttons, search, 2D/3D, theme
  *    and the account,
  *  - the layer list on the left (hidden until asked for),
  *  - one drawer on the right for the current task: a model or tool form, a list of tools, the data catalog, the
@@ -13,6 +13,10 @@
  *  - the script editor docked on the right (with the Script tab),
  *  - the status bar at the bottom: cursor position, projection, messages and running tasks,
  *  - controls on the map: zoom, 2D/3D, scale bar and attribution, drawing an area, probing a location.
+ *
+ * On a small screen (m_FullPage, fhsmallscreen.cpp) the map has a bar with the search at the top and one with the pages
+ * (Map, Layers, Hazards, Runs, Menu) at the bottom; a drawer is then a page of the whole window, that Back closes. The
+ * page of the menu shows the tabs of the ribbon, drawn by the same code.
  *
  * Every action goes through FFUIWindow::Command, so it is a line of script that shows in the console.
  */
@@ -49,6 +53,7 @@ struct FHFigureOptions;
 struct FHFigure;
 
 namespace fhvec { class LargeVector; class AttributePager; }
+struct FHRibbonItem;      // an entry of a menu of the ribbon (fhshell.cpp)
 
 class FHShell
 {
@@ -71,6 +76,8 @@ public:
         Files,
         Module,            // a panel of a module (m_ModulePanel)
         Adaptation,        // measures of the database of adaptation options
+        Hazards,           // small screens: the hazard models (fhsmallscreen.cpp)
+        Menu,              // small screens: everything else of the ribbon
         Structures         // levees, walls, buildings, bridges and 3D objects, and their loads
     };
 
@@ -464,11 +471,21 @@ private:
 
     // frame parts
     void DrawRibbon();
+    // the buttons of a tab (also those of the modules), in the layout FHUI::RibbonLayoutBegin was called for
+    void DrawRibbonTab(const std::string & tab);
     void DrawRibbonHome();
     // the buttons of the Home tab that never go into the "More" menu (Layers, Settings, Help), at the right edge
     float RibbonPinnedWidth() const;
     void DrawRibbonPinned(float x, float y);
     void DrawRibbonModels();
+    void DrawRunsButton();
+    // the tools, models and simulations that run now
+    size_t RunningCount() const;
+    // the entries to get data from the web: the common ones for an area, and the specific sources
+    std::vector<FHRibbonItem> OnlineDataItems(bool common, bool sources);
+    void DrawStationsMenuWhenAsked();
+    // asks for data files and opens them
+    void AskOpenData();
     void DrawRibbonTools();
     void DrawRibbonData();
     void DrawRibbonReference();
@@ -478,6 +495,7 @@ private:
     bool TopRowNarrow() const;
     void SelectTab(const std::string & t);
     void DrawStatusBar();
+    void DrawCrsPopup();
     void FrameContents();
     void DrawDocs();
     void DrawDocPage(const std::string & key);
@@ -516,6 +534,17 @@ private:
     void DrawAccountBody();
     void DrawCredentials();
     void DrawAgentCredentials();
+    // --- the frame of a small screen (m_FullPage; fhsmallscreen.cpp): a bar at the top, the places of the program at the
+    // bottom, and two pages that show the ribbon as rows with names: the hazards, and the menu with all the rest
+    void DrawTopBar();
+    void DrawNavBar();
+    void DrawHazardsPage();
+    void DrawMenuPage();
+    // a page of the bar at the bottom, which stays in view under it
+    bool NavPage() const;
+    // the height of a page
+    float PageHeight() const;
+
     int m_SettingsTab = 0;                 // General, Account, Defaults, Credentials
     // the Storage section of the settings: the caches on disk, their size, clearing them (fhcache.h)
     void DrawStorageSettings();
@@ -600,7 +629,10 @@ private:
     std::string FormResultPath(const std::string & file) const;
     std::string FormResultPath(const ToolForm & form, const std::string & file) const;
     std::string FormResultDir(const ToolForm & form) const;
-    void DrawFormResult(ToolForm & form);
+    void DrawFormResult(ToolForm & form, bool open);
+    bool m_FormResultOpen = false;         // the fields of the result are shown above Run
+    bool DrawFormMenu(ToolForm & form, bool has_result);
+    std::string MissingInput(const ToolForm & form) const;
     std::string SaveRunResults(ToolContext & ctx, const RunResult & rr);
     // the results of the live simulation that a form started: saved and shown as the form said when it is done
     RunResult m_SimResult;
@@ -815,7 +847,8 @@ private:
     std::deque<Notice> m_Notices;
     size_t m_NoticesUnseen = 0;
     void DrawNotices();
-    void DrawNoticesButton();
+    // (size: a button for a finger of that size, else a word of the status bar)
+    void DrawNoticesButton(float size = 0.0f);
     // the undo of the changes of the styles of layers (fhguide.cpp): a change is taken when an edit ends
     std::map<std::string,std::string> m_StyleLast;          // layer: its style as it was after the last change
     std::vector<std::pair<std::string,std::string>> m_StyleUndo, m_StyleRedo;   // layer, style
@@ -870,6 +903,7 @@ private:
     void ApplyHazardStyle(const std::string & name);
     // empty panels: what to do next (fhguide.cpp)
     void DrawEmptyLayers();
+    void DrawDataStarts();
     void LoadExampleData();
     void CopyMap(bool coordinates_only);
     void PasteOnMap();

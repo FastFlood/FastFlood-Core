@@ -42,7 +42,7 @@ struct FHAppConfig
     bool account = true;                     // signing in, sharing runs to the website
     bool runs = true;                        // the runs panel
     bool scripting = true;                   // the Script tab, the editor and the console
-    bool reference = true;                   // the Reference tab (functions and types of the scripting language)
+    bool reference = true;                   // the reference (functions and types of the scripting language), in the Script tab
     bool start_page = true;                  // the start page ("what do you want to do")
 };
 

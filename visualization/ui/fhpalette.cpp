@@ -121,13 +121,13 @@ void FHShell::DrawPalette()
         //actions and panels (with their keys)
         struct Act { const char * icon; const char * title; const char * key; const char * words; std::function<void()> f; };
         std::vector<Act> acts = {
-            {ICON_LC_FOLDER_OPEN,"Open data","open","files raster vector table import",[this](){ std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true); for(const std::string & f : files) m_Window->Command("OpenFile(" + ScriptQuote(f) + ")"); }},
+            {ICON_LC_FOLDER_OPEN,"Open data","open","files raster vector table import",[this](){ AskOpenData(); }},
             {ICON_LC_FOLDER_KANBAN,"Open a project","openproject","project fhproj",[this](){ OpenProjectDialog(2); }},
             {ICON_LC_LINK,"Open a scenario of fastflood.org","","shared link website global modelid flood landslide wind heat drought fire coast import",[this](){ AskScenarioLink(); }},
             {ICON_LC_LIST_TREE,"Explore the structure of a data file","","netcdf hdf5 grib zarr variables dimensions attributes metadata",[this](){ std::vector<std::string> f = openFileDialog({{"*","All files"},{"nc","NetCDF"},{"h5","HDF5"},{"hdf","HDF"},{"grib2","GRIB"},{"tif","GeoTIFF"},{"gpkg","GeoPackage"}},false,false); if(!f.empty()) OpenStructure(f[0]); }},
             {ICON_LC_SAVE_ALL,"Save the project","saveproject","project save",[this](){ SaveProjectNow(); }},
             {ICON_LC_LAYERS,"Layers","layers","list of layers",[this](){ m_ShowLayers = true; }},
-            {ICON_LC_DATABASE,"Data catalog","catalog","data session",[this](){ ShowDrawer(Drawer::Catalog); }},
+            {ICON_LC_DATABASE,"Loaded data","catalog","data catalog session",[this](){ ShowDrawer(Drawer::Catalog); }},
             {ICON_LC_LIST_CHECKS,"Runs","","history results tools models",[this](){ ShowDrawer(Drawer::Runs); }},
             {ICON_LC_TERMINAL,"Console","console","script log commands",[this](){ ShowDrawer(Drawer::Console); }},
             {ICON_LC_IMAGE_DOWN,"Export the map","export","image pdf figure print",[this](){ OpenExport(); }},
@@ -276,14 +276,16 @@ void FHShell::DrawPalette()
     ImGui::Spacing();
     float list_h = std::min((float)(std::max(n,1)) * (ImGui::GetFrameHeight() + 4.0f * s) + 60.0f * s,io.DisplaySize.y * 0.6f);
     ImGui::BeginChild("##palres",ImVec2(0,list_h),ImGuiChildFlags_None);
+    // searched: the best ones first whatever they are, so a kind can come back: its heading only the first time
     std::string section;
+    std::set<std::string> headed;
     for(int i = 0; i < n; i++)
     {
         PaletteItem & it = items[(size_t)(i)];
         if(it.section != section)
         {
             section = it.section;
-            FHUI::SectionHeader(section.c_str());
+            FHUI::SectionHeader((headed.insert(section).second? section : section + ", more").c_str());
         }
         ImGui::PushID(i);
         // a pin at the right of tools: pinned tools come first, here and in the list of tools

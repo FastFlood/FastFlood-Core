@@ -69,7 +69,8 @@ void FHDataFilesSettingsUI()
     float s = FHUI::Scale();
     const FHUI::Palette & c = FHUI::Colors();
     //the color scales
-    FHUI::SectionHeader("Color scales");
+    if(FHUI::BeginSection("##setColorscales",ICON_LC_PALETTE,"Color scales",nullptr,false))
+    {
     static std::string sel;
     static FHGradientPreset edit;
     static bool dirty = false;
@@ -162,8 +163,11 @@ void FHDataFilesSettingsUI()
         if(ImGui::IsItemHovered()) FHUI::ShowTooltip("Read the file again after editing it outside the program");
         if(ImGui::SmallButton("All scales as in the program")) { FHRestoreGradients(); sel.clear(); }
     }
+        FHUI::EndSection();
+    }
     //the catalog of models
-    FHUI::SectionHeader("Models to download");
+    if(FHUI::BeginSection("##setModels",ICON_LC_BRAIN,"Machine learning models",nullptr,false))
+    {
     ImGui::PushTextWrapPos(0);
     FHUI::TextSecondary("The links of the open machine learning models (super resolution, segmentation, detection) are in a file you can edit when a link breaks or to add models; delete it to get the one of the program back.");
     ImGui::PopTextWrapPos();
@@ -182,6 +186,8 @@ void FHDataFilesSettingsUI()
         std::vector<fhonnx::Entry> cat = fhonnx::Catalog(&err);
         if(!err.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(c.warning,"%s",err.c_str()); ImGui::PopTextWrapPos(); }
         else FHUI::TextSecondary("%d models",(int)(cat.size()));
+    }
+        FHUI::EndSection();
     }
 }
 

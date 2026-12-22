@@ -148,7 +148,8 @@ void FHDesktopFrame(GLFWwindow * win, bool sim_running)
 void FHDesktopSettingsUI()
 {
     const FHUI::Palette & c = FHUI::Colors();
-    FHUI::SectionHeader("While models run");
+    if(FHUI::BeginSection("##setWhilemodelsrun",ICON_LC_BELL,"While models run",nullptr,false))
+    {
 #if defined(_WIN32)
     const char * icon = "Progress on the taskbar button";
     const char * attn = "Flash the taskbar button when a run ends";
@@ -179,8 +180,11 @@ void FHDesktopSettingsUI()
     v = Setting("DesktopKeepAwake",true);
     if(ImGui::Checkbox("Keep the computer awake while models run",&v)) SetSetting("DesktopKeepAwake",v);
     FHUI::Tooltip("The computer does not go to sleep during a run (the display may still turn off)");
+        FHUI::EndSection();
+    }
 
-    FHUI::SectionHeader("Animations");
+    if(FHUI::BeginSection("##setAnimations",ICON_LC_FILM,"Animations",nullptr,false))
+    {
     static std::string path;
     static bool loaded = false;
     if(!loaded) { path = GeneralSettingsManager::getInstance().getSetting<std::string>("FFmpegPath",""); loaded = true; }
@@ -197,6 +201,8 @@ void FHDesktopSettingsUI()
     {
         std::vector<std::string> f = openFileDialog({{"*","Programs"}},false,false);
         if(!f.empty()) { path = f[0]; GeneralSettingsManager::getInstance().setSetting<std::string>("FFmpegPath",path); }
+    }
+        FHUI::EndSection();
     }
 }
 

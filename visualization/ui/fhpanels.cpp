@@ -961,11 +961,7 @@ void FHShell::MapInput()
     }
     if(io.KeyCtrl && !io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_O,false))
     {
-        std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true);
-        for(const std::string & f : files)
-        {
-            m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-        }
+        AskOpenData();
     }
     if(io.KeyCtrl && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_O,false))
     {
@@ -1057,7 +1053,7 @@ void FHShell::DrawerBack()
 bool FHShell::CanGoBack() const
 {
     return m_MapTool != MapTool::Navigate || m_ShowShortcuts || !m_SelFeatures.empty() || (m_MeasureOn && !m_MeasureDrawing) ||
-           m_ShowStart || m_ShowSeries || m_Drawer != Drawer::None || (m_FullPage && (m_ShowLayers || m_ResultCard));
+           m_ShowStart || m_ShowSeries || m_Drawer != Drawer::None || (m_FullPage && (m_ShowLayers || m_ShowEditor || m_ShowAgent || m_ResultCard));
 }
 
 bool FHShell::Back()
@@ -1069,7 +1065,17 @@ bool FHShell::Back()
         return true;
     }
     if(CloseTop()) return true;
-    // the pages of a small screen: the layers, then the results at the bottom of the map
+    // the pages of a small screen: the agent, the editor, the layers, then the results at the bottom of the map
+    if(m_FullPage && m_ShowAgent)
+    {
+        m_ShowAgent = false;
+        return true;
+    }
+    if(m_FullPage && m_ShowEditor)
+    {
+        m_ShowEditor = false;
+        return true;
+    }
     if(m_FullPage && m_ShowLayers)
     {
         m_ShowLayers = false;
@@ -1117,9 +1123,9 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     const bool page = m_FullPage;
     if(page)
     {
-        h = io.DisplaySize.y;
+        h = PageHeight();
         ImGui::SetNextWindowPos(ImVec2(0,0));
-        ImGui::SetNextWindowSize(io.DisplaySize);
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,h));
     }else
     {
         m_DrawerWidth = std::min(m_DrawerWidth,std::max(280.0f * s,(m_MapMax.x - m_MapMin.x) * 0.6f));
@@ -1269,6 +1275,8 @@ void FHShell::DrawDrawer()
         case Drawer::Module: DrawModulePanel(); break;
         case Drawer::Adaptation: DrawAdaptation(); break;
         case Drawer::Structures: DrawStructures(); break;
+        case Drawer::Hazards: DrawHazardsPage(); break;
+        case Drawer::Menu: DrawMenuPage(); break;
         default: break;
     }
 }
@@ -1314,7 +1322,15 @@ void FHShell::DrawToolList()
             }
         }
     }
+    // all tools: the categories as sections, closed (what is searched shows at once)
+    const bool sections = m_ToolSearch.empty() && m_ToolCategory.empty();
+    if(sections)
+    {
+        FHUI::SectionHeader("By category");
+        std::stable_sort(tools.begin(),tools.end(),[](const ToolInfo * a, const ToolInfo * b){ return a->category.substr(0,a->category.find('/')) < b->category.substr(0,b->category.find('/')); });
+    }
     std::string group = "\x01";
+    bool group_open = false;
     int shown = 0;
     for(const ToolInfo * t : tools)
     {
@@ -1328,13 +1344,20 @@ void FHShell::DrawToolList()
         if(sub != group)
         {
             group = sub;
-            if(!group.empty())
+            if(sections)
+            {
+                if(group_open) FHUI::EndSection();
+                const auto in = std::count_if(tools.begin(),tools.end(),[&top](const ToolInfo * x){ std::string k = x->category.substr(0,x->category.find('/')); return (k.empty()? std::string("Other") : k) == top; });
+                group_open = FHUI::BeginSection(("##toolcat" + top).c_str(),nullptr,top == "AutoHazard"? "Automatic hazard" : top.c_str(),std::to_string(in).c_str(),false);
+            }else if(!group.empty())
             {
                 FHUI::SectionHeader(group.c_str());
             }
         }
+        shown++;
+        if(sections && !group_open) continue;
         // Enter in the search field: the first tool of the list
-        if(enter_open && shown == 0)
+        if(enter_open && shown == 1)
         {
             enter_open = false;
             OpenTool(t->id);
@@ -1367,7 +1390,11 @@ void FHShell::DrawToolList()
             ImGui::SetCursorScreenPos(after);
         }
         ImGui::PopID();
-        shown++;
+    }
+    if(sections)
+    {
+        if(group_open) FHUI::EndSection();
+        FHUI::SectionListEnd();
     }
     if(shown == 0)
     {
@@ -1385,7 +1412,7 @@ void FHShell::DrawCatalog()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    if(!BeginDrawer("Data",ICON_LC_DATABASE))
+    if(!BeginDrawer("Loaded data",ICON_LC_DATABASE))
     {
         EndDrawer();
         return;
@@ -1395,11 +1422,7 @@ void FHShell::DrawCatalog()
     ImGui::SameLine(0,6.0f * s);
     if(FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Open files",false,bw))
     {
-        std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true);
-        for(const std::string & f : files)
-        {
-            m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-        }
+        AskOpenData();
     }
     ImGui::Spacing();
     std::vector<std::shared_ptr<DataItem>> items = GetDataCatalog().Search(m_CatalogSearch);
@@ -1413,15 +1436,10 @@ void FHShell::DrawCatalog()
         {
             // what to do next
             ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(c.text_secondary,"No data yet. Open files, drop them on the window, or run a model.");
+            ImGui::TextColored(c.text_secondary,"%s",fhi18n::Tr("No data yet. Open files, drop them on the window, or start with one of these:"));
             ImGui::PopTextWrapPos();
             ImGui::Spacing();
-            if(FHUI::SecondaryButton(ICON_LC_FOLDER_OPEN "  Open data...",ImVec2(-1,0)))
-            {
-                std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true);
-                for(const std::string & f : files) m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-            }
-            if(FHUI::SecondaryButton(ICON_LC_FLASK_CONICAL "  Try the example data",ImVec2(-1,0))) LoadExampleData();
+            DrawDataStarts();
         }else
         {
             ImGui::TextColored(c.text_secondary,"Nothing found");

@@ -1107,7 +1107,7 @@ void FHShell::DrawLayers()
     // (on a small screen it leaves some of the map)
     if(m_Small && !page) m_LayersWidth = std::min(m_LayersWidth,std::max(220.0f * s,(m_MapMax.x - m_MapMin.x) * 0.85f));
     const float lw = page? ImGui::GetIO().DisplaySize.x : m_LayersWidth;
-    if(page) h = ImGui::GetIO().DisplaySize.y;
+    if(page) h = PageHeight();
     ImGui::SetNextWindowPos(page? ImVec2(0,0) : m_MapMin);
     ImGui::SetNextWindowSize(ImVec2(lw,h));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,12.0f * s));
@@ -1166,11 +1166,7 @@ void FHShell::DrawLayers()
         if(ImGui::MenuItem(ICON_LC_FOLDER_OPEN "  Open files..."))
         {
             ImGui::CloseCurrentPopup();
-            std::vector<std::string> files = FHOpenDataFiles();
-            for(const std::string & f : files)
-            {
-                m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-            }
+            AskOpenData();
         }
         if(ImGui::MenuItem(ICON_LC_DATABASE "  Data of this session...",nullptr,m_Drawer == Drawer::Catalog))
         {

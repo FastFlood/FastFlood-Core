@@ -59,19 +59,17 @@ void FHShell::DrawRuns()
     }
     std::vector<std::shared_ptr<ToolRun>> runs = GetToolRunManager().Runs();
     std::sort(runs.begin(),runs.end(),[](const std::shared_ptr<ToolRun> & a, const std::shared_ptr<ToolRun> & b){ return a->id > b->id; });
-    if(FHUI::SecondaryButton(ICON_LC_BRUSH_CLEANING "  Clear finished"))
+    // what can be done with all of them: only what applies now
+    const bool any_running = std::any_of(runs.begin(),runs.end(),[](const std::shared_ptr<ToolRun> & r){ return r->State() == ToolRunState::Running; });
+    const bool any_finished = std::any_of(runs.begin(),runs.end(),[](const std::shared_ptr<ToolRun> & r){ return r->State() != ToolRunState::Running; });
+    if(any_running && FHUI::SecondaryButton(ICON_LC_SQUARE "  Cancel all")) GetToolRunManager().CancelAll();
+    if(any_running && any_finished) ImGui::SameLine();
+    if(any_finished && FHUI::SecondaryButton(ICON_LC_BRUSH_CLEANING "  Clear finished")) GetToolRunManager().ClearFinished();
+    if(FHUI::BeginSection("##opensharedrun",ICON_LC_LINK,"Open a shared simulation",nullptr,false,"A simulation shared on the hazard web tools of fastflood.org, by its link or id"))
     {
-        GetToolRunManager().ClearFinished();
-    }
-    ImGui::SameLine();
-    if(FHUI::SecondaryButton(ICON_LC_SQUARE "  Cancel all"))
-    {
-        GetToolRunManager().CancelAll();
-    }
-    ImGui::Spacing();
     static char share_input[512] = "";
     ImGui::SetNextItemWidth(-76.0f * s);
-    ImGui::InputTextWithHint("##openshare", "Open shared ID or URL (?modelid=...)", share_input, sizeof(share_input));
+    ImGui::InputTextWithHint("##openshare", "Its link, or its id", share_input, sizeof(share_input));
     ImGui::SameLine();
     ImGui::BeginDisabled(share_input[0] == '\0');
     if(FHUI::PrimaryButton("Open", ImVec2(-1, 0)))
@@ -81,6 +79,9 @@ void FHShell::DrawRuns()
         share_input[0] = '\0';
     }
     ImGui::EndDisabled();
+    FHUI::EndSection();
+    }
+    FHUI::SectionListEnd();
     ImGui::Spacing();
     std::shared_ptr<ToolRun> sel;
     float log_h = 0.0f;
@@ -100,8 +101,9 @@ void FHShell::DrawRuns()
         ImGui::TextColored(c.text_secondary,"Nothing ran yet. Models and tools you start show here, with their progress, log and results.");
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
-        if(FHUI::SecondaryButton(ICON_LC_SEARCH "  Find a tool or a model...",ImVec2(-1,0))) OpenPalette();
-        if(FHUI::SecondaryButton(ICON_LC_WRENCH "  All tools",ImVec2(-1,0))) { m_ToolCategory.clear(); m_ToolSearch.clear(); ShowDrawer(Drawer::ToolList); }
+        const FHAppConfig & cfg = FHGetAppConfig();
+        if(cfg.hazards && FHUI::ActionRow(ICON_LC_ZAP,"Map a hazard","Flood, landslide, wind, heat and more, for any area",nullptr,true)) { if(m_FullPage) ShowDrawer(Drawer::Hazards); else SelectTab("Models"); }
+        if(FHUI::ActionRow(ICON_LC_WRENCH,"Use a tool","Terrain, hydrology, statistics and more",nullptr,true)) { m_ToolCategory.clear(); m_ToolSearch.clear(); ShowDrawer(Drawer::ToolList); }
     }
     for(const auto & r : runs)
     {

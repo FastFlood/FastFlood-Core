@@ -977,7 +977,7 @@ void FHShell::DrawEditor()
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
     float h = io.DisplaySize.y - m_RibbonHeight - m_StatusHeight;
-    m_EditorWidth = std::max(300.0f * s,std::min(m_EditorWidth,io.DisplaySize.x * 0.7f));
+    m_EditorWidth = m_FullPage? io.DisplaySize.x : std::max(300.0f * s,std::min(m_EditorWidth,io.DisplaySize.x * 0.7f));
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - m_EditorWidth,m_RibbonHeight));
     ImGui::SetNextWindowSize(ImVec2(m_EditorWidth,h));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));

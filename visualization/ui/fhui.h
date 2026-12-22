@@ -83,6 +83,17 @@ std::string DataFolder();
 ImTextureID Image(const std::string & name, ImVec2 * size = nullptr);
 // an image file as a texture (cached by its path and time), 0 when it can not be read
 ImTextureID ImageFile(const std::string & path, ImVec2 * size = nullptr);
+// the images drawn to a list while it exists are scaled down smoothly (with their mipmaps): the sampler Dear ImGui
+// binds by itself has none, small icons then look like a coarse pixel pattern
+struct SmoothImages
+{
+    explicit SmoothImages(ImDrawList * dl);
+    ~SmoothImages();
+    SmoothImages(const SmoothImages &) = delete;
+    SmoothImages & operator=(const SmoothImages &) = delete;
+private:
+    ImDrawList * m_List;
+};
 // the icon image of a hazard (flood, slide, wind, ...)
 ImTextureID HazardImage(const std::string & hazard, ImVec2 * size = nullptr);
 // the nanovg context used to load images (images are loaded through nanovg so they share its texture handling)
@@ -111,7 +122,9 @@ void RibbonGroupBegin();
 // shown, in the menu (RibbonInMenu, the same drawing code called again in the popup) only the others, each group on a
 // row. Every group is measured every frame (also hidden ones, drawn outside the window), so the split follows the size
 // of the window without any per button code. key: the tab (a group index of one tab is not one of another).
-enum RibbonPlace { RibbonInRibbon = 0, RibbonInMenu = 1 };
+// On a page (RibbonInPage: the menu of a phone) every button is a row with its name and what it does, every group has
+// its name above it: the same drawing code again, so whatever is in the ribbon, also of a module, is on a phone too.
+enum RibbonPlace { RibbonInRibbon = 0, RibbonInMenu = 1, RibbonInPage = 2 };
 void RibbonLayoutBegin(const std::string & key, float width, RibbonPlace place);
 // true when groups did not fit (a "More" menu is needed)
 bool RibbonLayoutEnd();
@@ -122,6 +135,9 @@ float RibbonMoreWidth();
 // menu (then all buttons, a few per row)
 float RibbonGroupAvail();
 bool RibbonInMenuNow();
+bool RibbonInPageNow();
+// a button of the ribbon on a page was clicked since the last call
+bool RibbonPageClicked();
 // small square icon button (toolbars, rows)
 bool IconButton(const char * icon, const char * tooltip = nullptr, bool active = false, float size = 0.0f);
 // a button in the accent color
@@ -151,6 +167,9 @@ inline void CenterNextWindow(float frac = 0.85f)
 // SectionListEnd draws the line under the last section of a list.
 bool BeginSection(const char * id, const char * icon, const char * title, const char * note, bool default_open, const char * tip = nullptr, int level = 0, bool force_open = false);
 void EndSection();
+// the row of such a section alone (the caller keeps whether it is open, and draws what is in it without an indent); true
+// when it was clicked
+bool SectionRow(const char * id, const char * icon, const char * title, const char * note, bool open, const char * tip = nullptr, int level = 0);
 void SectionListEnd();
 void TextSecondary(const char * fmt, ...);
 // a small rounded label
@@ -165,6 +184,10 @@ void ShowTooltip(const std::string & text);
 float TooltipWidth();
 // a row of a list (selectable with an icon, a title and an optional secondary text on the right)
 bool ListRow(const char * icon, const char * title, const char * right = nullptr, bool selected = false);
+// a row for an action, the same wherever something can be started (the start page, empty panels, the menu of a phone):
+// the icon (or an image) at the left, the name, and below it in gray what it does (at most two lines; optional). right:
+// a short text or an icon at the right. boxed: with a border, as a card
+bool ActionRow(const char * icon, const char * title, const char * detail = nullptr, const char * right = nullptr, bool boxed = false, ImTextureID image = 0, bool active = false, bool enabled = true);
 // start and end of a card (rounded area with a border)
 void BeginCard(const char * id, const ImVec2 & size = ImVec2(0,0));
 void EndCard();

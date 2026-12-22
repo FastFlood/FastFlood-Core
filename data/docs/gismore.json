@@ -741,7 +741,7 @@
     },
     {
      "header": "On the map",
-     "text": "Home > Weather (or Online > Weather forecast on the map) shows these forecasts for the view: wind, rain or temperature in colors, a timeline with a button per day to play the coming days, the wind as moving particles over any layer, the value under the cursor, and the forecast of a place (the pin: temperature, wind with its direction and rain as charts over the days). The data is read for the region of the map, again when the map moves out of it or is zoomed in for finer cells. In scripts: WeatherView(\"wind\"), WeatherView(\"rain;play=on\"), WeatherView(\"place=4.3,51.0\"), WeatherView(\"off\")."
+     "text": "Data > Weather (or Home > Get data > Weather) shows these forecasts for the view: wind, rain or temperature in colors, a timeline with a button per day to play the coming days, the wind as moving particles over any layer, the value under the cursor, and the forecast of a place (the pin: temperature, wind with its direction and rain as charts over the days). The data is read for the region of the map, again when the map moves out of it or is zoomed in for finer cells. In scripts: WeatherView(\"wind\"), WeatherView(\"rain;play=on\"), WeatherView(\"place=4.3,51.0\"), WeatherView(\"off\")."
     },
     {
      "header": "Models",

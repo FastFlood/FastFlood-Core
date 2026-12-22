@@ -1175,7 +1175,8 @@ std::string FHShell::FormResultFile(const ToolForm & form) const
 }
 
 // one line in the footer of a form: save to a file (the name), and add to the map
-void FHShell::DrawFormResult(ToolForm & form)
+// the file of the result and whether it goes on the map: its fields when open (else only their defaults are set)
+void FHShell::DrawFormResult(ToolForm & form, bool open)
 {
     float s = FHUI::Scale();
     const FHUI::Palette & c = FHUI::Colors();
@@ -1188,6 +1189,7 @@ void FHShell::DrawFormResult(ToolForm & form)
     {
         form.result_file = FormResultFile(form);
     }
+    if(!open) return;
     ImGui::PushID("##result");
     ImGui::Checkbox("##save",&form.save_result);
     FHUI::Tooltip("Save the result to a file (a name without folder: in the folder of the input map, else the working folder). Off: the result is only in this session, until it is saved from the layers.");
@@ -1319,6 +1321,34 @@ std::string FHShell::SaveRunResults(ToolContext & ctx, const RunResult & rr)
     return where;
 }
 
+// the first input a form still needs before it can run, as an instruction; empty when nothing is missing
+std::string FHShell::MissingInput(const ToolForm & form) const
+{
+    const ToolForm & tf = form.form_tab == 1 && form.custom_form? *form.custom_form : form;
+    const bool live = tf.tool.id == "SimulateFullFlood";
+    auto has = [&tf](const ToolParam & p)
+    {
+        auto it = tf.fields.find(p.name);
+        if(it == tf.fields.end()) return false;
+        const FormField & f = it->second;
+        return p.type == ParamType::Region? f.has_region : (!f.text.empty() || !f.shape_source.empty() || !f.shape_points.empty());
+    };
+    if(live && form.form_tab == 1)
+    {
+        const ToolParam * area = tf.tool.Param("area"), * dem = tf.tool.Param("dem");
+        if(!(area != nullptr && has(*area)) && !(dem != nullptr && has(*dem))) return "Draw an area on the map or select an elevation model (DEM)";
+    }
+    for(const ToolParam & p : tf.tool.params)
+    {
+        bool required = !p.optional && p.default_value.empty() && p.type != ParamType::Bool;
+        if(live && form.form_tab == 0 && p.name == "area") required = true;
+        if(live && form.form_tab == 1 && (p.name == "area" || p.name == "dem")) required = false;
+        if(!required || has(p)) continue;
+        return p.type == ParamType::Region? std::string("Draw the area on the map first") : (p.type == ParamType::Data? "Choose: " : "Fill in: ") + (p.label.empty()? FHPrettyName(p.name) : p.label);
+    }
+    return std::string();
+}
+
 void FHShell::StartForm()
 {
     if(!m_Form)
@@ -1342,17 +1372,9 @@ void FHShell::StartForm()
         df.text = m_Form->form_tab == 0? "automatic" : "custom";
         df.set = true;
     }
-    //required values
     for(const ToolParam & p : active_form.tool.params)
     {
         const FormField & f = active_form.fields[p.name];
-        bool required = !p.optional && p.default_value.empty() && p.type != ParamType::Bool;
-        if(active_form.tool.id == "SimulateFullFlood")
-        {
-            if(m_Form->form_tab == 0 && p.name == "area") required = true;
-            if(m_Form->form_tab == 1 && (p.name == "area" || p.name == "dem")) required = false;
-        }
-        bool has = p.type == ParamType::Region? f.has_region : (!f.text.empty() || !f.shape_source.empty() || !f.shape_points.empty());
         // a number that is not one
         if((p.type == ParamType::Number || p.type == ParamType::Integer) && f.set && !f.text.empty())
         {
@@ -1364,12 +1386,9 @@ void FHShell::StartForm()
                 return;
             }
         }
-        if(required && !has)
-        {
-            m_Form->message = (p.type == ParamType::Region? std::string("Draw the area on the map first") : "Fill in " + (p.label.empty()? FHPrettyName(p.name) : p.label));
-            return;
-        }
     }
+    m_Form->message = MissingInput(*m_Form);
+    if(!m_Form->message.empty()) return;
     //remembered for the next time: the tool among the recent ones, and the advanced options this user changes (they
     //show with the other options of the tool from now on)
     {
@@ -1384,16 +1403,6 @@ void FHShell::StartForm()
             if(differs && std::find(used.begin(),used.end(),p.name) == used.end()) used.push_back(p.name);
         }
         if(used.size() != before) FHSetSettingList("FormUsed:" + active_form.tool.id,used);
-    }
-    if(active_form.tool.id == "SimulateFullFlood" && m_Form->form_tab == 1)
-    {
-        bool has_area = active_form.fields["area"].has_region;
-        bool has_dem = !active_form.fields["dem"].text.empty();
-        if(!has_area && !has_dem)
-        {
-            m_Form->message = "Draw an area on the map or select an elevation model (DEM)";
-            return;
-        }
     }
     //the hazard models need a key, the automatic data of the simulation the account
     std::string problem = FormAccessProblem(active_form);
@@ -1730,6 +1739,59 @@ bool FHClimateOption(const ToolParam & p, std::string & text, bool & set, const 
 }
 }
 
+// the menu of a form (at the right of Run); true when the form was replaced by another one
+bool FHShell::DrawFormMenu(ToolForm & form, bool has_result)
+{
+    if(has_result && ImGui::MenuItem(ICON_LC_FILE_OUTPUT "  Name and place of the result",nullptr,m_FormResultOpen)) m_FormResultOpen = !m_FormResultOpen;
+    if(ImGui::MenuItem(ICON_LC_ROTATE_CCW "  Back to the defaults"))
+    {
+        const std::string id = form.tool.id;
+        const bool sim = form.simulation;
+        const int tab = form.form_tab;
+        m_Form.reset();
+        OpenTool(id,sim);
+        if(m_Form) m_Form->form_tab = tab;
+        return true;
+    }
+    ImGui::Separator();
+    // the settings to a file and back (a run also writes them in its folder: settings.json)
+    if(ImGui::MenuItem(ICON_LC_SAVE "  Save these settings..."))
+    {
+        std::vector<std::string> res = openFileDialog({{"json","Settings"}},true,false);
+        if(!res.empty())
+        {
+            std::string p = res[0];
+            if(std::filesystem::path(p).extension().empty()) p += ".json";
+            if(SaveFormSettings(form,p)) Message("Saved","The settings are in " + p,1);
+            else Message("Could not save the settings",p,2);
+        }
+    }
+    if(ImGui::MenuItem(ICON_LC_FOLDER_OPEN "  Load settings..."))
+    {
+        std::vector<std::string> res = openFileDialog({{"json","Settings"},{"*","All files"}},false,false);
+        std::string err;
+        if(!res.empty())
+        {
+            if(LoadFormSettings(form,res[0],err)) Message("Loaded","The settings of " + std::filesystem::path(res[0]).filename().string(),1);
+            else Message("Could not load the settings",err,2);
+            return true;
+        }
+    }
+    FHUI::Tooltip("From a file saved here, or the settings.json in the folder of a run");
+    ImGui::Separator();
+    // the line of script that runs this tool with these options: the way into scripting
+    if(ImGui::MenuItem(ICON_LC_CODE "  Show as script"))
+    {
+        OpenScript("","// " + (form.tool.name.empty()? form.tool.id : form.tool.name) + ", as set in its form\n" + FormCommand(form) + "\n");
+    }
+    if(ImGui::MenuItem(ICON_LC_COPY "  Copy as script"))
+    {
+        ImGui::SetClipboardText(FormCommand(form).c_str());
+        Message("Copied","The line of script that runs this tool",0);
+    }
+    return false;
+}
+
 void FHShell::DrawToolForm()
 {
     // a tab of the hazard forms that is another tool: Hazard and Scenario; the form stays as it was left
@@ -1772,7 +1834,8 @@ void FHShell::DrawToolForm()
         return;
     }
     float footer = ImGui::GetFrameHeight() * 2.0f + 40.0f * s;
-    if(FormHasResult(form))
+    const bool has_result = FormHasResult(form);
+    if(has_result && m_FormResultOpen)
     {
         footer += ImGui::GetFrameHeight() + ImGui::GetStyle().ItemSpacing.y;
     }
@@ -1796,12 +1859,17 @@ void FHShell::DrawToolForm()
         }else if(form.tool.category.rfind("Experimental",0) == 0) ImGui::NewLine();
     }
     //short description; the rest, the example picture of the help and the help itself when asked for (in place)
-    if(!form.tool.description.empty())
+    const bool hazard = FHIsAutoHazardForm(form.tool.id);
+    auto draw_about = [&]()
     {
-        std::string first = FHFirstSentence(form.tool.description,140);
-        ImGui::PushTextWrapPos(0);
-        ImGui::TextColored(c.text_secondary,"%s",first.c_str());
-        ImGui::PopTextWrapPos();
+        if(form.tool.description.empty()) return;
+        std::string first = hazard? std::string() : FHFirstSentence(form.tool.description,140);
+        if(!hazard)
+        {
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(c.text_secondary,"%s",first.c_str());
+            ImGui::PopTextWrapPos();
+        }
         std::string pic = FHUI::DataFolder().empty()? std::string() : (std::filesystem::path(FHUI::DataFolder()) / "docs" / "images" / "examples" / (form.tool.id + ".png")).string();
         std::error_code pec;
         bool has_pic = !pic.empty() && std::filesystem::exists(pic,pec);
@@ -1831,7 +1899,9 @@ void FHShell::DrawToolForm()
                 FHUI::EndSection();
             }
         }
-    }
+    };
+    // (a hazard form: what it does is said below its tabs, the rest at the end of the form)
+    if(!hazard) draw_about();
     ImGui::Spacing();
 
     //not possible without signing in (or without a key for the models): one short line before the form is filled in,
@@ -1855,7 +1925,7 @@ void FHShell::DrawToolForm()
 
     if(form.tool.id == "SimulateFullFlood")
     {
-        int nt = FHSegmented("##simtab",{"Automatic","Custom"},form.form_tab);
+        int nt = FHSegmented("##simtab",{"Automatic","Own data"},form.form_tab);
         if(nt >= 0) form.form_tab = nt;
         ImGui::Spacing();
         // the solver: in the automatic tab with the advanced options
@@ -1869,20 +1939,24 @@ void FHShell::DrawToolForm()
         struct Tab { std::string label, tool; int form_tab; const char * what; };
         std::vector<Tab> tabs;
         bool has_hazard = GetToolRegistry().Find("AutoHazard" + sn) != nullptr;
-        if(has_hazard) tabs.push_back({"Hazard","AutoHazard" + sn,0,"Hazard maps for a return period: the automatic setup of the model for the area"});
-        if(GetToolRegistry().Find("AutoScenario" + sn) != nullptr) tabs.push_back({"Scenario","AutoScenario" + sn,0,"One event: a scenario of the model for the area"});
-        if(GetToolRegistry().Find("AutoForecast" + sn) != nullptr) tabs.push_back({"Forecast","AutoForecast" + sn,0,"The weather of the coming days (ECMWF forecasts): what is expected, with the automatic setup of the model"});
-        if(has_hazard && (kind != 0 || form.custom_form != nullptr)) tabs.push_back({"Custom","AutoHazard" + sn,1,"Your own inputs and every option of the model"});
+        if(has_hazard) tabs.push_back({"Return period","AutoHazard" + sn,0,"How bad it gets once in so many years. The data and the model are set up for you."});
+        if(GetToolRegistry().Find("AutoScenario" + sn) != nullptr) tabs.push_back({"Scenario","AutoScenario" + sn,0,"One event that you describe. The data and the model are set up for you."});
+        if(GetToolRegistry().Find("AutoForecast" + sn) != nullptr) tabs.push_back({"Forecast","AutoForecast" + sn,0,"What the weather of the coming days can cause, from the ECMWF forecast."});
+        if(has_hazard && (kind != 0 || form.custom_form != nullptr)) tabs.push_back({"Own data","AutoHazard" + sn,1,"Your own data, and every option of the model."});
         int cur = 0;
         for(size_t i = 0; i < tabs.size(); i++)
         {
             if(tabs[i].tool == form.tool.id && tabs[i].form_tab == (kind == 0? form.form_tab : 0)) cur = (int)(i);
         }
         int nt = tabs.size() > 1? FHSegmented("##haztab",[&tabs]{ std::vector<std::string> l; for(const Tab & t : tabs) l.push_back(t.label); return l; }(),cur) : -1;
-        // (what the tab is: in its tooltip, not a line of its own)
+        // what the chosen way is, below the choice
         if(tabs.size() > 1 && cur < (int)(tabs.size()))
         {
-            FHUI::Tooltip(tabs[(size_t)(cur)].what);
+            ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(c.text_secondary,"%s",fhi18n::Tr(tabs[(size_t)(cur)].what));
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
         }
         if(nt >= 0 && nt != cur)
         {
@@ -2160,7 +2234,6 @@ void FHShell::DrawToolForm()
     {
         //Automatic dynamic simulation: FastFlood automatic data pipeline (area, processes, resolution/detail, return period, climate scenario, simulation time)
         static const std::vector<std::string> auto_main = {"area","processes","detail","return_period","climate_scenario","climate_year","climate_quantile","simulation_time","barriers","no_refine"};
-        float s = FHUI::Scale();
         //the processes as switches (they are combined into the processes of the model, at least one stays on)
         auto draw_processes = [&]()
         {
@@ -2306,7 +2379,7 @@ void FHShell::DrawToolForm()
     //with what was changed in it) and Expert options (the advanced ones; open when the user opened them before). An
     //advanced option that was used in an earlier run of the tool is with the other options (it matters to this user).
     //the automatic hazard forms (as the website): the area, the return period and the one or two choices that make the
-    //scenario; the detail and every other option behind "Show advanced options" (remembered)
+    //scenario; the detail and every other option behind "More options" (remembered)
     bool hazard_form = FHIsAutoHazardForm(form.tool.id);
     bool advanced_open = true;
     std::set<std::string> drawn;
@@ -2681,6 +2754,11 @@ void FHShell::DrawToolForm()
         }
         FHUI::SectionListEnd();
     }
+    if(hazard)
+    {
+        ImGui::Spacing();
+        draw_about();
+    }
     ImGui::EndChild();
 
     //footer: the file of the result and the map, the state of the last run of this tool and the run button
@@ -2688,10 +2766,7 @@ void FHShell::DrawToolForm()
     ImVec2 fp = ImGui::GetCursorScreenPos();
     dl->AddLine(ImVec2(ImGui::GetWindowPos().x,fp.y),ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowWidth(),fp.y),ImGui::ColorConvertFloat4ToU32(c.border));
     ImGui::Dummy(ImVec2(1,6.0f * s));
-    if(FormHasResult(form))
-    {
-        DrawFormResult(form);
-    }
+    if(has_result) DrawFormResult(form,m_FormResultOpen);
     std::shared_ptr<ToolRun> last;
     if(!form.simulation)
     {
@@ -2705,29 +2780,6 @@ void FHShell::DrawToolForm()
         }
     }
     bool running = last && last->State() == ToolRunState::Running;
-    // the line of script of the form: on the right of the status, whatever the status
-    auto script_link = [&]()
-    {
-        const char * lt = "Show as script";
-        float lw = ImGui::CalcTextSize(lt).x;
-        // right aligned after the text before it; on a line of its own when that text is too long
-        float prev_end = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
-        float right = ImGui::GetWindowContentRegionMax().x - lw;
-        if(prev_end + 8.0f * s <= right) ImGui::SameLine(right);
-        else ImGui::SetCursorPosX(right);
-        ImGui::PushStyleColor(ImGuiCol_Text,c.accent);
-        ImGui::TextUnformatted(lt);
-        ImGui::PopStyleColor();
-        if(ImGui::IsItemHovered())
-        {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-            FHUI::ShowTooltip("Opens the line of script that runs this tool with these options in the editor");
-        }
-        if(ImGui::IsItemClicked())
-        {
-            OpenScript("","// " + (form.tool.name.empty()? form.tool.id : form.tool.name) + ", as set in its form\n" + FormCommand(form) + "\n");
-        }
-    };
     if(!form.message.empty())
     {
         ImGui::PushTextWrapPos(ImGui::GetWindowContentRegionMax().x - 8.0f * s);
@@ -2748,7 +2800,6 @@ void FHShell::DrawToolForm()
     }else if(last && last->State() == ToolRunState::Done)
     {
         ImGui::TextColored(c.success,"%s  Last run finished in %s",ICON_LC_CIRCLE_CHECK,FHTimeText(last->Elapsed()).c_str());
-        script_link();
     }else if(last && last->State() == ToolRunState::Failed)
     {
         ImGui::TextColored(c.error,"%s  %s",ICON_LC_CIRCLE_ALERT,FHFirstSentence(last->ctx->error,50).c_str());
@@ -2762,7 +2813,6 @@ void FHShell::DrawToolForm()
             m_SelectedRun = last->id;
             ShowDrawer(Drawer::Runs);
         }
-        script_link();
     }else
     {
         //what will run: the options changed from the defaults, and the line of script (the way into scripting)
@@ -2787,12 +2837,26 @@ void FHShell::DrawToolForm()
                 maps += "\n  " + (p.label.empty()? p.name : p.label);
             }
         }
-        std::string what = nmaps > 0? std::to_string(nmaps) + (nmaps == 1? " map, added to the map" : " maps, added to the map") :
-                           std::string(form.simulation? "Shown on the map while it runs" : "Added to the map");
-        if(nchanged > 0) what += "  \xc2\xb7  " + std::to_string(nchanged) + " changed";
-        ImGui::TextColored(c.text_disabled,"%s",what.c_str());
-        if(nmaps > 0) FHUI::Tooltip(("The maps of the run (switch them on or off under Show advanced options, Outputs):" + maps).c_str());
-        script_link();
+        const std::string missing = MissingInput(form);
+        std::string changed = nchanged > 0? "  \xc2\xb7  " + std::to_string(nchanged) + " " + fhi18n::Tr("changed") : std::string();
+        if(!missing.empty())
+        {
+            // what is still to do, before Run says it
+            ImGui::TextColored(c.text_secondary,"%s  %s",ICON_LC_CIRCLE,fhi18n::Tr(missing.c_str()));
+        }else if(!has_result)
+        {
+            ImGui::TextColored(c.text_secondary,"%s  %s%s",ICON_LC_CIRCLE_CHECK,fhi18n::Tr("Ready to run"),changed.c_str());
+        }else
+        {
+            // what the run gives; a click opens where it goes and its name
+            std::string file = form.save_result? (nmaps > 1? std::to_string(nmaps) + " maps" : std::filesystem::path(form.result_file).filename().string()) : std::string(fhi18n::Tr("Not saved"));
+            std::string what = file + (form.result_to_map? std::string(", ") + fhi18n::Tr("added to the map") : std::string()) + changed;
+            ImGui::TextColored(c.text_secondary,"%s  %s  %s",ICON_LC_FILE_OUTPUT,what.c_str(),m_FormResultOpen? ICON_LC_CHEVRON_DOWN : ICON_LC_CHEVRON_UP);
+            if(ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            if(ImGui::IsItemClicked()) m_FormResultOpen = !m_FormResultOpen;
+            if(nmaps == 0) FHUI::Tooltip("The result: click for its file and whether it is shown on the map");
+        }
+        if(nmaps > 0) FHUI::Tooltip(("The maps of the run (switch them on or off under More options, Outputs):" + maps).c_str());
     }
     float bw = ImGui::GetContentRegionAvail().x;
     float h = ImGui::GetFrameHeight() * 1.25f;
@@ -2813,55 +2877,25 @@ void FHShell::DrawToolForm()
         std::string run_tip = std::string(form.simulation? "Start the simulation" : "Run the tool") + " (Ctrl+Enter)";
         bool run_key = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::GetIO().KeyCtrl &&
                        (ImGui::IsKeyPressed(ImGuiKey_Enter,false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter,false));
-        if(FHUI::PrimaryButton(form.simulation? ICON_LC_PLAY "  Start simulation" : ICON_LC_PLAY "  Run",ImVec2(bw - 4.0f * h - 32.0f * s,h)) || run_key)
+        if(FHUI::PrimaryButton(form.simulation? ICON_LC_PLAY "  Start simulation" : ICON_LC_PLAY "  Run",ImVec2(bw - h - 8.0f * s,h)) || run_key)
         {
             StartForm();
         }
         FHUI::Tooltip(run_tip.c_str());
-        //back to the defaults (the form keeps what was filled in when it is opened again)
+        // the rest of what can be done with the form: one menu, with words
         ImGui::SameLine(0,8.0f * s);
-        if(FHUI::IconButton(ICON_LC_ROTATE_CCW,"Back to the defaults of the tool",false,h))
+        if(FHUI::IconButton(ICON_LC_ELLIPSIS,"Result file, defaults, save or load these settings, as a script",ImGui::IsPopupOpen("##formmenu"),h)) ImGui::OpenPopup("##formmenu");
+        FHUI::CapNextWindow();
+        if(ImGui::BeginPopup("##formmenu"))
         {
-            std::string id = form.tool.id;
-            bool sim = form.simulation;
-            int tab = form.form_tab;
-            m_Form.reset();
-            OpenTool(id,sim);
-            if(m_Form) m_Form->form_tab = tab;
-            EndDrawer();
-            return;
-        }
-        //the settings to a file and back (a run also writes them in its folder: settings.json)
-        ImGui::SameLine(0,8.0f * s);
-        if(FHUI::IconButton(ICON_LC_SAVE,"Save these settings to a file",false,h))
-        {
-            std::vector<std::string> res = openFileDialog({{"json","Settings"}},true,false);
-            if(!res.empty())
+            const bool replaced = DrawFormMenu(form,has_result);
+            ImGui::EndPopup();
+            // (another form took the place of this one)
+            if(replaced)
             {
-                std::string p = res[0];
-                if(std::filesystem::path(p).extension().empty()) p += ".json";
-                if(SaveFormSettings(form,p)) Message("Saved","The settings are in " + p,1);
-                else Message("Could not save the settings",p,2);
-            }
-        }
-        ImGui::SameLine(0,8.0f * s);
-        if(FHUI::IconButton(ICON_LC_FOLDER_OPEN,"Load settings from a file (also the settings.json in a run folder)",false,h))
-        {
-            std::vector<std::string> res = openFileDialog({{"json","Settings"},{"*","All files"}},false,false);
-            std::string err;
-            if(!res.empty())
-            {
-                if(LoadFormSettings(form,res[0],err)) Message("Loaded","The settings of " + std::filesystem::path(res[0]).filename().string(),1);
-                else Message("Could not load the settings",err,2);
                 EndDrawer();
                 return;
             }
-        }
-        ImGui::SameLine(0,8.0f * s);
-        if(FHUI::IconButton(ICON_LC_CODE,"Copy as script",false,h))
-        {
-            ImGui::SetClipboardText(FormCommand(form).c_str());
-            Message("Copied","The line of script that runs this tool",0);
         }
     }
     EndDrawer();
@@ -2907,24 +2941,18 @@ std::string FHSspLabel(const std::string & k)
 }
 }
 
-// the advanced options of the hazard forms, shown or not (remembered for all forms): a small chevron with "Advanced"
-// under the essentials, not a line of its own with a checkbox; whether they are shown
+// the options of the hazard forms below the essentials, shown or not (remembered for all forms): a row as the sections of
+// the other tools, "More options"; whether they are shown
 bool FHShell::DrawAdvancedToggle(ToolForm & form, const char * tip)
 {
-    const FHUI::Palette & c = FHUI::Colors();
-    bool adv = GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1" || form.show_advanced;
-    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
-    ImGui::PushStyleColor(ImGuiCol_Text,c.text_secondary);
-    std::string label = std::string(adv? ICON_LC_CHEVRON_DOWN : ICON_LC_CHEVRON_RIGHT) + " Advanced##advtoggle";
-    if(ImGui::Selectable(label.c_str(),false,ImGuiSelectableFlags_None,ImVec2(ImGui::CalcTextSize(label.c_str(),nullptr,true).x,0)))
+    const bool adv = GeneralSettingsManager::getInstance().getSetting<std::string>("HazardFormAdvanced","0") == "1" || form.show_advanced;
+    ImGui::Spacing();
+    if(FHUI::SectionRow("##advtoggle",ICON_LC_SLIDERS_HORIZONTAL,"More options",adv? nullptr : "optional",adv,tip))
     {
-        adv = !adv;
-        GeneralSettingsManager::getInstance().setSetting<std::string>("HazardFormAdvanced",adv? "1" : "0");
+        GeneralSettingsManager::getInstance().setSetting<std::string>("HazardFormAdvanced",adv? "0" : "1");
         form.show_advanced = false;
+        return !adv;
     }
-    ImGui::PopStyleColor();
-    ImGui::PopFont();
-    FHUI::Tooltip(tip);
     return adv;
 }
 

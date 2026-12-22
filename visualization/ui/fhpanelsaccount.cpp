@@ -605,7 +605,8 @@ void FHShell::DrawSettings()
     }
     FHDesktopSettingsUI();
     FHDataFilesSettingsUI();
-    FHUI::SectionHeader("3D view");
+    if(FHUI::BeginSection("##set3Dview",ICON_LC_BOX,"3D view",nullptr,false))
+    {
     {
         FHTerrain & terr = m_Window->GetMapWidget()->Terrain();
         FHFieldLabel("Terrain","The heights of the 3D view: flat, open terrain tiles (AWS Terrain Tiles, global, no account), the Copernicus 30 m elevation of FastHazard (with your account), or a raster layer of the map (an elevation model of your own)",false);
@@ -677,8 +678,11 @@ void FHShell::DrawSettings()
             }
         }
     }
+        FHUI::EndSection();
+    }
     //where things are on disk
-    FHUI::SectionHeader("Files");
+    if(FHUI::BeginSection("##setFiles",ICON_LC_FOLDER,"Files",nullptr,false))
+    {
     {
         auto folder_row = [&](const char * label, const std::string & path, const char * about)
         {
@@ -718,7 +722,10 @@ void FHShell::DrawSettings()
         folder_row("Data in memory",std::string("Not on disk until saved (Data panel, or Export in the menu of a layer)"),"Data that is loaded, downloaded for the map or made by tools is kept in memory and listed in the Data panel");
         folder_row("Settings and crash reports",getExecutableDirectory(),"settings.ini with the settings of the program, the history of the runs, and crash_<time>.txt when the program stopped unexpectedly");
     }
+        FHUI::EndSection();
+    }
     DrawStorageSettings();
+    FHUI::SectionListEnd();
     FHUI::SectionHeader("About");
     ImGui::TextColored(c.text_secondary,"FastHazard  %d tools, %d data types",(int)(GetToolRegistry().All().size()),(int)(DataTypeRegistry::Get().All().size()));
     ImGui::TextColored(c.text_secondary,"Data folder: %s",FHUI::DataFolder().c_str());
@@ -1010,7 +1017,7 @@ void FHShell::DrawStorageSettings()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    FHUI::SectionHeader("Storage");
+    if(!FHUI::BeginSection("##setStorage",ICON_LC_HARD_DRIVE,"Storage",nullptr,false)) return;
     FHStorageState & st = FHStorage();
     std::vector<fhcache::Usage> usage;
     bool measuring = false, clearing = false;
@@ -1135,6 +1142,7 @@ void FHShell::DrawStorageSettings()
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(c.text_disabled,"Each kind keeps to its limit (MB, by default 1 GB in all). Beyond it, and for display caches not used for 30 days and tiles and temporary files older than 14 days, the oldest files go in the background: at the start, every few minutes, when a large file is closed and on closing. Files in use are kept until they are no longer needed.");
     ImGui::PopTextWrapPos();
+    FHUI::EndSection();
 }
 
 #endif

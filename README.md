@@ -119,7 +119,7 @@ See [test/README.md](test/README.md).
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): the structure of the code and its philosophy
 - the README of every module (`app/`, `visualization/`, `scripting/`, `model/`, ...)
-- the help of the application (F1, the Reference tab), made from `data/docs/*.json` and the descriptions that the
+- the help of the application (F1; the Reference group of the Script tab), made from `data/docs/*.json` and the descriptions that the
   functions register themselves; `tools/docs` exports it
 - `data/examples`: example scripts with synthetic data
 - [CONTRIBUTING.md](CONTRIBUTING.md), [CONTRIBUTORS.md](CONTRIBUTORS.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),

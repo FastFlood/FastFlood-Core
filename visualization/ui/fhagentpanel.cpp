@@ -390,8 +390,8 @@ void FHShell::DrawAgent()
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
     float h = io.DisplaySize.y - m_RibbonHeight - m_StatusHeight;
-    m_AgentWidth = std::max(320.0f * s,std::min(m_AgentWidth,io.DisplaySize.x * 0.5f));
-    float right = io.DisplaySize.x - (m_ShowEditor? m_EditorWidth : 0.0f);
+    m_AgentWidth = m_FullPage? io.DisplaySize.x : std::max(320.0f * s,std::min(m_AgentWidth,io.DisplaySize.x * 0.5f));
+    float right = io.DisplaySize.x - (m_ShowEditor && !m_FullPage? m_EditorWidth : 0.0f);
     ImGui::SetNextWindowPos(ImVec2(right - m_AgentWidth,m_RibbonHeight));
     ImGui::SetNextWindowSize(ImVec2(m_AgentWidth,h));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);

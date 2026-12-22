@@ -12,11 +12,11 @@
      "items": [
       {
        "title": "1. Pick an area",
-       "text": "Move the map to your area, or draw an area (Draw area in the ribbon)."
+       "text": "Move the map to your area, or draw an area (Home > Map tools > Draw area)."
       },
       {
        "title": "2. Pick a hazard",
-       "text": "Hazard in the ribbon, or the start window: flood, landslide, wind, heat, hail, drought, coastal, erosion, noise or wildfire. The form shows the options of the model with their defaults."
+       "text": "Home > Hazard map (on a phone: Hazards, at the bottom), or the start page: flood, landslide, wind, heat, hail, drought, coastal, erosion, noise or wildfire. The form shows the options of the model with their defaults."
       },
       {
        "title": "3. Run",
@@ -28,7 +28,7 @@
       },
       {
        "title": "5. Adapt",
-       "text": "Adaptation in the ribbon: draw measures (levees, reservoirs, green roofs, ...) and run again to see the difference and the indicative cost."
+       "text": "Models > Adaptation: draw measures (levees, reservoirs, green roofs, ...) and run again to see the difference and the indicative cost."
       }
      ]
     },

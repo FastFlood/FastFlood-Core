@@ -38,7 +38,7 @@ std::string ClockText()
 // --- notifications ------------------------------------------------------------------------------------------------------
 
 // the bell of the status bar: the number of tasks that run, or of messages not seen; a click opens the list
-void FHShell::DrawNoticesButton()
+void FHShell::DrawNoticesButton(float size)
 {
     const FHUI::Palette & c = FHUI::Colors();
     size_t running = FHBackgroundTaskList().size();
@@ -48,6 +48,26 @@ void FHShell::DrawNoticesButton()
     for(const auto & r : GetToolRunManager().Runs()) if(r->State() == ToolRunState::Running) running++;
     if(m_Sim && m_Sim->Active()) running++;
     std::string t = running > 0? std::to_string(running) : (m_NoticesUnseen > 0? std::to_string(m_NoticesUnseen) : std::string());
+    if(size > 0.0f)
+    {
+        // the bell as a button, with the number on it
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        if(FHUI::IconButton(ICON_LC_BELL,"Notifications: what runs (with progress and cancel) and the messages of this session",m_ShowNotices,size))
+        {
+            m_ShowNotices = !m_ShowNotices;
+            m_NoticesUnseen = 0;
+        }
+        if(!t.empty())
+        {
+            ImFont * f = FHUI::Font(FHUI::FontSmall);
+            const float fs = f->LegacySize * 0.9f, r = fs * 0.62f;
+            const ImVec2 ts = f->CalcTextSizeA(fs,FLT_MAX,0.0f,t.c_str()), m(p.x + size * 0.72f,p.y + size * 0.28f);
+            const float half = std::max(r,ts.x * 0.5f + r * 0.5f);
+            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(m.x - half,m.y - r),ImVec2(m.x + half,m.y + r),ImGui::ColorConvertFloat4ToU32(c.accent),r);
+            ImGui::GetWindowDrawList()->AddText(f,fs,ImVec2(m.x - ts.x * 0.5f,m.y - ts.y * 0.5f),IM_COL32_WHITE,t.c_str());
+        }
+        return;
+    }
     ImVec4 col = running > 0? c.accent : (m_NoticesUnseen > 0? c.text : c.text_secondary);
     ImGui::TextColored(col,"%s%s%s",ICON_LC_BELL,t.empty()? "" : " ",t.c_str());
     if(ImGui::IsItemHovered())
@@ -1294,7 +1314,12 @@ void FHShell::DrawResultCard()
         if(!hz_name.empty()) hz_name[0] = (char)(std::toupper((unsigned char)(hz_name[0])));
         ImTextureID img = m_ResultHazard.empty()? (ImTextureID)(0) : FHUI::HazardImage(m_ResultHazard == "landslide"? "slide" : m_ResultHazard);
         float ih = ImGui::GetTextLineHeight() * (docked? 1.8f : 2.2f);
-        if(img) { ImGui::Image(img,ImVec2(ih,ih)); ImGui::SameLine(0,10.0f * s); }
+        if(img)
+        {
+            FHUI::SmoothImages smooth(ImGui::GetWindowDrawList());
+            ImGui::Image(img,ImVec2(ih,ih));
+            ImGui::SameLine(0,10.0f * s);
+        }
         else { ImGui::TextColored(c.success,"%s",ICON_LC_CIRCLE_CHECK); ImGui::SameLine(); }
         ImGui::BeginGroup();
         ImGui::PushFont(FHUI::Font(docked? FHUI::FontBold : FHUI::FontTitle));
@@ -1582,30 +1607,24 @@ void FHShell::LoadExampleData()
 // the list of layers without layers: the ways to get some
 void FHShell::DrawEmptyLayers()
 {
-    const FHUI::Palette & c = FHUI::Colors();
-    float s = FHUI::Scale();
     ImGui::Spacing();
-    ImGui::TextColored(c.text_disabled,"%s",ICON_LC_LAYERS);
     ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-    ImGui::TextUnformatted("No layers yet");
+    ImGui::TextUnformatted(fhi18n::Tr("No layers yet"));
     ImGui::PopFont();
     ImGui::PushTextWrapPos(0);
-    ImGui::TextColored(c.text_secondary,"Open data, drop files on the window, or start from one of these:");
+    FHUI::TextSecondary("%s",fhi18n::Tr("Everything on the map is listed here. Start with one of these:"));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
-    float bw = ImGui::GetContentRegionAvail().x;
-    ImVec2 b(bw,ImGui::GetFrameHeight() * 1.15f);
-    if(FHUI::SecondaryButton(ICON_LC_FOLDER_OPEN "  Open data...",b))
-    {
-        std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"csv","Table"},{"*","All files"}},false,true);
-        for(const std::string & f : files) m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-    }
-    if(FHGetAppConfig().datasets && FHUI::SecondaryButton(ICON_LC_CLOUD_DOWNLOAD "  Elevation, land use, ... for an area",b)) ShowDrawer(Drawer::Sources);
-    if(FHUI::SecondaryButton(ICON_LC_FLASK_CONICAL "  Try the example data",b)) LoadExampleData();
-    if(FHUI::SecondaryButton(ICON_LC_SEARCH "  Find a tool or an action...",b)) OpenPalette();
-    ImGui::Spacing();
-    ImGui::TextColored(c.text_disabled,"%s",FHTip("Search everything","search").c_str());
-    (void)(s);
+    DrawDataStarts();
+}
+
+// the ways to get the first data on the map: in the panels that are still empty
+void FHShell::DrawDataStarts()
+{
+    const FHAppConfig & cfg = FHGetAppConfig();
+    if(FHUI::ActionRow(ICON_LC_FOLDER_OPEN,"Open data","Maps, shapes or tables of your own",nullptr,true)) AskOpenData();
+    if(cfg.datasets && FHUI::ActionRow(ICON_LC_CLOUD_DOWNLOAD,"Datasets for an area","Elevation, land use, soils, population and more",nullptr,true)) ShowDrawer(Drawer::Sources);
+    if(FHUI::ActionRow(ICON_LC_FLASK_CONICAL,"The example data","A small valley to try the tools on",nullptr,true)) LoadExampleData();
 }
 
 #endif

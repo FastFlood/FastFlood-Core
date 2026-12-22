@@ -16,9 +16,9 @@ picture on this page is from a run on the real lidar of the steep island in the 
 | Live multi-hazard from scripts (experimental) | `Experimental::SimulationStart`, `...Run`, `...Release`, ... | | `experimental/multihazard/mhtools.cpp` |
 | Wind gusts, LES (experimental) | `ExperimentalWindGusts`, `Experimental::WindGusts` | | `experimental/multihazard/mhgusts.h` |
 
-In the application they are under **Models > Simulation**, next to *Flood live*: the debris flow, landslide runout,
-coastal waves and wind field (RANS) as buttons, and the experimental models in the menu with the flask. On the Home tab,
-the *Dynamic* menu has all of them. The form of a dynamic model shows *Dynamic, GPU* when it can run on the GPU, and the
+In the application they are under **Models > Live simulations**, next to *Flood live*: the debris flow, landslide runout,
+coastal waves and wind field (RANS) as buttons, and the experimental models in the menu with the flask. On a
+phone they are on the page *Hazards*. The form of a dynamic model shows *Dynamic, GPU* when it can run on the GPU, and the
 experimental ones carry an *Experimental* badge. In the FastWind form, the category *Dynamic mode* switches the model to
 the RANS solver (`-dynamic`).
 
@@ -272,7 +272,7 @@ Experimental::MultiHazard(dem, "landslides,bodies", 1200, 200);
 ## Animations
 
 Every dynamic model saves its frames (`frames`, `folder`), with the terrain they ran on. **Play** on the results card,
-or **History** in the Model group of the Home tab, plays them on the map: on a soft hillshade of the terrain, with the
+or **History** in the Results group of the Models tab, plays them on the map: on a soft hillshade of the terrain, with the
 legend. **Export animation…** in the player writes them as the map shows them:
 
 - **GIF**, built in: plays everywhere (slides, chats, web pages). Every frame has its own palette with dithering, and

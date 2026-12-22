@@ -896,8 +896,9 @@ void FHShell::FrameContents()
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
     LayoutForScreen();
-    m_RibbonHeight = m_Small? TabHeight() + 42.0f * s : 116.0f * s;
-    m_StatusHeight = (m_Small? 24.0f : 28.0f) * s;
+    // (a small screen: the bar at the top and the places at the bottom, fhsmallscreen.cpp)
+    m_RibbonHeight = m_FullPage? 46.0f * s : (m_Small? TabHeight() + 42.0f * s : 116.0f * s);
+    m_StatusHeight = (m_FullPage? 52.0f : (m_Small? 24.0f : 28.0f)) * s;
     // (the script editor and the agent beside the map: not on a narrow screen, where they cover it)
     float editor_w = m_FullPage? 0.0f : (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
     //the map: everything between the ribbon and the status bar, left of the script editor
@@ -931,12 +932,21 @@ void FHShell::FrameContents()
         }
     }
 
-    DrawRibbon();
-    DrawStatusBar();
+    if(m_FullPage)
+    {
+        DrawTopBar();
+        DrawNavBar();
+    }else
+    {
+        // (the pages of a small screen: their contents are in the ribbon here)
+        if(m_Drawer == Drawer::Hazards || m_Drawer == Drawer::Menu) ShowDrawer(Drawer::None);
+        DrawRibbon();
+        DrawStatusBar();
+    }
     // an export of the map as on the screen: one frame without the panels
     bool clean = ExportHidesPanels();
     // a page over the screen (a panel or the layers on a small screen): what is on the map is under it, not drawn
-    const bool page = m_FullPage && !PageHidden() && (m_Drawer != Drawer::None || m_ShowLayers);
+    const bool page = m_FullPage && !PageHidden() && (m_Drawer != Drawer::None || m_ShowLayers || m_ShowEditor || m_ShowAgent);
     const bool map_ui = !clean && !page;
     if(m_ShowEditor && !clean)
     {
@@ -1088,6 +1098,18 @@ void FHShell::FrameContents()
 
 // --- ribbon -------------------------------------------------------------------------------------------------------------
 
+// the icon of a hazard in a menu (its picture is on the buttons)
+static const char * FHHazardIcon(const std::string & id)
+{
+    static const std::vector<std::pair<const char *,const char *>> icons = {
+        {"flood",ICON_LC_WAVES},{"slide",ICON_LC_MOUNTAIN_SNOW},{"wind",ICON_LC_WIND},{"heat",ICON_LC_THERMOMETER_SUN},{"hail",ICON_LC_CLOUD_HAIL},
+        {"drought",ICON_LC_SUN},{"tsunami",ICON_LC_WAVES},{"coast",ICON_LC_ANCHOR},{"wave",ICON_LC_ANCHOR},{"noise",ICON_LC_VOLUME_2},{"fire",ICON_LC_FLAME},{"erosion",ICON_LC_MOUNTAIN}};
+    std::string l = id;
+    std::transform(l.begin(),l.end(),l.begin(),[](unsigned char ch){ return (char)(std::tolower(ch)); });
+    for(const auto & i : icons) if(l.find(i.first) != std::string::npos) return i.second;
+    return ICON_LC_ZAP;
+}
+
 static const char * FHCategoryIcon(const std::string & c)
 {
     std::string l = c;
@@ -1134,6 +1156,7 @@ void FHShell::DrawRibbon()
     {
         float h = tab_h - 8.0f * s;
         float w = h * lsz.x/lsz.y;
+        FHUI::SmoothImages smooth(dl);
         dl->AddImage(logo,ImVec2(lx,4.0f * s),ImVec2(lx + w,4.0f * s + h));
         lx += w + 12.0f * s;
     }else
@@ -1240,30 +1263,7 @@ void FHShell::DrawRibbon()
 
     //the buttons of the tab: the groups that fit, the others in the "More" menu at the right (FHUI::RibbonLayoutBegin);
     //the same drawing code makes both, so every tab (also those of modules) works this way
-    auto draw_tab = [this]()
-    {
-        if(m_Tab == "Home") DrawRibbonHome();
-        else if(m_Tab == "Models") DrawRibbonModels();
-        else if(m_Tab == "Tools") DrawRibbonTools();
-        else if(m_Tab == "Data") DrawRibbonData();
-        else if(m_Tab == "Reference") DrawRibbonReference();
-        else if(m_Tab == "Script") DrawRibbonScript();
-        else if(m_Tab == "Agent") DrawRibbonAgent();
-        else
-        {
-            //a tab of a module
-            for(const FHModule & m : FHModules())
-            {
-                for(const FHRibbonTab & t : m.tabs)
-                {
-                    if(t.name == m_Tab && t.draw)
-                    {
-                        t.draw();
-                    }
-                }
-            }
-        }
-    };
+    auto draw_tab = [this]() { DrawRibbonTab(m_Tab); };
     float body_h = m_RibbonHeight - tab_h - 2.0f;
     // the Home tab keeps Layers, Settings and Help at the right edge, never in the "More" menu
     float pinned_w = m_Tab == "Home"? RibbonPinnedWidth() : 0.0f;
@@ -1323,14 +1323,32 @@ void FHShell::DrawRibbon()
     ImGui::PopStyleVar(3);
 }
 
+void FHShell::DrawRibbonTab(const std::string & tab)
+{
+    if(tab == "Home") DrawRibbonHome();
+    else if(tab == "Models") DrawRibbonModels();
+    else if(tab == "Tools") DrawRibbonTools();
+    else if(tab == "Data") DrawRibbonData();
+    else if(tab == "Reference") DrawRibbonReference();
+    else if(tab == "Script") DrawRibbonScript();
+    else if(tab == "Agent") DrawRibbonAgent();
+    else
+    {
+        // a tab of a module
+        for(const FHModule & m : FHModules())
+            for(const FHRibbonTab & t : m.tabs)
+                if(t.name == tab && t.draw) t.draw();
+    }
+}
+
 // the tabs of the ribbon: the built in ones the program has (FHAppConfig), and those of the modules
 std::vector<std::string> FHShell::RibbonTabs() const
 {
     const FHAppConfig & cfg = FHGetAppConfig();
     std::vector<std::string> t = {"Home"};
     if(cfg.hazards) t.push_back("Models");
-    t.push_back("Tools");
     t.push_back("Data");
+    t.push_back("Tools");
     for(const FHModule & m : FHModules())
     {
         for(const FHRibbonTab & r : m.tabs)
@@ -1338,7 +1356,8 @@ std::vector<std::string> FHShell::RibbonTabs() const
             if(std::find(t.begin(),t.end(),r.name) == t.end()) t.push_back(r.name);
         }
     }
-    if(cfg.reference) t.push_back("Reference");
+    // (the reference of the script language: in the Script tab, a tab of its own only without that one)
+    if(cfg.reference && !cfg.scripting) t.push_back("Reference");
     if(cfg.scripting) t.push_back("Script");
     if(cfg.scripting) t.push_back("Agent");
     return t;
@@ -1346,6 +1365,8 @@ std::vector<std::string> FHShell::RibbonTabs() const
 
 void FHShell::SelectTab(const std::string & t)
 {
+    // (the reference is part of the Script tab, RibbonTabs)
+    if(t == "Reference" && FHGetAppConfig().scripting) { m_Tab = "Script"; m_RefKind = "functions"; ShowDrawer(Drawer::Reference); return; }
     m_Tab = t;
     if(m_Tab == "Agent")
     {
@@ -1385,7 +1406,6 @@ float FHShell::RibbonRightWidth()
 
 void FHShell::DrawRibbonRight()
 {
-    const FHUI::Palette & c = FHUI::Colors();
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
     float tab_h = TabHeight();
@@ -1484,6 +1504,25 @@ void FHShell::DrawRibbonRight()
     }
 }
 
+// a menu that opens from the ribbon: the ribbon itself has no padding, the menu gets its own
+static bool FHBeginRibbonPopup(const char * id)
+{
+    const float s = FHUI::Scale();
+    FHUI::CapNextWindow();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(10.0f * s,8.0f * s));
+    const bool open = ImGui::BeginPopup(id);
+    ImGui::PopStyleVar();
+    if(!open) return false;
+    // (room to aim: ended by FHEndRibbonPopup)
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(8.0f * s,(FHUI::Touch()? 14.0f : 9.0f) * s));
+    return true;
+}
+static void FHEndRibbonPopup()
+{
+    ImGui::PopStyleVar();
+    ImGui::EndPopup();
+}
+
 // an entry of a ribbon menu (empty label: a separator)
 struct FHRibbonItem
 {
@@ -1500,11 +1539,26 @@ static void FHRibbonMenu(const char * icon, const char * label, const char * tip
 {
     bool any = active;
     for(const FHRibbonItem & it : items) any = any || it.active;
+    if(FHUI::RibbonInPageNow())
+    {
+        // the menu of a phone: its entries in place, below its row
+        ImGuiStorage * st = ImGui::GetStateStorage();
+        const ImGuiID key = ImGui::GetID(id);
+        bool open = st->GetBool(key,false);
+        if(FHUI::ActionRow(icon,label,tip,open? ICON_LC_CHEVRON_UP : ICON_LC_CHEVRON_DOWN)) st->SetBool(key,open = !open);
+        if(!open) return;
+        ImGui::Indent(18.0f * FHUI::Scale());
+        for(const FHRibbonItem & it : items)
+        {
+            if(!it.label.empty() && FHUI::RibbonButton(it.icon,it.label.c_str(),it.active,it.tip.c_str(),it.enabled) && it.act) it.act();
+        }
+        ImGui::Unindent(18.0f * FHUI::Scale());
+        return;
+    }
     if(FHUI::RibbonButton(icon,(std::string(label) + " " ICON_LC_CHEVRON_DOWN).c_str(),any || ImGui::IsPopupOpen(id),tip)) ImGui::OpenPopup(id);
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     ImGui::SetNextWindowPos(ImVec2(a.x,b.y + 2.0f),ImGuiCond_Appearing);
-    FHUI::CapNextWindow();
-    if(ImGui::BeginPopup(id))
+    if(FHBeginRibbonPopup(id))
     {
         for(const FHRibbonItem & it : items)
         {
@@ -1512,7 +1566,7 @@ static void FHRibbonMenu(const char * icon, const char * label, const char * tip
             if(ImGui::MenuItem((std::string(it.icon) + "  " + it.label).c_str(),nullptr,it.active,it.enabled) && it.act) it.act();
             if(!it.tip.empty() && ImGui::IsItemHovered()) FHUI::Tooltip(it.tip.c_str());
         }
-        ImGui::EndPopup();
+        FHEndRibbonPopup();
     }
 }
 
@@ -1544,73 +1598,92 @@ static std::vector<FHRibbonItem> FHDynamicModelItems(const std::function<void(co
     return v;
 }
 
-void FHShell::DrawRibbonHome()
+void FHShell::AskOpenData()
 {
-    float s = FHUI::Scale();
+    for(const std::string & f : FHOpenDataFiles()) m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
+}
+
+// the data to get for an area: what most work needs first (datasets, elevation, climate, weather, stations), then the
+// catalogs and services for a specific source
+std::vector<FHRibbonItem> FHShell::OnlineDataItems(bool common, bool sources)
+{
     const FHAppConfig & cfg = FHGetAppConfig();
-    //projects: the map with its layers and styles in a file
-    FHUI::RibbonGroupBegin();
-    if(FHUI::RibbonButton(ICON_LC_FOLDER_KANBAN,"Open project",false,FHTip("Open a project (.fhproj): layers, styles, view and scripts","openproject").c_str()))
+    std::vector<FHRibbonItem> v;
+    if(common)
     {
-        OpenProjectDialog(2);
+        if(cfg.datasets) v.push_back({ICON_LC_CLOUD_DOWNLOAD,"Datasets for an area","Elevation, land use, soils, population, discharge, rainfall and climate data of FastHazard",[this](){ ShowDrawer(m_Drawer == Drawer::Sources? Drawer::None : Drawer::Sources); },m_Drawer == Drawer::Sources});
+        v.push_back({ICON_LC_MOUNTAIN,"Elevation","The FastFlood elevation model for an area: global elevation with national lidar blended in, optional terrain filter, river enforcement, hydrological cut and fill",[this](){ OpenTool("FastFloodElevation"); },m_Drawer == Drawer::Tool && m_DrawerHelp == "FastFloodElevation"});
+        if(cfg.climate) v.push_back({ICON_LC_THERMOMETER,"Climate","The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF and design storms",[this](){ ShowDrawer(m_Drawer == Drawer::Climate? Drawer::None : Drawer::Climate); },m_Drawer == Drawer::Climate});
+        v.push_back({ICON_LC_CLOUD_SUN,"Weather","The forecast of the coming days on the map: rain, wind (moving) and temperature, with a timeline to play it and the forecast of a place",[this](){ m_WeatherOpen = !m_WeatherOpen; },m_WeatherOpen});
+        v.push_back({ICON_LC_RADIO_TOWER,"Stations","Measuring stations on the map: rainfall (IDF curves), river discharge (return periods), heat and wind; click a station for its charts",[this](){ m_OpenStationsMenu = true; }});
     }
-    std::string ptip = FHTip(m_Window->m_ProjectFile.empty()? "Save the map as a project" : ("Save the project " + m_Window->m_ProjectFile).c_str(),"saveproject");
-    if(FHUI::RibbonButton(ICON_LC_SAVE_ALL,"Save project",false,ptip.c_str()))
+    if(common && sources) v.push_back({"","","",nullptr});
+    if(sources)
     {
-        OpenProjectDialog(1);
+        v.push_back({ICON_LC_SATELLITE,"Satellites and catalogs (STAC)","Sentinel-1/2, Landsat, DEMs, ... from Planetary Computer, Earth Search, Copernicus Data Space and your own STAC catalogs",[this](){ OpenOpenData(0); },m_OpenDataOpen && m_OpenDataTab == 0});
+        v.push_back({ICON_LC_CLOUD,"AWS open data","The Registry of Open Data on AWS and public S3 buckets",[this](){ OpenOpenData(1); },m_OpenDataOpen && m_OpenDataTab == 1});
+        v.push_back({ICON_LC_CLOUD_RAIN,"Raw forecast fields (ECMWF, GFS)","Any field of the latest open forecasts for the area, as maps",[this](){ OpenOpenData(2); },m_OpenDataOpen && m_OpenDataTab == 2});
+        v.push_back({ICON_LC_ACTIVITY,"Live sensors","River levels, discharge, groundwater and more: SensorThings, Environment Agency, PEGELONLINE, USGS",[this](){ OpenOpenData(3); },m_OpenDataOpen && m_OpenDataTab == 3});
+        v.push_back({ICON_LC_SERVER,"Web services (WMS, WMTS, WFS, ArcGIS)","Map, image and feature services as layers",[this](){ m_ServicesOpen = true; },m_ServicesOpen});
     }
-    // a scenario shared on the hazard web tools of fastflood.org (Share there, then its link here): fetched, shown, run
-    // here with the data of the program (fhscenariolink.cpp)
-    if(FHUI::RibbonButton(ICON_LC_LINK,"Open shared",false,"Open a simulation shared on the hazard web tools of fastflood.org: paste its link (or its id), see what it is, and run it here with the global data"))
+    return v;
+}
+
+// the menu of the stations, asked for by an entry of a menu above (OnlineDataItems)
+void FHShell::DrawStationsMenuWhenAsked()
+{
+    if(m_OpenStationsMenu)
     {
-        AskScenarioLink();
-    }
-    FHUI::RibbonGroupEnd("Project");
-    FHUI::RibbonGroupBegin();
-    if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors and tables (any format GDAL reads)","open").c_str()))
-    {
-        std::vector<std::string> files = FHOpenDataFiles();
-        for(const std::string & f : files)
-        {
-            m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-        }
-    }
-    if(FHUI::RibbonButton(ICON_LC_DATABASE,"Catalog",m_Drawer == Drawer::Catalog,FHTip("All data of this session: show, inspect, save in any format","catalog").c_str()))
-    {
-        ShowDrawer(m_Drawer == Drawer::Catalog? Drawer::None : Drawer::Catalog);
-    }
-    {
-        std::vector<FHRibbonItem> online;
-        online.push_back({ICON_LC_SERVER,"Web services (WMS, WMTS, WFS, ArcGIS)","Map, image and feature services as layers",[this](){ m_ServicesOpen = true; },m_ServicesOpen});
-        if(FHGetAppConfig().datasets) online.push_back({ICON_LC_CLOUD_DOWNLOAD,"FastHazard datasets","Elevation, land use, soils, population, discharge, rainfall and climate data of FastHazard",[this](){ ShowDrawer(Drawer::Sources); },m_Drawer == Drawer::Sources});
-        online.push_back({ICON_LC_RADIO_TOWER,"Measuring stations","Rainfall (IDF curves), river discharge, heat and wind stations; click a station for its charts",[this](){ m_OpenStationsMenu = true; }});
-        online.push_back({"","","",nullptr});
-        online.push_back({ICON_LC_SATELLITE,"Satellites and catalogs (STAC)","Sentinel-1/2, Landsat, DEMs, ... from Planetary Computer, Earth Search, Copernicus Data Space and your own STAC catalogs",[this](){ OpenOpenData(0); },m_OpenDataOpen && m_OpenDataTab == 0});
-        online.push_back({ICON_LC_CLOUD,"AWS open data","The Registry of Open Data on AWS and public S3 buckets",[this](){ OpenOpenData(1); },m_OpenDataOpen && m_OpenDataTab == 1});
-        online.push_back({ICON_LC_CLOUD_SUN,"Weather forecast on the map","Our forecasts of rain, wind and temperature for the coming days, played on the map with the moving wind",[this](){ m_WeatherOpen = !m_WeatherOpen; },m_WeatherOpen});
-        online.push_back({ICON_LC_CLOUD_RAIN,"Raw forecast fields (ECMWF, GFS)","Any field of the latest open forecasts for the area, as maps",[this](){ OpenOpenData(2); },m_OpenDataOpen && m_OpenDataTab == 2});
-        online.push_back({ICON_LC_ACTIVITY,"Live sensors","River levels, discharge, groundwater and more: SensorThings, Environment Agency, PEGELONLINE, USGS",[this](){ OpenOpenData(3); },m_OpenDataOpen && m_OpenDataTab == 3});
-        FHRibbonMenu(ICON_LC_GLOBE,"Online","Data from the web: services, datasets, satellites, open data, forecasts and live sensors","##online",online);
-        if(m_OpenStationsMenu)
-        {
-            m_OpenStationsMenu = false;
-            ImGui::OpenPopup("##stations");
-        }
-    }
-    if(FHUI::RibbonButton(ICON_LC_CLOUD_SUN,"Weather",m_WeatherOpen,"The forecast of the coming days on the map: rain, wind (moving) and temperature, with a timeline to play it and the forecast of a place"))
-    {
-        m_WeatherOpen = !m_WeatherOpen;
-    }
-    if(FHGetAppConfig().climate && FHUI::RibbonButton(ICON_LC_THERMOMETER,"Climate",m_Drawer == Drawer::Climate,"The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF and design storms"))
-    {
-        ShowDrawer(m_Drawer == Drawer::Climate? Drawer::None : Drawer::Climate);
-    }
-    if(FHUI::RibbonButton(ICON_LC_MOUNTAIN,"Elevation",m_Drawer == Drawer::Tool && m_DrawerHelp == "FastFloodElevation","The FastFlood elevation model for an area: global elevation with national lidar blended in, optional terrain filter, river enforcement, hydrological cut and fill"))
-    {
-        OpenTool("FastFloodElevation");
+        m_OpenStationsMenu = false;
+        ImGui::OpenPopup("##stations");
     }
     DrawStationsMenu();
-    FHUI::RibbonGroupEnd("Data");
+}
+
+// the start of the work, in its order: a project and data, a hazard, the map. What a tab has in full (data, models) is
+// here only as its first step, so this tab stays short
+void FHShell::DrawRibbonHome()
+{
+    const FHAppConfig & cfg = FHGetAppConfig();
+    FHUI::RibbonGroupBegin();
+    {
+        const bool saved = !m_Window->m_ProjectFile.empty();
+        std::vector<FHRibbonItem> project;
+        project.push_back({ICON_LC_FOLDER_KANBAN,"Open a project",FHTip("Open a project (.fhproj): layers, styles, view and scripts","openproject"),[this](){ OpenProjectDialog(2); }});
+        project.push_back({ICON_LC_SAVE_ALL,"Save the project",FHTip(saved? ("Save the project " + m_Window->m_ProjectFile).c_str() : "Save the map as a project","saveproject"),[this](){ OpenProjectDialog(1); }});
+        project.push_back({"","","",nullptr});
+        // a scenario shared on the hazard web tools of fastflood.org (Share there, then its link here): fetched, shown,
+        // run here with the data of the program (fhscenariolink.cpp)
+        project.push_back({ICON_LC_LINK,"Open a shared simulation","Open a simulation shared on the hazard web tools of fastflood.org: paste its link (or its id), see what it is, and run it here with the global data",[this](){ AskScenarioLink(); }});
+        if(cfg.start_page) project.push_back({ICON_LC_HOUSE,"Start page","The first steps, the last session and what was opened recently",[this](){ m_ShowStart = true; }});
+        FHRibbonMenu(ICON_LC_FOLDER_KANBAN,"Project","Open or save the map with its layers and styles; the start page","##projectmenu",project);
+    }
+    if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors and tables (any format GDAL reads)","open").c_str())) AskOpenData();
+    FHRibbonMenu(ICON_LC_GLOBE,"Get data","Data for an area from the web: elevation, land use, climate, weather, stations, satellites and services","##online",OnlineDataItems(true,true));
+    DrawStationsMenuWhenAsked();
+    FHUI::RibbonGroupEnd("Start");
+
+    // (on a phone the hazards and the runs have a page of their own, one tap away)
+    if((cfg.hazards || cfg.simulation || cfg.runs) && !FHUI::RibbonInPageNow())
+    {
+        FHUI::RibbonGroupBegin();
+        if(cfg.hazards)
+        {
+            std::vector<FHRibbonItem> hazards;
+            for(const CommandLineProgram & prog : GetCommandLinePrograms())
+            {
+                std::string id = "AutoHazard" + prog.name.substr(prog.name.rfind("Fast",0) == 0? 4 : 0);
+                if(GetToolRegistry().Find(id) != nullptr) hazards.push_back({FHHazardIcon(prog.id),FHHazardLabel(prog.name),prog.description,[this,id](){ OpenTool(id); },m_Drawer == Drawer::Tool && m_DrawerHelp == id});
+            }
+            FHRibbonMenu(ICON_LC_ZAP,"Hazard map","Map a hazard for any area: choose the hazard, draw the area, run. The data is found for you","##hazardmenu",hazards);
+        }
+        if(cfg.simulation && FHUI::RibbonButton(ICON_LC_WAVES,"Flood live",m_Drawer == Drawer::Simulation,"Dynamic flood simulation, watch the water flow"))
+        {
+            OpenTool("SimulateFullFlood",true);
+        }
+        if(cfg.runs) DrawRunsButton();
+        FHUI::RibbonGroupEnd("Hazards");
+    }
 
     FHUI::RibbonGroupBegin();
     // Layers: in the pinned buttons at the right, DrawRibbonPinned
@@ -1618,11 +1691,10 @@ void FHShell::DrawRibbonHome()
     {
         ImGui::OpenPopup("basemap");
     }
-    FHUI::CapNextWindow();
-    if(ImGui::BeginPopup("basemap"))
+    if(FHBeginRibbonPopup("basemap"))
     {
         DrawBaseMapMenu();
-        ImGui::EndPopup();
+        FHEndRibbonPopup();
     }
     if(FHUI::RibbonButton(ICON_LC_SCAN,"Zoom to data",false,FHTip("Show all data on the map","zoomdata").c_str()))
     {
@@ -1664,36 +1736,6 @@ void FHShell::DrawRibbonHome()
     }
     FHUI::RibbonGroupEnd("Map");
 
-    if(cfg.hazards || cfg.simulation)
-    {
-        FHUI::RibbonGroupBegin();
-        if(cfg.hazards && FHUI::RibbonButton(ICON_LC_ZAP,"Hazards",false,"Automatic hazard assessment for an area: the hazard models of the Models tab"))
-        {
-            SelectTab("Models");
-        }
-        if(cfg.simulation && FHUI::RibbonButton(ICON_LC_WAVES,"Flood live",m_Drawer == Drawer::Simulation,"Dynamic flood simulation, watch the water flow"))
-        {
-            OpenTool("SimulateFullFlood",true);
-        }
-        if(cfg.simulation)
-        {
-            std::vector<FHRibbonItem> dyn = FHDynamicModelItems([this](const char * id){ OpenTool(id); },[this](const char * id){ return m_Drawer == Drawer::Tool && m_DrawerHelp == id; });
-            if(!dyn.empty()) FHRibbonMenu(ICON_LC_ACTIVITY,"Dynamic","Debris flows, landslide runout, coastal waves and the RANS wind field; experimental: multi-hazard and gusts","##dynamichome",dyn);
-        }
-        if(cfg.simulation && FHUI::RibbonButton(ICON_LC_HISTORY,"History",m_ArchiveOpen,"Play back a saved simulation history (Save history in the panel of a simulation)"))
-        {
-            openFileDialogThen({{"json","Simulation history (history.json)"},{"*","All files"}},false,[this](const std::vector<std::string> & f)
-            {
-                m_Window->Command("SimulationHistoryOpen(" + ScriptQuote(f[0]) + ")");
-            });
-        }
-        if(FHUI::RibbonButton(ICON_LC_BRIEFCASE,"Portfolio",m_PortfolioOpen,"Hazard and damage for a list of addresses or assets, kept as portfolio projects to return to"))
-        {
-            m_PortfolioOpen = !m_PortfolioOpen;
-        }
-        FHUI::RibbonGroupEnd("Model");
-    }
-
     //the groups of the modules
     for(const FHModule & m : FHModules())
     {
@@ -1706,25 +1748,24 @@ void FHShell::DrawRibbonHome()
             ImGui::PopID();
         }
     }
+    // Layers, Settings and Help: the pinned buttons at the right, DrawRibbonPinned
+}
 
-    FHUI::RibbonGroupBegin();
-    size_t running = 0;
-    for(const auto & r : GetToolRunManager().Runs())
-    {
-        if(r->State() == ToolRunState::Running) running++;
-    }
-    std::string runs_label = running > 0? "Runs (" + std::to_string(running) + ")" : "Runs";
-    if(cfg.runs && FHUI::RibbonButton(ICON_LC_LIST_CHECKS,runs_label.c_str(),m_Drawer == Drawer::Runs,"Tools and models that run or ran"))
+void FHShell::DrawRunsButton()
+{
+    const size_t running = RunningCount();
+    const std::string label = running > 0? "Runs (" + std::to_string(running) + ")" : "Runs";
+    if(FHUI::RibbonButton(ICON_LC_LIST_CHECKS,label.c_str(),m_Drawer == Drawer::Runs,"Tools and models that run or ran: progress, log and results"))
     {
         ShowDrawer(m_Drawer == Drawer::Runs? Drawer::None : Drawer::Runs);
     }
-    if(cfg.scripting && FHUI::RibbonButton(ICON_LC_TERMINAL,"Console",m_Drawer == Drawer::Console,FHTip("Every action as a line of script, and a line to type commands","console").c_str()))
-    {
-        ShowDrawer(m_Drawer == Drawer::Console? Drawer::None : Drawer::Console);
-    }
-    // Settings and Help: in the pinned buttons at the right, DrawRibbonPinned
-    FHUI::RibbonGroupEnd("Session");
-    (void)s;
+}
+
+size_t FHShell::RunningCount() const
+{
+    size_t n = m_Sim && m_Sim->Active()? 1 : 0;
+    for(const auto & r : GetToolRunManager().Runs()) if(r->State() == ToolRunState::Running) n++;
+    return n;
 }
 
 // the pinned buttons of the Home tab: always in the ribbon, whatever the width of the window
@@ -1782,7 +1823,7 @@ void FHShell::DrawRibbonModels()
             OpenTool(id);
         }
     }
-    FHUI::RibbonGroupEnd("Automatic hazard");
+    FHUI::RibbonGroupEnd("Hazard maps");
 
     FHUI::RibbonGroupBegin();
     if(FHGetAppConfig().simulation && FHUI::RibbonButton(ICON_LC_WAVES,"Flood live",m_Drawer == Drawer::Simulation,"Dynamic flood simulation, watch the water flow over time"))
@@ -1804,15 +1845,14 @@ void FHShell::DrawRibbonModels()
         }
         if(!exper.empty()) FHRibbonMenu(ICON_LC_FLASK_CONICAL,"Experimental","Experimental dynamic models: the multi-hazard model and the gusts (their names and results may still change)","##experimentalmodels",exper);
     }
-    FHUI::RibbonGroupEnd("Simulation");
+    FHUI::RibbonGroupEnd("Live simulations");
 
     FHUI::RibbonGroupBegin();
-    if(FHUI::RibbonButton(ICON_LC_SLIDERS_HORIZONTAL,"Custom simulation",false,"Your own elevation model, rainfall and boundary conditions, and any option of the model"))
+    if(FHUI::RibbonButton(ICON_LC_SLIDERS_HORIZONTAL,"Own data",false,"Your own elevation model, rainfall and boundary conditions, and any option of the model"))
     {
         ImGui::OpenPopup("allopts");
     }
-    FHUI::CapNextWindow();
-    if(ImGui::BeginPopup("allopts"))
+    if(FHBeginRibbonPopup("allopts"))
     {
         for(const CommandLineProgram & p : GetCommandLinePrograms())
         {
@@ -1825,7 +1865,7 @@ void FHShell::DrawRibbonModels()
             }
             if(ImGui::IsItemHovered()) FHUI::ShowTooltip(p.description);
         }
-        ImGui::EndPopup();
+        FHEndRibbonPopup();
     }
     if(FHUI::RibbonButton(ICON_LC_SHIELD,"Adaptation",m_Drawer == Drawer::Adaptation,"Measures (levees, retention, green roofs, forest, ...) on the map, used by the next runs; with indicative costs"))
     {
@@ -1845,7 +1885,23 @@ void FHShell::DrawRibbonModels()
     {
         OpenTool("SetHazardSettings");
     }
-    FHUI::RibbonGroupEnd("Advanced");
+    FHUI::RibbonGroupEnd("Set up yourself");
+
+    const FHAppConfig & cfg = FHGetAppConfig();
+    FHUI::RibbonGroupBegin();
+    if(cfg.runs && !FHUI::RibbonInPageNow()) DrawRunsButton();
+    if(cfg.simulation && FHUI::RibbonButton(ICON_LC_HISTORY,"History",m_ArchiveOpen,"Play back a saved simulation history (Save history in the panel of a simulation)"))
+    {
+        openFileDialogThen({{"json","Simulation history (history.json)"},{"*","All files"}},false,[this](const std::vector<std::string> & f)
+        {
+            m_Window->Command("SimulationHistoryOpen(" + ScriptQuote(f[0]) + ")");
+        });
+    }
+    if((cfg.hazards || cfg.simulation) && FHUI::RibbonButton(ICON_LC_BRIEFCASE,"Portfolio",m_PortfolioOpen,"Hazard and damage for a list of addresses or assets, kept as portfolio projects to return to"))
+    {
+        m_PortfolioOpen = !m_PortfolioOpen;
+    }
+    FHUI::RibbonGroupEnd("Results");
 }
 
 void FHShell::DrawRibbonTools()
@@ -1864,6 +1920,9 @@ void FHShell::DrawRibbonTools()
         }
     }
     std::sort(cats.begin(),cats.end(),[&](const std::string & a, const std::string & b){ return counts[a] > counts[b]; });
+    // (on a phone the search is at the top of its menu, for everything)
+    if(!FHUI::RibbonInPageNow())
+    {
     FHUI::RibbonGroupBegin();
     ImGui::BeginGroup();
     ImGui::Dummy(ImVec2(1,4.0f * s));
@@ -1893,6 +1952,7 @@ void FHShell::DrawRibbonTools()
     ImGui::EndGroup();
     ImGui::SameLine(0,8.0f * s);
     FHUI::RibbonGroupEnd("Search");
+    }
     FHUI::RibbonGroupBegin();
     {
         auto tool = [this](const char * id){ return [this, id](){ OpenTool(id); }; };
@@ -1935,8 +1995,20 @@ void FHShell::DrawRibbonTools()
         ml.push_back({ICON_LC_CPU,"Deep learning (PyTorch)","U-Net and other networks with the Python and PyTorch of this computer",tool("TorchTrain"),act("TorchTrain")});
         FHRibbonMenu(ICON_LC_BRAIN,"Machine learning","Learn values, susceptibility or classes from maps","##mlmenu",ml);
     }
-    FHUI::RibbonGroupEnd("Analysis");
+    FHUI::RibbonGroupEnd("Common tools");
     FHUI::RibbonGroupBegin();
+    if(FHUI::RibbonButton(ICON_LC_WRENCH,"All tools",m_Drawer == Drawer::ToolList && m_ToolCategory.empty(),"Every tool in a list, by category; the pinned and recent ones first"))
+    {
+        m_ToolCategory.clear();
+        m_ToolSearch.clear();
+        ShowDrawer(m_Drawer == Drawer::ToolList? Drawer::None : Drawer::ToolList);
+    }
+    // the categories by name, without those that say the same as a menu of the common tools or as the Models tab, and
+    // without the ones that say nothing (they are in the list of all tools)
+    {
+        static const std::set<std::string> elsewhere = {"Terrain","Statistics","Tools","Script","Geo","Other","Hazard","AutoHazard","Hazard models","Experimental"};
+        cats.erase(std::remove_if(cats.begin(),cats.end(),[](const std::string & cat){ return elsewhere.count(cat) > 0; }),cats.end());
+    }
     //in the ribbon as many categories as fit (at least one; the others are in the list of tools), in the "More" menu all
     //of them, five per row. (The width comes from the ribbon, not from the cursor: measured outside the window or in a
     //menu that is still small, the cursor gave all categories or none, and the ribbon flipped between the two.)
@@ -1963,46 +2035,30 @@ void FHShell::DrawRibbonTools()
         used += std::max(0.0f,ImGui::GetCursorPosX() - x0);
         shown++;
     }
-    FHUI::RibbonGroupEnd("Categories");
+    FHUI::RibbonGroupEnd("By category");
 }
 
 void FHShell::DrawRibbonData()
 {
     FHUI::RibbonGroupBegin();
-    if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors, images, tile archives and tables","open").c_str()))
-    {
-        std::vector<std::string> files = FHOpenDataFiles();
-        for(const std::string & f : files)
-        {
-            m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
-        }
-    }
-    if(FHUI::RibbonButton(ICON_LC_DATABASE,"Catalog",m_Drawer == Drawer::Catalog,FHTip("All data of this session","catalog").c_str()))
-    {
-        ShowDrawer(m_Drawer == Drawer::Catalog? Drawer::None : Drawer::Catalog);
-    }
+    if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors, images, tile archives and tables","open").c_str())) AskOpenData();
     if(FHUI::RibbonButton(ICON_LC_FOLDER,"Files",m_Drawer == Drawer::Files,"Browse folders and files on disk, open data/scripts, set script working directory"))
     {
         ShowDrawer(m_Drawer == Drawer::Files? Drawer::None : Drawer::Files);
     }
-    if(FHGetAppConfig().datasets && FHUI::RibbonButton(ICON_LC_CLOUD_DOWNLOAD,"Datasets",m_Drawer == Drawer::Sources,"Elevation, land use, soils, population, discharge, rainfall and climate data of FastHazard"))
+    if(FHUI::RibbonButton(ICON_LC_DATABASE,"Loaded data",m_Drawer == Drawer::Catalog,FHTip("All data of this session: show, inspect, save in any format","catalog").c_str()))
     {
-        ShowDrawer(m_Drawer == Drawer::Sources? Drawer::None : Drawer::Sources);
+        ShowDrawer(m_Drawer == Drawer::Catalog? Drawer::None : Drawer::Catalog);
     }
-    if(FHGetAppConfig().climate && FHUI::RibbonButton(ICON_LC_THERMOMETER,"Climate",m_Drawer == Drawer::Climate,"The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF"))
+    FHUI::RibbonGroupEnd("Your data");
+    FHUI::RibbonGroupBegin();
+    for(const FHRibbonItem & it : OnlineDataItems(true,false))
     {
-        ShowDrawer(m_Drawer == Drawer::Climate? Drawer::None : Drawer::Climate);
+        if(FHUI::RibbonButton(it.icon,it.label.c_str(),it.active,it.tip.c_str())) it.act();
     }
-    if(FHUI::RibbonButton(ICON_LC_MOUNTAIN,"Elevation",m_Drawer == Drawer::Tool && m_DrawerHelp == "FastFloodElevation","The FastFlood elevation model for an area: global elevation with national lidar blended in, optional terrain filter, river enforcement, hydrological cut and fill"))
-    {
-        OpenTool("FastFloodElevation");
-    }
-    if(FHUI::RibbonButton(ICON_LC_RADIO_TOWER,"Stations",ImGui::IsPopupOpen("##stations"),"Measuring stations on the map: rainfall (IDF curves), river discharge (return periods), heat and wind; click a station for its charts"))
-    {
-        ImGui::OpenPopup("##stations");
-    }
-    DrawStationsMenu();
-    FHUI::RibbonGroupEnd("Data");
+    FHRibbonMenu(ICON_LC_GLOBE,"More sources","Satellites, open data catalogs, forecast fields, live sensors and web services","##moresources",OnlineDataItems(false,true));
+    DrawStationsMenuWhenAsked();
+    FHUI::RibbonGroupEnd("From the web, for an area");
     // new data from scratch, with the system, extent and cells of other data, the map view or an area dragged on the map
     FHUI::RibbonGroupBegin();
     if(FHUI::RibbonButton(ICON_LC_GRID_3X3,"Raster",false,"Create a raster: a grid of cells with one value, to edit or use as an input"))
@@ -2017,7 +2073,9 @@ void FHShell::DrawRibbonData()
     {
         OpenCreateData(2);
     }
-    FHUI::RibbonGroupEnd("Create");
+    FHUI::RibbonGroupEnd("New, empty");
+    // what can be done with the data selected in the panel of the loaded data: only while something is selected there
+    if(m_SelectedData.empty()) return;
     FHUI::RibbonGroupBegin();
     if(FHUI::RibbonButton(ICON_LC_SAVE,"Save",false,"Save the selected data in a file (any format)",!m_SelectedData.empty()))
     {
@@ -2070,14 +2128,12 @@ void FHShell::DrawRibbonReference()
         m_RefDetail.clear();
         ShowDrawer(Drawer::Reference);
     }
-    if(FHUI::RibbonButton(ICON_LC_WRENCH,"Tools",m_Drawer == Drawer::Reference && m_RefKind == "tools","Every tool with its parameters"))
+    if(FHUI::RibbonButton(ICON_LC_WRENCH,"Tool functions",m_Drawer == Drawer::Reference && m_RefKind == "tools","Every tool with its parameters"))
     {
         m_RefKind = "tools";
         m_RefDetail.clear();
         ShowDrawer(Drawer::Reference);
     }
-    FHUI::RibbonGroupEnd("Reference");
-    FHUI::RibbonGroupBegin();
     if(FHUI::RibbonButton(ICON_LC_FILE_CODE,"Example",false,"An example script with the main functions"))
     {
         OpenScript("",std::string("// FastHazard script example\n")
@@ -2121,7 +2177,7 @@ void FHShell::DrawRibbonScript()
     {
         ImGui::OpenPopup("##examples");
     }
-    if(ImGui::BeginPopup("##examples"))
+    if(FHBeginRibbonPopup("##examples"))
     {
         std::string dir = FHUI::DataFolder().empty()? std::string() : (std::filesystem::path(FHUI::DataFolder()) / "examples" / "scripts").string();
         //the first comment line of a script: what it does
@@ -2216,7 +2272,7 @@ void FHShell::DrawRibbonScript()
                 m_Window->Command("RevealInExplorer(" + ScriptQuote(dir) + ")");
             }
         }
-        ImGui::EndPopup();
+        FHEndRibbonPopup();
     }
     if(FHUI::RibbonButton(ICON_LC_SAVE,"Save",false,FHTip("Save the script","save").c_str(),tab != nullptr))
     {
@@ -2254,91 +2310,18 @@ void FHShell::DrawRibbonScript()
             OpenScript("");
         }
     }
-    if(FHUI::RibbonButton(ICON_LC_SQUARE_FUNCTION,"Functions",m_Drawer == Drawer::Reference,"Every function of the scripting language"))
-    {
-        m_RefKind = "functions";
-        ShowDrawer(Drawer::Reference);
-    }
     FHUI::RibbonGroupEnd("View");
+    if(FHGetAppConfig().reference) DrawRibbonReference();
 }
 
 // --- status bar ---------------------------------------------------------------------------------------------------------
 
-void FHShell::DrawStatusBar()
+// the coordinate system of the map, and the one the coordinates of the cursor are also shown in ("##statuscrs")
+void FHShell::DrawCrsPopup()
 {
     const FHUI::Palette & c = FHUI::Colors();
-    ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
-    ImGui::SetNextWindowPos(ImVec2(0,io.DisplaySize.y - m_StatusHeight));
-    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,m_StatusHeight));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,0));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
-    ImGui::Begin("##status",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImDrawList * dl = ImGui::GetWindowDrawList();
-    dl->AddLine(ImVec2(0,io.DisplaySize.y - m_StatusHeight),ImVec2(io.DisplaySize.x,io.DisplaySize.y - m_StatusHeight),ImGui::ColorConvertFloat4ToU32(c.border));
-    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
-    float ty = (m_StatusHeight - ImGui::GetFontSize()) * 0.5f;
-    // the right of the bar (the running tasks and the bell) is kept free: the items at the left are shown while they fit
-    size_t running = 0;
-    double prog = 0.0;
-    for(const auto & r : GetToolRunManager().Runs())
-    {
-        if(r->State() == ToolRunState::Running)
-        {
-            running++;
-            prog += r->ctx->progress.load();
-        }
-    }
-    if(m_Sim && m_Sim->Active())
-    {
-        running++;
-    }
-    std::string running_text = running == 0? std::string() : std::to_string(running) + (running == 1? " task running" : " tasks running");
-    float bell_w = ImGui::CalcTextSize(ICON_LC_BELL " 00").x;
-    float reserved = bell_w + 14.0f * s + (running > 0? ImGui::CalcTextSize(running_text.c_str()).x + ImGui::GetFontSize() + 40.0f * s : 0.0f);
-    float left_limit = io.DisplaySize.x - reserved - 16.0f * s;
-    auto fits = [&](float w) { return ImGui::GetItemRectMax().x + 24.0f * s + w <= left_limit; };
-    ImGui::SetCursorPos(ImVec2(12.0f * s,ty));
-    char buf[128];
-    std::snprintf(buf,sizeof(buf),"%s  %.5f%s  %.5f%s",ICON_LC_CROSSHAIR,std::fabs(m_CursorLat),m_CursorLat >= 0? "\xC2\xB0N" : "\xC2\xB0S",std::fabs(m_CursorLon),m_CursorLon >= 0? "\xC2\xB0""E" : "\xC2\xB0W");
-    ImGui::TextColored(c.text_secondary,"%s",buf);
-    ImGui::SameLine(0,24.0f * s);
-    //the cursor in another coordinate system (chosen with a click on the name of the system of the map)
-    if(!m_StatusCrs.empty() && m_CursorOnMap)
-    {
-        if(m_StatusCrsFor != m_StatusCrs)
-        {
-            m_StatusCrsFor = m_StatusCrs;
-            GeoProjection to = GeoProjection::FromUserInput(m_StatusCrs);
-            m_StatusTr = GeoCoordTransformer::GetCoordTransformerSP(GeoProjection::GetFromEPSG(4326),to);
-            m_StatusCrsName = FHCrsName(m_StatusCrs);
-        }
-        double x = m_CursorLon, y = m_CursorLat;
-        if(m_StatusTr && m_StatusTr->Transform(1,&x,&y) >= 0 && std::isfinite(x) && std::isfinite(y))
-        {
-            ImGui::SameLine(0,16.0f * s);
-            ImGui::TextColored(c.text_secondary,"%s  %.2f  %.2f",m_StatusCrs.c_str(),x,y);
-        }
-    }
-    std::string crs = m_Window->GetMapWidget()->GetProjection().GetName();
-    std::string crs_text = std::string(ICON_LC_GLOBE) + "  " + (crs.empty()? std::string("WGS 84") : crs);
-    bool crs_shown = fits(ImGui::CalcTextSize(crs_text.c_str()).x);
-    if(crs_shown)
-    {
-        ImGui::SameLine(0,24.0f * s);
-        ImGui::TextColored(c.text_secondary,"%s",crs_text.c_str());
-    }
-    if(crs_shown && ImGui::IsItemHovered())
-    {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        FHUI::ShowTooltip("Show the coordinates of the cursor in another coordinate system");
-    }
-    if(crs_shown && ImGui::IsItemClicked())
-    {
-        ImGui::OpenPopup("##statuscrs");
-    }
+    FHUI::CapNextWindow(0.96f);
     if(ImGui::BeginPopup("##statuscrs"))
     {
         //the system of the map itself
@@ -2395,6 +2378,71 @@ void FHShell::DrawStatusBar()
         }
         ImGui::EndPopup();
     }
+}
+
+void FHShell::DrawStatusBar()
+{
+    const FHUI::Palette & c = FHUI::Colors();
+    ImGuiIO & io = ImGui::GetIO();
+    float s = FHUI::Scale();
+    ImGui::SetNextWindowPos(ImVec2(0,io.DisplaySize.y - m_StatusHeight));
+    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,m_StatusHeight));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
+    ImGui::Begin("##status",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImDrawList * dl = ImGui::GetWindowDrawList();
+    dl->AddLine(ImVec2(0,io.DisplaySize.y - m_StatusHeight),ImVec2(io.DisplaySize.x,io.DisplaySize.y - m_StatusHeight),ImGui::ColorConvertFloat4ToU32(c.border));
+    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
+    float ty = (m_StatusHeight - ImGui::GetFontSize()) * 0.5f;
+    // the right of the bar (the running tasks and the bell) is kept free: the items at the left are shown while they fit
+    const size_t running = RunningCount();
+    std::string running_text = running == 0? std::string() : std::to_string(running) + (running == 1? " task running" : " tasks running");
+    float bell_w = ImGui::CalcTextSize(ICON_LC_BELL " 00").x;
+    float reserved = bell_w + 14.0f * s + (running > 0? ImGui::CalcTextSize(running_text.c_str()).x + ImGui::GetFontSize() + 40.0f * s : 0.0f);
+    float left_limit = io.DisplaySize.x - reserved - 16.0f * s;
+    auto fits = [&](float w) { return ImGui::GetItemRectMax().x + 24.0f * s + w <= left_limit; };
+    ImGui::SetCursorPos(ImVec2(12.0f * s,ty));
+    char buf[128];
+    std::snprintf(buf,sizeof(buf),"%s  %.5f%s  %.5f%s",ICON_LC_CROSSHAIR,std::fabs(m_CursorLat),m_CursorLat >= 0? "\xC2\xB0N" : "\xC2\xB0S",std::fabs(m_CursorLon),m_CursorLon >= 0? "\xC2\xB0""E" : "\xC2\xB0W");
+    ImGui::TextColored(c.text_secondary,"%s",buf);
+    ImGui::SameLine(0,24.0f * s);
+    //the cursor in another coordinate system (chosen with a click on the name of the system of the map)
+    if(!m_StatusCrs.empty() && m_CursorOnMap)
+    {
+        if(m_StatusCrsFor != m_StatusCrs)
+        {
+            m_StatusCrsFor = m_StatusCrs;
+            GeoProjection to = GeoProjection::FromUserInput(m_StatusCrs);
+            m_StatusTr = GeoCoordTransformer::GetCoordTransformerSP(GeoProjection::GetFromEPSG(4326),to);
+            m_StatusCrsName = FHCrsName(m_StatusCrs);
+        }
+        double x = m_CursorLon, y = m_CursorLat;
+        if(m_StatusTr && m_StatusTr->Transform(1,&x,&y) >= 0 && std::isfinite(x) && std::isfinite(y))
+        {
+            ImGui::SameLine(0,16.0f * s);
+            ImGui::TextColored(c.text_secondary,"%s  %.2f  %.2f",m_StatusCrs.c_str(),x,y);
+        }
+    }
+    std::string crs = m_Window->GetMapWidget()->GetProjection().GetName();
+    std::string crs_text = std::string(ICON_LC_GLOBE) + "  " + (crs.empty()? std::string("WGS 84") : crs);
+    bool crs_shown = fits(ImGui::CalcTextSize(crs_text.c_str()).x);
+    if(crs_shown)
+    {
+        ImGui::SameLine(0,24.0f * s);
+        ImGui::TextColored(c.text_secondary,"%s",crs_text.c_str());
+    }
+    if(crs_shown && ImGui::IsItemHovered())
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        FHUI::ShowTooltip("Show the coordinates of the cursor in another coordinate system");
+    }
+    if(crs_shown && ImGui::IsItemClicked())
+    {
+        ImGui::OpenPopup("##statuscrs");
+    }
+    DrawCrsPopup();
 
     //problems of the session (errors red, warnings orange; click: the issues window)
     {
@@ -3114,8 +3162,14 @@ void FHShell::DrawStart()
     ImGuiIO & dio = ImGui::GetIO();
     float top = m_RibbonHeight, bottom = dio.DisplaySize.y - m_StatusHeight;
     float mw = dio.DisplaySize.x, mh = std::max(100.0f,bottom - top);
-    float W = std::clamp(mw * (m_Small? 0.97f : 0.86f),std::min(mw - 12.0f * s,620.0f * s),1240.0f * s);
-    float H = std::clamp(mh * (m_Small? 0.97f : 0.86f),std::min(mh - 12.0f * s,420.0f * s),860.0f * s);
+    // with something to go back to, a second column for it; else one column, as large as what is in it
+    const bool recent = !FHRecent("projects").empty() || !FHRecent("files").empty();
+    float W = std::clamp(mw * (m_Small? 0.97f : 0.86f),std::min(mw - 12.0f * s,620.0f * s),(recent? 1240.0f : 680.0f) * s);
+    float H = std::clamp(mh * (m_Small? 0.97f : 0.86f),std::min(mh - 12.0f * s,420.0f * s),(recent? 860.0f : 700.0f) * s);
+    // (as high as what was in it the last time it was drawn)
+    static float used_h = 0.0f;
+    if(used_h > 0.0f) H = std::min(H,std::max(used_h,300.0f * s));
+    if(m_FullPage) { W = mw; H = mh; }
     ImVec2 center(mw * 0.5f,top + mh * 0.5f);
     // the map behind it dimmed
     ImGui::GetBackgroundDrawList()->AddRectFilled(m_MapMin,m_MapMax,IM_COL32(15,23,42,60));
@@ -3132,14 +3186,15 @@ void FHShell::DrawStart()
     if(logo != 0 && lsz.y > 0)
     {
         float h = 44.0f * s;
+        FHUI::SmoothImages smooth(ImGui::GetWindowDrawList());
         ImGui::Image(logo,ImVec2(h * lsz.x/lsz.y,h));
         ImGui::SameLine(0.0f,16.0f * s);
     }
     ImGui::BeginGroup();
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
-    ImGui::TextUnformatted("Welcome");
+    ImGui::TextUnformatted(fhi18n::Tr("What do you want to do?"));
     ImGui::PopFont();
-    FHUI::TextSecondary("Pick up where you left off, open something recent, or start a hazard for any area.");
+    FHUI::TextSecondary("%s",fhi18n::Tr("Map a hazard for any place on Earth, or work with your own data."));
     ImGui::EndGroup();
     ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::GetFrameHeight());
     if(FHUI::IconButton(ICON_LC_X,"Close (Esc)")) close = true;
@@ -3154,14 +3209,17 @@ void FHShell::DrawStart()
     float body_h = ImGui::GetContentRegionAvail().y - footer;
     float gap = 24.0f * s;
     // narrow: the two columns one above the other
-    bool stack = W < 720.0f * s;
+    // (a phone on its side: too low for two columns that scroll by themselves)
+    bool stack = W < 720.0f * s || mh < 420.0f * s || !recent;
     float left_w = stack? ImGui::GetContentRegionAvail().x : std::floor((ImGui::GetContentRegionAvail().x - gap) * 0.5f);
     float left_h = stack? std::floor(body_h * 0.62f) : body_h;
 
     //--- left: start something
     // narrow: one scrolling area with both parts, each as tall as what is in it
+    float content_h = 0.0f;
     if(stack) ImGui::BeginChild("##start_all",ImVec2(0,body_h),false);
-    if(stack) ImGui::BeginChild("##start_left",ImVec2(left_w,0),ImGuiChildFlags_AutoResizeY);
+    // (inside it the width is without its scroll bar)
+    if(stack) ImGui::BeginChild("##start_left",ImVec2(0,0),ImGuiChildFlags_AutoResizeY);
     else ImGui::BeginChild("##start_left",ImVec2(left_w,left_h),false);
     {
         //the last session: the files that were on the map
@@ -3234,7 +3292,9 @@ void FHShell::DrawStart()
         }
 
         //the hazards
-        FHUI::SectionHeader("Start a hazard");
+        FHUI::SectionHeader("Map a hazard");
+        FHUI::TextSecondary("%s",fhi18n::Tr("Choose a hazard, draw the area on the map and run. The data is found for you."));
+        ImGui::Spacing();
         float x0 = ImGui::GetCursorPosX(), right = ImGui::GetContentRegionAvail().x + x0;
         bool first = true;
         for(const CommandLineProgram & prog : GetCommandLinePrograms())
@@ -3244,9 +3304,7 @@ void FHShell::DrawStart()
             {
                 continue;
             }
-            std::string label = prog.name.substr(prog.name.rfind("Fast",0) == 0? 4 : 0);
-            if(label == "Slide") label = "Landslide";
-            if(label == "Coast") label = "Coastal";
+            const std::string label = FHHazardLabel(prog.name);
             ImTextureID img = FHUI::HazardImage(prog.id);
             // as many in a row as fit
             if(!first)
@@ -3263,54 +3321,32 @@ void FHShell::DrawStart()
         }
         ImGui::Spacing();
         ImGui::Spacing();
-        FHUI::SectionHeader("Or");
-        // two buttons side by side when the longest label fits in half the width, else one under the other
-        float half = std::floor((ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f);
-        float need = ImGui::CalcTextSize(ICON_LC_FLASK_CONICAL "  Try the example data").x + ImGui::GetStyle().FramePadding.x * 2.0f + 8.0f * s;
-        bool two = need <= half;
-        float bw = two? half : ImGui::GetContentRegionAvail().x;
-        if(FHUI::SecondaryButton(ICON_LC_FOLDER_OPEN "  Open data...",ImVec2(bw,0)))
+        FHUI::SectionHeader("Or start with");
+        // what can be started, each with what it is for; two in a row when there is room
+        struct Start { const char * icon; const char * title; const char * detail; std::function<void()> act; };
+        const std::vector<Start> starts = {
+            {ICON_LC_FOLDER_OPEN,"Your own data","Open maps, shapes or tables",[this](){ AskOpenData(); }},
+            {ICON_LC_FOLDER_KANBAN,"A project","Open a map that was saved with its layers",[this](){ OpenProjectDialog(2); }},
+            {ICON_LC_WAVES,"A live flood","Watch the water flow while it is simulated",[this](){ OpenTool("SimulateFullFlood",true); }},
+            {ICON_LC_FLASK_CONICAL,"The example data","A small valley to try the tools on",[this](){ LoadExampleData(); }},
+            {ICON_LC_WRENCH,"A tool","Terrain, hydrology, statistics and more",[this](){ OpenPalette(); }},
+            {ICON_LC_CODE,"A script","Repeat and automate the work",[this](){ SelectTab("Script"); }}};
+        const float sp = ImGui::GetStyle().ItemSpacing.x, all = ImGui::GetContentRegionAvail().x;
+        const int cols = all > 460.0f * s? 2 : 1;
+        if(ImGui::BeginTable("##starts",cols,ImGuiTableFlags_SizingStretchSame | ImGuiTableFlags_NoPadOuterX,ImVec2(all - sp,0)))
         {
-            close = true;
-            std::vector<std::string> files = openFileDialog({{"tif","GeoTIFF"},{"gpkg","GeoPackage"},{"shp","Shapefile"},{"geojson","GeoJSON"},{"nc","NetCDF"},{"*","All files"}},false,true);
-            for(const std::string & f : files)
+            for(const Start & st : starts)
             {
-                m_Window->Command("OpenFile(" + ScriptQuote(f) + ")");
+                ImGui::TableNextColumn();
+                if(FHUI::ActionRow(st.icon,st.title,st.detail,nullptr,true))
+                {
+                    close = true;
+                    st.act();
+                }
             }
+            ImGui::EndTable();
         }
-        if(two) ImGui::SameLine();
-        if(FHUI::SecondaryButton(ICON_LC_FOLDER_KANBAN "  Open a project...",ImVec2(bw,0)))
-        {
-            close = true;
-            OpenProjectDialog(2);
-        }
-        if(FHUI::SecondaryButton(ICON_LC_WAVES "  Live flood simulation",ImVec2(bw,0)))
-        {
-            close = true;
-            OpenTool("SimulateFullFlood",true);
-        }
-        if(two) ImGui::SameLine();
-        if(FHUI::SecondaryButton(ICON_LC_FLASK_CONICAL "  Try the example data",ImVec2(bw,0)))
-        {
-            close = true;
-            LoadExampleData();
-        }
-        if(FHUI::SecondaryButton(ICON_LC_SEARCH "  Find a tool...",ImVec2(bw,0)))
-        {
-            close = true;
-            OpenPalette();
-        }
-        if(two) ImGui::SameLine();
-        if(FHUI::SecondaryButton(ICON_LC_CODE "  Script",ImVec2(bw,0)))
-        {
-            close = true;
-            m_Tab = "Script";
-            m_ShowEditor = true;
-            if(m_EditorTabs.empty())
-            {
-                OpenScript("");
-            }
-        }
+        content_h = ImGui::GetCursorPosY();
     }
     ImGui::EndChild();
 
@@ -3353,19 +3389,13 @@ void FHShell::DrawStart()
             ImGui::Spacing();
             ImGui::Spacing();
         };
-        bool any = !FHRecent("projects").empty() || !FHRecent("files").empty();
-        if(!any)
-        {
-            FHUI::SectionHeader("Recent");
-            ImGui::PushTextWrapPos(0);
-            FHUI::TextSecondary("Projects and files you open show here, with a small picture, to open them again with one click.");
-            ImGui::PopTextWrapPos();
-        }
         grid("projects","Recent projects",ICON_LC_FOLDER_KANBAN,(size_t)(cols) * 2);
         grid("files","Recent files",ICON_LC_FILE,(size_t)(cols) * 3);
+        content_h = stack? content_h + ImGui::GetCursorPosY() : std::max(content_h,ImGui::GetCursorPosY());
     }
     ImGui::EndChild();
     if(stack) ImGui::EndChild();
+    used_h = H - body_h + content_h + 8.0f * s;
 
     //--- footer: the websites, show at start
     ImGui::Separator();
@@ -4491,10 +4521,7 @@ void FHShell::SetStationsVisible(const std::string & kind, bool on)
 void FHShell::DrawStationsMenu()
 {
     const FHUI::Palette & c = FHUI::Colors();
-    if(!ImGui::BeginPopup("##stations"))
-    {
-        return;
-    }
+    if(!FHBeginRibbonPopup("##stations")) return;
     ImGui::TextColored(c.text_secondary,"Measuring stations on the map");
     ImGui::Separator();
     bool all = true;
@@ -4534,5 +4561,5 @@ void FHShell::DrawStationsMenu()
         for(const FHStationSet & s : FHStationSets()) SetStationsVisible(s.id,all);
     }
     ImGui::TextColored(c.text_disabled,"Click a station for its charts");
-    ImGui::EndPopup();
+    FHEndRibbonPopup();
 }
