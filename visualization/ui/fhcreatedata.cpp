@@ -204,9 +204,8 @@ void FHShell::DrawCreateDataModal()
         if(FHUI::SecondaryButton(ICON_LC_SQUARE_DASHED "  Drag on the map"))
         {
             // the dialog closes while the area is dragged, and opens again with it (CreateDataAreaDrawn)
-            m_MapTool = MapTool::DrawArea;
+            StartMapTool(MapTool::DrawArea);
             m_DrawTarget = kCreateDataTarget;
-            m_Window->GetMapWidget()->SetInteractive(false);
             ImGui::CloseCurrentPopup();
         }
     }

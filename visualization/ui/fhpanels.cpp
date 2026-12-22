@@ -996,10 +996,8 @@ void FHShell::MapInput()
         if(ImGui::IsKeyPressed(ImGuiKey_P,false)) StartProfileOfTop();
         if(ImGui::IsKeyPressed(ImGuiKey_A,false))
         {
-            StopMapTool();
-            m_MapTool = MapTool::DrawArea;
+            StartMapTool(MapTool::DrawArea);
             m_DrawTarget.clear();
-            m_Window->GetMapWidget()->SetInteractive(false);
         }
     }
     if(ImGui::IsKeyPressed(ImGuiKey_Escape,false) && m_MapTool == MapTool::Navigate && !io.WantTextInput)

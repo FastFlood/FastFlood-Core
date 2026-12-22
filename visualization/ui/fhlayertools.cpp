@@ -355,11 +355,18 @@ bool FHShell::LayerToLonLat(const std::shared_ptr<UILayer> & l, double x, double
     return std::isfinite(lon) && std::isfinite(lat) && std::fabs(lon) < 1e30 && std::fabs(lat) < 1e30;
 }
 
+void FHShell::StartMapTool(MapTool tool)
+{
+    StopMapTool();
+    m_MapTool = tool;
+    // an area is dragged; the others are clicks, between which the map can be dragged as always
+    m_Window->GetMapWidget()->SetLeftDragBlocked(tool == MapTool::DrawArea);
+}
+
 void FHShell::StopMapTool()
 {
     m_MapTool = MapTool::Navigate;
     m_Dragging = false;
-    m_Window->GetMapWidget()->SetInteractive(true);
     m_Window->GetMapWidget()->SetLeftDragBlocked(false);
 }
 

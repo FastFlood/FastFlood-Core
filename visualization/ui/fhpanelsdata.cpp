@@ -115,14 +115,12 @@ void FHShell::DrawSources()
         {
             if(probing)
             {
-                m_MapTool = MapTool::Navigate;
+                StopMapTool();
                 m_ProbeSource.clear();
-                m_Window->GetMapWidget()->SetInteractive(true);
             }else
             {
-                m_MapTool = MapTool::Probe;
+                StartMapTool(MapTool::Probe);
                 m_ProbeSource = sel->id;
-                m_Window->GetMapWidget()->SetInteractive(false);
             }
         }
         if(sel->kind == "cog")
@@ -282,10 +280,9 @@ void FHShell::DrawClimate()
     bool probing = m_MapTool == MapTool::Probe && m_ProbeClimate;
     if(probing? FHUI::PrimaryButton(ICON_LC_CROSSHAIR "  Click on the map...",ImVec2(-1,0)) : FHUI::SecondaryButton(ICON_LC_MAP_PIN "  Pick a place on the map",ImVec2(-1,0)))
     {
-        m_MapTool = probing? MapTool::Navigate : MapTool::Probe;
+        StartMapTool(probing? MapTool::Navigate : MapTool::Probe);
         m_ProbeClimate = !probing;
         m_ProbeSource.clear();
-        m_Window->GetMapWidget()->SetInteractive(probing);
     }
     ImGui::Spacing();
     ImGui::BeginChild("##climbody");

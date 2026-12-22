@@ -168,7 +168,7 @@ public:
     // controls on top)
     inline void SetDecorations(bool x) { m_Decorations = x; }
     inline bool Decorations() const { return m_Decorations; }
-    // panning with the mouse (off while the application uses the mouse, for example to draw an area)
+    // off: nothing moves the map (while something drawn over it is dragged, the divider of a comparison)
     inline void SetInteractive(bool x) { m_Interactive = x; }
     // a tool of the interface uses the left mouse button (brush, drawing): dragging with it does not move the map,
     // the other buttons and the wheel still do

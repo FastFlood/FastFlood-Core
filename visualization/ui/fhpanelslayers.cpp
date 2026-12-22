@@ -1540,51 +1540,23 @@ void FHShell::DrawLayers()
         if(!m_Window->GetLayerByUID(*it)) it = m_ExpandedLayers.erase(it); else ++it;
     }
 
-    //the background: a choice, and the one at the start (other web layers: the globe button at the top)
+    //the background: the same menu as on the map (other web layers: the globe button at the top)
     ImGui::BeginChild("##layerbottom",ImVec2(0,0));
     ImGui::Separator();
     ImGui::Spacing();
     ImGui::PushFont(FHUI::Font(FHUI::FontBold));
     ImGui::TextUnformatted("Background");
     ImGui::PopFont();
-    std::vector<BaseMapInfo> maps = GetBaseMaps();
-    std::string def = GetDefaultBaseMap();
     std::string cur = "None";
-    for(const BaseMapInfo & bm : maps)
+    for(const BaseMapInfo & bm : GetBaseMaps())
     {
-        if(bm.id == m_Window->m_BaseMap)
-        {
-            cur = bm.title;
-        }
+        if(bm.id == m_Window->m_BaseMap) cur = bm.title;
     }
-    float sb = ImGui::GetFrameHeight();
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - sb - 6.0f * s);
-    if(ImGui::BeginCombo("##basemap",cur.c_str()))
+    ImGui::SetNextItemWidth(-1);
+    if(ImGui::BeginCombo("##basemap",cur.c_str(),ImGuiComboFlags_HeightLargest))
     {
-        for(const BaseMapInfo & bm : maps)
-        {
-            std::string label = bm.title + (bm.id == def? "   " ICON_LC_STAR : "");
-            if(ImGui::Selectable(label.c_str(),bm.id == m_Window->m_BaseMap))
-            {
-                m_Window->Command("MapBasemap(" + ScriptQuote(bm.id) + ")");
-            }
-            if(!bm.terms.empty())
-            {
-                FHUI::Tooltip(bm.terms.c_str());
-            }
-        }
-        if(ImGui::Selectable("None",m_Window->m_BaseMap == "none"))
-        {
-            m_Window->Command("MapBasemap(\"none\")");
-        }
+        DrawBaseMapMenu();
         ImGui::EndCombo();
-    }
-    ImGui::SameLine(0,6.0f * s);
-    bool is_def = m_Window->m_BaseMap == def;
-    if(FHUI::IconButton(ICON_LC_STAR,is_def? "This is the default background" : "Make this the default background (used when the last one is not available)",is_def,sb) && !is_def && m_Window->m_BaseMap != "none")
-    {
-        SetDefaultBaseMap(m_Window->m_BaseMap);
-        Message("Background","Default: " + cur,0);
     }
     s_BottomHeight = ImGui::GetCursorPosY() + 12.0f * s;
     ImGui::EndChild();

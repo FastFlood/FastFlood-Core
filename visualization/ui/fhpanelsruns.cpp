@@ -782,8 +782,7 @@ void FHShell::DrawSimulation()
     bool probing = m_MapTool == MapTool::Probe;
     if(probing? FHUI::PrimaryButton(ICON_LC_CROSSHAIR "  Click on the map...",ImVec2(-1,0)) : FHUI::SecondaryButton(ICON_LC_CHART_LINE "  Time series at a point",ImVec2(-1,0)))
     {
-        m_MapTool = probing? MapTool::Navigate : MapTool::Probe;
-        m_Window->GetMapWidget()->SetInteractive(probing);
+        StartMapTool(probing? MapTool::Navigate : MapTool::Probe);
     }
     //a line on the map: water height, velocity and discharge along it, and the discharge through it in time
     if(FHUI::SecondaryButton(ICON_LC_CHART_SPLINE "  Profile along and through a line",ImVec2(-1,0)))
