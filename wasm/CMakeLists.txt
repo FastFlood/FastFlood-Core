@@ -95,9 +95,10 @@ target_link_options(fasthazard_web PRIVATE
 set(_tb "${FH_WASM_OUT}/toolbox")
 file(GLOB _fh_example_files LIST_DIRECTORIES false CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/data/examples/data/*")
 add_custom_command(TARGET fasthazard_web POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E make_directory "${_tb}/data" "${_tb}/proj"
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${_tb}/data" "${_tb}/proj" "${_tb}/country"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_fh_example_files} "${_tb}/data/"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different "${FH_WASM_DEPS}/share/proj/proj.db" "${_tb}/proj/proj.db"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/data/country/country_compress_byte_v3.tif" "${_tb}/country/"
   COMMAND ${CMAKE_COMMAND} -DDIR=${_tb}/data -P "${CMAKE_CURRENT_SOURCE_DIR}/manifest.cmake"
   COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/examples.py" "${CMAKE_SOURCE_DIR}/data/docs" "${_tb}/examples.json"
   COMMENT "The toolbox in ${_tb}")
@@ -127,12 +128,15 @@ target_link_options(fasthazard_app PRIVATE
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/fonts@/data/fonts\""
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/img@/data/img\""   # (the pictures of the hazards, 7 MB)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/models@/data/models\""
+  # (the country map: which national elevation models an area has, model/inputprepare/nationaldem.h; models.js gives it
+  # to every run of a model)
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/country@/data/country\""
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/adaptation@/data/adaptation\"")
 
 # --- the hazard models, next to the program: every run in a worker of its own (app/models.js) -----------------------
 # (fhmodels.cpp: the first argument names the model; the functions are the same as the programs of a computer run,
 # app/models/hazardmodelentries.h. A module made by a function, started by the worker, which copies the files of a run
-# into its file system and back, with the proj.db of the program: no data of its own)
+# into its file system and back, with the proj.db and the country map of the program: no data of its own)
 add_executable(fasthazard_models fhmodels.cpp fhwebnet.cpp)
 fh_wasm_module(fasthazard_models app fasthazard_models NO_PAGE)
 target_link_libraries(fasthazard_models PRIVATE FH::models)

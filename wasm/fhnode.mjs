@@ -15,6 +15,8 @@ export async function startModule(dir, quiet = false) {
     const FS = M.FS;
     for (const d of ['/proj', '/work', '/work/results']) { try { FS.mkdir(d); } catch (e) { } }
     FS.writeFile('/proj/proj.db', fs.readFileSync(path.join(dir, 'proj', 'proj.db')));
+    const country = path.join(dir, 'country', 'country_compress_byte_v3.tif');
+    if (fs.existsSync(country)) { FS.mkdirTree('/data/country'); FS.writeFile('/data/country/country_compress_byte_v3.tif', fs.readFileSync(country)); }
     for (const f of JSON.parse(fs.readFileSync(path.join(dir, 'data', 'files.json'), 'utf8'))) {
         FS.writeFile('/work/' + f, fs.readFileSync(path.join(dir, 'data', f)));
     }

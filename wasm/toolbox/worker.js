@@ -49,6 +49,12 @@ async function start() {
     for (const d of ['/proj', '/work', '/work/results']) { try { FS.mkdir(d); } catch (e) { } }
     status('Loading the database of projections');
     FS.writeFile('/proj/proj.db', await fetchBytes('proj/proj.db'));
+    // the country map: which national elevation models an area has (without it the global elevation is used)
+    try {
+        const country = await fetchBytes('country/country_compress_byte_v3.tif');
+        FS.mkdirTree('/data/country');
+        FS.writeFile('/data/country/country_compress_byte_v3.tif', country);
+    } catch (e) { postMessage({ type: 'log', text: 'no country map, no national elevation: ' + e }); }
     status('Loading the example data');
     const files = JSON.parse(new TextDecoder().decode(await fetchBytes('data/files.json')));
     await Promise.all(files.map(async (f) => FS.writeFile('/work/' + f, await fetchBytes('data/' + encodeURIComponent(f)))));

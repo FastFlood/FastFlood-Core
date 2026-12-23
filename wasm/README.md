@@ -51,8 +51,8 @@ node wasm/run_examples.mjs build-wasm/wasm/toolbox [part of a title]
 ```
 
 `build-wasm/wasm` is then what is served: `index.html` (the choice), `toolbox/` (its page, `fasthazard.js` and
-`.wasm`, the example data in `data/`, `proj/proj.db`, `examples.json`) and `app/` (its page, `fasthazard_app.js`,
-`.wasm` and `.data`: the example data and `proj.db` packed; and the models module, `fasthazard_models.js` and `.wasm`).
+`.wasm`, the example data in `data/`, `proj/proj.db`, the country map in `country/`, `examples.json`) and `app/` (its page, `fasthazard_app.js`,
+`.wasm` and `.data`: the example data, `proj.db` and the country map packed; and the models module, `fasthazard_models.js` and `.wasm`).
 
 ## The libraries for WebAssembly
 

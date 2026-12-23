@@ -2580,15 +2580,14 @@ void FHShell::DrawMapControls()
     {
         ImGui::OpenPopup("##bgpick");
     }
-    FHUI::CapNextWindow();
-    if(ImGui::BeginPopup("##bgpick"))
+    if(FHBeginRibbonPopup("##bgpick"))
     {
         ImGui::PushFont(FHUI::Font(FHUI::FontBold));
         ImGui::TextUnformatted("Background map");
         ImGui::PopFont();
         ImGui::Separator();
         DrawBaseMapMenu();
-        ImGui::EndPopup();
+        FHEndRibbonPopup();
     }
     ImGui::End();
     ImGui::PopStyleVar(3);
@@ -2843,7 +2842,10 @@ void FHShell::DrawToasts()
         m_Toasts.pop_front();
     }
     float y = MapBottom() - 16.0f * s;
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - (m_FullPage? 8.0f : 16.0f) * s;
+
+    // (as wide as the map leaves on a phone)
+    const float card = std::max(160.0f * s,std::min(340.0f * s,right - m_MapMin.x - 8.0f * s));
 
     //work with a progress (opening files, the display caches of large layers): a card with a bar and the time left,
     //below the messages, while it runs
@@ -2853,7 +2855,7 @@ void FHShell::DrawToasts()
     {
         if(t->poll) t->poll(*t);
         if(t->Done() || shown >= 3) continue;
-        float w = 340.0f * s;
+        float w = card;
         ImGui::SetNextWindowPos(ImVec2(right,y),0,ImVec2(1.0f,1.0f));
         ImGui::SetNextWindowSize(ImVec2(w,0));
         ImGui::SetNextWindowBgAlpha(1.0f);
@@ -2886,7 +2888,7 @@ void FHShell::DrawToasts()
     for(auto it = m_Toasts.rbegin(); it != m_Toasts.rend(); ++it, ++i)
     {
         const Toast & t = *it;
-        float w = 340.0f * s;
+        float w = card;
         ImGui::SetNextWindowPos(ImVec2(right,y),0,ImVec2(1.0f,1.0f));
         ImGui::SetNextWindowSize(ImVec2(w,0));
         ImGui::SetNextWindowBgAlpha(1.0f);
@@ -4281,14 +4283,16 @@ void FHShell::DrawBaseMapMenu()
         SetDefaultBaseMap(m_Window->m_BaseMap);
         Message("Background map","Shown at the start from now on",0);
     }
-    if(ImGui::BeginMenu(ICON_LC_PLUS "  Add a background map"))
+    // (in place, not in a menu beside this one, which a phone has no room for and a finger does not keep open)
+    if(FHUI::BeginSection("##addbasemap",ICON_LC_PLUS,"Add a background map",nullptr,false))
     {
         ImGui::TextColored(c.text_secondary,"Other providers (their terms apply)");
         for(const BaseMapInfo & p : GetBaseMapPresets())
         {
             bool have = false;
             for(const BaseMapInfo & bm : maps) have = have || bm.id == p.id;
-            if(ImGui::MenuItem(p.title.c_str(),nullptr,have,!have))
+            if(have) continue;
+            if(ImGui::MenuItem(p.title.c_str()))
             {
                 AddBaseMapPreset(p.id);
                 m_Window->Command("MapBasemap(" + ScriptQuote(p.id) + ")");
@@ -4296,8 +4300,8 @@ void FHShell::DrawBaseMapMenu()
             FHUI::Tooltip(p.terms.c_str());
         }
         ImGui::Separator();
-        DrawTileServerAdd(320.0f * s);
-        ImGui::EndMenu();
+        DrawTileServerAdd(std::min(320.0f * s,ImGui::GetIO().DisplaySize.x - 80.0f * s));
+        FHUI::EndSection();
     }
     bool removable = false;
     for(const BaseMapInfo & bm : maps)

@@ -2,6 +2,7 @@
 #define FF_NATIONALDEM_H
 
 #include <filesystem>
+#include <string>
 #include <vector>
 #include <memory>
 #include "map/map.h"
@@ -9,6 +10,37 @@
 /*
  * National elevation models: the countries a domain can overlap with, and the finest national elevation model for them.
  */
+
+// the country map (data/country), empty when it is nowhere: next to the program (the official builds), in the working
+// folder, else data/country of a folder above one of those (a package, a build folder; in the browser and the Android
+// app /data/country, where wasm/CMakeLists.txt and wasm/app/models.js put it). Only a file that is there is returned:
+// opening a missing one logs an error, and a logged error makes the run end as failed
+inline std::string FFCountryMapFile()
+{
+    const std::string name = "country_compress_byte_v3.tif";
+    std::error_code ec;
+    const std::vector<std::filesystem::path> starts = {std::filesystem::path(getExecutableDirectory()),std::filesystem::current_path(ec)};
+    for(const std::filesystem::path & s : starts)
+    {
+        if(!s.empty() && std::filesystem::exists(s / name,ec)) return (s / name).string();
+    }
+    for(const std::filesystem::path & s : starts)
+    {
+        std::filesystem::path p = s;
+        for(int i = 0; i < 8 && !p.empty(); i++)
+        {
+            const std::filesystem::path f = p / "data" / "country" / name;
+            if(std::filesystem::exists(f,ec)) return f.string();
+            if(p.parent_path() == p) break;
+            p = p.parent_path();
+        }
+    }
+    // (a run folder deeper than that: the root of the file system of the browser)
+#ifdef __EMSCRIPTEN__
+    if(std::filesystem::exists("/data/country/" + name,ec)) return "/data/country/" + name;
+#endif
+    return "";
+}
 
 inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<GeoMapf> m)
 {
@@ -76,23 +108,11 @@ inline std::vector<int> GetPossibleCountryIDS(std::shared_ptr<GeoMapf> m)
 
     std::shared_ptr<GeoMapf> pixels;
     pixels = std::shared_ptr<GeoMapf>(new GeoMapf(0,3,3,0,0,1.0,1.0));
-    //the country map: next to the program (as installed, and in the build), else in the working folder. Only a file
-    //that is there is opened: opening a missing one logs an error, and a logged error makes the run end as failed
-    //(also when the other place had the map)
     {
-        std::string found;
-        for(const std::string & candidate : {getExecutableDirectory() + "/country_compress_byte_v3.tif",std::string("country_compress_byte_v3.tif")})
-        {
-            std::error_code ec;
-            if(std::filesystem::exists(candidate,ec))
-            {
-                found = candidate;
-                break;
-            }
-        }
+        const std::string found = FFCountryMapFile();
         if(found.empty())
         {
-            FF::coutI << "Could not find the country map (country_compress_byte_v3.tif) next to the program or in the working folder: no national elevation" << std::endl;
+            FF::coutI << "Could not find the country map (country_compress_byte_v3.tif) next to the program, in the working folder or in data/country: no national elevation" << std::endl;
             return countries;
         }
         readRasterPixels(found,pixels,c,r,3,3,0);

@@ -10,13 +10,15 @@
 //
 // The module is compiled once, at the first run, and shared by all runs; every run has its own memory (4 GB where the
 // device reserves that, else 2 or 1 GB). On the Android app a worker can not load the files of the app itself, so
-// everything a worker needs comes from this page: the compiled module, the scripts as blobs and the projections.
+// everything a worker needs comes from this page: the compiled module, the scripts as blobs, the projections and the
+// country map (which national elevation models an area has).
 // (the threads of a model: Emscripten before 3.1.58 starts them from a script of their own, fasthazard_models.worker.js,
 // which the main script names; a worker made from a blob can not find it by that name, so it gets a blob of it too)
 'use strict';
 
 window.fhModels = (() => {
   const SCRIPT = 'fasthazard_models.js', WASM = 'fasthazard_models.wasm', THREADS = 'fasthazard_models.worker.js';
+  const COUNTRY = '/data/country/country_compress_byte_v3.tif';   // (packed in fasthazard_app.data)
   const Plain = window.fhPlainWorker || window.Worker;   // (not counted as a thread of the program, index.html)
   const runs = new Map();
   let shared = null;
@@ -30,7 +32,7 @@ window.fhModels = (() => {
   const output = (id, text) => Module.ccall('fh_webprocess_output', null, ['number', 'string'], [id, text]);
   const end = (id, code, error) => Module.ccall('fh_webprocess_end', null, ['number', 'number', 'string'], [id, code, error || '']);
 
-  // what every run shares: the compiled module, its script, the database of PROJ of the program
+  // what every run shares: the compiled module, its script, the database of PROJ and the country map of the program
   function sharedParts() {
     if (!shared) {
       shared = (async () => {
@@ -48,8 +50,10 @@ window.fhModels = (() => {
         }
         let proj = null;
         try { proj = Module.FS.readFile('/proj/proj.db'); } catch (e) { }
+        let country = null;
+        try { country = { path: COUNTRY, data: Module.FS.readFile(COUNTRY) }; } catch (e) { log('no country map (' + COUNTRY + '): no national elevation'); }
         log('models module ready (' + Math.round(performance.now() - t0) + ' ms)');
-        return { module, script, threads, proj };
+        return { module, script, threads, proj, country };
       })();
       shared.catch(() => { shared = null; });
     }
@@ -114,7 +118,7 @@ window.fhModels = (() => {
       };
       log(name + ': ' + files.size + ' files (' + (bytes / 1048576).toFixed(1) + ' MB) to its worker');
       worker.postMessage({
-        program: name, args, dir, dirs, script: parts.script, threads: parts.threads, module: parts.module, proj: parts.proj,
+        program: name, args, dir, dirs, script: parts.script, threads: parts.threads, module: parts.module, proj: parts.proj, country: parts.country,
         files: [...files].map(([path, data]) => ({ path, data })),
         env: Object.assign({ PROJ_DATA: '/proj', PROJ_LIB: '/proj' }, typeof fhWebRoute === 'function' ? fhWebRoute() : {}),
         cores: navigator.hardwareConcurrency || 2,
@@ -184,6 +188,7 @@ window.fhModels = (() => {
         const FS = M.FS;
         // the inputs, at the same paths as in the program
         if (r.proj) { FS.mkdirTree('/proj'); FS.writeFile('/proj/proj.db', r.proj); }
+        if (r.country) { FS.mkdirTree(r.country.path.replace(/\/[^/]*$/, '')); FS.writeFile(r.country.path, r.country.data); }
         for (const d of r.dirs) FS.mkdirTree(d);
         if (r.dir) FS.mkdirTree(r.dir);
         for (const f of r.files) { FS.mkdirTree(f.path.replace(/\/[^/]*$/, '') || '/'); FS.writeFile(f.path, f.data); }

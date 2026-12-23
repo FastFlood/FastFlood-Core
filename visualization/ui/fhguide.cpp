@@ -37,6 +37,9 @@ std::string ClockText()
 
 // --- notifications ------------------------------------------------------------------------------------------------------
 
+// where the bell was drawn: a press on it is not a press elsewhere, which closes the list
+static ImVec2 s_BellMin(0,0), s_BellMax(0,0);
+
 // the bell of the status bar: the number of tasks that run, or of messages not seen; a click opens the list
 void FHShell::DrawNoticesButton(float size)
 {
@@ -52,7 +55,12 @@ void FHShell::DrawNoticesButton(float size)
     {
         // the bell as a button, with the number on it
         ImVec2 p = ImGui::GetCursorScreenPos();
-        if(FHUI::IconButton(ICON_LC_BELL,"Notifications: what runs (with progress and cancel) and the messages of this session",m_ShowNotices,size))
+        const bool clicked = FHUI::IconButton(ICON_LC_BELL,nullptr,m_ShowNotices,size);
+        s_BellMin = ImGui::GetItemRectMin();
+        s_BellMax = ImGui::GetItemRectMax();
+        // (not over the list itself, and for a finger only while it holds the bell: a tap leaves it there)
+        if(!m_ShowNotices && (!FHUI::Finger() || ImGui::IsItemActive())) FHUI::Tooltip("Notifications: what runs (with progress and cancel) and the messages of this session");
+        if(clicked)
         {
             m_ShowNotices = !m_ShowNotices;
             m_NoticesUnseen = 0;
@@ -70,6 +78,8 @@ void FHShell::DrawNoticesButton(float size)
     }
     ImVec4 col = running > 0? c.accent : (m_NoticesUnseen > 0? c.text : c.text_secondary);
     ImGui::TextColored(col,"%s%s%s",ICON_LC_BELL,t.empty()? "" : " ",t.c_str());
+    s_BellMin = ImGui::GetItemRectMin();
+    s_BellMax = ImGui::GetItemRectMax();
     if(ImGui::IsItemHovered())
     {
         ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -88,8 +98,9 @@ void FHShell::DrawNotices()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
-    float w = 380.0f * s;
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - w - 10.0f * s,io.DisplaySize.y - m_StatusHeight - 8.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
+    // at the bell: below the bar at the top on a phone, above the status bar in a large window; never wider than the screen
+    const float margin = 8.0f * s, w = std::min(380.0f * s,io.DisplaySize.x - 2.0f * margin);
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - margin,m_FullPage? m_RibbonHeight + margin : io.DisplaySize.y - m_StatusHeight - margin),ImGuiCond_Always,ImVec2(1.0f,m_FullPage? 0.0f : 1.0f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(w,0),ImVec2(w,io.DisplaySize.y * 0.6f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,10.0f * s);
     bool open = true;
@@ -103,6 +114,16 @@ void FHShell::DrawNotices()
     ImGui::SameLine(0,2.0f * s);
     if(FHUI::IconButton(ICON_LC_X,"Close",false)) open = false;
 
+    // a title with a time after it: a long title wraps, and leaves room for the time
+    auto titled = [&](const std::string & title, const std::string & time)
+    {
+        ImGui::PushTextWrapPos(w - ImGui::GetStyle().WindowPadding.x - ImGui::GetStyle().ItemSpacing.x - ImGui::CalcTextSize(time.c_str()).x);
+        ImGui::TextUnformatted(title.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::SameLine();
+        ImGui::TextColored(c.text_disabled,"%s",time.c_str());
+    };
+
     //what runs: tools and models (progress, cancel, details), the simulation, the work in the background
     bool any = false;
     for(const auto & r : GetToolRunManager().Runs())
@@ -113,9 +134,7 @@ void FHShell::DrawNotices()
         ImGui::PushID((int)(r->id));
         std::string st = r->ctx? r->ctx->Status() : std::string();
         float pr = r->ctx? (float)(r->ctx->progress.load()) : 0.0f;
-        ImGui::TextUnformatted((r->tool_name.empty()? r->tool_id : r->tool_name).c_str());
-        ImGui::SameLine();
-        ImGui::TextColored(c.text_disabled,"%s",FHTimeText(r->Elapsed()).c_str());
+        titled(r->tool_name.empty()? r->tool_id : r->tool_name,FHTimeText(r->Elapsed()));
         float bw = ImGui::GetFrameHeight();
         ImGui::ProgressBar(pr > 0.0f? pr : -1.0f * (float)(ImGui::GetTime()),ImVec2(ImGui::GetContentRegionAvail().x - 2.0f * bw - 8.0f * s,0),st.empty()? nullptr : st.c_str());
         ImGui::SameLine(0,4.0f * s);
@@ -137,9 +156,7 @@ void FHShell::DrawNotices()
     {
         if(!any) FHUI::SectionHeader("Running");
         any = true;
-        ImGui::TextUnformatted(t->Title().c_str());
-        ImGui::SameLine();
-        ImGui::TextColored(c.text_disabled,"%s",FHTimeText(t->Elapsed()).c_str());
+        titled(t->Title(),FHTimeText(t->Elapsed()));
         char pc[16];
         std::snprintf(pc,sizeof(pc),"%.0f %%",100.0 * t->Progress());
         ImGui::ProgressBar((float)(t->Progress()),ImVec2(-1,0),pc);
@@ -175,12 +192,10 @@ void FHShell::DrawNotices()
         ImGui::TextColored(col,"%s",icon);
         ImGui::SameLine();
         ImGui::BeginGroup();
-        ImGui::TextUnformatted(it->title.c_str());
-        ImGui::SameLine();
-        ImGui::TextColored(c.text_disabled,"%s",it->time.c_str());
+        titled(it->title,it->time);
         if(!it->text.empty())
         {
-            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - 50.0f * s);
+            ImGui::PushTextWrapPos(w - ImGui::GetStyle().WindowPadding.x);
             ImGui::TextColored(c.text_secondary,"%s",it->text.c_str());
             ImGui::PopTextWrapPos();
         }
@@ -190,7 +205,9 @@ void FHShell::DrawNotices()
     ImGui::End();
     if(!open || ImGui::IsKeyPressed(ImGuiKey_Escape,false)) m_ShowNotices = false;
     // a click elsewhere closes it, but not the click on the bell that opened it
-    if(outside && ImGui::GetIO().MousePos.y < io.DisplaySize.y - m_StatusHeight) m_ShowNotices = false;
+    const float slop = 6.0f * s;
+    const bool bell = io.MousePos.x >= s_BellMin.x - slop && io.MousePos.x <= s_BellMax.x + slop && io.MousePos.y >= s_BellMin.y - slop && io.MousePos.y <= s_BellMax.y + slop;
+    if(outside && !bell) m_ShowNotices = false;
 }
 
 // --- undo of style changes ----------------------------------------------------------------------------------------------

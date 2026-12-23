@@ -3549,7 +3549,7 @@ void FHShell::DrawWebLayerAdd()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    float w = 380.0f * s;
+    float w = std::min(380.0f * s,ImGui::GetIO().DisplaySize.x - 80.0f * s);
     ImGui::PushFont(FHUI::Font(FHUI::FontBold));
     ImGui::TextUnformatted("Add a web layer");
     ImGui::PopFont();

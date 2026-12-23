@@ -43,7 +43,7 @@ if(WIN32 AND FH_PROJ_DATA_DIR AND EXISTS "${FH_PROJ_DATA_DIR}/proj.db")
   install(FILES "${FH_PROJ_DATA_DIR}/proj.db" DESTINATION ${_fh_bin} COMPONENT runtime)
 endif()
 # the data of the interface
-foreach(d fonts img docs adaptation examples models)
+foreach(d fonts img docs adaptation examples models country)
   if(EXISTS "${CMAKE_SOURCE_DIR}/data/${d}")
     install(DIRECTORY "${CMAKE_SOURCE_DIR}/data/${d}" DESTINATION ${_fh_data} COMPONENT runtime
             REGEX "/output/" EXCLUDE)
