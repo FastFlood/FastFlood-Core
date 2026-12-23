@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastHazard</title>
+<!-- (threads need a cross-origin isolated page: hosts that can not send those headers get them from the service worker) -->
+<script>
+// the Android app (android/) sends the headers of an isolated page itself: no service worker there
+window.fhAndroid = /FastHazardAndroid\//.test(navigator.userAgent);
+if (window.fhAndroid) window.coi = { shouldRegister: () => false };
+</script>
+<script src="coi-serviceworker.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff6a00%22/%3E%3C/svg%3E">
+<style>
+  /* the program fills the page; until it runs, a quiet screen with what it is doing */
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #0E2A4E; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .start { position: fixed; inset: 0; display: grid; place-items: center; color: #DCE7F1;
+    font: 15px Aptos, "Segoe UI", system-ui, sans-serif; }
+  .start div { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(420px, 80vw); }
+  .start strong { color: #fff; font-size: 22px; font-weight: 650; }
+  .track { width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+  .fill { height: 100%; width: 0; background: #FF6600; transition: width .2s; }
+  .start a { color: #fff; }
+  .start.failed span { color: #FFB38A; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+<script src="touch.js"></script>
+<script src="secure.js"></script>
+<script src="links.js"></script>
+<script src="back.js"></script>
+<script src="models.js"></script>
+<div class="start" id="start">
+  <div>
+    <strong>FastHazard</strong>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <span id="what">Loading the program</span>
+    <a href="../toolbox/">Open the toolbox instead</a>
+  </div>
+</div>
+<script>
+'use strict';
+// the module of the program (fasthazard_app.js, wasm/CMakeLists.txt): the example data are in /examples and the
+// database of PROJ in /proj (packed in fasthazard_app.data); its window is the canvas (wasm/glfw_web.cpp)
+const what = document.getElementById('what'), fill = document.getElementById('fill'), start = document.getElementById('start');
+let total = 0;
+// the steps of the start, for the log of the Android app (its own panel, MainActivity.kt) or the console
+function alog(t) {
+  try { if (window.FastHazardAndroid) { FastHazardAndroid.log(t); return; } } catch (e) { }
+  console.log('[start] ' + t);
+}
+// a shader that does not compile or link on this graphics chip (they differ in what they accept): what the driver
+// says, with the lines it names, in the log, as the program itself shows them nowhere in a page
+{
+  const P = WebGL2RenderingContext.prototype, compile = P.compileShader, link = P.linkProgram, sources = new WeakMap();
+  const source = P.shaderSource;
+  P.shaderSource = function (sh, src) { sources.set(sh, src); return source.call(this, sh, src); };
+  P.compileShader = function (sh) {
+    compile.call(this, sh);
+    if (!this.getShaderParameter(sh, this.COMPILE_STATUS) && !this.isContextLost()) {
+      const info = String(this.getShaderInfoLog(sh) || ''), lines = String(sources.get(sh) || '').split('\n');
+      const named = [...new Set([...info.matchAll(/\d+:(\d+)/g)].map(m => +m[1]))].slice(0, 4);
+      alog('a shader does not compile: ' + info.trim().slice(0, 600) + named.map(n => ' | line ' + n + ': ' + (lines[n - 1] || '').trim()).join(''));
+    }
+  };
+  P.linkProgram = function (p) {
+    link.call(this, p);
+    if (!this.getProgramParameter(p, this.LINK_STATUS) && !this.isContextLost()) alog('a shader program does not link: ' + String(this.getProgramInfoLog(p) || '').trim().slice(0, 600));
+  };
+}
+// the threads of the program are workers: how many are made (a program that waits for more threads than were made at
+// the start hangs, as a new one needs this page to be free)
+let nWorkers = 0;
+let running = false;
+{
+  const W = window.Worker;
+  window.fhPlainWorker = W;   // (the workers of the hazard models are not threads of the program: models.js)
+  window.Worker = function (u, o) {
+    nWorkers++;
+    if (running) alog('a thread worker is made while the program runs (' + nWorkers + ' now): all workers made at the start are in use; a new one can start only when the page is free');
+    else if (nWorkers <= 2 || nWorkers % 4 === 0) alog('thread workers made: ' + nWorkers);
+    return new W(u, o);
+  };
+  window.Worker.prototype = W.prototype;
+}
+// (what goes wrong before the program runs is shown on this screen, not only in the console: the download of the data
+// throws outside the module, so its onAbort never comes, and on the Android app there is no console to look at)
+let lastErr = '';
+function showFailure(why) {
+  if (!document.getElementById('start')) return;
+  start.classList.add('failed');
+  what.textContent = 'The program did not start: ' + why;
+}
+window.addEventListener('error', (e) => {
+    // (the stack too, in the start log: the functions of the program keep their names, --profiling-funcs)
+    if (e.error && e.error.stack) alog('where: ' + String(e.error.stack).split('\n').slice(0, 12).join(' | '));
+    showFailure(e.message || String(e.error || 'an error'));
+});
+window.addEventListener('unhandledrejection', (e) => showFailure(String((e.reason && e.reason.message) || e.reason || 'an error')));
+// (after the download the module compiles and starts its threads, which shows nothing: say so, and after two
+// minutes, the last thing the module said)
+let dataDone = false;
+setTimeout(() => {
+  if (document.getElementById('start') && !start.classList.contains('failed'))
+    what.textContent = 'Still starting after two minutes' + (lastErr ? ': ' + lastErr : ' (nothing went wrong that the program could see)');
+}, 120000);
+// (a scenario of fastflood.org to open: ?modelid=AbC123, or ?open=<link>; the program shows it before anything runs,
+// see common/registry/scenariolink.h)
+const args = ['-nosplash'];
+{
+  const q = new URLSearchParams(location.search);
+  const open = q.get('open') || (q.get('modelid') ? 'https://global.fastflood.org/?modelid=' + encodeURIComponent(q.get('modelid')) : '');
+  if (open && open.length < 4000) args.push('-open', open);
+}
+// (the memory of the module, made here: 4 GB at most where the device reserves that, else 2 or 1 GB; it starts with
+// 256 MB and grows with what the program needs, wasm/CMakeLists.txt)
+let fhMemoryMax = 0;
+const fhMemory = (() => {
+  for (const gb of [4, 2, 1]) {
+    try {
+      const m = new WebAssembly.Memory({ initial: 4096, maximum: gb * 16384, shared: true });
+      fhMemoryMax = gb * 2 ** 30;
+      alog('memory: up to ' + gb + ' GB; ' + (navigator.hardwareConcurrency || 0) + ' cores; isolated ' + (self.crossOriginIsolated === true));
+      return m;
+    } catch (e) { }
+  }
+  return undefined;
+})();
+var Module = {
+  canvas: document.getElementById('canvas'),
+  wasmMemory: fhMemory,
+  arguments: args,
+  // (a touch screen: the program is larger and gives fingers room, fhui.cpp; touch.js turns touches into the mouse)
+  preRun: [() => {
+    ENV.PROJ_DATA = '/proj'; ENV.PROJ_LIB = '/proj';
+    if (fhMemoryMax) ENV.FH_MEMORY_LIMIT = String(fhMemoryMax);
+    if (matchMedia('(pointer: coarse)').matches) ENV.FH_TOUCH = '1';
+    Object.assign(ENV, fhWebRoute());
+    // the hazard models run here when the models module is next to the program (models.js)
+    // (the program starts once that is known; it asks for FH_MODELS when it starts)
+    const wait = typeof addRunDependency === 'function';
+    if (wait) addRunDependency('fh-models');
+    fhModels.available.then((ok) => {
+      if (ok) ENV.FH_MODELS = '1';
+      alog('hazard models: ' + (ok ? 'in workers of their own' : 'not part of this page'));
+      if (wait) removeRunDependency('fh-models');
+    });
+  }],
+  print: (t) => console.log(t),
+  printErr: (t) => { console.warn(t); lastErr = String(t).slice(0, 300); },
+  // (the download of the module and its data, then the start)
+  monitorRunDependencies: (left) => {
+    alog('start-up tasks left: ' + left);
+    total = Math.max(total, left);
+    fill.style.width = total ? (100 * (total - left) / total).toFixed(0) + '%' : '100%';
+  },
+  setStatus: (t) => {
+    if (!t) return;
+    const m = t.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
+    if (m) fill.style.width = (100 * m[1] / m[3]).toFixed(0) + '%';
+    if (m && Number(m[1]) >= Number(m[3]) && !dataDone) { dataDone = true; alog('data downloaded (' + m[3] + ' bytes)'); }
+    what.textContent = dataDone && /^Downloading/.test(t) ? 'Preparing the program (compiling it, starting its threads)'
+                                                         : t.replace(/\(.*\)/, '').trim() || 'Loading the program';
+  },
+  onRuntimeInitialized: () => {
+    what.textContent = 'Starting';
+    alog('program initialized, ' + nWorkers + ' thread workers; its main function runs');
+    // (the program runs from here on: the window takes the size of the page, see wasm/glfw_web.cpp; the page is free
+    // again once the main function hands over to its frames, then the Android app hides its start log)
+    setTimeout(() => {
+      start.remove(); window.dispatchEvent(new Event('resize')); Module.canvas.focus();
+      alog('running'); running = true;
+      // what the program draws into (for the start log of the Android app: a window of size 0, or no WebGL, draws nothing)
+      const c = Module.canvas;
+      c.addEventListener('webglcontextlost', () => alog('WebGL: the context is lost'));
+      const where = () => {
+        let gl = null, r = '?';
+        try { gl = c.getContext('webgl2'); } catch (e) { }
+        try { if (gl) { const d = gl.getExtension('WEBGL_debug_renderer_info'); r = gl.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : gl.RENDERER); } } catch (e) { }
+        alog('window: ' + c.clientWidth + ' x ' + c.clientHeight + ' on the page, ' + c.width + ' x ' + c.height + ' pixels (ratio ' + devicePixelRatio +
+             '); WebGL 2: ' + (gl ? (gl.isContextLost() ? 'lost' : r) : 'none'));
+      };
+      where(); setTimeout(where, 3000);
+      try { if (window.FastHazardAndroid) FastHazardAndroid.started(); } catch (e) { }
+    }, 300);
+  },
+  onAbort: (why) => { start.classList.add('failed'); what.textContent = 'The program stopped: ' + why; },
+};
+if (!self.crossOriginIsolated) {
+  if (window.fhAndroid) {
+    // (Android System WebView 153 or newer runs the threads of the program)
+    start.classList.add('failed');
+    what.textContent = 'FastHazard needs a newer Android System WebView: update it in the Play Store, then open the app again';
+    window.fhStop = true;
+  } else {
+    what.textContent = 'Preparing the page for threads (it reloads once)';
+  }
+}
+</script>
+<script>
+// the program (not on an Android WebView that can not run its threads, see above)
+if (window.fhAndroid) document.querySelector('.start a').remove();
+// (Android: the threads are made from copies of the scripts that the page fetched itself. The WebView hands the
+// requests of the page to the app, which serves its files, but a thread that loads its own script there is not
+// served, and the program waits for its threads without an error)
+// a file the program wrote to the path of a save dialog (util/platform/filedialog.h): to the person. In a browser a
+// download; in the Android app (no downloads of a page there) the bytes go to the app in pieces, which asks where to
+// save it ("save as" of Android, MainActivity.kt)
+const MIME = { tif: 'image/tiff', tiff: 'image/tiff', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+  json: 'application/json', geojson: 'application/geo+json', csv: 'text/csv', txt: 'text/plain', as: 'text/plain',
+  gpkg: 'application/geopackage+sqlite3', zip: 'application/zip', pdf: 'application/pdf', html: 'text/html',
+  mp4: 'video/mp4', glb: 'model/gltf-binary', gltf: 'model/gltf+json', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+window.fhDownload = (path, name) => {
+  try {
+    const data = Module.FS.readFile(path);
+    const mime = MIME[(name.split('.').pop() || '').toLowerCase()] || 'application/octet-stream';
+    const android = window.FastHazardAndroid;
+    if (android && android.saveBegin) {
+      const id = android.saveBegin(name, mime);
+      const PIECE = 1 << 20;   // (1 MB a piece: the bridge of Android takes strings)
+      for (let i = 0; i < data.length; i += PIECE) {
+        const part = data.subarray(i, Math.min(i + PIECE, data.length));
+        let bin = '';
+        for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(j, j + 0x8000));
+        android.saveChunk(id, btoa(bin));
+      }
+      android.saveEnd(id);
+      alog('saving ' + name + ' (' + data.length + ' bytes)');
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { console.error('could not hand over ' + path + ': ' + e); }
+};
+
+// where the requests of the program to other sites go (wasm/fhwebnet.cpp reads it). A page may only read the answers
+// of servers that allow pages (CORS), and many do not (tile servers, WMS, data). In the Android app the app makes them
+// itself (MainActivity.kt, /__fhproxy); Android does not show the app the body of a request, so a body goes along in a
+// header. A website can name a proxy of its own that adds CORS (<meta name="fh-web-proxy" content="https://...?url=">:
+// the address of the request, escaped, is put after it); else the requests go to the servers themselves.
+function fhWebRoute() {
+  const route = { FH_WEB_ORIGIN: location.origin };
+  if (window.fhAndroid) return Object.assign(route, { FH_WEB_PROXY: location.origin + '/__fhproxy?u=', FH_WEB_PROXY_BODY: 'header' });
+  const meta = document.querySelector('meta[name="fh-web-proxy"]');
+  if (meta && meta.content) route.FH_WEB_PROXY = meta.content;
+  return route;
+}
+
+async function fhLoad() {
+  // (the remembered session comes from the Android app first: the program restores it as it starts, secure.js)
+  if (window.fhSecretsReady) await window.fhSecretsReady;
+  if (!window.fhAndroid) {
+    const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
+    return;
+  }
+  const script = async (f) => {
+    const r = await fetch(f);
+    if (!r.ok) throw new Error(f + ': ' + r.status);
+    return await r.text();
+  };
+  // (the threads: Emscripten before 3.1.58 starts them from a script of their own, fasthazard_app.worker.js, which the
+  // main script names; newer versions start them from the main script itself)
+  const mainText = await script('fasthazard_app.js');
+  const main = new Blob([mainText], { type: 'text/javascript' });
+  Module.mainScriptUrlOrBlob = main;
+  if (mainText.includes('fasthazard_app.worker.js')) {
+    const worker = new Blob([await script('fasthazard_app.worker.js')], { type: 'text/javascript' });
+    const workerUrl = URL.createObjectURL(worker);
+    Module.locateFile = (path, prefix) => path.endsWith('.worker.js') ? workerUrl : prefix + path;
+    alog('scripts fetched (' + main.size + ' and ' + worker.size + ' bytes)');
+  } else {
+    alog('script fetched (' + main.size + ' bytes)');
+  }
+  const p = document.createElement('script'); p.src = 'fasthazard_app.js'; p.async = true; document.body.appendChild(p);
+}
+if (!window.fhStop) fhLoad().catch((e) => showFailure(String(e.message || e)));
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+var structFFDataRequest =
+[
+    [ "Key", "structFFDataRequest.html#a4d81f662cffbc63adb9675c553e351a6", null ],
+    [ "kind", "structFFDataRequest.html#abef4cf9574c90a83346ca33a5ec9c01d", null ],
+    [ "name", "structFFDataRequest.html#a7bfa28411a4bd6380b267a6ef8e3a8bc", null ],
+    [ "ref", "structFFDataRequest.html#a660ae58c42d7311e6cce5ccc07a808e3", null ],
+    [ "ref_keep", "structFFDataRequest.html#a0e0c161ffc19ac432bf664df81ec4e94", null ],
+    [ "token", "structFFDataRequest.html#ae0ec58e57e1fd988b1164da6b1551609", null ],
+    [ "customurl", "structFFDataRequest.html#a78873ed40be4a8f85ba278e61bb6f7fb", null ],
+    [ "n_tiles_global", "structFFDataRequest.html#a9c0c21e24b3767217182ea19bbf700ec", null ],
+    [ "ratio_area", "structFFDataRequest.html#ae6cfb637cbaf7a5772b22281d90edc26", null ],
+    [ "add_props", "structFFDataRequest.html#acdca6621ad05bc7a179430d2dd54d034", null ],
+    [ "add_vals", "structFFDataRequest.html#ae2e12c2dcce7d3c78720ea878ce924c8", null ],
+    [ "min_km_size", "structFFDataRequest.html#a12cc90f973a0ee2b840e256fdd7a17fb", null ],
+    [ "levels", "structFFDataRequest.html#aedf08fa8dfdc49e59dfffd13f045f12f", null ],
+    [ "resample", "structFFDataRequest.html#a7c9c7799e04f8979defc26a735d00b81", null ],
+    [ "do_linefix", "structFFDataRequest.html#a6ff9997e2dda8908b4a42194704f8051", null ],
+    [ "crit", "structFFDataRequest.html#a65eb9ab15062486ecaa3da5cbac8dab2", null ],
+    [ "do_linefixclass", "structFFDataRequest.html#a8c11f9186b4bac2a3bb46832ebd96c71", null ],
+    [ "ratio_zl", "structFFDataRequest.html#adb4bbe51077fdc281790495f1989740b", null ],
+    [ "res", "structFFDataRequest.html#a61fb0b59e72db7eadfd220afa90cae68", null ],
+    [ "ulx", "structFFDataRequest.html#afe35d09da345062358414470b0fe1e9b", null ],
+    [ "uly", "structFFDataRequest.html#a955a8d1fc87579494fc4a764eed4ed85", null ],
+    [ "brx", "structFFDataRequest.html#a9df5869494d8fd885e50e0b57247ac04", null ],
+    [ "bry", "structFFDataRequest.html#a37e3d2f9e695438f275202d68a419673", null ],
+    [ "keep", "structFFDataRequest.html#a3d7c4d85333eef85aa98154725c1d851", null ]
+];

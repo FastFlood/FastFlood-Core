@@ -1,0 +1,26 @@
+var classDataCatalog =
+[
+    [ "Get", "classDataCatalog.html#a8f7246a111fb894773166f978138f8f0", null ],
+    [ "Version", "classDataCatalog.html#a166cad1bac35e5baa5d57c7e98e60752", null ],
+    [ "AddListener", "classDataCatalog.html#a5463d695a573687bf40bc2b62287fe34", null ],
+    [ "RemoveListener", "classDataCatalog.html#a1f8964a88f0c3c01587687f2eb6fe079", null ],
+    [ "UniqueName", "classDataCatalog.html#ac5ff9738a6c64938c624b3554854fd97", null ],
+    [ "Add", "classDataCatalog.html#ad22ef91419898818e2c98c18dd2943ff", null ],
+    [ "Add", "classDataCatalog.html#a40fff2e3a1aec5ec6f0f98a730b4bd1d", null ],
+    [ "Set", "classDataCatalog.html#af9cbc05115edc1bbd4c168d2bbb246cd", null ],
+    [ "Remove", "classDataCatalog.html#a2875c6986a8f5cbb2e3a539f90757bce", null ],
+    [ "Rename", "classDataCatalog.html#a9bbdb289cb30659ea998e28fff4bfb04", null ],
+    [ "Update", "classDataCatalog.html#a3724471017392f6d034b41215de9d028", null ],
+    [ "Clear", "classDataCatalog.html#aba708c7d04a8d18e06295a7757832bf9", null ],
+    [ "Find", "classDataCatalog.html#a0b91be2dfa27caa0af513dfddffb6e26", null ],
+    [ "FindData", "classDataCatalog.html#ad70cb62702d148e4d52d72f0b682d749", null ],
+    [ "Items", "classDataCatalog.html#a82f9ab11dd91055f1acc893f51310c80", null ],
+    [ "ItemsOfType", "classDataCatalog.html#a1e61fe9596f2c60b5e7d1616d88f4940", null ],
+    [ "Search", "classDataCatalog.html#a6c5c70c7943d520820657432c39f09af", null ],
+    [ "Categories", "classDataCatalog.html#a1c13297dcaf10ef1191864a4e8d39a8d", null ],
+    [ "Read", "classDataCatalog.html#a3702e4ee860e9dab91516a11d146e7d1", null ],
+    [ "Load", "classDataCatalog.html#a3457b2f64dc7e739c1b3d054696a46b4", null ],
+    [ "Save", "classDataCatalog.html#a6275d73dfc7ee56f3755df4f5276e938", null ],
+    [ "Formats", "classDataCatalog.html#aca15dbb95286619a8ba77b01d4e92f68", null ],
+    [ "Describe", "classDataCatalog.html#a16ba14de404db4fa7e2c81ffdc02e82b", null ]
+];

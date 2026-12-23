@@ -1,0 +1,159 @@
+/* FastHazard house style for the documentation site (MkDocs Material).
+   Colours, type and graphics from the FastHazard house style: navy, blue and light panels, orange as the one accent,
+   the blue-to-orange strip, Aptos (Inter on the web). */
+
+:root {
+  --fh-navy: #0E2A4E;
+  --fh-navy-2: #16365F;
+  --fh-blue: #2D729F;
+  --fh-sky: #2A97DE;
+  --fh-steel: #8AA3BA;
+  --fh-mist: #EEF4F9;
+  --fh-line: #C9D6E2;
+  --fh-orange: #FF6600;
+  --fh-strip: linear-gradient(90deg, #2D729F 0%, #8AA3BA 55%, #FF6600 100%);
+
+  --md-text-font-family: "Aptos", "Inter", "Segoe UI", Arial, sans-serif;
+  --md-primary-fg-color: var(--fh-navy);
+  --md-primary-fg-color--light: var(--fh-blue);
+  --md-primary-fg-color--dark: #0A1F3A;
+  --md-primary-bg-color: #FFFFFF;
+  --md-accent-fg-color: var(--fh-orange);
+  --md-typeset-a-color: var(--fh-blue);
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-fg-color: #1B2B3F;
+  --md-code-bg-color: var(--fh-mist);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 213;
+  --md-default-bg-color: #0B1B31;
+  --md-default-bg-color--light: #102542;
+  --md-code-bg-color: #102542;
+  --md-typeset-a-color: #6FA6D2;
+  --md-primary-fg-color: #081A33;
+}
+
+body { font-family: var(--md-text-font-family); }
+.md-typeset code, .md-typeset pre { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
+
+/* ---- header: navy with the strip along its lower edge ------------------------------------------------------------ */
+.md-header { box-shadow: none; }
+.md-header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--fh-strip);
+}
+.md-tabs { background-color: var(--fh-navy-2); }
+.md-header__button.md-logo img { height: 1.7rem; }
+.md-header__topic:first-child { font-weight: 700; letter-spacing: .01em; }
+
+/* ---- headings: navy, the house style of the report template -------------------------------------------------------- */
+[data-md-color-scheme="default"] .md-typeset h1,
+[data-md-color-scheme="default"] .md-typeset h2,
+[data-md-color-scheme="default"] .md-typeset h3 { color: var(--fh-navy); }
+.md-typeset h1 { font-weight: 700; margin-bottom: .6em; }
+.md-typeset h2 { font-weight: 700; padding-top: .3em; border-top: 1px solid var(--fh-line); }
+[data-md-color-scheme="slate"] .md-typeset h2 { border-top-color: #22406A; }
+.md-typeset h1 + h2, .md-typeset .fh-lead + h2 { border-top: none; }
+
+.md-typeset .fh-lead { font-size: 1.12em; color: var(--fh-blue); margin-top: -.2em; }
+[data-md-color-scheme="slate"] .md-typeset .fh-lead { color: #8FC0E6; }
+
+/* a small label: the category of a tool, the kind of a page */
+.md-typeset .fh-chip {
+  display: inline-block; font-size: .72em; font-weight: 600; padding: .1em .65em; margin: 0 .3em .3em 0;
+  border-radius: 1em; background: var(--fh-mist); color: var(--fh-navy); border: 1px solid var(--fh-line);
+}
+.md-typeset .fh-chip--accent { background: var(--fh-orange); color: #FFFFFF; border-color: var(--fh-orange); }
+[data-md-color-scheme="slate"] .md-typeset .fh-chip { background: #16365F; color: #DCE7F1; border-color: #22406A; }
+
+/* tables: a thin navy header */
+.md-typeset table:not([class]) { border: 1px solid var(--fh-line); font-size: .78rem; }
+.md-typeset table:not([class]) th { background: var(--fh-navy); color: #FFFFFF; font-weight: 600; }
+.md-typeset table:not([class]) tr:nth-child(2n) td { background: rgba(238, 244, 249, .55); }
+[data-md-color-scheme="slate"] .md-typeset table:not([class]) tr:nth-child(2n) td { background: rgba(22, 54, 95, .35); }
+
+/* example pictures of the tools */
+.md-typeset figure.fh-example img, .md-typeset p > img.fh-example {
+  border: 1px solid var(--fh-line); border-radius: 6px; background: #FFFFFF;
+}
+
+/* buttons: orange is the one accent */
+.md-typeset .md-button { border-radius: 2em; font-weight: 600; }
+.md-typeset .md-button--primary { background: var(--fh-orange); border-color: var(--fh-orange); color: #FFFFFF; }
+.md-typeset .md-button--primary:hover { background: #E65C00; border-color: #E65C00; }
+
+/* ---- the home page --------------------------------------------------------------------------------------------- */
+.fh-hero {
+  position: relative; color: #FFFFFF;
+  /* (a calm navy field behind the logo and the text, over the contours of the house style; the orange line runs under it) */
+  background: radial-gradient(ellipse 58% 62% at 42% 46%, rgba(14, 42, 78, .92) 0%, rgba(14, 42, 78, .78) 55%, rgba(14, 42, 78, 0) 100%),
+              var(--fh-navy) url("../images/hero_navy.svg") center / cover no-repeat;
+  padding: 3.6rem 0 4.6rem;
+}
+.fh-hero::after {      /* the strip of the house style as the lower edge of the hero */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--fh-strip);
+}
+.fh-hero__inner { max-width: 61rem; margin: 0 auto; padding: 0 1.2rem; display: flex; gap: 2rem; align-items: center; }
+.fh-hero__mark { width: 7.5rem; height: 7.5rem; flex: none; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
+.fh-hero h1 { color: #FFFFFF; font-size: 2.4rem; font-weight: 700; margin: 0 0 .4rem; line-height: 1.15; }
+.fh-hero p { font-size: 1.05rem; max-width: 40rem; margin: 0 0 1.2rem; color: #DCE7F1; }
+.fh-hero .md-button {      /* (outside .md-typeset: the button style of Material does not reach here) */
+  display: inline-block; padding: .55em 1.4em; margin: .25rem .5rem .25rem 0; border-radius: 2em; font-size: .8rem;
+  font-weight: 600; color: #FFFFFF; border: 2px solid rgba(255, 255, 255, .7); transition: background .15s;
+}
+.fh-hero .md-button:hover { background: rgba(255, 255, 255, .12); color: #FFFFFF; }
+.fh-hero .md-button--primary { background: var(--fh-orange); border-color: var(--fh-orange); }
+.fh-hero .md-button--primary:hover { background: #E65C00; border-color: #E65C00; }
+.fh-hero p, .fh-hero h1 { text-shadow: 0 1px 12px rgba(14, 42, 78, .9); }
+
+/* the bar above the header: FastFlood online */
+.md-banner { background: var(--fh-navy); color: #DCE7F1; }
+.fh-announce { font-size: .72rem; }
+.fh-announce a { color: #FFFFFF; font-weight: 600; border-bottom: 2px solid var(--fh-orange); }
+.fh-announce a:hover { color: var(--fh-orange); }
+/* the bar of a version other than main (a release, a preview of a branch): orange, with the way back to main */
+.md-banner--warning { background: var(--fh-orange); color: #FFFFFF; font-size: .72rem; }
+.md-banner--warning a { margin-left: .4em; color: #FFFFFF; border-bottom: 2px solid #FFFFFF; }
+.md-banner--warning a:hover { color: var(--fh-navy); border-color: var(--fh-navy); }
+@media screen and (max-width: 44.9375em) {
+  .fh-hero__inner { flex-direction: column; text-align: center; }
+  .fh-hero h1 { font-size: 1.8rem; }
+}
+
+/* cards with the house icons */
+.md-typeset .fh-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .9rem; margin: 1.2rem 0; }
+.md-typeset .fh-card {
+  display: block; padding: 1rem 1.1rem 1rem 4.4rem; min-height: 4.6rem; position: relative; border-radius: 10px;
+  background: var(--fh-mist); border: 1px solid var(--fh-line); color: inherit; transition: transform .12s, box-shadow .12s;
+}
+.md-typeset .fh-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(14, 42, 78, .14); color: inherit; }
+.md-typeset .fh-card img { position: absolute; left: .9rem; top: 1rem; width: 2.6rem; height: 2.6rem; }
+.md-typeset .fh-card strong { display: block; color: var(--fh-navy); font-size: .95rem; margin-bottom: .15rem; }
+.md-typeset .fh-card span { font-size: .78rem; color: #4A5E75; }
+[data-md-color-scheme="slate"] .md-typeset .fh-card { background: #102542; border-color: #22406A; }
+[data-md-color-scheme="slate"] .md-typeset .fh-card strong { color: #FFFFFF; }
+[data-md-color-scheme="slate"] .md-typeset .fh-card span { color: #A9BDD1; }
+
+/* lists of pages (the indexes) */
+.md-typeset .fh-index dt { font-weight: 600; margin-top: .55em; }
+.md-typeset .fh-index dd { margin-left: 1.2em; color: #4A5E75; }
+[data-md-color-scheme="slate"] .md-typeset .fh-index dd { color: #A9BDD1; }
+
+/* the strip of the house style above the footer */
+.md-footer { position: relative; background: var(--fh-navy); }
+.md-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--fh-strip); }
+.md-footer-meta { background: #0A1F3A; }
+
+/* parameter and output names in the tables stay on one line */
+.md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
+
+/* the house icon of a hazard model, beside the title of its page */
+.md-typeset img.fh-icon { float: right; width: 6.5rem; margin: -3.6rem 0 1rem 1.5rem; }
+
+/* links in the text: underlined lightly, so they stand out from the text */
+.md-typeset p a, .md-typeset li a, .md-typeset td a, .md-typeset dd a {
+  text-decoration: underline; text-decoration-color: rgba(45, 114, 159, .4); text-underline-offset: .18em;
+}
+.md-typeset p a:hover, .md-typeset li a:hover, .md-typeset td a:hover, .md-typeset dd a:hover { text-decoration-color: var(--fh-orange); }

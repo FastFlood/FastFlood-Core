@@ -1,0 +1,28 @@
+var algorithms_2rasteralgorithms_2mapstats_8h =
+[
+    [ "MapStatsAtomicAdd", "algorithms_2rasteralgorithms_2mapstats_8h.html#af26c270ce6e47916a5245f77303dcae9", null ],
+    [ "MapReduceByOperatorMultiThreaded", "algorithms_2rasteralgorithms_2mapstats_8h.html#a6760c67f15dc39cd13ab02138a61d21d", null ],
+    [ "MapReduceByOperatorMultiThreadedCounted", "algorithms_2rasteralgorithms_2mapstats_8h.html#aa7aa18a0c2b2625e7da92cd1fe1dc450", null ],
+    [ "MapWindowReduceByOperatorMultiThreadedCounted", "algorithms_2rasteralgorithms_2mapstats_8h.html#aa3c0cbdf7b5a15a1944620a8d490a13c", null ],
+    [ "MapWindowAverage", "algorithms_2rasteralgorithms_2mapstats_8h.html#a9a12b7ec38c651b3b7eea45e29725b0e", null ],
+    [ "MapWindowTotal", "algorithms_2rasteralgorithms_2mapstats_8h.html#a884147397d6f7d558543056c5c93d2ae", null ],
+    [ "MapWindowMinimum", "algorithms_2rasteralgorithms_2mapstats_8h.html#a8d26d36fdf7ba87ed6d5509dc1e76fb9", null ],
+    [ "MapWindowMaximum", "algorithms_2rasteralgorithms_2mapstats_8h.html#a1f3528ba556e60aa641500b5a183a790", null ],
+    [ "MapWindowMajority", "algorithms_2rasteralgorithms_2mapstats_8h.html#ab61bc48f284884e9c9df3052ed9aabde", null ],
+    [ "MapWindowVariance", "algorithms_2rasteralgorithms_2mapstats_8h.html#ac6ab1a57c8f44b949e29c4ceb9b0ef55", null ],
+    [ "MapWindowStandardDeviation", "algorithms_2rasteralgorithms_2mapstats_8h.html#a4ab37d110506aac11edcdc2494193ad7", null ],
+    [ "MapMinimumRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#ac736053b66a3c6f397be704d3378f773", null ],
+    [ "MapMaximumRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#a729d5f956dba9908c805a246f144bb29", null ],
+    [ "MapTotalRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#ab9f4b0336a46df57ec9b33e0d1058461", null ],
+    [ "MapAverageRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#a3b218ea14c29214d312ae79b7be07634", null ],
+    [ "MapMajorityRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#a45a08811109088c3fba141f20f465eef", null ],
+    [ "MapVarianceRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#ac8efdfe2647c14584038609906473673", null ],
+    [ "MapStandardDeviationRed", "algorithms_2rasteralgorithms_2mapstats_8h.html#a0e2839c686519dc478f0931feeba9d19", null ],
+    [ "MapMinimum", "algorithms_2rasteralgorithms_2mapstats_8h.html#abecf1c5daec257b003255938ed7574b0", null ],
+    [ "MapMaximum", "algorithms_2rasteralgorithms_2mapstats_8h.html#a778bd8c92d9bf248137bb222c4cf37c8", null ],
+    [ "MapTotal", "algorithms_2rasteralgorithms_2mapstats_8h.html#a834a1dabf92e0012b746dff86d4802da", null ],
+    [ "MapAverage", "algorithms_2rasteralgorithms_2mapstats_8h.html#a5493168e5f009cbc7182cb3bca5efbde", null ],
+    [ "MapMajority", "algorithms_2rasteralgorithms_2mapstats_8h.html#a4e793a478f34b6f57234769703ff9c7e", null ],
+    [ "MapStandardDeviation", "algorithms_2rasteralgorithms_2mapstats_8h.html#a5944f76329af276eb1d306247ef70342", null ],
+    [ "MapVariance", "algorithms_2rasteralgorithms_2mapstats_8h.html#a2269a305c60afdcf313a8861800da423", null ]
+];

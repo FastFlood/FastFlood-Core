@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastHazard in the browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%23ff6a00%22/%3E%3C/svg%3E">
+<style>
+  :root { font: 15px Aptos, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #1B2733; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0E2A4E; }
+  main { width: min(760px, 92vw); }
+  h1 { margin: 0 0 6px; color: #fff; font-size: 28px; font-weight: 650; }
+  p.lead { margin: 0 0 28px; color: #C9D8E6; line-height: 1.5; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  a.choice { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; border-top: 4px solid #2A97DE; }
+  a.choice:first-child { border-top-color: #FF6600; }
+  a.choice:hover { box-shadow: 0 0 0 3px rgba(255, 102, 0, .45); }
+  a.choice strong { font-size: 18px; color: #0E2A4E; }
+  a.choice span { color: #5B6B7A; line-height: 1.5; }
+  @media (max-width: 620px) { .pick { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>FastHazard in the browser</h1>
+  <p class="lead">Runs on this computer, on all its cores, with nothing to install. Your files stay here.</p>
+  <div class="pick">
+    <a class="choice" href="toolbox/"><strong>Toolbox</strong><span>The 400+ algorithms on a map: drop a raster or vector file, run a tool, export the result as GeoTIFF, COG, GeoPackage, GeoJSON or shapefile.</span></a>
+    <a class="choice" href="app/"><strong>Full program</strong><span>The FastHazard program itself, its window drawn in the page. A larger download, and needs a recent browser with WebGL 2.</span></a>
+  </div>
+</main>
+</body>
+</html>
