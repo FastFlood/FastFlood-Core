@@ -52,6 +52,8 @@ inline int FWFOutputResults(ArgParser &parser, FWFInputs &input)
     write_if("rosout", input.fwf_ret_ROS, "head rate of spread (m/min)");
     write_if("intensityout", input.fwf_ret_Intensity, "fire line intensity (kW/m)");
     write_if("flameout", input.fwf_ret_Flame, "flame length (m)");
+    write_if("crownout", input.fwf_ret_Crown, "burning crowns");
+    write_if("shareout", input.fwf_ret_Share, "share of the runs in which a cell burns");
 
     if (parser.IsArgSet("ffwiout") && input.fwf_ret_FFWI_env)
     {

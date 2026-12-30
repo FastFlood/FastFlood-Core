@@ -7,6 +7,8 @@
 #include <string>
 #include <memory>
 #include <cmath>
+#include <fstream>
+#include <sstream>
 #include "../../model/fastmodeldata/fastmodelforecast.h"
 #include "../../model/fastmodeldata/fastmodelfuel.h"
 #include "../../model/fastwildfire/firespreadrun.h"
@@ -86,7 +88,7 @@ inline int FWFApplyForecast(ArgParser & parser, FWFInputs & input, const std::st
 
 // -spread HOURS: the spread of the fire from the ignitions (-ignition raster, -ignitionxy x y), with the forecast
 // weather (-forecast, frames every -spreadstep minutes from its hour) or the constant weather of -wind, -temp and -rh,
-// the wind downscaled by FastWind with -spreadfastwind
+// the wind downscaled by FastWind with -spreadfastwind or given as maps with -spreadwind; the crowns of trees with -crowns (-canopy), embers with -embers
 inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
 {
     if(!parser.IsArgSet("spread")) return 0;
@@ -126,6 +128,34 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
         in.wind_from_deg = k * 30.0;
     }
     if(parser.IsArgSet("rh")) { double v; if(TryParseNumber(parser.GetValue("rh",0),v)) in.rh = v; }
+    if(parser.IsArgSet("spreadweather"))
+    {
+        std::ifstream f(parser.GetValue("spreadweather",0));
+        std::stringstream text;
+        text << f.rdbuf();
+        std::string e;
+        if(!f || !FireSpreadRun::ReadWeather(text.str(),in.table,e)) { FF::coutE << "[FastWildfire] Weather: " << (f? e : "can not read " + parser.GetValue("spreadweather",0)) << std::endl; return -1; }
+    }
+    // the crowns and the embers
+    auto number = [&](const char * name, double def) { return parser.IsArgSet(name)? parser.GetValueD(name,0) : def; };
+    in.options.crowns = parser.IsArgSet("crowns");
+    in.options.foliar_moisture = number("foliarmoisture",in.options.foliar_moisture);
+    in.options.embers = std::max(0.0,number("embers",0.0));
+    in.options.runs = std::max(1,(int)(number("emberruns",20)));
+    // the maps of an option on the grid of the elevation model
+    auto read = [&](const char * name, const std::vector<std::shared_ptr<GeoMapf> *> & maps, const char * method)
+    {
+        for(size_t k = 0; parser.IsArgSet(name) && k < maps.size(); k++)
+        {
+            std::unique_ptr<GeoMapf> raw(readRaster(parser.GetValue(name,(int)(k))));
+            if(!raw) { FF::coutE << "[FastWildfire] Can not read " << parser.GetValue(name,(int)(k)) << " of -" << name << std::endl; return false; }
+            *maps[k] = std::shared_ptr<GeoMapf>(RasterWarpGetCopy(input.DEM.get(),raw.get(),method));
+        }
+        return true;
+    };
+    if(!read("canopy",{&in.CANOPYBASE,&in.CANOPYDENSITY,&in.CANOPYHEIGHT},"nearest")) return -1;
+    if(!read("spreadwind",{&in.WINDEAST,&in.WINDNORTH},"bilinear")) return -1;
+    if(parser.IsArgSet("spreadwind")) in.wind_map_height = parser.GetValueD("spreadwind",2);
     in.progress = [](double f, const std::string & what) { FF::coutI << "[FireSpread] " << (int)(f * 100) << "% " << what << std::endl; };
     FireSpreadRun::Outputs out;
     std::string err;
@@ -137,6 +167,8 @@ inline int FWFRunSpread(ArgParser & parser, FWFInputs & input)
     input.fwf_ret_ROS = FireSpreadRun::MapOf(out.result.rate,input.DEM.get());
     input.fwf_ret_Intensity = FireSpreadRun::MapOf(out.result.intensity,input.DEM.get());
     input.fwf_ret_Flame = FireSpreadRun::MapOf(out.result.flame,input.DEM.get());
+    if(in.options.crowns) input.fwf_ret_Crown = FireSpreadRun::MapOf(out.result.crown,input.DEM.get());
+    if(in.options.embers > 0.0) input.fwf_ret_Share = FireSpreadRun::MapOf(out.result.share,input.DEM.get());
     input.fwf_ret_FuelModels = FireSpreadRun::MapOf(out.result.fuel,input.DEM.get());
     return 0;
 }

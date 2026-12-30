@@ -234,8 +234,8 @@ TEST(DocDynamic, RainLandslidesAndBoulders)
     ASSERT_TRUE(dem);
     MHSettings S;
     S.landslides = true; S.bodies = true;
-    S.rain = 200.0; S.duration = 1200.0;
-    S.slope.soil_depth = 1.0; S.slope.friction_deg = 33.0; S.slope.cohesion = 2500.0; S.slope.wetness0 = 0.7; S.slope.ks = 200.0 / 3.6e6;
+    S.SetRain(200.0); S.duration = 1200.0;
+    S.slope.soil_depth = 1.0; S.slope.friction_deg = 33.0; S.slope.cohesion = 6500.0; S.slope.wetness0 = 0.7; S.slope.ks = 200.0 / 3.6e6;
     S.boulders_per_release = 3;
     MultiHazard m;
     ASSERT_TRUE(m.Setup(dem.get(),nullptr,nullptr,nullptr,S)) << m.error;

@@ -80,11 +80,13 @@ inline int FSCallModel(FSInputs &input)
          }
 
         // Encapsulate execution to avoid code duplication for the second run
+        // (the cohesion of the inputs is in kPa, the water is the moisture of the soil times its depth)
         auto run_stability = [&]() {
+            const float coh_mult = 1000.0f * input.mult_coh;
             if(input.PGA) {
-                return AS_SlopeStabilityISS(input.DEM.get(), input.SD.get(), input.COH.get(), input.IFA.get(), input.DENS.get(), WH, input.PGA.get(), 1.0f, true, input.mult_coh, input.mult_ifa);
+                return AS_SlopeStabilityISS(input.DEM.get(), input.SD.get(), input.COH.get(), input.IFA.get(), input.DENS.get(), WH, SoilWater::Content, input.PGA.get(), 1.0f, true, coh_mult, input.mult_ifa);
             } else {
-                return AS_SlopeStabilityIFM(input.DEM.get(), input.SD.get(), input.COH.get(), input.IFA.get(), input.DENS.get(), WH, 1.0f, 10, true, input.mult_coh, input.mult_ifa);
+                return AS_SlopeStabilityIFM(input.DEM.get(), input.SD.get(), input.COH.get(), input.IFA.get(), input.DENS.get(), WH, SoilWater::Content, 1.0f, 10, true, coh_mult, input.mult_ifa);
             }
         };
 

@@ -1,0 +1,23 @@
+{
+ "case": "wildfire/02_flame_length",
+ "status": "pass",
+ "finding": "The flames are as long as in Behave, for all kinds of fuel.",
+ "checks": [
+  {
+   "name": "largest error, fuels without grass",
+   "model": 4.625362424708134,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  },
+  {
+   "name": "mean error, fuels with dry grass",
+   "model": 1.6764353245247747,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 15 %",
+   "ok": true
+  }
+ ]
+}

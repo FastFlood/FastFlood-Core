@@ -30,27 +30,28 @@ struct MPMaterial
     std::string name;
     double alpha;          // solid fraction of the released material
     double friction_deg;   // basal friction angle
-    double grain_size;     // m
+    double grain_size;     // m, the mean of the larger grains
+    double fines;          // the share of the solids that is clay and silt
+    double fine_size;      // m, their mean size
     double manning;        // of the water
     double rho_f;          // the pore fluid (1.2: air, a dry avalanche)
-    double r_rel;          // pore pressure of the released material relative to hydrostatic
-    double diffusivity;    // m2/s
-    double cohesion;       // Pa
-    double voellmy_xi;     // m/s2: the turbulence of a dry avalanche (Voellmy), 0: none
+    double r_rel;          // pore pressure of the released material relative to that at rest
+    double cohesion;       // Pa, on top of the yield stress of the fines
+    MPMixtureGiven given = {};             // what does not follow from the grains
 };
 
 inline std::vector<MPMaterial> MPMaterials()
 {
-    // typical values from the literature: debris flows and mudflows from the USGS flume and field cases (Iverson
-    // 1997, George and Iverson 2014), rock avalanches and dry granular flows with the Voellmy turbulence of Hungr and
-    // Evans (1996), water as the limit
+    // typical values from the literature. Viscosity, yield stress, the drag between the phases and the time that the pore pressure needs
+    // to leak away follow from the grains (mpgrains.h). Mud runs far because its clay and silt keep the larger grains afloat; the debris
+    // flow also starts nearly liquefied, as measured in the flume of the USGS (Iverson 1997, George and Iverson 2014)
     return {
-        {"debris flow",0.60,30.0,0.01,0.04,1000.0,1.2,1e-3,0.0,0.0},
-        {"mudflow",0.45,22.0,0.0005,0.05,1000.0,1.5,1e-5,500.0,0.0},
-        {"granular (dry)",0.60,32.0,0.05,0.0,1.2,0.0,1e-3,0.0,500.0},
-        {"rock avalanche",0.62,25.0,0.3,0.0,1.2,0.0,1e-3,0.0,500.0},
-        {"landslide (saturated soil)",0.58,28.0,0.002,0.04,1000.0,1.3,1e-4,2000.0,0.0},
-        {"water",0.0,0.0,0.001,0.035,1000.0,1.0,1e-3,0.0,0.0},
+        {"debris flow",0.60,30.0,0.01,0.10,2e-5,0.04,1000.0,1.48,0.0},
+        {"mudflow",0.45,22.0,0.0005,0.60,5e-6,0.05,1000.0,1.0,0.0},
+        {"granular (dry)",0.60,32.0,0.05,0.0,1e-5,0.0,1.2,0.0,0.0},
+        {"rock avalanche",0.62,25.0,0.3,0.0,1e-5,0.0,1.2,0.0,0.0},
+        {"landslide (saturated soil)",0.58,28.0,0.002,0.20,1e-5,0.04,1000.0,1.0,2000.0},
+        {"water",0.0,0.0,0.001,0.0,1e-5,0.035,1000.0,1.0,0.0},
     };
 }
 
@@ -64,12 +65,13 @@ inline void MPApplyMaterial(const MPMaterial & m, MPParams & p)
 {
     p.mu_s = std::tan(m.friction_deg * M_PI / 180.0);
     p.mu_2 = std::tan(std::min(80.0,m.friction_deg + 12.0) * M_PI / 180.0);
-    p.grain_size = m.grain_size;
+    p.grains.size = m.grain_size;
+    p.grains.fines = m.fines;
+    p.grains.fine_size = m.fine_size;
+    p.given = m.given;
     p.manning = m.manning;
     p.rho_f = m.rho_f;
-    p.pore_diffusivity = m.diffusivity;
     p.cohesion = m.cohesion;
-    p.voellmy_xi = m.voellmy_xi;
 }
 
 // the inputs of a run on maps (all maps on the grid of the elevation; nullptr: none)
@@ -78,7 +80,7 @@ struct MPMapInputs
     const GeoMapf * dem = nullptr;
     const GeoMapf * release = nullptr;     // depth of the released material (m)
     const GeoMapf * release_alpha = nullptr;     // its solid fraction per cell (missing values: alpha)
-    const GeoMapf * release_friction = nullptr;  // its basal friction angle per cell, degrees (missing: of the material)
+    std::array<const GeoMapf *,MP_PROPERTIES> properties{};       // of the released solids per cell (missing: of the material); MP_MU as an angle, degrees
     const GeoMapf * erodible = nullptr;    // depth of the bed that can be entrained (m)
     double erodible_value = 0.0;           // a uniform depth instead of the map
     MPParams params;
@@ -98,7 +100,7 @@ struct MPMapInputs
 // the results: maps on the grid of the elevation
 struct MPMapResults
 {
-    std::unique_ptr<GeoMapf> h_max, v_max, deposit, eroded, arrival, final_velocity, level_max;
+    std::unique_ptr<GeoMapf> h_max, v_max, a_peak, deposit, eroded, arrival, final_velocity, level_max;
     double volume_start = 0, volume_end = 0, volume_in = 0, volume_out = 0;
     long long steps = 0;
     double time = 0;
@@ -134,7 +136,7 @@ inline bool MPSetup(const MPMapInputs & in, MPSolver & s, std::string & err)
     const GeoMapf * dem = in.dem;
     if(dem == nullptr) { err = "No elevation model"; return false; }
     int R = dem->nrRows(), C = dem->nrCols();
-    for(const GeoMapf * m : {in.release,in.erodible,in.release_alpha,in.release_friction})
+    for(const GeoMapf * m : {in.release,in.erodible,in.release_alpha,in.properties[0],in.properties[1],in.properties[2],in.properties[3],in.properties[4],in.properties[5]})
     {
         if(m != nullptr && (m->nrRows() != R || m->nrCols() != C)) { err = "A map is not on the grid of the elevation model (" + std::to_string(m->nrRows()) + " x " + std::to_string(m->nrCols()) + ")"; return false; }
     }
@@ -176,17 +178,23 @@ inline bool MPSetup(const MPMapInputs & in, MPSolver & s, std::string & err)
     {
         if(f.r < 0 || f.c < 0 || f.r >= R || f.c >= C || !s.active[s.Id(f.r,f.c)]) { err = "An inflow is outside the model"; return false; }
     }
-    // the released material with a friction of its own (after the depths: the friction field is the depth times it)
-    if(in.release_friction != nullptr)
+    // the properties of the released solids (after the depths: they are kept times the depth of the solids)
+    for(int k = 0; k < MP_PROPERTIES; k++)
     {
+        const GeoMapf * m = in.properties[k];
+        if(m == nullptr) continue;
         for(int r = 0; r < R; r++) for(int c = 0; c < C; c++)
         {
-            float f = in.release_friction->data[r][c];
-            size_t i = s.Id(r,c);
-            if(!s.active[i] || s.h[i] <= 0.0 || pcr::isMV(f) || !std::isfinite(f)) continue;
-            s.SetFriction(r,c,std::tan(std::clamp((double)(f),0.0,80.0) * M_PI / 180.0));
+            const float v = m->data[r][c];
+            const size_t i = s.Id(r,c);
+            if(!s.active[i] || s.hs[i] <= 0.0 || pcr::isMV(v) || !std::isfinite(v)) continue;
+            s.SetProperty(k,r,c,k == MP_MU? std::tan(std::clamp((double)(v),0.0,80.0) * M_PI / 180.0) : std::max(0.0,(double)(v)));
         }
     }
+    // a block that can break needs to know per cell whether it has
+    if(s.p.rock_strength > 0.0 && s.p.broken < 1.0 && s.carried[MP_BROKEN].empty())
+        for(int r = 0; r < R; r++) for(int c = 0; c < C; c++) if(s.hs[s.Id(r,c)] > 0.0) s.SetProperty(MP_BROKEN,r,c,s.p.broken);
+    if(!s.carried[MP_BROKEN].empty()) s.highest[MP_BROKEN] = 1.0;
     return true;
 }
 
@@ -196,6 +204,7 @@ inline void MPResultsOf(const MPSolver & s, const GeoMapf * dem, MPMapResults & 
     std::vector<double> speed = MPSpeed(s);
     res.h_max = MPFieldMap(s,dem,s.h_max,true,&s.h_max);
     res.v_max = MPFieldMap(s,dem,s.v_max,true,&s.h_max);
+    res.a_peak = MPFieldMap(s,dem,s.a_peak,true,&s.h_max);
     res.deposit = MPFieldMap(s,dem,s.h,true,&s.h);
     res.eroded = MPFieldMap(s,dem,s.eroded);
     res.arrival = MPFieldMap(s,dem,s.t_arrival,true,&s.h_max);

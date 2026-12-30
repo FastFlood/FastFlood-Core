@@ -198,6 +198,27 @@ TEST(Tsunami, WavesTravelAtTheSpeedOfShallowWater)
     EXPECT_NEAR(h2,0.25,0.04);
 }
 
+TEST(Tsunami, TheSeaKeepsItsLevelWhenTheWavesLeave)
+{
+    // a wave with a crest and a trough on 100 m of water: long after it left through the open edges the sea is at rest
+    // at its level (with edges that only let water out it stays below it)
+    double cell = 200.0;
+    ts::ModelGrid m = Channel(200,cell,[](double) { return -100.0; });
+    ts::Source src; src.kind = ts::SourceKind::Displacement; src.kajiura = false; src.tanioka = false;
+    src.displacement = [&](const ts::Grid & g, int, int c) { double x = (g.X(c) - g.X(0) - 20000.0) / 2000.0; return 2.0 * x * std::exp(-x * x); };
+    ts::Settings st; st.duration = 3000.0; st.dispersive = false; st.manning = 0.0; st.frame_dt = 1000.0;
+    double mean = 0.0, largest = 0.0;
+    ts::Results res = ts::Run(m,nullptr,src,st,nullptr,[&](double, int, const mp::MPSolver & s)
+    {
+        mean = largest = 0.0;
+        for(size_t i = 0; i < s.h.size(); i++) { double e = s.z[i] + s.h[i]; mean += e / (double)(s.h.size()); largest = std::max(largest,std::fabs(e)); }
+    });
+    ASSERT_TRUE(res.error.empty());
+    std::printf("the sea afterwards: mean %.4f m, largest %.4f m\n",mean,largest);
+    EXPECT_NEAR(mean,0.0,0.01);
+    EXPECT_LT(largest,0.05);
+}
+
 TEST(Tsunami, SolitaryWaveRunUpMatchesSynolakis)
 {
     // Synolakis (1987): a solitary wave of H/d = 0.0185 on a beach of 1:19.85 runs up R/d = 2.831 sqrt(cot b) (H/d)^1.25

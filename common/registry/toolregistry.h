@@ -95,7 +95,8 @@ struct ToolParam
     std::string group;           // section of the form (for example Area, Inputs, Settings, Outputs)
     std::string file_filter;     // for files: extensions, separated by ; (for example tif;tiff)
     bool toggle = false;         // a text that can be switched off (an output file: on with its name, off: "none")
-    std::string show_if;         // shown in the form only for a value of another parameter: "mode=a|b" or "mode!=none"
+    std::string editor;          // the way a text is edited in the form: "storm" (rain and wind over time); empty: a text field
+    std::string show_if;         // shown in the form only for a value of another parameter: "mode=a|b", "mode!=none" or "file=" (nothing filled in)
 
     const std::string & Label() const { return label.empty()? name : label; }
 };
@@ -136,7 +137,7 @@ inline ToolParam ParamBool(const std::string & name, const std::string & descrip
     ToolParam p; p.name = name; p.description = description; p.type = ParamType::Bool; p.default_value = def? "true" : "false";
     return p;
 }
-// a parameter shown in the form only for a value of another one: cond "name=a|b" or "name!=none" (see show_if)
+// a parameter shown in the form only for a value of another one: cond "name=a|b", "name!=none" or "name=" (see show_if)
 inline ToolParam ShownIf(ToolParam p, const std::string & cond)
 {
     p.show_if = cond;

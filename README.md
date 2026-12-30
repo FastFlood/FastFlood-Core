@@ -34,7 +34,8 @@ the code (building, architecture, a map of the code and the API reference). It i
 - **The application** (`fh`): a map with raster, vector, tile and PMTiles layers, styles, hillshading and a 3D view;
   a data catalog; tools (hydrology, terrain, statistics, interpolation, 26 GIS tools for vectors and rasters); live
   simulations with history and playback; projects; selection, measuring, profiles, export of maps and figures;
-  comparison of maps (swipe, lens, side by side, and the live difference of two rasters on the GPU); a
+  comparison of maps (swipe, lens, side by side, and the live difference of two rasters on the GPU) and of the runs of a
+  model as scenarios (a slider between them, with the change in area and volume); a
   script editor with debugger; the 3D field view (slices, transects, volume rendering); web services (WMS, WMTS, WFS,
   OGC API Features, ArcGIS REST); and an agent that works with your own Claude, OpenAI, Gemini or Mistral account.
 - **The scripting language** (AngelScript): maps, vectors, tables, 3D fields (`Field3D`, from NetCDF, HDF5, Zarr and
@@ -114,6 +115,16 @@ fh -run script.as                             # a script in the application; exi
 ```
 
 See [test/README.md](test/README.md).
+
+## Validation
+
+The models are tested against exact solutions, laboratory tests and real disasters: floods, tsunamis, coasts, landslides, wildfires, heat, drought, hail, noise, wind, and Hurricane Maria on Dominica with several of them at once. Everything is in [`validation/`](validation/README.md): the cases, their input data, the figures, and also what does not agree yet.
+
+[![A square for every case](validation/results/overview.png)](validation/results/RESULTS.md)
+
+- [Results per hazard](validation/results/RESULTS.md), with maps and plots and every case explained
+- [Examples](validation/examples/README.md) to run the same simulations yourself, on the command line or with a script
+- [What the validation repaired](validation/FIXES.md)
 
 ## Documentation
 

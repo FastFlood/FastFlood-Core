@@ -26,6 +26,18 @@ GraphicsManager::~GraphicsManager()
 
 }
 
+// the window in the background colour of the theme (FHUI::SetTheme), before the interface draws
+static void ClearWindow(GLFWwindow * window)
+{
+    const bool light = GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","light") != "dark";
+    int w = 0, h = 0;
+    glfwGetFramebufferSize(window,&w,&h);
+    glad_glViewport(0,0,w,h);
+    glad_glClearColor(light? 0.945f : 0.067f,light? 0.961f : 0.094f,light? 0.976f : 0.153f,1.0f);
+    glad_glClear(GL_COLOR_BUFFER_BIT);
+    glfwSwapBuffers(window);
+}
+
 int GraphicsManager::CreateWindowAndContext()
 {
 
@@ -118,13 +130,6 @@ int GraphicsManager::CreateWindowAndContext()
     glfwSetWindowUserPointer(m_Window, this);
     glfwSetWindowPos(m_Window, place.x, place.y);
     glfwSetWindowSize(m_Window, place.w, place.h);
-    // maximized after it is shown, so on the screen it is on: maximizing a hidden window can take the whole desktop
-    glfwShowWindow(m_Window);
-    if(place.maximized)
-    {
-        glfwMaximizeWindow(m_Window);
-    }
-
     glfwSetWindowSizeLimits(m_Window, 200, 200, GLFW_DONT_CARE, GLFW_DONT_CARE);
 
     GLFWimage image;
@@ -145,6 +150,16 @@ int GraphicsManager::CreateWindowAndContext()
         return -1;
     }
     InstallPortableShaders();
+
+    // shown at once, in the background colour of the interface: the first frame of the interface comes a moment later.
+    // Maximized after it is shown, so on the screen it is on: maximizing a hidden window can take the whole desktop
+    ClearWindow(m_Window);
+    glfwShowWindow(m_Window);
+    if(place.maximized)
+    {
+        glfwMaximizeWindow(m_Window);
+    }
+    ClearWindow(m_Window);
 
     glfwSwapInterval(1);
     const GLubyte* vendor = glad_glGetString(GL_VENDOR); // Returns the vendor

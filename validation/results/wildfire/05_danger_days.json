@@ -1,0 +1,39 @@
+{
+ "case": "wildfire/05_danger_days",
+ "status": "partly",
+ "finding": "The danger index gives 100 for the fires of 1939, as McArthur meant it, and far more for Black Saturday. It stays up to 8% below the published equations in strong wind: FastWildfire lets the effect of the wind level off above 45 km/h, on purpose.",
+ "checks": [
+  {
+   "name": "largest difference with the equation of the McArthur index",
+   "model": 8.027483007891655,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 2 %",
+   "ok": false
+  },
+  {
+   "name": "largest difference with the equation of the Fosberg index",
+   "model": 8.473602294921868,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 3 %",
+   "ok": false
+  },
+  {
+   "name": "McArthur's worst case",
+   "model": 100.26889038085938,
+   "reference": 100.0,
+   "unit": "",
+   "limit": "\u00b115%",
+   "ok": true
+  },
+  {
+   "name": "Black Saturday, reported 120 to 190",
+   "model": 187.15521240234375,
+   "reference": null,
+   "unit": "",
+   "limit": "120 to 200",
+   "ok": true
+  }
+ ]
+}

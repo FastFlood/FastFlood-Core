@@ -1,0 +1,23 @@
+{
+ "case": "noise/05_ground",
+ "status": "partly",
+ "finding": "The effect of soft ground differs from the official European test cases.",
+ "checks": [
+  {
+   "name": "half soft ground, compared with hard",
+   "model": -1.4127578735351562,
+   "reference": -2.844026197085512,
+   "unit": "dB",
+   "limit": "\u00b11.5 dB",
+   "ok": true
+  },
+  {
+   "name": "soft ground, compared with hard",
+   "model": -2.8255157470703125,
+   "reference": -4.97238760701061,
+   "unit": "dB",
+   "limit": "\u00b11.5 dB",
+   "ok": false
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "case": "landslide/08_cascades_2009",
+ "status": "pass",
+ "finding": "A wet slope near Mount St. Helens gave way during rain on snow, and the debris stopped in the river valley below. The model does the same with the standard material: no number was fitted to this slide. The model spreads somewhat wider than the mapped ground.",
+ "checks": [
+  {
+   "name": "mapped ground that the model reaches",
+   "model": 98.34815756035579,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "overlap with the mapped ground (CSI)",
+   "model": 0.5863636363636363,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "distance that the debris runs",
+   "model": 906.7439789244347,
+   "reference": 844.208911959334,
+   "unit": "m",
+   "limit": "\u00b120%",
+   "ok": true
+  },
+  {
+   "name": "highest speed",
+   "model": 32.69036102294922,
+   "reference": null,
+   "unit": "m/s",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "volume of the slide",
+   "model": 91500.0,
+   "reference": null,
+   "unit": "m\u00b3",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

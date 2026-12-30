@@ -1,0 +1,39 @@
+{
+ "case": "heat/06_courtyard",
+ "status": "partly",
+ "finding": "Kronhuset courtyard, one clear day in October. The typical error is 7.1 \u00b0C (bias -1.5 \u00b0C). The research model SOLWEIG reports 3 to 7 \u00b0C for these stations.",
+ "checks": [
+  {
+   "name": "typical error (RMSE)",
+   "model": 7.1265958963403255,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "at most 8 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "bias",
+   "model": -1.525487161483765,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "-5 to 5 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "correlation over the hours",
+   "model": 0.7395673557698488,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.8",
+   "ok": false
+  },
+  {
+   "name": "hours measured",
+   "model": 10.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

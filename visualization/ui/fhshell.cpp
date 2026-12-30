@@ -1733,26 +1733,31 @@ void FHShell::DrawRibbonHome()
         FHRibbonMenu(ICON_LC_PENCIL_RULER,"Map tools","Draw an area, select features, measure, profiles","##maptools",tools);
     }
     {
-        //compare: the two layers on top (B the upper one), as a swipe; again: stop
+        //compare: the two layers on top (B the upper one) as a swipe, or the runs of a model
         Ref<MapWidget> cmw = m_Window->GetMapWidget();
         bool on = cmw && cmw->m_Compare.active;
-        if(FHUI::RibbonButton(ICON_LC_COLUMNS_2,"Compare",on,"Compare two layers: swipe, lens, side by side, or their difference computed live (layer menu: Compare with...)"))
+        std::vector<FHRibbonItem> ways;
+        ways.push_back({ICON_LC_LAYERS_2,"Two layers","The two layers on top: swipe, lens, side by side, or their difference computed live (layer menu: Compare with...); again: stop",[this,on]()
         {
             if(on)
             {
                 StopCompare();
-            }else
-            {
-                std::vector<std::string> top;
-                std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
-                for(int i = (int)(ls.size()) - 1; i >= 0 && top.size() < 2; i--)
-                {
-                    const std::shared_ptr<UILayer> & l = ls[(size_t)(i)];
-                    if(l && l != m_Window->m_BaseLayer && l->IsActive() && !l->GetName().empty()) top.push_back(l->GetName());
-                }
-                StartCompare(top.size() > 1? top[1] : std::string(),top.empty()? std::string() : top[0],FHCMP_SWIPE);
+                return;
             }
-        }
+            std::vector<std::string> top;
+            std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
+            for(int i = (int)(ls.size()) - 1; i >= 0 && top.size() < 2; i--)
+            {
+                const std::shared_ptr<UILayer> & l = ls[(size_t)(i)];
+                if(l && l != m_Window->m_BaseLayer && l->IsActive() && !l->GetName().empty()) top.push_back(l->GetName());
+            }
+            StartCompare(top.size() > 1? top[1] : std::string(),top.empty()? std::string() : top[0],FHCMP_SWIPE);
+        },on && m_Drawer != Drawer::Scenarios});
+        ways.push_back({ICON_LC_GIT_COMPARE_ARROWS,"Scenarios","The runs of a model next to each other: with and without a dike, today and 2050. A slider between them, and what it means in numbers",[this]()
+        {
+            ShowDrawer(m_Drawer == Drawer::Scenarios? Drawer::None : Drawer::Scenarios);
+        },m_Drawer == Drawer::Scenarios});
+        FHRibbonMenu(ICON_LC_COLUMNS_2,"Compare","Compare two layers, or the runs of a model as scenarios","##compare",ways,on);
     }
     FHUI::RibbonGroupEnd("Map");
 
@@ -2842,10 +2847,7 @@ void FHShell::DrawToasts()
         m_Toasts.pop_front();
     }
     float y = MapBottom() - 16.0f * s;
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - (m_FullPage? 8.0f : 16.0f) * s;
-
-    // (as wide as the map leaves on a phone)
-    const float card = std::max(160.0f * s,std::min(340.0f * s,right - m_MapMin.x - 8.0f * s));
+    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
 
     //work with a progress (opening files, the display caches of large layers): a card with a bar and the time left,
     //below the messages, while it runs
@@ -2855,7 +2857,7 @@ void FHShell::DrawToasts()
     {
         if(t->poll) t->poll(*t);
         if(t->Done() || shown >= 3) continue;
-        float w = card;
+        float w = 340.0f * s;
         ImGui::SetNextWindowPos(ImVec2(right,y),0,ImVec2(1.0f,1.0f));
         ImGui::SetNextWindowSize(ImVec2(w,0));
         ImGui::SetNextWindowBgAlpha(1.0f);
@@ -2888,7 +2890,7 @@ void FHShell::DrawToasts()
     for(auto it = m_Toasts.rbegin(); it != m_Toasts.rend(); ++it, ++i)
     {
         const Toast & t = *it;
-        float w = card;
+        float w = 340.0f * s;
         ImGui::SetNextWindowPos(ImVec2(right,y),0,ImVec2(1.0f,1.0f));
         ImGui::SetNextWindowSize(ImVec2(w,0));
         ImGui::SetNextWindowBgAlpha(1.0f);

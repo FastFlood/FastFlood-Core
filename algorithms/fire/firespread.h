@@ -20,6 +20,9 @@
  *    is not an octagon), solved as shortest paths in time; the weather is a sequence of frames (wind east and north at
  *    a height, temperature, humidity, rain) and a step from a cell uses the frame of the moment the fire leaves it, so
  *    a wind that turns over the day turns the fire (a forecast, or winds from FastWind for every frame)
+ *  - crowns and embers (crownember.h), when asked for: trees that burn from the ground up, and new fires ahead of the
+ *    front. Where embers land is chance, so a run can be repeated: the arrival is then the middle one of the runs, with the
+ *    share of the runs in which a cell burns
  *  - fire behaviour: the head rate of spread, the intensity of the fire front (Byram, kW/m) and the flame length
  *    (Byram 1959) where and when the fire arrives
  * Units: SI outside (m, m/s, deg C, %, mm, minutes), the empirical relations of Rothermel inside in their own units.
@@ -32,6 +35,7 @@
 #include <limits>
 #include <string>
 #include "../grid.h"
+#include "crownember.h"
 
 namespace fhalg
 {
@@ -42,7 +46,7 @@ namespace fhalg
 struct FuelModel
 {
     std::string name;
-    int code = 0;              // Scott and Burgan number (101 GR1 ... 189 TL9), 0: none
+    int code = 0;              // Scott and Burgan number (101 GR1 ... 204 SB4), 0: none
     double w1 = 0, w10 = 0, w100 = 0, wherb = 0, wwood = 0;
     double s1 = 2000, sherb = 1500, swood = 1500;
     double depth = 1.0, mx = 0.25, heat = 8000.0;
@@ -51,47 +55,95 @@ struct FuelModel
     bool Burns() const { return w1 + w10 + w100 + wherb + wwood > 0.0 && depth > 0.0; }
 };
 
-// the standard fuel models of Scott and Burgan (2005), loads in tons per acre as in their table (converted below)
-inline FuelModel ScottBurgan(const std::string & id)
+// the 40 standard fuel models of Scott and Burgan (2005), loads in tons per acre as in their table (converted below): grass,
+// grass and shrub, shrub, timber with an understory, timber litter, and slash and blowdown. waf: the wind at mid flame
+// height of a bed in the open (Albini and Baughman 1979), less for TU1 and TU5 under their trees
+inline const std::vector<FuelModel> & ScottBurganModels()
 {
-    // id, code, 1h, 10h, 100h, herb, woody t/ac, SAV 1h, herb, woody 1/ft, depth ft, Mx %, dynamic, WAF
-    struct Row { const char * id; int code; double w1, w10, w100, wh, ww, s1, sh, sw, depth, mx; bool dyn; double waf; };
+    // id, code, 1h, 10h, 100h, herb, woody t/ac, SAV 1h, herb, woody 1/ft, depth ft, Mx %, dynamic, WAF, heat BTU/lb
+    struct Row { const char * id; int code; double w1, w10, w100, wh, ww, s1, sh, sw, depth, mx; bool dyn; double waf; double heat = 8000.0; };
     static const Row rows[] = {
-        {"GR1",101,0.10,0,0,0.30,0,2200,2000,1500,0.4,15,true,0.31},
-        {"GR2",102,0.10,0,0,1.00,0,2000,1800,1500,1.0,15,true,0.36},
-        {"GR4",104,0.25,0,0,1.90,0,2000,1800,1500,2.0,15,true,0.42},
-        {"GR7",107,1.00,0,0,5.40,0,2000,1800,1500,3.0,15,true,0.46},
-        {"GS1",121,0.20,0,0,0.50,0.65,2000,1800,1800,0.9,15,true,0.35},
-        {"GS2",122,0.50,0.50,0,0.60,1.00,2000,1800,1800,1.5,15,true,0.39},
-        {"SH1",141,0.25,0.25,0,0.15,1.30,2000,1800,1600,1.0,15,true,0.36},
-        {"SH2",142,1.35,2.40,0.75,0,3.85,2000,1800,1600,1.0,15,false,0.36},
-        {"SH5",145,3.60,2.10,0,0,2.90,750,1800,1600,6.0,15,false,0.55},
-        {"SH7",147,3.50,5.30,2.20,0,3.40,750,1800,1600,6.0,15,false,0.55},
-        {"TU1",161,0.20,0.90,1.50,0.20,0.90,2000,1800,1600,0.6,20,true,0.20},
-        {"TU5",165,4.00,4.00,3.00,0,3.00,1500,1800,750,1.0,25,false,0.33},
-        {"TL2",182,1.40,2.30,2.20,0,0,2000,1800,1600,0.2,25,false,0.28},
-        {"TL3",183,0.50,2.20,2.80,0,0,2000,1800,1600,0.3,20,false,0.29},
-        {"TL8",188,5.80,1.40,1.10,0,0,1800,1800,1600,0.3,35,false,0.29}};
-    const double k = 2000.0 / 43560.0;                    // t/ac to lb/ft2
-    for(const Row & r : rows)
+        {"GR1",101,0.1,0,0,0.3,0,2200,2000,1500,0.4,15,true,0.31},
+        {"GR2",102,0.1,0,0,1,0,2000,1800,1500,1,15,true,0.36},
+        {"GR3",103,0.1,0.4,0,1.5,0,1500,1300,1500,2,30,true,0.42},
+        {"GR4",104,0.25,0,0,1.9,0,2000,1800,1500,2,15,true,0.42},
+        {"GR5",105,0.4,0,0,2.5,0,1800,1600,1500,1.5,40,true,0.39},
+        {"GR6",106,0.1,0,0,3.4,0,2200,2000,1500,1.5,40,true,0.39,9000},
+        {"GR7",107,1,0,0,5.4,0,2000,1800,1500,3,15,true,0.46},
+        {"GR8",108,0.5,1,0,7.3,0,1500,1300,1500,4,30,true,0.49},
+        {"GR9",109,1,1,0,9,0,1800,1600,1500,5,40,true,0.52},
+        {"GS1",121,0.2,0,0,0.5,0.65,2000,1800,1800,0.9,15,true,0.35},
+        {"GS2",122,0.5,0.5,0,0.6,1,2000,1800,1800,1.5,15,true,0.39},
+        {"GS3",123,0.3,0.25,0,1.45,1.25,1800,1600,1600,1.8,40,true,0.41},
+        {"GS4",124,1.9,0.3,0.1,3.4,7.1,1800,1600,1600,2.1,40,true,0.42},
+        {"SH1",141,0.25,0.25,0,0.15,1.3,2000,1800,1600,1,15,true,0.36},
+        {"SH2",142,1.35,2.4,0.75,0,3.85,2000,1800,1600,1,15,false,0.36},
+        {"SH3",143,0.45,3,0,0,6.2,1600,1800,1400,2.4,40,false,0.44},
+        {"SH4",144,0.85,1.15,0.2,0,2.55,2000,1800,1600,3,30,false,0.46},
+        {"SH5",145,3.6,2.1,0,0,2.9,750,1800,1600,6,15,false,0.55},
+        {"SH6",146,2.9,1.45,0,0,1.4,750,1800,1600,2,30,false,0.42},
+        {"SH7",147,3.5,5.3,2.2,0,3.4,750,1800,1600,6,15,false,0.55},
+        {"SH8",148,2.05,3.4,0.85,0,4.35,750,1800,1600,3,40,false,0.46},
+        {"SH9",149,4.5,2.45,0,1.55,7,750,1800,1500,4.4,40,true,0.50},
+        {"TU1",161,0.2,0.9,1.5,0.2,0.9,2000,1800,1600,0.6,20,true,0.20},
+        {"TU2",162,0.95,1.8,1.25,0,0.2,2000,1800,1600,1,30,false,0.36},
+        {"TU3",163,1.1,0.15,0.25,0.65,1.1,1800,1600,1400,1.3,30,true,0.38},
+        {"TU4",164,4.5,0,0,0,2,2300,1800,2000,0.5,12,false,0.32},
+        {"TU5",165,4,4,3,0,3,1500,1800,750,1,25,false,0.33},
+        {"TL1",181,1,2.2,3.6,0,0,2000,1800,1600,0.2,30,false,0.28},
+        {"TL2",182,1.4,2.3,2.2,0,0,2000,1800,1600,0.2,25,false,0.28},
+        {"TL3",183,0.5,2.2,2.8,0,0,2000,1800,1600,0.3,20,false,0.29},
+        {"TL4",184,0.5,1.5,4.2,0,0,2000,1800,1600,0.4,25,false,0.31},
+        {"TL5",185,1.15,2.5,4.4,0,0,2000,1800,1600,0.6,25,false,0.33},
+        {"TL6",186,2.4,1.2,1.2,0,0,2000,1800,1600,0.3,25,false,0.29},
+        {"TL7",187,0.3,1.4,8.1,0,0,2000,1800,1600,0.4,25,false,0.31},
+        {"TL8",188,5.8,1.4,1.1,0,0,1800,1800,1600,0.3,35,false,0.29},
+        {"TL9",189,6.65,3.3,4.15,0,0,1800,1800,1600,0.6,35,false,0.33},
+        {"SB1",201,1.5,3,11,0,0,2000,1800,1600,1,25,false,0.36},
+        {"SB2",202,4.5,4.25,4,0,0,2000,1800,1600,1,25,false,0.36},
+        {"SB3",203,5.5,2.75,3,0,0,2000,1800,1600,1.2,25,false,0.38},
+        {"SB4",204,5.25,3.5,5.25,0,0,2000,1800,1600,2.7,25,false,0.45}};
+    static const std::vector<FuelModel> models = []()
     {
-        if(id != r.id) continue;
-        FuelModel f;
-        f.name = std::string(r.id);
-        f.code = r.code;
-        f.w1 = r.w1 * k; f.w10 = r.w10 * k; f.w100 = r.w100 * k; f.wherb = r.wh * k; f.wwood = r.ww * k;
-        f.s1 = r.s1; f.sherb = r.sh; f.swood = r.sw; f.depth = r.depth; f.mx = r.mx / 100.0; f.dynamic = r.dyn; f.waf = r.waf;
-        return f;
-    }
-    FuelModel none;
-    none.name = "NB";
+        const double k = 2000.0 / 43560.0;                // t/ac to lb/ft2
+        std::vector<FuelModel> v;
+        for(const Row & r : rows)
+        {
+            FuelModel f;
+            f.name = r.id;
+            f.code = r.code;
+            f.w1 = r.w1 * k; f.w10 = r.w10 * k; f.w100 = r.w100 * k; f.wherb = r.wh * k; f.wwood = r.ww * k;
+            f.s1 = r.s1; f.sherb = r.sh; f.swood = r.sw; f.depth = r.depth; f.mx = r.mx / 100.0; f.dynamic = r.dyn; f.waf = r.waf; f.heat = r.heat;
+            v.push_back(f);
+        }
+        return v;
+    }();
+    return models;
+}
+
+// ground that does not burn
+inline const FuelModel & NoFuel()
+{
+    static const FuelModel none = []() { FuelModel f; f.name = "NB"; return f; }();
     return none;
 }
 
-inline const std::vector<std::string> & ScottBurganIds()
+// a fuel model by its name (GR2) or its code (102); no fuel for others
+inline const FuelModel & ScottBurgan(const std::string & id)
 {
-    static const std::vector<std::string> v = {"GR1","GR2","GR4","GR7","GS1","GS2","SH1","SH2","SH5","SH7","TU1","TU5","TL2","TL3","TL8"};
-    return v;
+    for(const FuelModel & f : ScottBurganModels()) if(f.name == id) return f;
+    return NoFuel();
+}
+
+inline const FuelModel & ScottBurgan(int code)
+{
+    static const std::vector<const FuelModel *> by_code = []()
+    {
+        std::vector<const FuelModel *> v(256,&NoFuel());
+        for(const FuelModel & f : ScottBurganModels()) v[(size_t)(f.code)] = &f;
+        return v;
+    }();
+    return code >= 0 && code < (int)(by_code.size())? *by_code[(size_t)(code)] : NoFuel();
 }
 
 // the climate of a place for the choice of a fuel model: annual precipitation (mm), mean temperature (C), and whether
@@ -146,7 +198,7 @@ inline std::string FuelIdOf(int cls, const FuelClimate & k)
     }
 }
 
-inline FuelModel FuelOfLandCover(int cls, const FuelClimate & k = FuelClimate()) { return ScottBurgan(FuelIdOf(cls,k)); }
+inline const FuelModel & FuelOfLandCover(int cls, const FuelClimate & k = FuelClimate()) { return ScottBurgan(FuelIdOf(cls,k)); }
 
 // the default flammability of the classes (FastWildfire), to scale the loads by a flammability map
 inline double DefaultFlammability(int cls)
@@ -212,13 +264,18 @@ inline FuelBehaviour Rothermel(const FuelModel & f, const FireMoisture & mo, dou
     double A[2] = {0,0}, sig[2] = {0,0}, wn[2] = {0,0}, mf[2] = {0,0}, qsum[2] = {0,0}, wsum = 0;
     for(const P & q : p) if(q.w > 0) { A[q.live] += q.s * q.w / rho_p; wsum += q.w; }
     if(A[0] + A[1] <= 0) return b;
+    // the net load of a particle counts with the surface of all particles of its size class (Albini 1976), so cured herbs and
+    // twigs of one class add up
+    auto size_class = [](double s) { return s >= 1200? 0 : s >= 192? 1 : s >= 96? 2 : s >= 48? 3 : s >= 16? 4 : 5; };
+    double class_area[2][6] = {};
+    for(const P & q : p) if(q.w > 0) class_area[q.live][size_class(q.s)] += q.s * q.w / rho_p;
     for(const P & q : p)
     {
         if(q.w <= 0) continue;
         int i = q.live;
         double fij = q.s * q.w / rho_p / A[i];
         sig[i] += fij * q.s;
-        wn[i] += fij * q.w * (1.0 - st);
+        wn[i] += class_area[i][size_class(q.s)] / A[i] * q.w * (1.0 - st);
         mf[i] += fij * q.m;
         qsum[i] += fij * std::exp(-138.0 / q.s) * (250.0 + 1116.0 * q.m);
     }
@@ -257,7 +314,34 @@ inline FuelBehaviour Rothermel(const FuelModel & f, const FireMoisture & mo, dou
 
 // the head fire of a fuel with a mid flame wind (m/s) towards a direction (radians clockwise from the north) on a
 // slope (tangent) that rises towards a direction: rate (m/min), direction of the head, eccentricity of the ellipse
-struct HeadFire { double rate = 0.0, dir = 0.0, ecc = 0.0, intensity = 0.0, flame = 0.0; };
+struct HeadFire { double rate = 0.0, dir = 0.0, ecc = 0.0, intensity = 0.0, flame = 0.0; int crown = 0; };
+
+// the eccentricity of an ellipse of a length over its width (1 .. 8)
+inline double EccentricityOf(double length_to_width)
+{
+    double lw = std::clamp(length_to_width,1.0,8.0);
+    return std::sqrt(lw * lw - 1.0) / lw;
+}
+
+constexpr double WIND_6M = 0.893;                          // the wind at 20 ft over the wind at 10 m (log profile, z0 0.1 m)
+
+// the crowns over a fire on the ground: the fire becomes faster and more intense where they burn. The flames of a crown
+// fire: Thomas (1963)
+inline void BurnCrowns(HeadFire & h, const Canopy & c, double foliar, double wind10, double wind_to, double m1)
+{
+    if(!c.Burns() || h.rate <= 0.0 || h.intensity < CrownIgnitionIntensity(c.base,foliar)) return;
+    CrownFire f = CrownFireOf(c,wind10,m1);
+    double heat = 60.0 * h.intensity / h.rate;                              // kJ/m2 of the fuel on the ground
+    if(f.rate > h.rate)
+    {
+        h.rate = f.rate;
+        h.dir = wind_to;
+        h.ecc = EccentricityOf(1.0 + 0.125 * WIND_6M * wind10 * 2.236936);   // Rothermel 1991: the wind at 20 ft in miles per hour
+    }
+    h.intensity = (heat + CROWN_HEAT * c.density * c.depth * f.part) * h.rate / 60.0;
+    h.flame = std::max(h.flame,0.0266 * std::pow(h.intensity,2.0 / 3.0));
+    h.crown = f.active? 2 : 1;
+}
 
 inline HeadFire HeadOf(const FuelBehaviour & b, double wind_ms, double wind_to, double tan_slope, double upslope_to)
 {
@@ -275,9 +359,8 @@ inline HeadFire HeadOf(const FuelBehaviour & b, double wind_ms, double wind_to, 
     // the effective wind speed: the wind that alone would give phi
     double ue = phi > 0 && b.C > 0? std::pow(phi * std::pow(b.beta_ratio,b.E) / b.C,1.0 / b.B) : 0.0;  // ft/min
     double mph = ue / 88.0;
-    double lb = std::min(8.0,0.936 * std::exp(0.2566 * mph) + 0.461 * std::exp(-0.1548 * mph) - 0.397);
-    lb = std::max(1.0,lb);
-    h.ecc = std::sqrt(lb * lb - 1.0) / lb;
+    // Anderson's coefficients for miles per hour, as in Behave (0.2566 and 0.1548 are those for metres per second)
+    h.ecc = EccentricityOf(0.936 * std::exp(0.1147 * mph) + 0.461 * std::exp(-0.0692 * mph) - 0.397);
     h.rate = r * 0.3048;                                                    // m/min
     double ib = b.ir * b.tr * r / 60.0;                                     // BTU/ft/s
     h.intensity = ib * 3.4613;                                              // kW/m
@@ -309,24 +392,32 @@ struct FireOptions
     double live_moisture = 100.0;         // % (woody; and herbs when the curing is not known)
     double curing = NAN;                  // 0..1 of the herbs (NaN: from live_moisture)
     bool knight_moves = true;
+    // crowns and embers (crownember.h)
+    bool crowns = false;                  // trees may burn as well
+    double foliar_moisture = 100.0;       // % of their needles and leaves
+    Canopy trees = {2.0,0.1,10.0};        // of the tree cover, where there are no maps of the canopy
+    double embers = 0.0;                  // per hectare that burns, those that still glow when they land (0: none)
+    double ember_intensity = 1000.0;      // kW/m: a weaker fire does not lift embers
+    double ember_delay = 5.0;             // minutes until a landed ember is a spreading fire
+    int runs = 1;                         // with embers: how often the fire is repeated
+    unsigned seed = 1;
 };
 
 struct FireResult
 {
     Grid arrival;                         // minutes (NaN: not reached)
     Grid rate, intensity, flame, direction, fuel;   // m/min, kW/m, m, degrees the head goes to, Scott and Burgan code
-    size_t burned = 0;
+    Grid crown;                           // 0 the ground, 1 single trees, 2 from crown to crown
+    Grid share;                           // the share of the runs in which a cell burns (0..1)
+    size_t burned = 0, spots = 0;         // cells; new fires by embers (the first run)
 };
 
 // the fuels of the cells: the climate of every cell (optional grids of the annual precipitation, mean temperature and
-// dry summer 0/1) picks the fuel model of its land cover; fuel: a grid of Scott and Burgan codes instead (101 .. 189)
-struct FireFuels { const Grid * precip = nullptr, * temp = nullptr, * dry_summer = nullptr, * codes = nullptr, * curing = nullptr; };
-
-inline std::string FuelIdOfCode(int code)
-{
-    for(const std::string & id : ScottBurganIds()) if(ScottBurgan(id).code == code) return id;
-    return "NB";
-}
+// dry summer 0/1) picks the fuel model of its land cover; fuel: a grid of Scott and Burgan codes instead (101 .. 204)
+struct FireFuels { const Grid * precip = nullptr, * temp = nullptr, * dry_summer = nullptr, * codes = nullptr, * curing = nullptr;
+    // maps of the canopy: the height of its base (m), its density (kg/m3) and the height of the trees (m)
+    const Grid * canopy_base = nullptr, * canopy_density = nullptr, * canopy_height = nullptr;
+};
 
 // the spread from ignition cells; landcover: WorldCover codes; flammability (optional): 0..1 per cell
 inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Grid * flammability, const std::vector<FireWeather> & weather,
@@ -336,6 +427,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
     size_t N = (size_t)(R) * C;
     FireResult out;
     out.arrival = dem.like(); out.rate = dem.like(); out.intensity = dem.like(); out.flame = dem.like(); out.direction = dem.like(); out.fuel = dem.like(0.0f);
+    out.crown = dem.like(); out.share = dem.like(0.0f);
     // the fuel of every cell, and its scale
     std::vector<FuelModel> fm(N);
     std::vector<double> scale(N,0.0);
@@ -345,7 +437,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         if(!std::isfinite(lc) || !std::isfinite(dem.v[i])) continue;
         int cls = (int)(std::lround(lc));
         auto at = [&](const Grid * g) { return g && i < g->v.size()? (double)(g->v[i]) : NAN; };
-        if(fuels.codes && std::isfinite(at(fuels.codes))) fm[i] = ScottBurgan(FuelIdOfCode((int)(std::lround(at(fuels.codes)))));
+        if(fuels.codes && std::isfinite(at(fuels.codes))) fm[i] = ScottBurgan((int)(std::lround(at(fuels.codes))));
         else
         {
             FuelClimate k;
@@ -361,6 +453,14 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         }
         scale[i] = s;
         out.fuel.v[i] = s > 0? (float)(fm[i].code) : 0.0f;
+    }
+    // the crowns over every cell
+    std::vector<Canopy> trees(opt.crowns? N : 0);
+    for(size_t i = 0; i < trees.size(); i++)
+    {
+        auto at = [&](const Grid * g) { return g && i < g->v.size() && std::isfinite(g->v[i])? std::max(0.0,(double)(g->v[i])) : 0.0; };
+        if(fuels.canopy_density) trees[i] = {at(fuels.canopy_base),at(fuels.canopy_density),fuels.canopy_height? std::max(0.0,at(fuels.canopy_height) - at(fuels.canopy_base)) : opt.trees.depth};
+        else if(landcover.v[i] == 10.0f || landcover.v[i] == 95.0f) trees[i] = opt.trees;
     }
     // slope and upslope direction
     std::vector<float> tans(N,0.0f), up(N,0.0f);
@@ -378,7 +478,9 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
     std::sort(ws.begin(),ws.end(),[](const FireWeather & a, const FireWeather & b) { return a.time < b.time; });
     std::vector<std::vector<HeadFire>> heads(ws.size());
     std::vector<char> done(ws.size(),0);
-    double to6 = std::log(6.1 / 0.1) / std::log(std::max(0.2,opt.wind_height) / 0.1);   // log profile, z0 0.1 m
+    const double log_height = std::log(std::max(0.2,opt.wind_height) / 0.1);   // log profile, z0 0.1 m
+    const double to6 = std::log(6.1 / 0.1) / log_height, to10 = std::log(10.0 / 0.1) / log_height;
+    auto value = [](const Grid * g, size_t i, double d) { if(g == nullptr) return d; float x = g->v[i]; return std::isfinite(x)? (double)(x) : d; };
     auto frame_heads = [&](size_t k) -> const std::vector<HeadFire> &
     {
         if(done[k]) return heads[k];
@@ -390,7 +492,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         {
             size_t i = (size_t)(ii);
             if(scale[i] <= 0) continue;
-            auto val = [&](const Grid * g, double d) { if(g == nullptr) return d; float x = g->v[i]; return std::isfinite(x)? (double)(x) : d; };
+            auto val = [&](const Grid * g, double d) { return value(g,i,d); };
             double u = val(w.u,w.u0), v = val(w.v,w.v0);
             double cur = fuels.curing && i < fuels.curing->v.size()? (double)(fuels.curing->v[i]) : opt.curing;
             FireMoisture mo = MoistureOf(val(w.temp,w.temp0),val(w.rh,w.rh0),val(w.rain24,w.rain0),opt.live_moisture,cur);
@@ -398,6 +500,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
             double speed = std::hypot(u,v) * to6 * fm[i].waf;
             double to = std::atan2(u,v);                 // the direction the wind blows to
             hv[i] = HeadOf(b,speed,to,tans[i],up[i]);
+            if(!trees.empty()) BurnCrowns(hv[i],trees[i],opt.foliar_moisture / 100.0,std::hypot(u,v) * to10,to,mo.m1);
         }
         done[k] = 1;
         return hv;
@@ -407,52 +510,127 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
     static const int DR[16] = {-1,-1,-1,0,0,1,1,1,-2,-2,-1,-1,1,1,2,2};
     static const int DC[16] = {-1,0,1,-1,1,-1,0,1,-1,1,-2,2,-2,2,-1,1};
     int nn = opt.knight_moves? 16 : 8;
-    std::vector<double> T(N,std::numeric_limits<double>::infinity());
-    typedef std::pair<double,size_t> QE;
-    std::priority_queue<QE,std::vector<QE>,std::greater<QE>> q;
-    for(auto & ig : ignitions)
+    // the neighbours in the order of their direction: NEXT[k] are the two beside k
+    int NEXT[16][2];
     {
-        if(!dem.in(ig.first,ig.second)) continue;
-        size_t i = (size_t)(ig.first) * C + ig.second;
-        if(scale[i] <= 0) continue;
-        T[i] = 0.0;
-        q.push({0.0,i});
+        std::vector<int> o(nn);
+        for(int k = 0; k < nn; k++) o[k] = k;
+        std::sort(o.begin(),o.end(),[&](int a, int b) { return std::atan2(DR[a],DC[a]) < std::atan2(DR[b],DC[b]); });
+        for(int k = 0; k < nn; k++) { NEXT[o[k]][0] = o[(k + 1) % nn]; NEXT[o[k]][1] = o[(k + nn - 1) % nn]; }
     }
-    while(!q.empty())
+    // the arrival at every cell, for one throw of the embers
+    auto spread = [&](unsigned seed, size_t & spots)
     {
-        QE e = q.top();
-        q.pop();
-        size_t i = e.second;
-        if(e.first > T[i]) continue;
-        if(e.first > opt.duration) break;
-        const std::vector<HeadFire> & hv = frame_heads(frame_at(e.first));
-        const HeadFire & ha = hv[i];
-        if(ha.rate <= 0) continue;
-        int r = (int)(i / C), c = (int)(i % C);
-        for(int k = 0; k < nn; k++)
+        std::vector<double> T(N,std::numeric_limits<double>::infinity());
+        std::vector<char> by_ember(N,0);
+        typedef std::pair<double,size_t> QE;
+        std::priority_queue<QE,std::vector<QE>,std::greater<QE>> q;
+        // the embers of a cell that burns: each lands somewhere ahead, and may start a fire there
+        auto throw_embers = [&](size_t i, double t, const HeadFire & h)
         {
-            int rr = r + DR[k], cc = c + DC[k];
-            if(!dem.in(rr,cc)) continue;
-            size_t j = (size_t)(rr) * C + cc;
-            if(scale[j] <= 0) continue;
-            // a knight move needs the two cells it passes to burn
-            if(k >= 8)
+            const FireWeather & w = ws[frame_at(t)];
+            double u = value(w.u,i,w.u0) * to10, v = value(w.v,i,w.v0) * to10, wind = std::hypot(u,v);
+            if(wind < 0.5) return;
+            EmberFlight f = EmberFlightOf(h.intensity,wind);
+            EmberDice dice(seed,i);
+            for(int n = dice.Poisson(opt.embers * dem.dx * dem.dy / 10000.0); n > 0; n--)
             {
-                int ar = r + (std::abs(DR[k]) == 2? DR[k] / 2 : 0), ac = c + (std::abs(DC[k]) == 2? DC[k] / 2 : 0);
-                int br = r + (std::abs(DR[k]) == 2? DR[k] / 2 : DR[k]), bc = c + (std::abs(DC[k]) == 2? DC[k] / 2 : DC[k]);
-                if(scale[(size_t)(ar) * C + ac] <= 0 || scale[(size_t)(br) * C + bc] <= 0) continue;
+                double along = std::exp(f.mean_log + f.sd_log * dice.Normal()), across = f.sd_across * dice.Normal(), luck = dice.Uniform();
+                double east = (u * along + v * across) / wind, north = (v * along - u * across) / wind;
+                int r = (int)(i / C) - (int)(std::lround(north / dem.dy)), c = (int)(i % C) + (int)(std::lround(east / dem.dx));
+                if(!dem.in(r,c)) continue;
+                size_t j = (size_t)(r) * C + c;
+                double lands = t + along / wind / 60.0 + opt.ember_delay;
+                if(j == i || scale[j] <= 0 || lands >= T[j]) continue;
+                FireMoisture mo = MoistureOf(value(w.temp,j,w.temp0),value(w.rh,j,w.rh0),value(w.rain24,j,w.rain0),opt.live_moisture);
+                if(luck > EmberIgnition(mo.m1,value(w.temp,j,w.temp0))) continue;
+                T[j] = lands;
+                by_ember[j] = 1;
+                q.push({lands,j});
             }
-            double dx = DC[k] * dem.dx, dy = -DR[k] * dem.dy;
-            double dist = std::hypot(dx,dy);
-            double dir = std::atan2(dx,dy);
-            // the slope along the step lengthens the path
-            double dz = std::isfinite(dem.v[j]) && std::isfinite(dem.v[i])? dem.v[j] - dem.v[i] : 0.0;
-            double len = std::hypot(dist,dz);
-            double ra = RateTowards(ha,dir), rb = RateTowards(hv[j],dir);
-            if(ra <= 0 || rb <= 0) continue;
-            double t = e.first + 0.5 * len * (1.0 / ra + 1.0 / rb);
-            if(t < T[j]) { T[j] = t; q.push({t,j}); }
+        };
+        for(auto & ig : ignitions)
+        {
+            if(!dem.in(ig.first,ig.second)) continue;
+            size_t i = (size_t)(ig.first) * C + ig.second;
+            if(scale[i] <= 0) continue;
+            T[i] = 0.0;
+            q.push({0.0,i});
         }
+        while(!q.empty())
+        {
+            QE e = q.top();
+            q.pop();
+            size_t i = e.second;
+            if(e.first > T[i]) continue;
+            if(e.first > opt.duration) break;
+            spots += by_ember[i];
+            const std::vector<HeadFire> & hv = frame_heads(frame_at(e.first));
+            const HeadFire & ha = hv[i];
+            if(ha.rate <= 0) continue;
+            int r = (int)(i / C), c = (int)(i % C);
+            for(int k = 0; k < nn; k++)
+            {
+                int rr = r + DR[k], cc = c + DC[k];
+                if(!dem.in(rr,cc)) continue;
+                size_t j = (size_t)(rr) * C + cc;
+                if(scale[j] <= 0) continue;
+                // a knight move needs the two cells it passes to burn
+                if(k >= 8)
+                {
+                    int ar = r + (std::abs(DR[k]) == 2? DR[k] / 2 : 0), ac = c + (std::abs(DC[k]) == 2? DC[k] / 2 : 0);
+                    int br = r + (std::abs(DR[k]) == 2? DR[k] / 2 : DR[k]), bc = c + (std::abs(DC[k]) == 2? DC[k] / 2 : DC[k]);
+                    if(scale[(size_t)(ar) * C + ac] <= 0 || scale[(size_t)(br) * C + bc] <= 0) continue;
+                }
+                double dx = DC[k] * dem.dx, dy = -DR[k] * dem.dy;
+                double dist = std::hypot(dx,dy);
+                double dir = std::atan2(dx,dy);
+                // the slope along the step lengthens the path
+                double dz = std::isfinite(dem.v[j]) && std::isfinite(dem.v[i])? dem.v[j] - dem.v[i] : 0.0;
+                double len = std::hypot(dist,dz);
+                double ra = RateTowards(ha,dir), rb = RateTowards(hv[j],dir);
+                if(ra <= 0 || rb <= 0) continue;
+                double t = e.first + 0.5 * len * (1.0 / ra + 1.0 / rb);
+                // the front between this cell and the next one on the stencil of j: the fire may come from any point between them
+                for(int side = 0; side < 2; side++)
+                {
+                    int m = NEXT[k][side];
+                    if(m >= nn) continue;
+                    int r2 = rr - DR[m], c2 = cc - DC[m];
+                    if(!dem.in(r2,c2)) continue;
+                    size_t i2 = (size_t)(r2) * C + c2;
+                    if(!(T[i2] <= opt.duration) || scale[i2] <= 0 || T[i2] > e.first + 1e-9) continue;
+                    for(int s = 1; s < 8; s++)
+                    {
+                        double l = s / 8.0;
+                        double vx = (1.0 - l) * dx + l * DC[m] * dem.dx, vy = (1.0 - l) * dy - l * DR[m] * dem.dy;
+                        double way = std::atan2(vx,vy), rate = RateTowards(hv[j],way);
+                        if(rate <= 0) continue;
+                        t = std::min(t,(1.0 - l) * e.first + l * T[i2] + std::hypot(vx,vy) / rate);
+                    }
+                }
+                if(t < T[j]) { T[j] = t; by_ember[j] = 0; q.push({t,j}); }
+            }
+            if(opt.embers > 0.0 && ha.intensity >= opt.ember_intensity) throw_embers(i,e.first,ha);
+        }
+        return T;
+    };
+    const int runs = opt.embers > 0.0? std::max(1,opt.runs) : 1;
+    std::vector<std::vector<double>> all;
+    for(int k = 0; k < runs; k++)
+    {
+        size_t spots = 0;
+        all.push_back(spread(opt.seed + (unsigned)(k),spots));
+        if(k == 0) out.spots = spots;
+    }
+    std::vector<double> T(N), one(all.size());
+    for(size_t i = 0; i < N; i++)
+    {
+        for(size_t k = 0; k < one.size(); k++) { one[k] = all[k][i]; if(one[k] <= opt.duration) out.share.v[i] += 1.0f / (float)(runs); }
+        // the middle one of the runs: a cell that burns in fewer than half of them is not reached
+        auto middle = one.begin() + (long)((one.size() - 1) / 2);
+        std::nth_element(one.begin(),middle,one.end());
+        T[i] = *middle;
     }
     // the behaviour where and when the fire arrives
     for(size_t i = 0; i < N; i++)
@@ -463,6 +641,7 @@ inline FireResult FireSpread(const Grid & dem, const Grid & landcover, const Gri
         out.rate.v[i] = (float)(h.rate);
         out.intensity.v[i] = (float)(h.intensity);
         out.flame.v[i] = (float)(h.flame);
+        out.crown.v[i] = (float)(h.crown);
         double d = h.dir * 180.0 / 3.14159265358979;
         out.direction.v[i] = (float)(d < 0? d + 360.0 : d);
         out.burned++;

@@ -217,6 +217,36 @@ fastwildfire -key YOUR_API_KEY -sim \
 ```
 *Explicit sensitivity offsets:* `-deltatt 3.0` ($+3.0^\circ\text{C}$ warming) and `-gammawind 1.10` ($+10\%$ wind speed).
 
+### Example 5: One Fire over Time (`-spread`)
+
+`-spread` runs one fire from its ignition, hour by hour, and gives the time at which it arrives everywhere.
+
+```bash
+fastwildfire -key $API_KEY -sim -dem dem.tif -lu landcover.tif -ignition start.tif -spread 6 \
+  -spreadweather weather.csv -spreadfastwind \
+  -crowns -canopy base.tif density.tif height.tif -embers 30 \
+  -arrivalout arrival.tif -flameout flame.tif -crownout crown.tif -shareout share.tif
+```
+
+`weather.csv` has a row for every moment. Without it the wind and temperature are constant, or those of `-forecast`.
+
+```
+hours,wind,from,temperature,humidity
+0,12,55,28,12
+1,14,50,27,10
+```
+
+| Option | What it does |
+| :--- | :--- |
+| `-spreadweather` | Wind at 10 m (m/s), the direction it comes from (degrees), temperature (°C) and humidity (%) over time |
+| `-spreadfastwind` | FastWind blows the wind over the hills, once for every 5 degrees of direction |
+| `-spreadwind` | Wind maps that exist already: towards the east, towards the north, and their height above the ground |
+| `-crowns` | The crowns of trees burn where the fire below them is intense enough. `-canopy` gives the height of their base (m), their density (kg/m³) and the height of the trees (m) |
+| `-embers` | Embers per burned hectare that still glow when they land. 30 gave the best result on the Tubbs fire of 2017, and 20 to 100 are almost as good |
+| `-emberruns` | How often the fire is repeated with other embers (20). The arrival is that of the middle run, and `-shareout` gives the share of the runs in which a cell burns |
+
+How well this works is in `validation/results/wildfire/README.md`.
+
 ---
 
 ## Fire Physical Processes & Risk Saturation

@@ -1,0 +1,39 @@
+{
+ "case": "multihazard/02_where_debris_went",
+ "status": "pass",
+ "finding": "The debris finds 68% of the mapped paths. It also goes further down the rivers than was mapped as landslide: there the mappers drew a flash flood, with the same mud in it.",
+ "checks": [
+  {
+   "name": "mapped paths and deposits that the model reaches",
+   "model": 68.48184818481849,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "overlap with the mapped landslides (CSI)",
+   "model": 0.4464353268906696,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "the same by chance",
+   "model": 0.07787298460913543,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "modelled area over mapped area",
+   "model": 1.6067931077228215,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

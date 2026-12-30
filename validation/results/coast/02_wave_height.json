@@ -1,0 +1,23 @@
+{
+ "case": "coast/02_wave_height",
+ "status": "partly",
+ "finding": "Waves lose height on their way, with 25 cells to a wave, the short ones most. Close to the shore this matters little. For a wide bay use smaller cells or start the waves nearer to the coast.",
+ "checks": [
+  {
+   "name": "height lost over ten wave lengths, waves of 12 s",
+   "model": 16.255540060344863,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": false
+  },
+  {
+   "name": "height lost over ten wave lengths, waves of 6 s",
+   "model": 17.331666279406843,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 20 %",
+   "ok": true
+  }
+ ]
+}

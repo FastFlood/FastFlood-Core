@@ -1,0 +1,23 @@
+{
+ "case": "heat/02_canyon_sky",
+ "status": "pass",
+ "finding": "FastHazard gives the part of the sky dome that can be seen, and that part is right. Heat models often use another sky view factor, weighted for the radiation on flat ground. That one is up to 0.2 higher in streets.",
+ "checks": [
+  {
+   "name": "largest difference with the visible part of the sky",
+   "model": 0.03635879562031054,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.05",
+   "ok": true
+  },
+  {
+   "name": "largest difference with the factor weighted for radiation",
+   "model": 0.19192512053438693,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

@@ -207,7 +207,8 @@ void FHRegisterModelPieceTools2()
                 {ParamData("sources_evening","Emission in the evening (dB(A))","Map",true),ParamData("sources_night","Emission at night (dB(A))","Map",true),
                  ParamNumber("receiver_height","Height of the receivers above the ground (m)",4.0,0.0,100.0,"m"),ParamNumber("distance","Longest distance of the propagation (m)",2500.0,10.0,50000.0,"m"),
                  ParamInteger("bounces","Passes: 1 direct only, more with facade reflections",2,1,6),ParamNumber("background","Background level (dB(A))",35.0,0.0,120.0,"dB(A)"),
-                 ParamNumber("temperature","Air temperature (°C)",15.0,-40.0,50.0,"°C"),ParamNumber("humidity","Relative humidity (%)",70.0,0.0,100.0,"%")}}),
+                 ParamNumber("temperature","Air temperature (°C)",15.0,-40.0,50.0,"°C"),ParamNumber("humidity","Relative humidity (%)",70.0,0.0,100.0,"%"),
+                 ParamBool("points","Every source is a point (a machine, a wind turbine), not a piece of a road",false)}}),
         {ToolOutput("level","Map","Sound level (dB(A))"),ToolOutput("lden","Map","Lden (dB(A); with sources for the evening and the night)")},
         [](ToolContext & ctx)
         {
@@ -234,7 +235,7 @@ void FHRegisterModelPieceTools2()
             ctx.Progress(0.05,"Propagation");
             int rc = FastNoiseModel::PropagateNoise(D,copy(bh,0.0f),copy(chm,0.0f),copy(bar,0.0f),G,S,SE,SN,ctx.args.GetNumber("temperature",15.0),ctx.args.GetNumber("humidity",70.0),
                                                     ctx.args.GetNumber("receiver_height",4.0),ctx.args.GetNumber("background",35.0),ctx.args.GetNumber("distance",2500.0),
-                                                    std::max(1,(int)(ctx.args.GetNumber("bounces",2))),out);
+                                                    std::max(1,(int)(ctx.args.GetNumber("bounces",2))),out,ctx.args.GetBool("points",false));
             if(rc != 0 || !out.LDAY) { ctx.error = "The propagation failed"; return false; }
             auto back = [&](const std::shared_ptr<GeoMapf> & x)
             {

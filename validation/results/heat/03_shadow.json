@@ -1,0 +1,31 @@
+{
+ "case": "heat/03_shadow",
+ "status": "pass",
+ "finding": "Shadows have the right length in all seasons.",
+ "checks": [
+  {
+   "name": "length on 21 June",
+   "model": 9.0,
+   "reference": 9.845556251204984,
+   "unit": "m",
+   "limit": "\u00b11.5 m",
+   "ok": true
+  },
+  {
+   "name": "length on 23 September",
+   "model": 23.0,
+   "reference": 23.541512741757643,
+   "unit": "m",
+   "limit": "\u00b11.5 m",
+   "ok": true
+  },
+  {
+   "name": "length on 21 December",
+   "model": 66.0,
+   "reference": 65.78646916849222,
+   "unit": "m",
+   "limit": "\u00b13.28932 m",
+   "ok": true
+  }
+ ]
+}

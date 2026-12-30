@@ -1,0 +1,39 @@
+{
+ "case": "multihazard/03_flash_floods",
+ "status": "fail",
+ "finding": "Water alone reaches 25% of the mapped flash floods. The rivers of that night carried trees, boulders and the mud of thousands of landslides, and rose far above the level of the water alone. This is the case where one hazard at a time falls short.",
+ "checks": [
+  {
+   "name": "overlap with the mapped flash floods (CSI)",
+   "model": 0.21952924726171055,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": false
+  },
+  {
+   "name": "mapped flash floods that the model reaches",
+   "model": 25.28180354267311,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": false
+  },
+  {
+   "name": "the overlap by chance",
+   "model": 0.007856477002207147,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "CSI of FastFlood for the whole south-east, global validation",
+   "model": 0.17,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

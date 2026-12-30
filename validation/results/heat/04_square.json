@@ -1,0 +1,39 @@
+{
+ "case": "heat/04_square",
+ "status": "pass",
+ "finding": "Gustav Adolfs torg, three days in October, July and August. The typical error is 5.7 \u00b0C (bias +0.5 \u00b0C). The research model SOLWEIG reports 3 to 7 \u00b0C for these stations.",
+ "checks": [
+  {
+   "name": "typical error (RMSE)",
+   "model": 5.654087036718367,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "at most 8 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "bias",
+   "model": 0.48006827437571975,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "-5 to 5 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "correlation over the hours",
+   "model": 0.9585238415626849,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.8",
+   "ok": true
+  },
+  {
+   "name": "hours measured",
+   "model": 39.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

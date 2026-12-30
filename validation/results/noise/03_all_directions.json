@@ -1,0 +1,15 @@
+{
+ "case": "noise/03_all_directions",
+ "status": "pass",
+ "finding": "The direction of a road matters little.",
+ "checks": [
+  {
+   "name": "difference between the loudest and the quietest direction, at 200 m",
+   "model": 1.2643540562863436,
+   "reference": null,
+   "unit": "dB",
+   "limit": "at most 2 dB",
+   "ok": true
+  }
+ ]
+}

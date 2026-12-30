@@ -163,6 +163,9 @@ inline float FWRoughnessFromLandUse(int cls, bool buildings_known)
 //and negative for error
 #include "fwturbine.h"
 
+// the momentum relaxation runs by default: it gives the return flow at cliffs that the potential flow does not have
+constexpr int FW_MOMENTUM_ITERATIONS = 50;
+
 inline int FastWind(
         //raw high resolution elevation data in meter
         //must not be 0
@@ -228,8 +231,8 @@ inline int FastWind(
         float ref_roughness_length = 0.25,
         // Von Karman constant for turbulence calculations
         float von_karman_constant = 0.41f,
-        // MOMENTUM: iterations of the optional post-Poisson simplified momentum relaxation (0 = skip, default)
-        int n_iters_momentum = 0,
+        // MOMENTUM: iterations of the post-Poisson simplified momentum relaxation (0 = skip)
+        int n_iters_momentum = FW_MOMENTUM_ITERATIONS,
         // ROTOR: strength of Roeckle/QUIC-URB-type building cavity + wake zones in the first guess (0 = off, 1 = nominal)
         float rotor_strength = 0.5f,
         // URBAN: multiplier on the Macdonald displacement-height effect (0 = off, 1 = nominal)
@@ -2256,7 +2259,7 @@ inline int FastWind(
      }
 
     // ------------------------------------------------------------------------------------------------
-    // MOMENTUM-SIMPLE (optional, n_iters_momentum > 0):
+    // MOMENTUM-SIMPLE (n_iters_momentum > 0):
     //   Runs on each outer pass proj_pass = 0 .. n_simple_outer - 1, followed by the next pass's
     //   incremental mass-consistency Poisson projection.
     // ------------------------------------------------------------------------------------------------

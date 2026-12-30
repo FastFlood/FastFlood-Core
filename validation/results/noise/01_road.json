@@ -1,0 +1,23 @@
+{
+ "case": "noise/01_road",
+ "status": "pass",
+ "finding": "The noise of a road fades as it should.",
+ "checks": [
+  {
+   "name": "from 50 to 200 m",
+   "model": -7.4484710693359375,
+   "reference": -7.302742782773066,
+   "unit": "dB",
+   "limit": "\u00b11 dB",
+   "ok": true
+  },
+  {
+   "name": "from 50 to 800 m",
+   "model": -17.633102416992188,
+   "reference": -18.100531895601108,
+   "unit": "dB",
+   "limit": "\u00b12 dB",
+   "ok": true
+  }
+ ]
+}

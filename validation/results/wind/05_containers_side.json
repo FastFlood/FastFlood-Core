@@ -1,0 +1,39 @@
+{
+ "case": "wind/05_containers_side",
+ "status": "partly",
+ "finding": "With the wind along the rows most of the flow goes through the lanes. The speed is on average 0.19 of the free wind too low, and 60% of the points are within 25%.",
+ "checks": [
+  {
+   "name": "correlation of the speed",
+   "model": 0.7549474985320707,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.7",
+   "ok": true
+  },
+  {
+   "name": "points within 25%",
+   "model": 59.758551307847085,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 50 %",
+   "ok": true
+  },
+  {
+   "name": "bias, as part of the free wind",
+   "model": -0.19315742730805785,
+   "reference": null,
+   "unit": "",
+   "limit": "-0.15 to 0.15",
+   "ok": false
+  },
+  {
+   "name": "points measured",
+   "model": 994.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

@@ -104,8 +104,8 @@ inline void AddCLWindOptions(ArgParser &g_parser)
     g_parser.AddOption("alpha_sq", "Vertical weight ratio multiplier", 1, {"FLOAT"}, {"default: 0.1"}, false);
     g_parser.AddOption("layers_z", "Heights of the vertical model layers (comma separated, increasing), e.g. 1,2,3,5,10,20,50,100,500", 1, {"STRING"}, {"comma separated layer heights in meters"}, false);
     g_parser.AddOption("layers_sc", "Horizontal coarsening per layer relative to the layer below, only 1 or 3 (comma separated, same count as layers_z, first must be 1). Default: 1 for layers up to 10 m, 3 above", 1, {"STRING"}, {"comma separated scale factors (1 or 3)"}, false);
-    g_parser.AddOption("momentum", "Enable the post-Poisson simplified momentum relaxation (off by default; 50 iterations unless -n_iters_momentum is given)", 0, {}, {}, false);
-    g_parser.AddOption("n_iters_momentum", "Iterations of the momentum relaxation (0 = off; setting a value > 0 also enables it)", 1, {"INT"}, {"default: 0 (50 with -momentum)"}, false);
+    g_parser.AddOption("momentum", "The simplified momentum relaxation after the potential flow: the return flow at cliffs and behind steep slopes. On by default; -n_iters_momentum 0 leaves it out, which is faster", 0, {}, {}, false);
+    g_parser.AddOption("n_iters_momentum", "Iterations of the momentum relaxation (0 = off)", 1, {"INT"}, {"default: 50"}, false);
     g_parser.AddOption("rotor_strength", "Strength of building cavity/wake rotors (0 = off, 1 = nominal Roeckle)", 1, {"FLOAT"}, {"default: 0.5"}, false);
     g_parser.AddOption("urban_displacement", "Multiplier on the urban displacement-height effect (0 = off)", 1, {"FLOAT"}, {"default: 1.0"}, false);
     g_parser.AddOption("urban_canopy", "Multiplier on the urban canopy profile below roof height (0 = off)", 1, {"FLOAT"}, {"default: 1.0"}, false);

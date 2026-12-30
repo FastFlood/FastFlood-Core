@@ -1,0 +1,31 @@
+{
+ "case": "hail/06_roof_damage",
+ "status": "pass",
+ "finding": "In the tests most roofs broke with stones of 3.8 to 5.1 cm. Damage starts just below that range and reaches half at its upper end.",
+ "checks": [
+  {
+   "name": "size with 5% damage",
+   "model": 3.656270174044179,
+   "reference": null,
+   "unit": "cm",
+   "limit": "2.5 to 3.8 cm",
+   "ok": true
+  },
+  {
+   "name": "size with 50% damage",
+   "model": 5.09267947411611,
+   "reference": null,
+   "unit": "cm",
+   "limit": "3.8 to 6.4 cm",
+   "ok": true
+  },
+  {
+   "name": "damage never falls with size",
+   "model": 0.0,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0",
+   "ok": true
+  }
+ ]
+}

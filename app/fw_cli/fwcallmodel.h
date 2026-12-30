@@ -162,7 +162,7 @@ inline int FWCallModel(FWInputs &input, bool output_test = false)
         input.wake_diffusion_rate.value_or(0.25f),
         input.alpha_sq.value_or(0.1f),
         0.25f, 0.41f,
-        input.n_iters_momentum.value_or(0),   // momentum step off unless -momentum / -n_iters_momentum
+        input.n_iters_momentum.value_or(FW_MOMENTUM_ITERATIONS),   // on unless -n_iters_momentum 0
         input.rotor_strength.value_or(0.5f),
         input.urban_displacement.value_or(1.0f),
         input.urban_canopy.value_or(1.0f),

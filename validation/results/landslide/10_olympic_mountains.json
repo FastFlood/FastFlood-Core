@@ -1,0 +1,47 @@
+{
+ "case": "landslide/10_olympic_mountains",
+ "status": "pass",
+ "finding": "The small slides pick up the wet bed and follow the streams, nearly to where the real ones stopped. They take about half of the debris from the bed that was measured. The share of the stress that erodes, 0.1, was chosen with this place in view. It gives a few centimetres per second, as in the flume of the USGS and at Illgraben.",
+ "checks": [
+  {
+   "name": "mapped ground that the model reaches, within a cell",
+   "model": 89.95726495726495,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "model within a cell of the mapped ground",
+   "model": 80.86680761099366,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "overlap with the mapped ground (CSI)",
+   "model": 0.36750483558994196,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "volume of the slides",
+   "model": 8246.309369802475,
+   "reference": null,
+   "unit": "m\u00b3",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "debris from the bed",
+   "model": 17547.269776882604,
+   "reference": 33725.0,
+   "unit": "m\u00b3",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

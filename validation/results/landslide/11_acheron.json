@@ -1,0 +1,71 @@
+{
+ "case": "landslide/11_acheron",
+ "status": "pass",
+ "finding": "The avalanche hits the other side of the valley, turns and follows the valley, as the real one did about 1100 years ago. This is the standard material of a wet landslide, with no number changed. The standard dry rock avalanche stops after a quarter of the way. So the material was chosen on this event: ground full of water carried part of the weight.",
+ "checks": [
+  {
+   "name": "mapped ground that the model reaches",
+   "model": 89.49044585987261,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "overlap with the mapped ground (CSI)",
+   "model": 0.6012247307068024,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "distance that the debris runs",
+   "model": 2609.612720470981,
+   "reference": 2846.7010468042695,
+   "unit": "m",
+   "limit": "\u00b120%",
+   "ok": true
+  },
+  {
+   "name": "highest speed",
+   "model": 52.919578552246094,
+   "reference": null,
+   "unit": "m/s",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "overlap of the deposits deeper than 1 m (CSI)",
+   "model": 0.5884718498659517,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "overlap with a dry material, the standard rock avalanche (CSI)",
+   "model": 0.2379244885045349,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "distance with the dry material",
+   "model": 673.3234657842752,
+   "reference": 2846.7010468042695,
+   "unit": "m",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "volume of the slide",
+   "model": 6366036.4840826485,
+   "reference": null,
+   "unit": "m\u00b3",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

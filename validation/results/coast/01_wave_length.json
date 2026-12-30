@@ -1,0 +1,23 @@
+{
+ "case": "coast/01_wave_length",
+ "status": "pass",
+ "finding": "The length of the waves is right, also for short waves that do not feel the whole depth. Plain flood models get these wrong.",
+ "checks": [
+  {
+   "name": "largest error of the length, waves of 8 s and longer",
+   "model": 3.4285714285714253,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  },
+  {
+   "name": "largest error, waves of 5 and 6 s",
+   "model": 4.0000000000000036,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  }
+ ]
+}

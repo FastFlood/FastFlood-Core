@@ -1537,6 +1537,16 @@ void FHShell::DrawResultCard()
         }
         if(sim) ImGui::SameLine(0,4.0f * s);
     }
+    //the runs of this model next to each other, when there are more
+    {
+        size_t same = 0;
+        for(const auto & o : GetToolRunManager().Runs()) if(o->tool_id == tool_id && o->State() == ToolRunState::Done) same++;
+        if(same > 1)
+        {
+            FHChipSameLine(4.0f * s,"mm Scenarios");
+            if(FHChip(ICON_LC_GIT_COMPARE_ARROWS "  Scenarios",false,"This run next to the other runs of the model: a slider between them, and what it means in numbers")) ShowDrawer(Drawer::Scenarios);
+        }
+    }
     //a dynamic run that wrote its frames (history.json in its folder): play it on the map, and from there an animation
     {
         std::string hist;
@@ -1551,7 +1561,7 @@ void FHShell::DrawResultCard()
         }
         if(!hist.empty())
         {
-            if(!first_layer.empty()) ImGui::SameLine(0,4.0f * s);
+            if(!first_layer.empty()) FHChipSameLine(4.0f * s,"mm Play");
             if(FHChip(ICON_LC_PLAY "  Play",false,"The frames of the run on the map, with a player; from there an animation (GIF, MP4)"))
             {
                 std::string rep;

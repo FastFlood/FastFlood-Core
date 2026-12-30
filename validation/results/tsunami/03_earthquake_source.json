@@ -1,0 +1,23 @@
+{
+ "case": "tsunami/03_earthquake_source",
+ "status": "pass",
+ "finding": "The rise and fall of the sea floor agree with the published check values.",
+ "checks": [
+  {
+   "name": "rise by sideways slip, part of the slip",
+   "model": -0.0027471251475849464,
+   "reference": -0.002747,
+   "unit": "",
+   "limit": "\u00b10.0006",
+   "ok": true
+  },
+  {
+   "name": "rise by upward slip, part of the slip",
+   "model": -0.03563562271877532,
+   "reference": -0.03564,
+   "unit": "",
+   "limit": "\u00b10.002",
+   "ok": true
+  }
+ ]
+}

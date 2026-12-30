@@ -1,0 +1,31 @@
+{
+ "case": "noise/04_barrier",
+ "status": "pass",
+ "finding": "The screening depends on where the wall stands on the grid. With an even number of cells between road and wall it is 7 dB, with an odd number 7 dB, where Maekawa's rule gives 7 dB. Some of the 16 directions step over two cells at a time and miss a wall of one cell. Checking the cells in between would close the gap.",
+ "checks": [
+  {
+   "name": "wall of 4 m, 40 m from the road",
+   "model": 7.9594573974609375,
+   "reference": 7.659657726380358,
+   "unit": "dB",
+   "limit": "\u00b13 dB",
+   "ok": true
+  },
+  {
+   "name": "the same wall at 30 m",
+   "model": 9.06915283203125,
+   "reference": 8.47514220000116,
+   "unit": "dB",
+   "limit": "\u00b13 dB",
+   "ok": true
+  },
+  {
+   "name": "largest jump when the wall moves by one cell",
+   "model": 1.598236083984375,
+   "reference": null,
+   "unit": "dB",
+   "limit": "at most 3 dB",
+   "ok": true
+  }
+ ]
+}

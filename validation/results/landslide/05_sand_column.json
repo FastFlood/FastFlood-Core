@@ -1,0 +1,23 @@
+{
+ "case": "landslide/05_sand_column",
+ "status": "pass",
+ "finding": "Low piles spread as in the laboratory. The grains hold each other, so they push the sand out with about half of the force of water (Jaky 1944). The spread in the model depends on the friction angle, here 31\u00b0. In the laboratory it did not.",
+ "checks": [
+  {
+   "name": "mean error for low columns (height up to 1.5 times the width)",
+   "model": 6.0185185185185155,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 20 %",
+   "ok": true
+  },
+  {
+   "name": "error for the highest column",
+   "model": -8.277987853256919,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

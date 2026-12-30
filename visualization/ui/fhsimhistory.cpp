@@ -24,6 +24,10 @@
 #include "misc/cpp/imgui_stdlib.h"
 #include "fhpanelsshared.h"
 #include "fhanimexport.h"
+#include "fhtimeline.h"
+#include "../fhgisutil.h"
+#include "../../geospatial/geocoordtransform.h"
+#include "../uiscripthost.h"
 #include "../../util/media/fhffmpeg.h"
 #include <nlohmann/json.hpp>
 #include <filesystem>
@@ -43,7 +47,35 @@ struct FHSimArchive
     std::vector<std::vector<std::string>> files;    // [frame][map]
     std::string terrain;                            // the terrain under the frames (a file in dir), or empty
     bool terrain_shown = false;
+    std::vector<fhalg::HistoryCurve> curves;        // the numbers that go with the frames (the rain and wind of a storm)
+    std::vector<fhalg::HistoryEvent> events;        // what happened (a slope that failed), where and when
 };
+
+// the curves and events of history.json (algorithms/animation/animation.h writes them); wrong ones are left out
+static void FHReadTimeline(const nlohmann::json & j, FHSimArchive & a)
+{
+    for(const auto & k : j.value("curves",nlohmann::json::array()))
+    {
+        fhalg::HistoryCurve c;
+        c.name = k.value("name",std::string());
+        c.unit = k.value("unit",std::string());
+        c.steps = k.value("steps",false);
+        c.times = k.value("times",std::vector<double>());
+        c.values = k.value("values",std::vector<double>());
+        if(!c.times.empty() && c.times.size() == c.values.size()) a.curves.push_back(c);
+    }
+    for(const auto & k : j.value("events",nlohmann::json::array()))
+        a.events.push_back({k.value("t",0.0),k.value("x",0.0),k.value("y",0.0),k.value("kind",std::string()),k.value("text",std::string())});
+}
+
+// shows a place of a map (its coordinates), about 1.5 km around it
+static void FHShowPlace(GeoMapf & map, double x, double y)
+{
+    double lon = x, lat = y;
+    if(!fhgis::Geographic(&map)) GeoCoordTransformer::GetCoordTransformerSP(map.GetProjection(),GeoProjection::GetFromEPSG(4326))->Transform(1,&lon,&lat);
+    double d = 0.0075;
+    if(GetUIScriptHost().zoom_to) GetUIScriptHost().zoom_to(BoundingBox(lon - d,lon + d,lat + d,lat - d));
+}
 
 // the frame closest to a time (seconds)
 static size_t FHNearestFrame(const std::vector<double> & times, double t)
@@ -443,6 +475,7 @@ bool FHShell::OpenSimHistory(const std::string & path, std::string & report)
     {
         a->files.push_back(f.get<std::vector<std::string>>());
     }
+    try { FHReadTimeline(j,*a); } catch(const nlohmann::json::exception &) { a->curves.clear(); a->events.clear(); }
     if(a->times.empty() || a->files.size() != a->times.size() || a->maps.empty())
     {
         report = "The saved history has no frames";
@@ -524,7 +557,7 @@ void FHShell::DrawArchivePlayer()
     if(ExportHidesPanels()) return;
     ImGuiIO & io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f,io.DisplaySize.y - 120.0f * s),ImGuiCond_Appearing,ImVec2(0.5f,1.0f));
-    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(560.0f * s,0.0f)),ImGuiCond_Appearing);
+    ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(560.0f * s,0.0f)),ImGuiCond_Always);          // (as high as its content)
     bool open = true;
     if(ImGui::Begin(ICON_LC_HISTORY "  Saved simulation###simarchive",&open,ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings))
     {
@@ -551,6 +584,37 @@ void FHShell::DrawArchivePlayer()
         if(ImGui::SliderFloat("##atime",&hv,(float)(a.times.front() / 3600.0),(float)(a.times.back() / 3600.0),"%.2f h"))
         {
             m_ArchiveFrame = (int)(FHNearestFrame(a.times,hv * 3600.0));
+        }
+        // the storm over the frames, and what happened in it
+        if(!a.curves.empty() || !a.events.empty())
+        {
+            double now = a.times[(size_t)(m_ArchiveFrame)];
+            if(FHTimelineStrip("##storm",a.curves,a.events,a.times.front(),a.times.back(),now,72.0f * s))
+            {
+                m_ArchiveFrame = (int)(FHNearestFrame(a.times,now));
+                m_ArchivePlay = false;
+            }
+        }
+        if(!a.events.empty() && ImGui::TreeNodeEx("##events",ImGuiTreeNodeFlags_SpanAvailWidth,"What happened (%d)",(int)(a.events.size())))
+        {
+            if(ImGui::BeginChild("##eventlist",ImVec2(0,3.5f * ImGui::GetTextLineHeightWithSpacing())))
+            {
+                for(size_t i = 0; i < a.events.size(); i++)
+                {
+                    const fhalg::HistoryEvent & e = a.events[i];
+                    int m = (int)(e.t / 60.0);
+                    char line[256];
+                    std::snprintf(line,sizeof(line),"%d:%02d h   %s##%d",m / 60,m % 60,e.text.c_str(),(int)(i));
+                    if(ImGui::Selectable(line,false))
+                    {
+                        m_ArchiveFrame = (int)(FHNearestFrame(a.times,e.t));
+                        m_ArchivePlay = false;
+                        if(m_ArchiveFrameMap) FHShowPlace(*m_ArchiveFrameMap,e.x,e.y);
+                    }
+                }
+            }
+            ImGui::EndChild();
+            ImGui::TreePop();
         }
         ImGui::TextColored(c.text_secondary,"Frame %d of %d",m_ArchiveFrame + 1,(int)(a.times.size()));
         ImGui::SameLine();

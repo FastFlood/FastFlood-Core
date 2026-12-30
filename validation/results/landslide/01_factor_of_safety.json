@@ -1,0 +1,39 @@
+{
+ "case": "landslide/01_factor_of_safety",
+ "status": "pass",
+ "finding": "Weight, friction, cohesion and water add up as in the textbook. Until December 2026 cohesion counted 9.8 times too much in this tool and the water added weight twice; both are repaired.",
+ "checks": [
+  {
+   "name": "largest error, dry soil without cohesion",
+   "model": 0.00020611028470618464,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 3 %",
+   "ok": true
+  },
+  {
+   "name": "largest error, wet soil without cohesion",
+   "model": 0.00020187398281912294,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  },
+  {
+   "name": "largest error, dry soil with cohesion",
+   "model": 0.00018532698260464997,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  },
+  {
+   "name": "factor of safety of a dry slope of 30\u00b0 with 5 kPa",
+   "model": 1.5182578563690186,
+   "reference": 1.5182553800403558,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

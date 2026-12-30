@@ -53,6 +53,7 @@ add_executable(
   test_scenariolink.cc
   test_compute.cc
   test_simulation.cc
+  test_rasterflow.cc
   test_multiphase.cc
   test_multiphase_maps.cc
   test_multiphase_gpu.cc

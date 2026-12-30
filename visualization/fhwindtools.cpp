@@ -111,7 +111,7 @@ void FHRegisterWindTools()
     adv(ParamNumber("deficit_angle","Strength of the critical shadowing angle",1.0,0.0,5.0));
     adv(ParamNumber("wake_diffusion","Wake expansion rate",0.25,0.0,2.0));
     adv(ParamNumber("vertical_weight","Weight of the vertical against the horizontal adjustment (alpha squared)",0.1,0.0001,1000.0));
-    adv(ParamInteger("momentum_iterations","Iterations of the simplified momentum relaxation after the flow (0: off)",0,0,1000));
+    adv(ParamInteger("momentum_iterations","Iterations of the simplified momentum relaxation after the flow: the return flow at cliffs and behind steep slopes (0: off, faster)",FW_MOMENTUM_ITERATIONS,0,1000));
     adv(ParamNumber("rotor","Strength of the cavities and wakes of buildings (0: off, 1: nominal)",0.5,0.0,2.0));
     adv(ParamNumber("urban_displacement","Displacement of the wind over built areas (0: off, 1: nominal)",1.0,0.0,2.0));
     adv(ParamNumber("urban_canopy","Attenuation of the wind below the roofs (0: off, 1: nominal)",1.0,0.0,2.0));
@@ -178,7 +178,7 @@ void FHRegisterWindTools()
                            (int)(ctx.args.GetNumber("flow_iterations",250)),(int)(ctx.args.GetNumber("turbulence_iterations",3)),
                            (float)(ctx.args.GetNumber("deficit",0.4)),(float)(ctx.args.GetNumber("deficit_angle",1.0)),
                            (float)(ctx.args.GetNumber("wake_diffusion",0.25)),(float)(ctx.args.GetNumber("vertical_weight",0.1)),
-                           0.25f,0.41f,(int)(ctx.args.GetNumber("momentum_iterations",0)),(float)(ctx.args.GetNumber("rotor",0.5)),
+                           0.25f,0.41f,(int)(ctx.args.GetNumber("momentum_iterations",FW_MOMENTUM_ITERATIONS)),(float)(ctx.args.GetNumber("rotor",0.5)),
                            (float)(ctx.args.GetNumber("urban_displacement",1.0)),(float)(ctx.args.GetNumber("urban_canopy",1.0)),
                            (float)(ctx.args.GetNumber("urban_radius",100.0)),nullptr,(int)(ctx.args.GetNumber("multigrid_levels",3)),0);
         }catch(const std::exception & e)

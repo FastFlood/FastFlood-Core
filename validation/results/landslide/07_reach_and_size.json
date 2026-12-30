@@ -1,0 +1,31 @@
+{
+ "case": "landslide/07_reach_and_size",
+ "status": "pass",
+ "finding": "The drop divided by the length of the path falls with the size of the landslide, close to the line through 204 landslides from all over the world.",
+ "checks": [
+  {
+   "name": "typical factor between model and the line of 204 landslides",
+   "model": 1.237016621053794,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 1.35",
+   "ok": true
+  },
+  {
+   "name": "the largest landslide reaches further than the smallest: ratio of H/L",
+   "model": 0.6478509637335174,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.9",
+   "ok": true
+  },
+  {
+   "name": "median H/L on Dominica",
+   "model": 0.5849567099567099,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

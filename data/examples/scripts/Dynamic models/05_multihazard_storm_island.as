@@ -14,8 +14,9 @@ void main()
     Map slope = TerrainSlope(dem);
     Map canopy = Where(Lt(slope, 35.0), dem * 0.0 + 20.0, dem * 0.0);
 
-    Map depth = Experimental::MultiHazard(dem, "landslides,wind,trees,bodies", 1800, 150, 28, 270,
-                                          canopy: canopy, soil_depth: 1.0, cohesion: 2500, friction_angle: 33, wetness: 0.7,
+    // half an hour of a storm: the rain comes in two bursts, the wind turns from the south-west to the north-west
+    string storm = "0,60,15,230; 5,200,24,245; 12,80,28,270; 18,220,28,285; 25,100,20,300; 30,0,14,310";
+    Map depth = Experimental::MultiHazard(dem, "landslides,wind,trees,bodies", storm: storm, canopy: canopy, soil_depth: 1.0, cohesion: 6500, friction_angle: 33, wetness: 0.7,
                                           infiltration: 150, boulders_per_release: 2, wind_coarsen: 3, frames: 31, folder: O("multihazard_storm"),
                                           paths: O("multihazard_storm_bodies.geojson"));
     DataAdd("Storm: peak flow depth (m)", depth, "Dynamic models");

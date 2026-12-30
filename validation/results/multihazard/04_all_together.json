@@ -1,0 +1,47 @@
+{
+ "case": "multihazard/04_all_together",
+ "status": "partly",
+ "finding": "Together the two hazards overlap 26% with all land that was hit, against 26% for landslides and 5% for floods alone. Where slopes fail was fitted on one half of the area and used on the other. The flood adds little to the landslides, because the debris already runs into the same rivers. With the scars known the overlap is 52%: the paths are good, and the weak spot is where slopes fail.",
+ "checks": [
+  {
+   "name": "overlap of both hazards together (CSI)",
+   "model": 0.2625799909081372,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.25",
+   "ok": true
+  },
+  {
+   "name": "gain over the best single hazard",
+   "model": 1.0294312676209025,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 1.05",
+   "ok": false
+  },
+  {
+   "name": "overlap when the scars are known",
+   "model": 0.516190165005718,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "the overlap by chance",
+   "model": 0.06942577673816681,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "land that was hit",
+   "model": 14.427896839811115,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

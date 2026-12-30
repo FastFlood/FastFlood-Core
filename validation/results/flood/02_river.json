@@ -1,0 +1,23 @@
+{
+ "case": "flood/02_river",
+ "status": "pass",
+ "finding": "The fast method gives the depth of a steady river, over a wide range of discharges.",
+ "checks": [
+  {
+   "name": "depth at 200 m\u00b3/s",
+   "model": 0.8685285747051239,
+   "reference": 0.9082667519037741,
+   "unit": "m",
+   "limit": "\u00b115%",
+   "ok": true
+  },
+  {
+   "name": "largest error of the depth, 50 to 800 m\u00b3/s",
+   "model": 4.719847326253113,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 20 %",
+   "ok": true
+  }
+ ]
+}

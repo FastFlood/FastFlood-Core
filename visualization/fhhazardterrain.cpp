@@ -144,7 +144,7 @@ void FHRegisterHazardTerrainTools()
                     ifa(NewValue(dem,(float)(ctx.args.GetNumber("friction",32.0) * 3.14159265358979 / 180.0))), dens(NewValue(dem,(float)(ctx.args.GetNumber("density",1800.0)))),
                     wh(NewValue(dem,(float)(depth * ctx.args.GetNumber("saturation",0.5)))), pga(NewValue(dem,(float)(ctx.args.GetNumber("pga",0.0))));
                 std::unique_ptr<GeoMapf> d0(dem->GetCopy());
-                std::vector<GeoMapf *> r = AS_SlopeStabilityISS(d0.get(),sd.get(),coh.get(),ifa.get(),dens.get(),wh.get(),pga.get(),1000.0f,false,1.0f,1.0f);
+                std::vector<GeoMapf *> r = AS_SlopeStabilityISS(d0.get(),sd.get(),coh.get(),ifa.get(),dens.get(),wh.get(),SoilWater::Table,pga.get(),1000.0f,false,1.0f,1.0f);
                 if(!r.empty()) { fs.reset(r[0]); for(size_t k = 1; k < r.size(); k++) delete r[k]; }
             }
             //the mapping units

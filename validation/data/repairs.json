@@ -1,0 +1,10 @@
+[
+ {"title": "Noise barrier", "what": "Screening at 40 m (dB)", "case": "noise/04_barrier", "check": "wall of 4 m, 40 m from the road", "before": 12.92},
+ {"title": "One machine", "what": "Sound lost, 50 to 800 m (dB)", "case": "noise/02_single_source", "check": "from 50 to 800 m", "before": -16.74},
+ {"title": "Fire in dry grass", "what": "Speed over Behave", "case": "wildfire/01_spread_rate", "check": "mean speed over the reference, fuels with dry grass", "before": 0.66, "right": 1},
+ {"title": "Fire between directions", "what": "Speed over the right speed", "case": "wildfire/04_wind_directions", "check": "slowest direction over the right speed, wind 8 m/s", "before": 0.60, "right": 1},
+ {"title": "Okushiri 1993", "what": "Measured over modelled height", "case": "tsunami/05_okushiri_1993", "check": "geometric mean of observed over model (Aida's K)", "before": 1.66, "right": 1},
+ {"title": "Safety of a slope", "what": "Factor of safety, 5 kPa", "case": "landslide/01_factor_of_safety", "check": "factor of safety of a dry slope of 30° with 5 kPa", "before": 5.36},
+ {"title": "Hail on roofs", "what": "Size with 5% damage (cm)", "case": "hail/06_roof_damage", "check": "size with 5% damage", "before": 1.26, "right": 3.8},
+ {"title": "Warmer climate", "what": "Extra evaporation (% per °C)", "case": "drought/04_warming", "check": "more evaporation per degree of warming", "before": 5.0, "right": 2.75}
+]

@@ -69,13 +69,13 @@ TEST(FastDroughtTest, PETClimateMultiplier)
     float m_base = FastDrought::ComputePETClimateMultiplier(0.0f, 1.0f);
     EXPECT_FLOAT_EQ(m_base, 1.0f);
 
-    // +2 deg C warming -> ~10% increase in PET (5% per deg C)
+    // +2 deg C warming -> 5.5% increase in PET (2.75% per deg C)
     float m_warm = FastDrought::ComputePETClimateMultiplier(2.0f, 1.0f);
-    EXPECT_NEAR(m_warm, 1.10f, 0.01f);
+    EXPECT_NEAR(m_warm, 1.055f, 0.001f);
 
     // +4 deg C warming and +10% wind speed
     float m_both = FastDrought::ComputePETClimateMultiplier(4.0f, 1.10f);
-    EXPECT_GT(m_both, 1.20f);
+    EXPECT_GT(m_both, 1.12f);
     EXPECT_LE(m_both, 2.50f);
 }
 

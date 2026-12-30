@@ -1,0 +1,31 @@
+{
+ "case": "landslide/06_usgs_flume",
+ "status": "pass",
+ "finding": "The front races down the flume and stops where the debris stopped in the experiments.",
+ "checks": [
+  {
+   "name": "length of the deposit",
+   "model": 11.033697692075734,
+   "reference": 15.9,
+   "unit": "m",
+   "limit": "\u00b140%",
+   "ok": true
+  },
+  {
+   "name": "speed of the front between 32 and 66 m",
+   "model": 10.897882664516327,
+   "reference": null,
+   "unit": "m/s",
+   "limit": "7 to 16 m/s",
+   "ok": true
+  },
+  {
+   "name": "depth of the deposit",
+   "model": 0.5311658382415771,
+   "reference": null,
+   "unit": "m",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

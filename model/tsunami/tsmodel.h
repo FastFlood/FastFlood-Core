@@ -181,8 +181,9 @@ inline void SetupSolver(const ModelGrid & mg, const Settings & st, bool dispersi
 {
     s.p = mp::MPParams();
     s.p.manning = st.manning;
+    s.p.dt_max = 60.0;             // the Courant number sets the step: seconds on a grid of kilometres
     s.p.dispersive = dispersive;
-    s.p.open_boundaries = true;
+    s.p.open_boundaries = s.p.open_sea = true;
     s.p.entrainment = 0.0;
     s.Init(mg.g.nr,mg.g.nc,std::fabs(mg.g.dx),std::fabs(mg.g.dy));
     for(size_t i = 0; i < mg.z.size(); i++)
@@ -190,7 +191,7 @@ inline void SetupSolver(const ModelGrid & mg, const Settings & st, bool dispersi
         if(!std::isfinite(mg.z[i])) { s.active[i] = 0; s.z[i] = 0.0; continue; }
         s.z[i] = mg.z[i];
     }
-    mp::MPFillSea(s,st.level);
+    mp::MPFillSea(s,st.level,-1,true);
 }
 }
 

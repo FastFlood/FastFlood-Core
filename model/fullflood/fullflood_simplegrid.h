@@ -357,6 +357,9 @@ static inline void flow_saintvenantdtandflow(double _dt,float dx, GeoMapf * DEM,
             t = t+dt;
             iter ++;
 
+            // the next pass sets dt again: not before every thread has added it
+            #pragma omp barrier
+
 
         }
 

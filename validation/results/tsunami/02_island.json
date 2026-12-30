@@ -1,0 +1,31 @@
+{
+ "case": "tsunami/02_island",
+ "status": "pass",
+ "finding": "The wave bends around the island and its two halves meet at the back. The heights around the island are close to the laboratory.",
+ "checks": [
+  {
+   "name": "highest run-up at the front, over the depth",
+   "model": 0.10711875367632229,
+   "reference": 0.1,
+   "unit": "",
+   "limit": "\u00b125%",
+   "ok": true
+  },
+  {
+   "name": "run-up at the back",
+   "model": 0.05425352579267195,
+   "reference": 0.0703125,
+   "unit": "",
+   "limit": "\u00b140%",
+   "ok": true
+  },
+  {
+   "name": "mean difference around the island",
+   "model": 24.893475642600734,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 30 %",
+   "ok": true
+  }
+ ]
+}

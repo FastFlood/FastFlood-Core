@@ -1,0 +1,23 @@
+{
+ "case": "landslide/02_rain_and_slope",
+ "status": "pass",
+ "finding": "The water collects down the slope and the soil weakens just as the equations say.",
+ "checks": [
+  {
+   "name": "largest error of the wetness",
+   "model": 0.002268494092500961,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.05",
+   "ok": true
+  },
+  {
+   "name": "largest error of the factor of safety",
+   "model": 0.0013424659703444863,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.05",
+   "ok": true
+  }
+ ]
+}

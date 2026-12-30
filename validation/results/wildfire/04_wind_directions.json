@@ -1,0 +1,23 @@
+{
+ "case": "wildfire/04_wind_directions",
+ "status": "pass",
+ "finding": "On flat land the front should come equally far in every direction. In a strong wind it reaches only 98% of the distance when the wind lies between two of the 16 directions in which the fire can step. The fire then runs with its side forward, and a long ellipse is slow on its side. This makes real fires in strong wind too small.",
+ "checks": [
+  {
+   "name": "slowest direction over the right speed, wind 3 m/s",
+   "model": 0.9517029858140957,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.9",
+   "ok": true
+  },
+  {
+   "name": "slowest direction over the right speed, wind 8 m/s",
+   "model": 0.9833774035871387,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.9",
+   "ok": true
+  }
+ ]
+}

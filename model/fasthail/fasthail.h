@@ -254,23 +254,12 @@ namespace FastHailModel
     inline float computeTorroScale(double effectiveDiameterCm, double ekEffectiveJ)
     {
         if (effectiveDiameterCm < 0.5 || ekEffectiveJ <= 0.05) return 0.0f;
-        // TORRO scale relationship with kinetic energy / effective size
-        // H0: ~0.5-1.0 cm, H1: 1.0-1.5 cm, H2: 1.5-2.0 cm, H3: 2.0-3.0 cm (~4-8 J),
-        // H4: 3.0-4.0 cm (~10-20 J), H5: 4.0-5.0 cm (~20-40 J), H6: 5.0-6.5 cm (~40-80 J),
-        // H7: 6.5-8.0 cm, H8: 8.0-10.0 cm, H9: 10.0-12.5 cm, H10: >12.5 cm
-        double h = 0.0;
-        if (effectiveDiameterCm <= 2.0)
-        {
-            h = (effectiveDiameterCm - 0.5) / 0.5;
-        }
-        else if (effectiveDiameterCm <= 5.0)
-        {
-            h = 3.0 + (effectiveDiameterCm - 2.0) * (2.0 / 3.0);
-        }
-        else
-        {
-            h = 5.0 + (effectiveDiameterCm - 5.0) * (5.0 / 7.5);
-        }
+        // the middle (cm) of the typical diameters of H0 to H10: 0.5, 0.5-1.5, 1-2, 2-3, 2.5-4, 3-5, 4-6, 5-7.5, 6-9, 7.5-10 and
+        // above 10 cm; linear in between
+        static constexpr double middle[] = {0.5, 1.0, 1.5, 2.5, 3.25, 4.0, 5.0, 6.25, 7.5, 8.75, 10.0};
+        int k = 0;
+        while (k < 9 && effectiveDiameterCm > middle[k + 1]) k++;
+        double h = k + (effectiveDiameterCm - middle[k]) / (middle[k + 1] - middle[k]);
         return static_cast<float>(std::clamp(h, 0.0, 10.0));
     }
 
@@ -286,7 +275,8 @@ namespace FastHailModel
         double x_ie = std::max(0.0, (impactEnergyEffectiveJM2 - 30.0) / 1400.0);
         double d_ie = 1.0 - std::exp(-std::pow(x_ie, 1.45));
 
-        double dmg = 0.6 * d_ke + 0.4 * d_ie;
+        // the energy of the whole storm only adds to the damage of stones that are large enough to break something
+        double dmg = d_ke * (0.6 + 0.4 * d_ie);
         return static_cast<float>(std::clamp(dmg, 0.0, 1.0));
     }
 

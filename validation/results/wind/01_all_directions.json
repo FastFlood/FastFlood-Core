@@ -1,0 +1,23 @@
+{
+ "case": "wind/01_all_directions",
+ "status": "pass",
+ "finding": "Flat land gives an even wind for every direction, also across the grid. An earlier version went wrong here.",
+ "checks": [
+  {
+   "name": "largest difference within one map",
+   "model": 0.0,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  },
+  {
+   "name": "largest difference between directions",
+   "model": 0.0,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  }
+ ]
+}

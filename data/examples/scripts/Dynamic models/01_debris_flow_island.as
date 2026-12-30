@@ -21,7 +21,7 @@ void main()
     Print("Released " + int(Total(release) * cell) + " m3 at " + int(dem[rr, cc]) + " m");
 
     // the run: 5 minutes, 1 m of erodible bed, frames every 15 s
-    Map depth = SimulateDebrisFlow(dem, release, material: "debris flow", entrainment: 0.002, erodible_depth: 1.0,
+    Map depth = SimulateDebrisFlow(dem, release, material: "debris flow", erosion: 0.1, erodible_depth: 1.0,
                                    duration: 300, frames: 21, folder: O("debris_flow_island"));
     DataAdd("Debris flow: peak depth (m)", depth, "Dynamic models");
     MapShow("Debris flow: peak depth (m)");

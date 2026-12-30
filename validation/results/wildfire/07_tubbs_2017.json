@@ -1,0 +1,87 @@
+{
+ "case": "wildfire/07_tubbs_2017",
+ "status": "pass",
+ "finding": "The night fire that ran into Santa Rosa on 9 October 2017. The modelled fire overlaps the area that the satellite saw for 56%, and for 11% when it only runs along the ground. With the wind of FastWind over the hills the overlap is 60%, and 17% of the modelled fire lies outside the real one, was 14%. The front is 23 km from the start, where the satellite saw it at 18 km. This fire was used to choose the number of embers, so it is no independent test. The Thomas fire is. The model lets embers fly over the city to the hills behind it, and it does not burn the houses.",
+ "checks": [
+  {
+   "name": "overlap of the two areas (CSI)",
+   "model": 0.5555923010781136,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "overlap with the wind of FastWind (CSI)",
+   "model": 0.5985313284801475,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": true
+  },
+  {
+   "name": "modelled area over observed area",
+   "model": 0.7056349263906012,
+   "reference": null,
+   "unit": "",
+   "limit": "0.5 to 2",
+   "ok": true
+  },
+  {
+   "name": "distance of the front",
+   "model": 22.918870359359506,
+   "reference": 18.086503265344284,
+   "unit": "km",
+   "limit": "\u00b135%",
+   "ok": true
+  },
+  {
+   "name": "overlap of a fire along the ground only (CSI)",
+   "model": 0.10555355210962857,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "burned area that the model finds",
+   "model": 60.91812314163464,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "modelled area that did not burn",
+   "model": 13.66906474820144,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "burned area that the model finds with FastWind",
+   "model": 68.27181086373196,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "modelled area that did not burn with FastWind",
+   "model": 17.082837891399127,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "area seen by the satellite",
+   "model": 99.2808,
+   "reference": null,
+   "unit": "km\u00b2",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

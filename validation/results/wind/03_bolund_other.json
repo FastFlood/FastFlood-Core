@@ -1,0 +1,143 @@
+{
+ "case": "wind/03_bolund_other",
+ "status": "pass",
+ "finding": "Over all four directions of the blind test the mean error is 19%, and 24% without the step for the momentum. The linear models had 21% and the RANS models 14%. The step helps when the wind meets the cliff. From the gentle side (90\u00b0) FastWind is better without it.",
+ "checks": [
+  {
+   "name": "mean error of the speed-up, standard",
+   "model": 18.62269562314886,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 25 %",
+   "ok": true
+  },
+  {
+   "name": "mean error of the speed-up, without momentum",
+   "model": 24.297857561517365,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 30 %",
+   "ok": true
+  },
+  {
+   "name": "correlation over all masts and heights, standard",
+   "model": 0.732830579223671,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 90\u00b0, standard",
+   "model": 20.69016750751175,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 255\u00b0, standard",
+   "model": 17.87950025817234,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 270\u00b0, standard",
+   "model": 18.539286799163754,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 239\u00b0, standard",
+   "model": 17.381827927747604,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "correlation over all masts and heights, without momentum",
+   "model": 0.4757114519191916,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 90\u00b0, without momentum",
+   "model": 13.94481001899035,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 255\u00b0, without momentum",
+   "model": 28.01535804744167,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 270\u00b0, without momentum",
+   "model": 26.85231057759693,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 239\u00b0, without momentum",
+   "model": 28.378951602040516,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "RANS, best, in the blind test",
+   "model": 10.2,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "RANS, mean, in the blind test",
+   "model": 13.6,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "LES, mean, in the blind test",
+   "model": 16.0,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "linear, best, in the blind test",
+   "model": 18.5,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "linear, mean, in the blind test",
+   "model": 21.0,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

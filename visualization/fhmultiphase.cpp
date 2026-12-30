@@ -20,6 +20,16 @@ namespace
 {
 using namespace fhgis;
 
+// the properties of the solids that can be a map: the name of the input, and what it is
+struct PropertyInput { mp::MPProperty property; const char * name; const char * what; };
+const PropertyInput PROPERTY_MAPS[] = {
+    {mp::MP_MU,"friction_map","Basal friction angle per cell, degrees"},
+    {mp::MP_COHESION,"cohesion_map","Cohesion per cell, Pa"},
+    {mp::MP_SIZE,"grain_size_map","Mean size of the larger grains per cell, m"},
+    {mp::MP_FINES,"fines_map","Share of clay and silt in the solids per cell, 0 to 1"},
+    {mp::MP_DENSITY,"density_map","Density of the solids per cell, kg/m3"},
+    {mp::MP_BROKEN,"broken_map","How far the material is broken up per cell: 0 a block, 1 loose"}};
+
 std::vector<std::string> MaterialNames()
 {
     std::vector<std::string> v;
@@ -39,21 +49,39 @@ std::vector<ToolParam> MaterialParams(const std::string & def)
     sf.label = "Solid fraction"; sf.group = "Main/Material"; v.push_back(sf);
     ToolParam fa = ParamNumber("friction_angle","Basal friction angle, degrees (-1: of the material)",-1.0,-1.0,60.0,"degrees");
     fa.label = "Friction angle"; fa.group = "Main/Material"; v.push_back(fa);
-    ToolParam gs = ParamNumber("grain_size","Grain size for the rheology mu(I), m (-1: of the material)",-1.0,-1.0,5.0,"m");
-    gs.group = "Material"; v.push_back(adv(gs));
-    ToolParam co = ParamNumber("cohesion","Cohesion, Pa (-1: of the material)",-1.0,-1.0,1e6,"Pa");
-    co.group = "Material"; v.push_back(adv(co));
+    auto more = [&](ToolParam p, const char * group = "Material") { p.group = group; v.push_back(adv(p)); };
+    ToolParam fi = ParamNumber("fines","Share of clay and silt in the solids, 0 to 1 (-1: of the material). They make the water heavier and thicker, so mud runs further",-1.0,-1.0,1.0);
+    fi.label = "Clay and silt"; fi.group = "Main/Material"; v.push_back(fi);
+    more(ParamNumber("grain_size","Mean size of the larger grains, m (-1: of the material): sets the drag between water and solids, the friction at speed and the drag over the bed",-1.0,-1.0,20.0,"m"));
+    more(ParamNumber("fine_size","Mean size of the clay and silt, m (-1: of the material): 0.000002 clay, 0.00002 silt",-1.0,-1.0,0.001,"m"));
+    more(ParamNumber("solid_density","Density of the solids, kg/m3",2650.0,1000.0,8000.0,"kg/m3"));
+    more(ParamNumber("cohesion","Cohesion, Pa, on top of the yield stress of the clay and silt (-1: of the material)",-1.0,-1.0,1e6,"Pa"));
     ToolParam pp = ParamNumber("pore_pressure","Pore pressure of the released material relative to hydrostatic: 1 saturated, above 1 towards liquefaction, 0 dry (-1: of the material)",-1.0,-1.0,3.0);
     pp.label = "Pore pressure"; pp.group = "Main/Material"; v.push_back(pp);
-    ToolParam pd = ParamNumber("pore_diffusivity","How fast the pore pressure returns to hydrostatic, m2/s (-1: of the material)",-1.0,-1.0,10.0,"m2/s");
-    pd.group = "Material"; v.push_back(adv(pd));
+    more(ParamNumber("pore_diffusivity","How fast the excess pore pressure leaks away, m2/s (-1: from the permeability of the grains)",-1.0,-1.0,1e6,"m2/s"));
+    more(ParamNumber("viscosity","Viscosity of the mud, Pa s (-1: from the grains)",-1.0,-1.0,1e6,"Pa s"));
+    more(ParamNumber("yield_stress","Yield stress of the mud, Pa (-1: from the clay and silt)",-1.0,-1.0,1e6,"Pa"));
+    more(ParamBool("viscous","The viscous stresses along the flow (Pudasaini 2012)",true));
+    more(ParamBool("grain_drag","The solids scrape over a bed as rough as they are: a drag with the square of their speed, from the grain size",true));
     ToolParam di = ParamNumber("dilatancy","Dilatancy: loose material that shears raises its pore pressure (0: off)",0.0,0.0,100.0);
     di.group = "Material"; v.push_back(adv(di));
+    ToolParam ep = ParamBool("earth_pressure","The grains hold each other, so the material pushes sideways with 1 - sin(friction angle) of its weight (Jaky 1944). Off: as a fluid",true);
+    ep.group = "Material"; v.push_back(adv(ep));
+    ToolParam tp = ParamBool("two_phase","Water and solids move with their own velocity, with a drag between them from the grain size. Off: with one velocity",true);
+    tp.group = "Material"; v.push_back(adv(tp));
     ToolParam mn = ParamNumber("manning","Manning's n of the water (-1: of the material)",-1.0,-1.0,1.0);
     mn.group = "Material"; v.push_back(adv(mn));
-    ToolParam vx = ParamNumber("voellmy","Voellmy turbulence xi, m/s2, the speed-squared resistance of dry avalanches (-1: of the material; 0: none; 100 to 1000 is typical)",-1.0,-1.0,1e5,"m/s2");
-    vx.group = "Material"; v.push_back(adv(vx));
-    ToolParam en = ParamNumber("entrainment","Entrainment of the bed: growth rate E of McDougall and Hungr (1/m; 0: off; 0.001 to 0.02 is typical)",0.0,0.0,1.0,"1/m");
+    more(ParamNumber("voellmy","An extra drag on the solids with the square of their speed: g u2 / (xi h), with xi in m/s2 (0: none; 100 to 1000 in the literature)",0.0,0.0,1e5,"m/s2"));
+    more(ParamBool("virtual_mass","The water that has to speed up with the solids (Pudasaini 2012). It changes little",false));
+    more(ParamNumber("broken","How far the material is broken up: 1 loose, it spreads freely; 0 a block that keeps its shape (Pudasaini and Mergili 2024)",1.0,0.0,1.0),"Block");
+    more(ParamNumber("rock_strength","Strength of the block, Pa: it breaks where the ground bends it with more (0: it never breaks)",0.0,0.0,1e9,"Pa"),"Block");
+    more(ParamData("solid_fraction_map","Solid fraction of the released material per cell, 0 to 0.65 (optional)","Map",true),"Maps of the material");
+    for(const PropertyInput & q : PROPERTY_MAPS) more(ParamData(q.name,std::string(q.what) + " (optional; cells without a value: of the material)","Map",true),"Maps of the material");
+    ToolParam er = ParamNumber("erosion","Erosion of the bed by the stress of the flow above the strength of the bed (0: off; 0.1 is typical; 1: all the stress erodes)",0.0,0.0,1.0);
+    er.group = "Entrainment"; v.push_back(er);
+    more(ParamNumber("erosion_depth","How deep the stress reaches, m per kPa (Frank and others 2015: 0.1)",0.1,0.0,100.0,"m/kPa"),"Entrainment");
+    more(ParamNumber("bed_pressure","Pore pressure in the bed relative to that at rest: 1 wet, above 1 it liquefies under the load, 0 dry (-1: as the material)",-1.0,-1.0,3.0),"Entrainment");
+    ToolParam en = ParamNumber("entrainment","Or a growth of the flow with its depth and speed, rate E of McDougall and Hungr (1/m; 0: off; 0.001 to 0.02 is typical). It grows without end on a deep bed",0.0,0.0,1.0,"1/m");
     en.group = "Entrainment"; v.push_back(en);
     ToolParam em = ParamData("erodible","Depth of the bed that can be entrained, m (optional; else the uniform depth)","Map",true);
     em.group = "Entrainment"; v.push_back(em);
@@ -82,6 +110,7 @@ std::vector<ToolParam> RunParams(const std::string & folder, double duration)
 std::vector<ToolOutputInfo> Outputs()
 {
     return {ToolOutput("max_depth","Map","Peak flow depth (m)"),ToolOutput("max_velocity","Map","Peak velocity (m/s)"),
+            ToolOutput("solids_at_peak","Map","Solid fraction at the moment of the peak depth (0 to 1)"),
             ToolOutput("deposit","Map","Depth of the material at the end (m)"),ToolOutput("eroded","Map","Depth of bed entrained (m)"),
             ToolOutput("arrival","Map","Time the flow arrived (s)")};
 }
@@ -98,13 +127,29 @@ bool MaterialOf(ToolContext & ctx, mp::MPMapInputs & in, const std::string & def
     over("grain_size",m.grain_size);
     over("cohesion",m.cohesion);
     over("pore_pressure",m.r_rel);
-    over("pore_diffusivity",m.diffusivity);
+    over("fines",m.fines);
+    over("fine_size",m.fine_size);
     over("manning",m.manning);
-    over("voellmy",m.voellmy_xi);
+    m.given = {ctx.args.GetNumber("viscosity",-1.0),ctx.args.GetNumber("yield_stress",-1.0),ctx.args.GetNumber("pore_diffusivity",-1.0)};
     mp::MPApplyMaterial(m,in.params);
+    in.params.grains.density = ctx.args.GetNumber("solid_density",2650.0);
+    in.params.voellmy_xi = ctx.args.GetNumber("voellmy",0.0);
+    in.params.viscous = ctx.args.GetBool("viscous",true);
+    in.params.grain_drag = ctx.args.GetBool("grain_drag",true);
+    in.params.virtual_mass = ctx.args.GetBool("virtual_mass",false);
+    in.params.broken = ctx.args.GetNumber("broken",1.0);
+    in.params.rock_strength = ctx.args.GetNumber("rock_strength",0.0);
+    in.release_alpha = ctx.args.GetData<GeoMapf>("solid_fraction_map");
+    for(const PropertyInput & q : PROPERTY_MAPS) in.properties[q.property] = ctx.args.GetData<GeoMapf>(q.name);
     in.alpha = m.alpha;
     in.r_rel = m.r_rel;
     in.params.dilatancy = ctx.args.GetNumber("dilatancy",0.0);
+    in.params.earth_pressure = ctx.args.GetBool("earth_pressure",true);
+    in.params.two_phase = ctx.args.GetBool("two_phase",true);
+    in.params.erosion = ctx.args.GetNumber("erosion",0.0);
+    in.params.erosion_depth = 0.001 * ctx.args.GetNumber("erosion_depth",0.1);
+    const double bed = ctx.args.GetNumber("bed_pressure",-1.0);
+    in.params.bed_r = bed < 0.0? m.r_rel : bed;
     in.params.entrainment = ctx.args.GetNumber("entrainment",0.0);
     in.params.bed_alpha = m.alpha > 0.0? m.alpha : 0.6;
     in.erodible = ctx.args.GetData<GeoMapf>("erodible");
@@ -114,7 +159,12 @@ bool MaterialOf(ToolContext & ctx, mp::MPMapInputs & in, const std::string & def
     in.duration = ctx.args.GetNumber("duration",600.0);
     in.frames = (int)(ctx.args.GetNumber("frames",31));
     ctx.Log("Material: " + name + " (solid fraction " + std::to_string(m.alpha).substr(0,4) + ", friction angle " + std::to_string(m.friction_deg).substr(0,4) +
-            " degrees, pore pressure " + std::to_string(m.r_rel).substr(0,4) + " x hydrostatic)");
+            " degrees, clay and silt " + std::to_string(m.fines).substr(0,4) + ", pore pressure " + std::to_string(m.r_rel).substr(0,4) + " x that at rest)");
+    const mp::MPMixture mix = mp::MPMixtureOf(in.params.grains,m.alpha,m.rho_f,m.given);
+    std::ostringstream os;
+    os.precision(3);
+    os << "From its grains: viscosity " << mix.viscosity << " Pa s, yield stress " << mix.yield << " Pa, " << 100.0 * mix.hydrostatic << "% of the weight carried by the water at rest, excess pressure leaks away at " << mp::MPDiffusivity(mix,m.alpha,0.0,m.given) << " m2/s";
+    ctx.Log(os.str());
     return true;
 }
 
@@ -185,8 +235,8 @@ bool SourcesOf(ToolContext & ctx, MPCase & C)
     if(cells == 0) { ctx.Log("The sources cover no cell of the elevation model with a depth"); C.release.reset(); C.release_alpha.reset(); C.release_friction.reset(); return true; }
     C.in.release = C.release.get();
     C.in.release_alpha = C.release_alpha.get();
-    C.in.release_friction = own_friction? C.release_friction.get() : nullptr;
-    ctx.Log(std::to_string(sf->GetFeatureCount()) + " sources over " + std::to_string(cells) + " cells" + (own_friction? " (with friction angles of their own: the model runs on the CPU)" : ""));
+    if(own_friction) C.in.properties[mp::MP_MU] = C.release_friction.get();
+    ctx.Log(std::to_string(sf->GetFeatureCount()) + " sources over " + std::to_string(cells) + " cells" + (own_friction? " (with friction angles of their own)" : ""));
     return true;
 }
 
@@ -430,6 +480,7 @@ void DebrisOutputs(ToolContext & ctx, mp::MPMapResults & res, const std::string 
 {
     ctx.Output(res.h_max.release(),"max_depth","Peak flow depth (m)",source);
     ctx.Output(res.v_max.release(),"max_velocity","Peak velocity (m/s)",source);
+    ctx.Output(res.a_peak.release(),"solids_at_peak","Solid fraction at the moment of the peak depth (0 to 1)",source);
     ctx.Output(res.deposit.release(),"deposit","Depth of the material at the end (m)",source);
     ctx.Output(res.eroded.release(),"eroded","Depth of bed entrained (m)",source);
     ctx.Output(res.arrival.release(),"arrival","Time the flow arrived (s)",source);

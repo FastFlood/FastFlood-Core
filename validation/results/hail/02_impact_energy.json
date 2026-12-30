@@ -1,0 +1,31 @@
+{
+ "case": "hail/02_impact_energy",
+ "status": "pass",
+ "finding": "The energy grows with the fourth power of the size, as it should for solid balls of ice. The table is up to 30% higher at both ends: its values were read from graphs and do not follow one power.",
+ "checks": [
+  {
+   "name": "power of the size",
+   "model": 3.9999999928667074,
+   "reference": 4.0,
+   "unit": "",
+   "limit": "\u00b10.05",
+   "ok": true
+  },
+  {
+   "name": "energy of a 6.4 cm stone",
+   "model": 66.91279602050781,
+   "reference": 71.85846000000001,
+   "unit": "J",
+   "limit": "\u00b125%",
+   "ok": true
+  },
+  {
+   "name": "largest factor between model and table",
+   "model": 1.2967994936783913,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 2",
+   "ok": true
+  }
+ ]
+}

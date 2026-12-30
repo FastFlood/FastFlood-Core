@@ -1,0 +1,23 @@
+{
+ "case": "hail/05_torro",
+ "status": "pass",
+ "finding": "Every size gets the class that the scale gives it.",
+ "checks": [
+  {
+   "name": "sizes in the right class",
+   "model": 93.10344827586206,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 80 %",
+   "ok": true
+  },
+  {
+   "name": "the same for stones above 5 cm",
+   "model": 97.14285714285714,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 80 %",
+   "ok": true
+  }
+ ]
+}

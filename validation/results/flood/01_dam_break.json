@@ -1,0 +1,31 @@
+{
+ "case": "flood/01_dam_break",
+ "status": "pass",
+ "finding": "Both waves are right: the thin tongue over dry land and the steep wall over water.",
+ "checks": [
+  {
+   "name": "mean error of the depth, over dry land",
+   "model": 0.03364567995774689,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 1.5 %",
+   "ok": true
+  },
+  {
+   "name": "speed of the shock over water",
+   "model": 9.82,
+   "reference": 9.819294775345178,
+   "unit": "m/s",
+   "limit": "\u00b13%",
+   "ok": true
+  },
+  {
+   "name": "mean error of the depth, over 1 m of water",
+   "model": 0.046876692296613065,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 1.5 %",
+   "ok": true
+  }
+ ]
+}

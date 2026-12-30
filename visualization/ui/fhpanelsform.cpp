@@ -6,6 +6,7 @@
 #if FF_HAS_VISUAL
 
 #include "fhpanelsshared.h"
+#include "fhtimeline.h"
 
 // --- tool form ----------------------------------------------------------------------------------------------------------
 
@@ -787,6 +788,12 @@ bool FHShell::DrawField(const ToolParam & p, FormField & f)
         }
         default:
         {
+            if(p.editor == "storm")
+            {
+                changed = FHStormField(f.text);
+                if(changed) f.set = !f.text.empty();
+                break;
+            }
             if(ImGui::InputText("##v",&f.text))
             {
                 f.set = !f.text.empty();
@@ -1970,7 +1977,7 @@ void FHShell::DrawToolForm()
         }
         return nullptr;
     };
-    // a parameter shown only for a value of another: "mode=a|b" or "mode!=none"
+    // a parameter shown only for a value of another: "mode=a|b", "mode!=none" or "file=" (nothing filled in)
     auto visible = [&form](const ToolParam & p) -> bool
     {
         if(p.show_if.empty()) return true;
@@ -1985,7 +1992,7 @@ void FHShell::DrawToolForm()
         {
             for(const ToolParam & q : form.tool.params) if(q.name == other) cur = q.default_value;
         }
-        bool match = false;
+        bool match = vals.empty() && cur.empty();
         std::stringstream ss(vals);
         std::string v;
         while(std::getline(ss,v,'|')) match = match || v == cur;

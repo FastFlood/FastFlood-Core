@@ -407,3 +407,30 @@ TEST(MultiphaseMapsSuite, CoastWithoutSeaDataGetsAnAssumedSeaBed)
     for(int r0 = 0; r0 < land->nrRows(); r0++) for(int c = 0; c < land->nrCols(); c++) if(!pcr::isMV(land->data[r0][c]) && land->data[r0][c] > 0.05f) wet_land++;
     EXPECT_GE(wet_land,0);
 }
+
+// maps of what the material is made of: with clay and silt from a map a mudflow runs further than without, and a map of the
+// brokenness, the density and the other properties is taken as well
+TEST(MultiphaseMapsSuite, MapsOfTheMaterial)
+{
+    std::unique_ptr<GeoMapf> dem = Island();
+    ASSERT_TRUE(dem);
+    std::unique_ptr<GeoMapf> rel = Release(dem.get(),134,82,5,3,3.0f);
+    auto even = [&](float v)
+    {
+        std::unique_ptr<GeoMapf> m(dem->GetCopy0());
+        for(int r = 0; r < m->nrRows(); r++) for(int c = 0; c < m->nrCols(); c++) m->data[r][c] = v;
+        return m;
+    };
+    auto reach = [&](float fines)
+    {
+        auto clay = even(fines), solid = even(0.45f), friction = even(22.0f), cohesion = even(10.0f), size = even(0.0005f), density = even(2700.0f), broken = even(1.0f);
+        MPToolResult r = RunMPTool("SimulateDebrisFlow",{{"dem",dem.get()},{"release",rel.get()},{"material",std::string("mudflow")},{"duration",150.0},{"frames",0.0},
+                                                         {"fines_map",clay.get()},{"solid_fraction_map",solid.get()},{"friction_map",friction.get()},{"cohesion_map",cohesion.get()},
+                                                         {"grain_size_map",size.get()},{"density_map",density.get()},{"broken_map",broken.get()}});
+        EXPECT_TRUE(r.ok) << r.ctx->error;
+        return r.ok? FootprintOf(dem.get(),r.Out("max_depth"),r.Out("deposit"),136,83).reach : 0.0;
+    };
+    const double sandy = reach(0.0f), muddy = reach(0.6f);
+    EXPECT_GT(sandy,0.0);
+    EXPECT_GT(muddy,1.2 * sandy);
+}

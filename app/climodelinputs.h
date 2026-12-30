@@ -596,8 +596,7 @@ inline int load_maps(ArgParser &parser, FFInputs &inputs)
         if(!inputs.RAIN)
         {
             FF::cout << "rain raster can not be read, will try to read csv file instead" << std::endl;
-            //FFLastError() = "Error while reading rain raster: " + parser.GetValue("rain",0);
-            //return -1;
+            FFLastError().clear();        // (no error yet: the csv file is read later)
         }
     }
     //Infiltration

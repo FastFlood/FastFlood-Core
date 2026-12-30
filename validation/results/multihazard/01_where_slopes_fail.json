@@ -1,0 +1,39 @@
+{
+ "case": "multihazard/01_where_slopes_fail",
+ "status": "pass",
+ "finding": "With soil full of water, as after 426 mm of rain, the model knows weak slopes from strong ones (0.72). Most of that is the slope itself (0.71). The height of the land adds more than the balance of forces: fitted on one half of the area, both together score 0.79 on the other half. The wind was stronger up there, and took the trees.",
+ "checks": [
+  {
+   "name": "skill (AUC; 0.5 is chance, 1 is perfect)",
+   "model": 0.7242224962296457,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.7",
+   "ok": true
+  },
+  {
+   "name": "the same for the slope alone",
+   "model": 0.7109555510012943,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "the same for safety and height, fitted on half of the area and tested on the other",
+   "model": 0.792202786485323,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "failed places in the weakest fifth of the land",
+   "model": 39.608269858541895,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "case": "wind/04_containers",
+ "status": "pass",
+ "finding": "The MUST array: a wind tunnel copy of 120 containers in a desert. The sheltered lanes and the open lanes are in the right places. The speed is on average 0.11 of the free wind too low, and 57% of the points are within 25%.",
+ "checks": [
+  {
+   "name": "correlation of the speed",
+   "model": 0.8667436702466542,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.7",
+   "ok": true
+  },
+  {
+   "name": "points within 25%",
+   "model": 56.99999999999999,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 50 %",
+   "ok": true
+  },
+  {
+   "name": "bias, as part of the free wind",
+   "model": -0.10714612485949529,
+   "reference": null,
+   "unit": "",
+   "limit": "-0.15 to 0.15",
+   "ok": true
+  },
+  {
+   "name": "points measured",
+   "model": 900.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

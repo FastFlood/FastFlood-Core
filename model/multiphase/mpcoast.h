@@ -10,8 +10,9 @@ namespace mp
 {
 
 // the sea of a coastal run: every cell below the level that is connected to an edge of the grid (or to the edge given:
-// 0 west, 1 east, 2 south (first row), 3 north (last row); -1 any) is filled to the level; inland depressions stay dry
-inline int MPFillSea(MPSolver & s, double level, int edge = -1)
+// 0 west, 1 east, 2 south (first row), 3 north (last row); -1 any) is filled to the level; inland depressions stay dry.
+// data_edge: where the data end inside the grid counts as an edge too
+inline int MPFillSea(MPSolver & s, double level, int edge = -1, bool data_edge = false)
 {
     std::vector<uint8_t> sea(s.h.size(),0);
     std::vector<size_t> stack;
@@ -22,11 +23,14 @@ inline int MPFillSea(MPSolver & s, double level, int edge = -1)
     };
     for(int r = 0; r < s.nr; r++) { if(edge < 0 || edge == 0) seed(r,0); if(edge < 0 || edge == 1) seed(r,s.nc - 1); }
     for(int c = 0; c < s.nc; c++) { if(edge < 0 || edge == 2) seed(0,c); if(edge < 0 || edge == 3) seed(s.nr - 1,c); }
+    const int dr[4] = {1,-1,0,0}, dc[4] = {0,0,1,-1};
+    if(data_edge)
+        for(int r = 1; r < s.nr - 1; r++) for(int c = 1; c < s.nc - 1; c++) for(int k = 0; k < 4; k++)
+            if(!s.active[s.Id(r + dr[k],c + dc[k])]) seed(r,c);
     while(!stack.empty())
     {
         size_t i = stack.back(); stack.pop_back();
         int r = (int)(i / s.nc), c = (int)(i % s.nc);
-        const int dr[4] = {1,-1,0,0}, dc[4] = {0,0,1,-1};
         for(int k = 0; k < 4; k++)
         {
             int rr = r + dr[k], cc = c + dc[k];

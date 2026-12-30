@@ -1,0 +1,31 @@
+{
+ "case": "hail/04_wind_driven",
+ "status": "pass",
+ "finding": "The impact speed is the fall speed and the wind added as perpendicular speeds. The model lets a stone reach 85% of the wind speed, so it stays a few percent below the limit where the stone moves as fast as the wind.",
+ "checks": [
+  {
+   "name": "largest speed above the physical limit",
+   "model": 0.0,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 0.5 %",
+   "ok": true
+  },
+  {
+   "name": "largest difference with that limit",
+   "model": 10.552110773361278,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 15 %",
+   "ok": true
+  },
+  {
+   "name": "extra energy of a 3 cm stone in a wind of 20 m/s",
+   "model": 55.153548584913395,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

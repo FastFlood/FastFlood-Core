@@ -1,0 +1,23 @@
+{
+ "case": "tsunami/04_ocean_to_shelf",
+ "status": "pass",
+ "finding": "The wave crosses the ocean at the speed of an aircraft and grows on the slope as Green's law says.",
+ "checks": [
+  {
+   "name": "speed over 4000 m of water",
+   "model": 200.0,
+   "reference": 198.09088823063013,
+   "unit": "m/s",
+   "limit": "\u00b16%",
+   "ok": true
+  },
+  {
+   "name": "largest error of the height on the slope",
+   "model": 1.8973315828379467,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  }
+ ]
+}

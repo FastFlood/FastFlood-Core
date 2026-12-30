@@ -36,7 +36,7 @@ The times are for two CPU cores without a GPU; with a GPU, the wind and the flow
 
 | Script | What it does | Time (2 CPU cores) |
 | --- | --- | --- |
-| 01_debris_flow_island | a debris flow from the head of a valley of the island, with entrainment | 30 s |
+| 01_debris_flow_island | a debris flow from the head of a valley of the island, with erosion | 30 s |
 | 02_landslide_runout_island | the factor of safety of a saturated island, the runout of the cells that fail | 35 s |
 | 03_coastal_waves_island | a shelf made around the island, then surge and waves running up its coast | 100 s |
 | 04_wind_rans_and_gusts | the RANS wind over the ridges, and the gusts of an LES box nested in it | 15 min |
@@ -46,35 +46,56 @@ The times are for two CPU cores without a GPU; with a GPU, the wind and the flow
 
 ## The multiphase flow solver
 
-One solver carries clear water, hyperconcentrated flows, debris flows and dense landslides as a single mixture. Each
-cell holds the depth h, the momentum hu and hv, the solid volume hs (the solid fraction is α = hs / h) and the pore
-pressure hr (r is the pore pressure relative to the bed-normal load).
+One solver carries clear water, hyperconcentrated flows, debris flows and dense landslides, in the way of the two-phase
+model of Pudasaini (2012): water and solids have their own velocity, with a drag between them. Without solids it solves the
+shallow water equations. Each cell holds the depth h, the velocity of the mixture (hu and hv), the difference in velocity
+between solids and water, the solid volume hs (the solid fraction is α = hs / h) and the pore pressure hr (r is the pore
+pressure relative to the bed-normal load).
 
 ```latex
-\partial_t h + \nabla \cdot (h\mathbf{u}) = E, \qquad
-\partial_t (h\mathbf{u}) + \nabla \cdot (h\mathbf{u}\mathbf{u}) + \nabla \tfrac12 g h^2 = -g h \nabla z - \boldsymbol{\tau}/\rho
+\partial_t (\rho h) + \nabla \cdot (\rho h\mathbf{u}) = \rho_b E, \qquad
+\partial_t (\rho h\mathbf{u}) + \nabla \cdot (\rho h\mathbf{u}\mathbf{u}) + \cos^4\!\theta\, \nabla \tfrac12 \rho g K h^2 = -\rho g h \cos^2\!\theta\, \nabla z - \boldsymbol{\tau}
 ```
 
+The two momentum equations of Pudasaini are solved as one for the mixture and one for the difference between the phases. The drag
+is equal and opposite, so it is not in the first equation: the mixture keeps its momentum, and its waves and time
+step do not depend on the drag.
+
+- **Two velocities.** The slope of the depth and the friction do not act the same on water and solids, and the drag brings
+  them back together. Friction and drag are solved together, implicitly. Water can flow on where the solids stop.
+  `two_phase = false` gives one velocity. `virtual_mass = true` adds the water that has to speed up with the solids; it changes little.
+- **Wave speeds.** They follow from the pressure of the mixture, c² = g h K cos⁴θ, with the bounds of Einfeldt. K is 1 for
+  water. Grains hold each other and push sideways with 1 − sin φ of the weight they carry (Jaky).
+- **Slopes.** Depth and momentum are along the horizontal, so solids get the cosines above (Hergarten and Robl). Water keeps a level
+  surface and has none; from a solid fraction of 0.4 they count in full.
 - **Fluxes.** HLLC fluxes carry the solids and the pore pressure on the contact wave. The bed is continuous between
   cells (Kurganov and Petrova), so a steep lidar bed has no stair steps that hold a flow back. Reconstruction is
   second order (MC limiter on the surface and velocities, minmod on the fractions), and time stepping is two-stage
   Heun. Depths stay positive by scaling the fluxes out of each cell.
-- **Friction.** The friction is implicit, so it never limits the time step. Water has Manning friction weighted by the
-  fluid fraction. Solids have μ(I) Coulomb friction on the effective stress (1 − r)ρgh cos θ, plus cohesion. Dry
-  avalanches add a Voellmy turbulence term. A flow that friction can hold stops exactly, and a deposit at rest stays
-  at rest.
-- **Pore pressure.** It relaxes to hydrostatic over the time h²/D, with optional dilatancy. Liquefied debris therefore
-  runs further than dry grains of the same friction.
-- **Entrainment.** The bed is entrained following McDougall and Hungr, E = k h |u|. The bed lowers by what was taken.
+- **Friction.** The friction is implicit, so it never limits the time step. Water has Manning friction, weighted by the
+  fluid fraction. Solids have μ(I) Coulomb friction on the weight that their contacts carry, and slow down with the square
+  of their speed over a bed as rough as they are. A flow that friction can hold stops exactly, and a deposit at rest stays at rest.
+- **Viscous stresses.** Mud drags on the bed with its yield stress and 3 η u / h, and shears along the flow (all terms of
+  Pudasaini 2012, also the one from the gradient of the solid fraction). `viscous = false` leaves the stresses along the flow out.
+- **Pore pressure.** At rest it follows from the solid fraction: the water, with its clay and silt, carries part of the grains. A pressure above
+  that (`pore_pressure` above 1) leaks away in the time h²/D, with optional dilatancy.
+- **Erosion.** `erosion` takes the bed with the stress of the flow above the strength of the bed, divided by the momentum the soil has to get:
+  E = c (τ − τ_bed) / (ρ_bed u) (Iverson 2012, Pudasaini and Fischer 2020). A faster flow erodes less at the same stress, so it does not run away. A stress reaches
+  0.1 m deep per kPa (Frank and others 2015). With c = 0.1 the rate is a few cm/s, as in the flume of the USGS and at Illgraben. The older growth
+  E = k h |u| (`entrainment`, McDougall and Hungr) is there too. It grows without end on a deep bed.
+- **Blocks.** Material that is not broken up yet keeps its shape: its strength takes away from the push sideways (Pudasaini and Mergili 2024).
+  `broken` is 1 for loose material and 0 for a block. With a `rock_strength` it breaks where the ground bends it upwards with more than that. Each
+  part of a block still follows the slope below it, so a block does not turn or bridge a gap.
 - **Speed.** Only 16 × 16 tiles that hold material (plus a ring around them) are computed, so a debris flow on a large
   grid costs what its footprint costs.
-- **GPU.** The same step runs as compute kernels (OpenGL 4.3 or WebGPU) in single precision (`model/multiphase/mpsolver_gpu.h`),
+- **GPU.** The same step, water and solids, runs as compute kernels (OpenGL 4.3 or WebGPU) in single precision (`model/multiphase/mpsolver_gpu.h`),
   with the bed relative to its lowest cell so the depths of a high catchment keep their precision. The tools take
   `gpu = auto|on|off`. With `auto` they use a hardware GPU and otherwise the CPU: a software GPU (llvmpipe, lavapipe,
   SwiftShader, the Microsoft basic renderer) runs the kernels on the CPU, slower than the CPU solvers, so only `on`
-  uses one. Tested: a lake at rest stays at rest on the GPU, a debris flow
-  with entrainment and an inflow follows the CPU step for step, and on the island the GPU reaches the same area with the
-  same volume (within 0.1%). The dispersive waves and the wave makers of the coast run on the CPU.
+  uses one. Tested: a lake at rest stays at rest on the GPU, a debris
+  flow with entrainment and an inflow follows the CPU, and so do the drag, the friction of the sources and the open sea. The
+  multi-hazard model runs its flow on the GPU when there is no wind, no bodies and no structures, and the rain and the
+  slopes on the CPU. The dispersive waves and the wave makers of the coast run on the CPU.
 
 ![A debris flow over time on the island](image/dynamic/debris_flow_island.png)
 
@@ -82,16 +103,43 @@ pressure hr (r is the pore pressure relative to the bed-normal load).
 (it comes to rest within it), with its peak depth and speed; zoomed to where it went. In the tests, 18,000 m³ released grows to 97,000 m³ by entrainment and runs out about 1.2 km in
 600 s; the run takes 7 s.*
 
+### What the grains set
+
+You give what the material is made of. The model works out how it behaves (`model/multiphase/mpgrains.h`):
+
+| From | Follows | After |
+| --- | --- | --- |
+| solid fraction, clay and silt | how much of the weight the water carries at rest | buoyancy in a slurry |
+| solid fraction, clay and silt | how many grains touch: none below 20% of coarse grains, all above 40%. Only those rub | contact network |
+| size and share of clay and silt | yield stress, 1 / size² | Flatt and Bowen 2006 |
+| the same, and the larger grains | viscosity | Krieger and Dougherty 1959, O'Brien and Julien 1988, Chateau and others 2008 |
+| grain size | drag between water and solids | Ferguson and Church, Richardson and Zaki, Ergun |
+| grain size | a drag on the solids with the square of their speed: the bed is as rough as the grains | law of the wall |
+| all sizes | how fast excess pore pressure leaks away: permeability over the viscosity of the muddy water, times the stiffness of the soil | Kozeny and Carman, George and Iverson 2014 |
+
+This is why mud runs further than gravel. In water with much clay, the larger grains float and hardly rub, so a mudflow with a friction angle of 22°
+runs on over a slope of a few degrees. Only its yield stress stops it. You can set each of these by hand: `viscosity`, `yield_stress`, `pore_diffusivity`.
+
+Maps can take the place of one value: `solid_fraction_map`, `friction_map`, `cohesion_map`, `grain_size_map`, `fines_map`, `density_map` and
+`broken_map`. The properties move with the solids, and mix where flows meet. Runs with maps other than the friction are on the CPU.
+
 ### Materials
 
-| Material | Solid fraction | Friction angle (degrees) | Grain size (m) | Pore pressure (× hydrostatic) |
-| --- | --- | --- | --- | --- |
-| debris flow | 0.60 | 30 | 0.01 | 1.2 |
-| mudflow | 0.45 | 22 | 0.0005 | 1.5 |
-| granular (dry) | 0.60 | 32 | 0.05 | 0 (Voellmy ξ = 500 m/s²) |
-| rock avalanche | 0.62 | 25 | 0.3 | 0 (Voellmy ξ = 500 m/s²) |
-| landslide (saturated soil) | 0.58 | 28 | 0.002 | 1.3 |
-| water | 0 | | | |
+| Material | Solid fraction | Friction angle (degrees) | Grain size (m) | Clay and silt | Pore pressure (× at rest) |
+| --- | --- | --- | --- | --- | --- |
+| debris flow | 0.60 | 30 | 0.01 | 10% of 0.02 mm | 1.48, nearly liquefied |
+| mudflow | 0.45 | 22 | 0.0005 | 60% of 0.005 mm | 1 |
+| granular (dry) | 0.60 | 32 | 0.05 | | 0 |
+| rock avalanche | 0.62 | 25 | 0.3 | | 0 |
+| landslide (saturated soil) | 0.58 | 28 | 0.002 | 20% of 0.01 mm | 1, with a cohesion of 2 kPa |
+| water | 0 | | | | |
+
+### In a script, step by step
+
+`FlowDebris` moves water and solids for a time with the same solver, from maps to maps: the depth and velocity of each, and
+the friction angle (radians), grain size and density of the solids. The friction angle moves with the solids. Grain size
+and density are one value for the whole flow, the mean of the maps by the amount of solids. FastSlide has its own rapid
+runout, `FlowDebrisFast`.
 
 ### Source areas
 
@@ -102,7 +150,7 @@ the material). The two depths give the depth and the solid fraction of the relea
 source moves with its material: the solver carries the friction with the mass, from the cell the material comes from,
 and the friction of a cell is that of the material in it (a mixture of sources gets the mean, weighted with their
 depths). Material from the inflow, the entrained bed and sources without an angle has the friction of the material
-chosen. Runs with friction angles per source are on the CPU.
+chosen.
 
 ## Coastal waves and run-up
 
@@ -175,13 +223,20 @@ results may still change. It lives apart from the established models: `experimen
 | --- | --- | --- |
 | Flow | every step, active tiles only | the multiphase solver: rain runoff, debris flows and landslides as one mixture |
 | Rain and infiltration | every 5 s | rain and ponded water fill the pores of the soil; the rest runs off |
-| Slopes | every 2 min | changed cells checked with the infinite slope; a cell under a factor of safety of 1 fails and its soil joins the flow |
+| Slopes | every 2 min | changed cells checked with the infinite slope; a cell under a factor of safety of 1 fails, its soil joins the flow and the bed is lowered; then the cells around it are checked again, until all that is left stands |
 | Wind | every 10 min | the RANS field for the wind of that time, with the roughness of the trees still standing; its stress drives the water every step |
 | Trees | each wind update, each slope check | a field, not bodies: trees fall where the gust or the flow passes the resistance of the root plate; trees falling into water become logs |
 | Bodies | sub-steps of 1/60 s | boulders, logs and cars with Jolt, with buoyancy and drag from the flow; the momentum they take is taken from the flow |
 
-The soil thins on steep slopes, down to rock at 50 degrees. A cell that would fail before anything happened has no
-soil, because a slope that stands now is stable as it is. The cohesion varies from cell to cell (30% by default).
+**How failures become landslides.** This is the iterative failure method (van den Bout et al. 2018). A cell that fails
+leaves a scarp. Next to it the steepest side of a cell counts instead of its mean slope, so the soil around it can fail
+in turn, and the landslide grows until what is left stands.
+
+**The soil.** It has its full depth up to 40 degrees and thins to 0.3 m at 70 degrees. A cell that would fail before anything
+happened has no soil, because a slope that stands now is stable as it is. If that is more than 10% of the land, the cohesion is
+too low for the terrain and the log says so: the steepest slopes could then never fail. The cohesion varies by 30%, in weak
+and strong spots of about 40 m, so the size of the landslides does not follow the size of the cells.
+A map of the soil depth (`soil_depth_map`) takes the place of the one depth.
 
 ![Rain triggers landslides on the island](image/dynamic/multihazard_rain_landslides.png)
 
@@ -199,6 +254,23 @@ Tested against physics: a ball rolls down an incline at 5/7 g sin θ, a log drif
 car stays in 15 cm of slow water. The same car floats in 80 cm of still water and is carried off in 40 cm at 3 m/s.
 The momentum a body takes is what the flow loses. Wind blowing over a lake sets up its surface within 4% of the
 balance τ / (ρgh), and rain, failures, infiltration and outflow conserve the volume.
+
+### A storm over time
+
+The rain and the wind can change during the run. The argument `storm` holds a row per moment: minutes, rain (mm/h), wind
+(m/s) and the direction the wind comes from. The rain of a row falls until the next one, the wind goes gradually from row
+to row, and the run ends at the last row:
+
+```
+Experimental::MultiHazard(dem, processes: "landslides,wind,trees",
+                          storm: "0,10,12,60; 60,45,28,75; 180,0,15,180", canopy: canopy, folder: "storm");
+```
+
+In the form of the model it is a strip to draw on. Start from a shower, a winter storm or a hurricane with its eye, then
+drag the points of the wind and the tops of the rain, or type the numbers. When the run is done, **Play** shows the frames
+with the same strip under them: the rain, the wind, the soil that failed so far, and a mark for everything that happened.
+A click on the strip goes to that time, and a click on an event also to its place. The strip comes from `curves` and
+`events` in `history.json`, which other tools can write too (`algorithms/animation/animation.h`).
 
 ### Bodies blocking the flow, structures and their forces
 
@@ -230,7 +302,7 @@ and returns the events since the last call. In between, the script can act on th
 | `SimulationInflow(id, x, y, discharge, duration, solid_fraction)` | adds water or debris flowing in at a point |
 | `SimulationSetRain(id, rain, duration)`, `SimulationSetWind(id, speed, direction)` | change the rain and the wind from now on |
 | `SimulationAddBoulder`, `SimulationAddLog`, `SimulationAddCar`, `SimulationAddStructure` | add bodies and structures |
-| `SimulationField(id, name)` | a live map: depth, velocity, solids, bed, bed_change, fos, wetness, wind_speed, gust, trees_fallen, blocked, released, max_depth, max_velocity |
+| `SimulationField(id, name)` | a live map: depth, velocity, solids, bed, bed_change, fos, wetness, wind_speed, gust, trees_fallen, blocked, released, max_depth, max_velocity, solids_at_peak (the solid fraction at the moment of the peak depth) |
 | `SimulationBodyState`, `SimulationBodyPaths`, `SimulationImpacts`, `SimulationEvents` | the bodies, the forces on the structures, the events |
 | `SimulationStop(id)` | ends the model |
 

@@ -126,7 +126,7 @@ target_link_options(fasthazard_app PRIVATE
   # the fonts of the interface (Inter and the icons of Lucide: without them the icons are question marks) and the small
   # files it reads: /data, where DataFolder() finds them from the current folder (visualization/ui/fhui.cpp)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/fonts@/data/fonts\""
-  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/img@/data/img\""   # (the pictures of the hazards, 7 MB)
+  "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/img@/data/img\""   # (the pictures of the hazards)
   "SHELL:--preload-file \"${CMAKE_SOURCE_DIR}/data/models@/data/models\""
   # (the country map: which national elevation models an area has, model/inputprepare/nationaldem.h; models.js gives it
   # to every run of a model)

@@ -1,0 +1,39 @@
+{
+ "case": "tsunami/05_okushiri_1993",
+ "status": "pass",
+ "finding": "On average the measured heights are 1.06 times the modelled ones. Tsunami services ask for 0.8 to 1.2 with a scatter below 1.6. The cells are 150 m wide, from a chart of 300 m. They cannot show the narrow valley at Monai, where the water climbed 30 m, nor the steep shore.",
+ "checks": [
+  {
+   "name": "geometric mean of observed over model (Aida's K)",
+   "model": 1.0626329055555315,
+   "reference": null,
+   "unit": "",
+   "limit": "0.8 to 1.2",
+   "ok": true
+  },
+  {
+   "name": "scatter (Aida's kappa)",
+   "model": 1.5120092828297005,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 1.6",
+   "ok": true
+  },
+  {
+   "name": "points measured",
+   "model": 93.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "highest at one of these points",
+   "model": 14.666023254394531,
+   "reference": 31.7,
+   "unit": "m",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

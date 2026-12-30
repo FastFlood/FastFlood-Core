@@ -1,0 +1,15 @@
+{
+ "case": "drought/01_dry_becomes_drier",
+ "status": "pass",
+ "finding": "The index moves along the fitted distribution, as in the definition of the SPEI. A dry month falls faster than a normal one.",
+ "checks": [
+  {
+   "name": "largest difference of the index",
+   "model": 0.004866806154153469,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.05",
+   "ok": true
+  }
+ ]
+}

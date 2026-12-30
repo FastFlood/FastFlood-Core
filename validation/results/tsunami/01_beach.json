@@ -1,0 +1,23 @@
+{
+ "case": "tsunami/01_beach",
+ "status": "pass",
+ "finding": "The run-up is close to the laboratory, for small waves and for waves that break.",
+ "checks": [
+  {
+   "name": "mean difference with the laboratory",
+   "model": 15.332861209084719,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 20 %",
+   "ok": true
+  },
+  {
+   "name": "wave of 1.85% of the depth",
+   "model": 0.07808564231738034,
+   "reference": 0.0768575708588574,
+   "unit": "",
+   "limit": "\u00b115%",
+   "ok": true
+  }
+ ]
+}

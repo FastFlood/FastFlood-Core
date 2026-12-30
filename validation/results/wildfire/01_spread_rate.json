@@ -1,0 +1,31 @@
+{
+ "case": "wildfire/01_spread_rate",
+ "status": "pass",
+ "finding": "The speed agrees with Behave for all 40 standard fuels, also with dry grass.",
+ "checks": [
+  {
+   "name": "largest error, fuels without grass",
+   "model": 9.769014649027152,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  },
+  {
+   "name": "mean error, fuels with dry grass",
+   "model": 3.228604286593214,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  },
+  {
+   "name": "mean speed over the reference, fuels with dry grass",
+   "model": 0.9699519974274188,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

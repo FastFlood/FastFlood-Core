@@ -1,0 +1,31 @@
+{
+ "case": "drought/02_once_in_fifty_years",
+ "status": "pass",
+ "finding": "The model reads the index of a return period from the normal distribution, with six independent months in a year. Over 108 years in 11 cities on five continents that comes out close to the records.",
+ "checks": [
+  {
+   "name": "index of once in 50 years",
+   "model": -2.710648536682129,
+   "reference": -2.652731547670953,
+   "unit": "",
+   "limit": "\u00b10.3",
+   "ok": true
+  },
+  {
+   "name": "lowest of the 11 cities",
+   "model": -3.154882319116706,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "highest of the 11 cities",
+   "model": -2.172134518083199,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

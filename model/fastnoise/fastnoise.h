@@ -392,8 +392,16 @@ namespace FastNoiseModel
         double backgroundNoiseDBA,
         double maxDistMeters,
         int numBounces,
-        NoiseModelOutputs& outputs)
+        NoiseModelOutputs& outputs,
+        bool pointSources = false)      // machines, turbines: every source cell is one point, not a piece of a line
     {
+        // a line spreads its sound over a cylinder (3 dB per doubling), a point over a sphere (6 dB)
+        auto spreading = [pointSources](double distance)
+        {
+            double d = std::max(1.0, distance);
+            return 10.0 * std::log10(pointSources ? 4.0 * M_PI * d * d : 2.0 * M_PI * d);
+        };
+
         int rows = DEM->nrRows();
         int cols = DEM->nrCols();
         double dx = std::abs(DEM->cellSizeX());
@@ -638,7 +646,22 @@ namespace FastNoiseModel
                 bool active = false;
                 double curDist = 0.0;
                 double srcD = 0.0, srcE = 0.0, srcN = 0.0;
-                double maxObsH = 0.0, canopyDist = 0.0;
+                double maxObsH = 0.0, obsDist = 0.0, canopyDist = 0.0;
+                // the obstacle that stands highest seen from the source (0.75 m above the road) screens the receivers behind it
+                auto obstacleAt = [&](int ir, int ic) -> float
+                {
+                    if (ir < 0 || ic < 0 || ir >= rows || ic >= cols) return 0.0f;
+                    float b = (BH && !pcr::isMV(BH->data[ir][ic])) ? BH->data[ir][ic] : 0.0f;
+                    return b + ((BARRIERS && !pcr::isMV(BARRIERS->data[ir][ic])) ? BARRIERS->data[ir][ic] : 0.0f);
+                };
+                auto screenAt = [&](float height, double distance)
+                {
+                    if (height > 0.3f && distance > 0.0 && (maxObsH <= 0.0 || (height - 0.75) * obsDist > (maxObsH - 0.75) * distance))
+                    {
+                        maxObsH = height;
+                        obsDist = distance;
+                    }
+                };
 
                 while (r >= 0 && r < rows && c >= 0 && c < cols)
                 {
@@ -681,7 +704,7 @@ namespace FastNoiseModel
                                 double d_impact = curDist + ds;
                                 if (d_impact <= maxDistMeters)
                                 {
-                                    double d_a = 10.0 * std::log10(2.0 * M_PI * std::max(1.0, d_impact));
+                                    double d_a = spreading(d_impact);
                                     double d_l = alphaAir * d_impact;
                                     double d_b = 0.5 * std::min(4.5, 1.5 + 2.0 * std::log10(1.0 + d_impact / 50.0));
                                     double d_screen = 0.0;
@@ -770,8 +793,14 @@ namespace FastNoiseModel
                         }
 
                         float bar = (BARRIERS && !pcr::isMV(BARRIERS->data[r][c])) ? BARRIERS->data[r][c] : 0.0f;
-                        float obs = bh + bar;
-                        if (obs > maxObsH) maxObsH = obs;
+                        screenAt(bh + bar, curDist);
+                        if (dr * dr + dc * dc > 2)
+                        {
+                            // a step of two cells one way and one the other passes between two cells: a thin wall may stand there
+                            int halfR = dr / 2, halfC = dc / 2;
+                            screenAt(obstacleAt(r - halfR, c - halfC), curDist - 0.5 * ds);
+                            screenAt(obstacleAt(r - dr + halfR, c - dc + halfC), curDist - 0.5 * ds);
+                        }
 
                         if (CH && !pcr::isMV(CH->data[r][c]) && CH->data[r][c] > 2.0f)
                         {
@@ -784,16 +813,17 @@ namespace FastNoiseModel
                             gB = std::clamp(static_cast<double>(GROUND_ABS->data[r][c]), 0.0, 1.0);
                         }
 
-                        double d_a = 10.0 * std::log10(2.0 * M_PI * std::max(1.0, curDist));
+                        double d_a = spreading(curDist);
                         double d_l = alphaAir * curDist;
                         double d_b = gB * std::min(4.5, 1.5 + 2.0 * std::log10(1.0 + curDist / 50.0));
                         double d_screen = 0.0;
                         if (maxObsH > 0.3)
                         {
-                            double dMid = curDist * 0.5;
-                            double pathDiff = 2.0 * std::sqrt(dMid * dMid + maxObsH * maxObsH) - curDist;
-                            double N = (2.0 * pathDiff) / 0.68;
-                            d_screen = std::clamp(10.0 * std::log10(3.0 + 20.0 * std::max(0.0, N)), 0.0, 25.0);
+                            // Maekawa: the detour over the obstacle, for the line from the source to the receiver
+                            double line = 0.75 + (receiverHeight - 0.75) * obsDist / curDist;
+                            double detour = std::hypot(obsDist, maxObsH - 0.75) + std::hypot(curDist - obsDist, maxObsH - receiverHeight) - std::hypot(curDist, receiverHeight - 0.75);
+                            double N = (maxObsH > line ? 2.0 : -2.0) * detour / 0.68;
+                            if (N > -0.12) d_screen = std::clamp(10.0 * std::log10(3.0 + 20.0 * N), 0.0, 25.0);
                         }
                         double d_veg = std::clamp(0.05 * canopyDist, 0.0, 10.0);
                         double d_m = std::max(0.0, 1.5 * (1.0 - 2.0 * (0.75 + receiverHeight) / curDist));

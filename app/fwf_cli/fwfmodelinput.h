@@ -26,7 +26,7 @@ struct FWFInputs
     std::shared_ptr<GeoMapf> RH_EXT = nullptr;       // Extreme relative humidity [%]
     std::shared_ptr<GeoMapf> RH_COMP = nullptr;      // Companion relative humidity [%]
     std::shared_ptr<GeoMapf> IGNITION = nullptr;     // Ignition source mask / points
-    std::shared_ptr<GeoMapf> FUELCODES = nullptr;    // Scott and Burgan fuel models (101 .. 189)
+    std::shared_ptr<GeoMapf> FUELCODES = nullptr;    // Scott and Burgan fuel models (101 .. 204)
     std::shared_ptr<GeoMapf> FUEL_PRECIP = nullptr, FUEL_TMEAN = nullptr, FUEL_DRY = nullptr; // WorldClim climate of the fuels
     FFForecast::Run forecast_run;                   // -forecast (not valid: none)
     FFForecast::RegionReader forecast_reader;
@@ -101,7 +101,7 @@ struct FWFInputs
     std::shared_ptr<GeoMapf> fwf_ret_Ember_env = nullptr;    // Downwind ember exposure [0, 1]
     std::shared_ptr<GeoMapf> fwf_ret_Radiant_env = nullptr;  // Radiant heat exposure [0, 1]
     std::shared_ptr<GeoMapf> fwf_ret_Exposure_env = nullptr; // Combined exposure incl. buildings [0, 1]
-    std::shared_ptr<GeoMapf> fwf_ret_Arrival = nullptr, fwf_ret_ROS = nullptr, fwf_ret_Intensity = nullptr, fwf_ret_Flame = nullptr, fwf_ret_FuelModels = nullptr; // -spread
+    std::shared_ptr<GeoMapf> fwf_ret_Arrival = nullptr, fwf_ret_ROS = nullptr, fwf_ret_Intensity = nullptr, fwf_ret_Flame = nullptr, fwf_ret_Crown = nullptr, fwf_ret_Share = nullptr, fwf_ret_FuelModels = nullptr; // -spread
 
     std::vector<FastWildfireModel::SectorResults> fwf_sectors;
 

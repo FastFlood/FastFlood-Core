@@ -1,0 +1,79 @@
+{
+ "case": "multihazard/05_storm_in_one_model",
+ "status": "partly",
+ "finding": "The failed soil mixes with the flood, thins out to 4% solids in the deep streams, and 8 million m\u00b3 of water and debris reach the sea. But the rivers stay in their channels: they are deeper than 1 m on 26% of the mapped flash floods, against 27% that FastFlood wets with water alone. The real rivers filled the floor of the valley. The model takes nothing from the beds of the rivers, and its cells of 10 m are wider than many of them. An earlier version reached 45%, but that was an error: rivers piled up when it rained. The depth of the soil, 0.7 m, was chosen on this event. Wind and trees were left out.",
+ "checks": [
+  {
+   "name": "overlap with the mapped flash floods (CSI)",
+   "model": 0.2050925925925926,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": false
+  },
+  {
+   "name": "mapped flash floods that the model reaches",
+   "model": 26.166568222090962,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": false
+  },
+  {
+   "name": "failed land over mapped scars",
+   "model": 0.8742393509127789,
+   "reference": null,
+   "unit": "",
+   "limit": "0.5 to 2",
+   "ok": true
+  },
+  {
+   "name": "the overlap by chance",
+   "model": 0.01744678567862179,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "overlap of the flood alone (FastFlood)",
+   "model": 0.23655913978494625,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "mapped flash floods that the flood alone reaches",
+   "model": 27.28883638511518,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "overlap with all land that was hit",
+   "model": 0.10701032995687494,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "water and debris from the land that end up in the sea",
+   "model": 7.887725261960112,
+   "reference": null,
+   "unit": "million m\u00b3",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "solids in the streams deeper than 1 m, at their peak",
+   "model": 3.530927747488022,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

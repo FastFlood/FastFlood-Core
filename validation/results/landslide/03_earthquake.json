@@ -1,0 +1,15 @@
+{
+ "case": "landslide/03_earthquake",
+ "status": "pass",
+ "finding": "The displacement follows the fit to the records of 2270 earthquakes.",
+ "checks": [
+  {
+   "name": "largest difference",
+   "model": 0.000603499610907221,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 5 %",
+   "ok": true
+  }
+ ]
+}

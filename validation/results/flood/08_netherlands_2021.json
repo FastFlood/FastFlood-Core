@@ -1,0 +1,31 @@
+{
+ "case": "flood/08_netherlands_2021",
+ "status": "skipped",
+ "finding": "Not run here: set FASTHAZARD_KEY to let FastFlood download the terrain and the discharges. In the global validation of FastFlood this flood scored a CSI of 0.75 as it comes and 0.83 after calibration. The map shows the observed flood.",
+ "checks": [
+  {
+   "name": "overlap (CSI) in the global validation, as it comes",
+   "model": 0.75,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "overlap (CSI) in the global validation, calibrated",
+   "model": 0.8308,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "observed flooded area",
+   "model": 6.1,
+   "reference": null,
+   "unit": "km\u00b2",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

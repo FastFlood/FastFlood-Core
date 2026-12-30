@@ -111,12 +111,30 @@ struct Timeline
 };
 
 // the index of an animation: layers, the time of every frame and the file of every layer of every frame
+// a number that goes with the frames (the rain of a storm, ...): values at times of their own, in steps (each until the
+// next) or a line
+struct HistoryCurve
+{
+    std::string name, unit;
+    std::vector<double> times, values;
+    bool steps = false;
+};
+
+// something that happened at a time and a place (a slope that failed)
+struct HistoryEvent
+{
+    double t = 0.0, x = 0.0, y = 0.0;
+    std::string kind, text;
+};
+
 struct History
 {
     std::string type = "animation";
     std::vector<std::string> layers;
     std::vector<double> times;
     std::vector<std::vector<std::string>> files;     // [frame][layer] ("" where a layer has no file in a frame)
+    std::vector<HistoryCurve> curves;
+    std::vector<HistoryEvent> events;
 
     // the frame of a time (a new one in the order of the times)
     size_t Frame(double t)
@@ -176,7 +194,38 @@ struct History
             }
             s << "]";
         }
-        s << "\n ]\n}\n";
+        s << "\n ]";
+        auto numbers = [&s](const std::vector<double> & v)
+        {
+            s << "[";
+            for(size_t i = 0; i < v.size(); i++) s << (i? "," : "") << v[i];
+            s << "]";
+        };
+        if(!curves.empty())
+        {
+            s << ",\n \"curves\": [";
+            for(size_t i = 0; i < curves.size(); i++)
+            {
+                const HistoryCurve & c = curves[i];
+                s << (i? ",\n  " : "\n  ") << "{\"name\": " << Quote(c.name) << ", \"unit\": " << Quote(c.unit) << ", \"steps\": " << (c.steps? "true" : "false") << ", \"times\": ";
+                numbers(c.times);
+                s << ", \"values\": ";
+                numbers(c.values);
+                s << "}";
+            }
+            s << "\n ]";
+        }
+        if(!events.empty())
+        {
+            s << ",\n \"events\": [";
+            for(size_t i = 0; i < events.size(); i++)
+            {
+                const HistoryEvent & e = events[i];
+                s << (i? ",\n  " : "\n  ") << "{\"t\": " << e.t << ", \"x\": " << e.x << ", \"y\": " << e.y << ", \"kind\": " << Quote(e.kind) << ", \"text\": " << Quote(e.text) << "}";
+            }
+            s << "\n ]";
+        }
+        s << "\n}\n";
         return s.str();
     }
 };

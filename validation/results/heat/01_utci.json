@@ -1,0 +1,15 @@
+{
+ "case": "heat/01_utci",
+ "status": "pass",
+ "finding": "The index follows the official formula, in heat, in cold and in wind.",
+ "checks": [
+  {
+   "name": "largest difference",
+   "model": 0.07460937500000142,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "at most 0.2 \u00b0C",
+   "ok": true
+  }
+ ]
+}

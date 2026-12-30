@@ -1,0 +1,31 @@
+{
+ "case": "coast/04_shoaling",
+ "status": "pass",
+ "finding": "The waves grow as the sea gets shallow and lose their height where they break.",
+ "checks": [
+  {
+   "name": "crest at 4 m deep, over the crest offshore",
+   "model": 1.490432834805872,
+   "reference": 1.2057057554982618,
+   "unit": "",
+   "limit": "\u00b125%",
+   "ok": true
+  },
+  {
+   "name": "the crest grows before it breaks",
+   "model": 1.7068936346869428,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 1.1",
+   "ok": true
+  },
+  {
+   "name": "highest crest over the depth where it breaks",
+   "model": 0.7478569274724921,
+   "reference": null,
+   "unit": "",
+   "limit": "0.4 to 1",
+   "ok": true
+  }
+ ]
+}

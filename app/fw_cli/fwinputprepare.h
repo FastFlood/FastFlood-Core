@@ -1094,7 +1094,7 @@ int FWInputPrepare(ArgParser &parser, FWInputs &input)
         FF::coutI << "[FastWind] Roughness (manning) multiplier: " << input.mult_man << std::endl;
     }
     if (parser.IsArgSet("n_iters_momentum")) input.n_iters_momentum = parser.GetValueI("n_iters_momentum", 0);
-    else if (parser.IsArgSet("momentum")) input.n_iters_momentum = 50;
+    else if (parser.IsArgSet("momentum")) input.n_iters_momentum = FW_MOMENTUM_ITERATIONS;
     if (parser.IsArgSet("rotor_strength")) input.rotor_strength = parser.GetValueD("rotor_strength", 0);
     if (parser.IsArgSet("urban_displacement")) input.urban_displacement = parser.GetValueD("urban_displacement", 0);
     if (parser.IsArgSet("urban_canopy")) input.urban_canopy = parser.GetValueD("urban_canopy", 0);

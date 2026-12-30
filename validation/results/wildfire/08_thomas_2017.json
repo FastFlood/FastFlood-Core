@@ -1,0 +1,87 @@
+{
+ "case": "wildfire/08_thomas_2017",
+ "status": "partly",
+ "finding": "The first night of one of the largest fires of California, 5 December 2017, with the number of embers of the Tubbs fire. The modelled fire overlaps the area that the satellite saw for 33%, and for 5% when it only runs along the ground. With the wind of FastWind over the hills the overlap is 38%, and 22% of the modelled fire lies outside the real one, was 29%. The front is 21 km from the start, where the satellite saw it at 26 km. The real fire went further south than the wind of the weather model takes it.",
+ "checks": [
+  {
+   "name": "overlap of the two areas (CSI)",
+   "model": 0.33071863874977375,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": false
+  },
+  {
+   "name": "overlap with the wind of FastWind (CSI)",
+   "model": 0.38358552836415716,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": false
+  },
+  {
+   "name": "modelled area over observed area",
+   "model": 0.5380430992398354,
+   "reference": null,
+   "unit": "",
+   "limit": "0.5 to 2",
+   "ok": true
+  },
+  {
+   "name": "distance of the front",
+   "model": 20.6670271231355,
+   "reference": 26.28418799734637,
+   "unit": "km",
+   "limit": "\u00b135%",
+   "ok": true
+  },
+  {
+   "name": "overlap of a fire along the ground only (CSI)",
+   "model": 0.04955661664392906,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "burned area that the model finds",
+   "model": 38.2244229025734,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "modelled area that did not burn",
+   "model": 28.95657809462087,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "burned area that the model finds with FastWind",
+   "model": 42.959760094846224,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "modelled area that did not burn with FastWind",
+   "model": 21.82741116751269,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "area seen by the satellite",
+   "model": 232.2918,
+   "reference": null,
+   "unit": "km\u00b2",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

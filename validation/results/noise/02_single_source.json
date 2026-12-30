@@ -1,0 +1,23 @@
+{
+ "case": "noise/02_single_source",
+ "status": "pass",
+ "finding": "With the option for single sources the sound loses 6 dB with every doubling of the distance, as it should. Without it a source counts as a piece of a road, which loses 3 dB.",
+ "checks": [
+  {
+   "name": "from 50 to 200 m",
+   "model": -14.077445983886719,
+   "reference": -12.88048619496108,
+   "unit": "dB",
+   "limit": "\u00b11.5 dB",
+   "ok": true
+  },
+  {
+   "name": "from 50 to 800 m",
+   "model": -29.69155502319336,
+   "reference": -27.844250904636212,
+   "unit": "dB",
+   "limit": "\u00b13 dB",
+   "ok": true
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "multihazard/03_flash_floods": "Let the debris of the slopes and the beds of the rivers enter the flood. The multi-hazard model does the first already (multihazard/05), and that alone is not enough. Large for FastFlood itself.",
+ "coast/02_wave_height": "Smaller cells, or a scheme that loses less height. For most coasts the way is too short to matter. Small.",
+ "hail/01_fall_speed": "A little less drag for stones of 5 cm. The energy of a stone goes up by about 15% with it. Small.",
+ "heat/06_courtyard": "Heat from walls that were in the sun before, and sun that is reflected into the shade. One day of ten hours is little to judge by: more days first. Medium.",
+ "multihazard/04_all_together": "Better scars: a map of the soils, and the trees that the wind took. With the mapped scars the overlap doubles. A flood that carries the debris, as in the storm in one model, would add more than water alone. Medium.",
+ "noise/05_ground": "The ground effect of the European method (CNOSSOS-EU) for the source, the middle and the listener apart. Small.",
+ "wildfire/05_danger_days": "Nothing. The wind levels off on purpose above 45 km/h, and the largest difference is 8%.",
+ "wind/05_containers_side": "Calibrate the drag along streets that lie in the direction of the wind. Small.",
+ "wildfire/06_crown_fire": "A stronger fire on the ground below the trees, for example Rothermel's rate times a factor that is calibrated on experiments, or the rule of Cruz and others (2004) that starts from the wind, the height of the crowns and the dry fuel. Medium.",
+ "wildfire/08_thomas_2017": "The wind: the real fire went further south than the hourly wind of the weather model takes it. A finer weather model, or wind measured at stations, comes first. Then fuels that are checked in the field: half of the burned area is mapped as light shrubs. Medium.",
+ "multihazard/05_storm_in_one_model": "A map of the strength or the depth of the soil: it decides which slope fails. Then rivers that take up their beds: the debris flow model can do this now, the multi-hazard model does not use it yet. Cells of 10 or 20 m (FASTHAZARD_STORM_CELL, on a graphics card), so that the channels fit. If the lidar was flown after the storm, the rivers had already filled up by then. Medium.",
+ "landslide/09_cascades_2021": "A terrain with cells of 2 to 5 m, in which the stream channel shows. At 10 m the channel is one cell wide, and the debris runs over its banks. Work: medium, the lidar data of Washington State are free."
+}

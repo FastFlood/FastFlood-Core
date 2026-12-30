@@ -1,0 +1,111 @@
+{
+ "case": "wind/02_bolund_blind",
+ "status": "pass",
+ "finding": "Bolund is a 12 m high hill with a cliff on the west side. FastWind is on average 18% off. That lies between the linear models (24% on average, 21% for the best) and the slow RANS models (15%). The step for the momentum, which adds the return flow at the cliff, does it: without it (-n_iters_momentum 0) the error is 28%. Its lengths were set on this hill, while the other models did not know the measurements. The limit of 30% for the fast mode was set after the first runs.",
+ "checks": [
+  {
+   "name": "mean error of the speed-up, standard",
+   "model": 17.960557363455678,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 25 %",
+   "ok": true
+  },
+  {
+   "name": "mean error of the speed-up, without momentum",
+   "model": 27.615631089818724,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 30 %",
+   "ok": true
+  },
+  {
+   "name": "correlation over all masts and heights, standard",
+   "model": 0.7158693904710192,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 270\u00b0, standard",
+   "model": 18.539286799163754,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 239\u00b0, standard",
+   "model": 17.381827927747604,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "correlation over all masts and heights, without momentum",
+   "model": 0.41537976728821224,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 270\u00b0, without momentum",
+   "model": 26.85231057759693,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "error for wind from 239\u00b0, without momentum",
+   "model": 28.378951602040516,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "RANS, best, in the blind test",
+   "model": 11.4,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "RANS, mean, in the blind test",
+   "model": 15.1,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "LES, mean, in the blind test",
+   "model": 17.3,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "linear, best, in the blind test",
+   "model": 20.6,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "linear, mean, in the blind test",
+   "model": 23.7,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

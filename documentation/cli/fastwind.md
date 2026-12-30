@@ -279,6 +279,7 @@ fastwind_gpu -sim -dem dem.tif -man 0.05 -vxbcond 0 -vybcond 15 -vtotout wind.ti
 | :--- | :--- | :--- | :--- |
 | **Shadow Sweeping** | `-n_iters_sweepshadow` | 6 | Sweeping iterations for building obstacle shadow propagation |
 | **Potential Flow Solver** | `-n_iters_flow` | 250 | Relaxation iterations for terrain potential flow solver |
+| **Momentum Relaxation** | `-n_iters_momentum` | 50 | Return flow at cliffs and behind steep slopes, after the potential flow. `0` leaves it out: faster, and less exact on steep hills |
 | **Turbulence Propagation** | `-n_iters_turb` | 3 | Sweeping steps for turbulence and gust generation |
 | **Velocity Deficit Coeff.** | `-velocity_deficit_coefficient` | 0.40 | Fractional velocity reduction in the immediate lee of obstacles |
 | **Wake Expansion Rate** | `-wake_diffusion_rate` | 0.10 | Lateral and vertical diffusion rate of obstacle wakes |

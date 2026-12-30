@@ -78,6 +78,7 @@ public:
         Adaptation,        // measures of the database of adaptation options
         Hazards,           // small screens: the hazard models (fhsmallscreen.cpp)
         Menu,              // small screens: everything else of the ribbon
+        Scenarios,         // the runs of a model next to each other, with a slider (fhscenarios.cpp)
         Structures         // levees, walls, buildings, bridges and 3D objects, and their loads
     };
 
@@ -1052,6 +1053,11 @@ public:
     void DrawCompareDifferenceSettings();
     void DrawCompareOverlay();
     void DrawCompareLayerChip(const std::shared_ptr<UILayer> & l, float size);
+    // --- scenarios (ui/fhscenarios.cpp): the runs of one model on that comparison ---
+    void DrawScenarios();
+    void ShowScenarios(const std::string & a, const std::string & b, const std::vector<std::string> & all);
+    std::shared_ptr<struct FHScenarios> m_Scenarios;
+    bool m_ScenariosShown = false;       // the maps of the panel are on the map
     bool m_CompareBlocked = false;       // the map does not move while the divider is dragged
     void SetLightTheme(bool light);
     bool IsLightTheme() const;

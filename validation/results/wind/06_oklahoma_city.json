@@ -1,0 +1,39 @@
+{
+ "case": "wind/06_oklahoma_city",
+ "status": "pass",
+ "finding": "Real buildings are harder than rows of boxes. The jets along the streets are there. The speed is on average 0.14 of the free wind too low, and 41% of the points are within 25%.",
+ "checks": [
+  {
+   "name": "correlation of the speed",
+   "model": 0.8005488600132423,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.5",
+   "ok": true
+  },
+  {
+   "name": "points within 25%",
+   "model": 40.97331240188383,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 40 %",
+   "ok": true
+  },
+  {
+   "name": "bias, as part of the free wind",
+   "model": -0.14412282493622713,
+   "reference": null,
+   "unit": "",
+   "limit": "-0.15 to 0.15",
+   "ok": true
+  },
+  {
+   "name": "points measured",
+   "model": 1911.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

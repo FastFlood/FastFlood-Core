@@ -23,6 +23,7 @@ void FHShell::ShowDrawer(Drawer d)
         m_DrawerBack.erase(std::remove(m_DrawerBack.begin(),m_DrawerBack.end(),d),m_DrawerBack.end());
         m_DrawerBack.push_back(m_Drawer);
     }
+    if(d == Drawer::Scenarios && m_Drawer != d) m_ScenariosShown = false;
     m_Drawer = d;
     if(d != Drawer::None)
     {
@@ -71,6 +72,9 @@ bool FHShell::ShowPanel(const std::string & name_in)
     }else if(name == "adaptation" || name == "measures")
     {
         ShowDrawer(Drawer::Adaptation);
+    }else if(name == "scenarios")
+    {
+        ShowDrawer(Drawer::Scenarios);
     }else if(name == "structures" || name == "loads")
     {
         ShowDrawer(Drawer::Structures);
@@ -1273,6 +1277,7 @@ void FHShell::DrawDrawer()
         case Drawer::Module: DrawModulePanel(); break;
         case Drawer::Adaptation: DrawAdaptation(); break;
         case Drawer::Structures: DrawStructures(); break;
+        case Drawer::Scenarios: DrawScenarios(); break;
         case Drawer::Hazards: DrawHazardsPage(); break;
         case Drawer::Menu: DrawMenuPage(); break;
         default: break;

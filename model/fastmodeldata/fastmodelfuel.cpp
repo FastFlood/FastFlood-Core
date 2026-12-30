@@ -108,14 +108,12 @@ double FlammabilityOfFuel(int code, double curing)
 {
     static const double ref = []()
     {
-        // the most intense model under the reference weather, cured
-        double mx = 1.0;
+        // GR7 under the reference weather, cured: the most intense of the models that FuelIdOf gives to land cover
         fhalg::FireMoisture m;
         m.m1 = 0.06; m.m10 = 0.07; m.m100 = 0.08; m.herb = fhalg::HerbMoistureOfCuring(1.0); m.wood = 0.9;
-        for(const std::string & id : fhalg::ScottBurganIds()) mx = std::max(mx,fhalg::HeadOf(fhalg::Rothermel(fhalg::ScottBurgan(id),m),5.0 * 0.44704,0,0,0).intensity);
-        return mx;
+        return fhalg::HeadOf(fhalg::Rothermel(fhalg::ScottBurgan("GR7"),m),5.0 * 0.44704,0,0,0).intensity;
     }();
-    fhalg::FuelModel f = fhalg::ScottBurgan(fhalg::FuelIdOfCode(code));
+    const fhalg::FuelModel & f = fhalg::ScottBurgan(code);
     if(!f.Burns()) return 0.0;
     fhalg::FireMoisture m;
     m.m1 = 0.06; m.m10 = 0.07; m.m100 = 0.08; m.herb = fhalg::HerbMoistureOfCuring(curing); m.wood = 0.9;

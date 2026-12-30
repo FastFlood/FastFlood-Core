@@ -1,0 +1,39 @@
+{
+ "case": "heat/05_campus",
+ "status": "pass",
+ "finding": "The Geoscience Centre in Gothenburg, three hot days in July 2010. The typical error is 5.5 \u00b0C (bias -0.8 \u00b0C). The research model SOLWEIG reports 3 to 7 \u00b0C for these stations.",
+ "checks": [
+  {
+   "name": "typical error (RMSE)",
+   "model": 5.469319651722739,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "at most 8 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "bias",
+   "model": -0.8009820574442552,
+   "reference": null,
+   "unit": "\u00b0C",
+   "limit": "-5 to 5 \u00b0C",
+   "ok": true
+  },
+  {
+   "name": "correlation over the hours",
+   "model": 0.8533607434550601,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.8",
+   "ok": true
+  },
+  {
+   "name": "hours measured",
+   "model": 30.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

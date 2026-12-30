@@ -129,6 +129,7 @@ void FHShell::DrawPalette()
             {ICON_LC_LAYERS,"Layers","layers","list of layers",[this](){ m_ShowLayers = true; }},
             {ICON_LC_DATABASE,"Loaded data","catalog","data catalog session",[this](){ ShowDrawer(Drawer::Catalog); }},
             {ICON_LC_LIST_CHECKS,"Runs","","history results tools models",[this](){ ShowDrawer(Drawer::Runs); }},
+            {ICON_LC_COLUMNS_2,"Compare scenarios","","runs before after baseline slider difference",[this](){ ShowDrawer(Drawer::Scenarios); }},
             {ICON_LC_TERMINAL,"Console","console","script log commands",[this](){ ShowDrawer(Drawer::Console); }},
             {ICON_LC_IMAGE_DOWN,"Export the map","export","image pdf figure print",[this](){ OpenExport(); }},
             {ICON_LC_SCAN,"Zoom to data","zoomdata","view extent",[this](){ m_Window->Command("MapZoomToData()"); }},

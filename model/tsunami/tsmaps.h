@@ -225,6 +225,25 @@ inline MapResults RunOnMaps(MapInputs in, const std::function<bool(double, const
     if(in.src.kind == SourceKind::Earthquake) { Quake q = in.src.quake; q.Complete(); reach = 0.5 * std::max(q.length_km,q.width_km) * 1e3; }
     else if(in.src.kind == SourceKind::Crater) reach = 3.0 * in.src.crater.radius;
     else if(in.src.kind == SourceKind::Landslide) reach = 2.0 * in.src.slide.radius;
+    else if(in.src.kind == SourceKind::Displacement && in.displacement != nullptr)
+    {
+        // a map of the displacement: the source is the area it covers
+        GeoMapf & d = *in.displacement;
+        GeoProjection dp = d.GetProjection();
+        detail::Frame df;
+        df.geo = !dp.IsValid() || dp.IsGeneric() || !dp.IsProjected();
+        if(!df.geo) df.to_wgs = GeoCoordTransformer::GetCoordTransformerSP(dp,GeoProjection::GetFromEPSG(4326));
+        double x0 = 1e300, x1 = -1e300, y0 = 1e300, y1 = -1e300;
+        for(int k = 0; k < 4; k++)
+        {
+            double lon, lat, x, y;
+            df.ToWgs(d.west() + (k % 2) * d.nrCols() * d.cellSizeX(),d.north() + (k / 2) * d.nrRows() * d.cellSizeY(),lon,lat);
+            coast.g.to_grid(lon,lat,x,y);
+            x0 = std::min(x0,x); x1 = std::max(x1,x); y0 = std::min(y0,y); y1 = std::max(y1,y);
+        }
+        sx = 0.5 * (x0 + x1); sy = 0.5 * (y0 + y1);
+        reach = 0.5 * std::max(x1 - x0,y1 - y0);
+    }
     double gx0 = coast.g.x0, gx1 = coast.g.x0 + coast.g.nc * coast.g.dx, gy0 = coast.g.y0 + coast.g.nr * coast.g.dy, gy1 = coast.g.y0;
     if(gx0 > gx1) std::swap(gx0,gx1);
     if(gy0 > gy1) std::swap(gy0,gy1);

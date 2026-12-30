@@ -1,0 +1,47 @@
+{
+ "case": "landslide/09_cascades_2021",
+ "status": "partly",
+ "finding": "The debris runs down to the river, about 70 m further than mapped. On its way it covers three times too much ground. The real flow stayed in a small stream channel, about as wide as one cell of 10 m, and this terrain hardly shows that channel. The model of Keck et al. was too wide here as well.",
+ "checks": [
+  {
+   "name": "mapped ground that the model reaches",
+   "model": 95.08928571428571,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 60 %",
+   "ok": true
+  },
+  {
+   "name": "overlap with the mapped ground (CSI)",
+   "model": 0.2901907356948229,
+   "reference": null,
+   "unit": "",
+   "limit": "at least 0.4",
+   "ok": false
+  },
+  {
+   "name": "distance that the debris runs",
+   "model": 841.8580810790652,
+   "reference": 769.6092188571358,
+   "unit": "m",
+   "limit": "\u00b120%",
+   "ok": true
+  },
+  {
+   "name": "highest speed",
+   "model": 25.14253044128418,
+   "reference": null,
+   "unit": "m/s",
+   "limit": "",
+   "ok": true
+  },
+  {
+   "name": "volume of the slide",
+   "model": 22480.72237968445,
+   "reference": null,
+   "unit": "m\u00b3",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

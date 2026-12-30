@@ -1,0 +1,15 @@
+{
+ "case": "drought/04_warming",
+ "status": "pass",
+ "finding": "FastDrought lets the evaporation grow by 2.8% per degree. That is within the range of the climate models.",
+ "checks": [
+  {
+   "name": "more evaporation per degree of warming",
+   "model": 2.751784847854716,
+   "reference": null,
+   "unit": "%",
+   "limit": "1.5 to 4 %",
+   "ok": true
+  }
+ ]
+}

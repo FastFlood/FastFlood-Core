@@ -142,7 +142,7 @@ public:
         mSearchBox->setSize(Vector2i(100,mSearchBox->size().y()));
         mSearchBox->setValue("");
 
-        //Table g_CRSTable
+        //Table CRSTable()
         m_Favs ={"WGS84","PseudoMercator"};
         m_FavEPSG = {4326,3857};
         mFavoriteList = new ListWidget(panel1,m_Favs);
@@ -152,7 +152,7 @@ public:
         mFavoriteList->setFixedWidth(350);
         mFavoriteList->setFixedHeight(100);
 
-        mMessageLabel2 = new ListWidget(panel1,g_CRSTable.GetColC(1));
+        mMessageLabel2 = new ListWidget(panel1,CRSTable().GetColC(1));
         mMessageLabel2->setHeaderNames({"CRS"});
         mMessageLabel2->setAllowMultipleSelect(false);
         mMessageLabel2->setFixedWidth(350);
@@ -207,15 +207,15 @@ public:
                 {
                     if(filtered.size() > 0)
                     {
-                        FF::cout << "selected CRS: " << g_CRSTable.GetValueConst<String>(m_Indices[selected[0]],0).GetStdString() << " " << g_CRSTable.GetValueConst<String>(m_Indices[selected[0]],1).GetStdString()<<std::endl;
-                        GeoProjection p = GeoProjection::GetFromEPSG(StringToInt((g_CRSTable.GetValueConst<String>(m_Indices[selected[0]],0)).GetStdString()));
+                        FF::cout << "selected CRS: " << CRSTable().GetValueConst<String>(m_Indices[selected[0]],0).GetStdString() << " " << CRSTable().GetValueConst<String>(m_Indices[selected[0]],1).GetStdString()<<std::endl;
+                        GeoProjection p = GeoProjection::GetFromEPSG(StringToInt((CRSTable().GetValueConst<String>(m_Indices[selected[0]],0)).GetStdString()));
                         m_cb(p);
                     }else
                     {
                         if(selected.size() > 0)
                         {
-                            FF::cout << "selected CRS: " << g_CRSTable.GetValueConst<String>(selected[0],0).GetStdString() << " " << g_CRSTable.GetValueConst<String>(selected[0],1).GetStdString()<<std::endl;
-                            GeoProjection p = GeoProjection::GetFromEPSG(StringToInt((std::string)(g_CRSTable.GetValueConst<String>(selected[0],0))));
+                            FF::cout << "selected CRS: " << CRSTable().GetValueConst<String>(selected[0],0).GetStdString() << " " << CRSTable().GetValueConst<String>(selected[0],1).GetStdString()<<std::endl;
+                            GeoProjection p = GeoProjection::GetFromEPSG(StringToInt((std::string)(CRSTable().GetValueConst<String>(selected[0],0))));
                             m_cb(p);
 
                         }else
@@ -241,7 +241,7 @@ public:
         {
             filtered = {};
             m_Indices = {};
-            std::vector<std::string> all = g_CRSTable.GetColC(1);
+            std::vector<std::string> all = CRSTable().GetColC(1);
             for(int i = 0; i < all.size(); i++)
             {
                 if(all[i].find(s) != std::string::npos)
@@ -256,7 +256,7 @@ public:
 
             filtered = {};
             m_Indices = {};
-            mMessageLabel2->SetSimpleData(g_CRSTable.GetColC(1));
+            mMessageLabel2->SetSimpleData(CRSTable().GetColC(1));
         }
 
     }

@@ -1,0 +1,47 @@
+{
+ "case": "landslide/04_dry_avalanche",
+ "status": "pass",
+ "finding": "The speed is right on slopes up to 40\u00b0.",
+ "checks": [
+  {
+   "name": "acceleration of an even layer on 20\u00b0",
+   "model": 1.7296177010725002,
+   "reference": 1.7297676807500413,
+   "unit": "m/s\u00b2",
+   "limit": "\u00b110%",
+   "ok": true
+  },
+  {
+   "name": "acceleration of an even layer on 30\u00b0",
+   "model": 3.406650204402702,
+   "reference": 3.4069772458251726,
+   "unit": "m/s\u00b2",
+   "limit": "\u00b110%",
+   "ok": true
+  },
+  {
+   "name": "acceleration of an even layer on 40\u00b0",
+   "model": 4.9801662315007755,
+   "reference": 4.980667531299579,
+   "unit": "m/s\u00b2",
+   "limit": "\u00b110%",
+   "ok": true
+  },
+  {
+   "name": "distance after 10 s",
+   "model": 203.22729475474824,
+   "reference": 200.09939125333545,
+   "unit": "m",
+   "limit": "\u00b110%",
+   "ok": true
+  },
+  {
+   "name": "largest error of the distance",
+   "model": 6.469147387613172,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 15 %",
+   "ok": true
+  }
+ ]
+}

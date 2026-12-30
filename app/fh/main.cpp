@@ -32,7 +32,6 @@
 #include "../../common/registry/scenariolink.h"
 #include "../../util/platform/fhlinkhandler.h"
 #include "../../util/platform/fhlinkforward.h"
-#include "../../visualization/ui/fhsplash.h"
 #include "../../common/fhcache.h"
 #if FH_HAS_INAPP_MODELS
 #include "../models/hazardmodelentries.h"
@@ -283,15 +282,6 @@ int main(int argc, const char ** argv)
     //if(g_parser.IsArgSet("visual"))
     {
 
-        //the splash screen while the interface starts (not for scripts run with -run, or with -nosplash)
-        bool splash = !g_parser.IsArgSet("run") && !g_parser.IsArgSet("nosplash");
-#if defined(__EMSCRIPTEN__)
-        splash = false;   // (the page shows its own while the program loads; it has one window)
-#endif
-        if(splash)
-        {
-            FHSplashShow();
-        }
 #ifdef __EMSCRIPTEN__
         FF::coutI << "Start: the interface" << std::endl;
 #endif
@@ -299,10 +289,6 @@ int main(int argc, const char ** argv)
 #ifdef __EMSCRIPTEN__
         FF::coutI << "Start: the interface is ready" << std::endl;
 #endif
-        if(splash)
-        {
-            FHSplashClose(0.8);
-        }
         if(init < 0)
         {
             FF::coutE << "Could not open visual interface, closing app: " << FFLastError() << std::endl;

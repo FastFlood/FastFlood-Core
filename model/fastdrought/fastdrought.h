@@ -367,12 +367,12 @@ inline float SPEIToDeficit(float spei, float alpha, float beta, float gamma)
 
 /**
  * Physically based thermodynamic PET scaling from climate warming and wind anomalies.
- * Based on Penman-Monteith / Clausius-Clapeyron vapour pressure deficit sensitivity:
- * ~5.0% PET per deg C warming.
+ * Climate models give 1.5 to 4% more PET per deg C (Scheff and Frierson 2014, J. Climate 27): warmer air can hold more
+ * water, but also gets moister. The middle of that range is used.
  */
 inline float ComputePETClimateMultiplier(float delta_temp_c, float wind_multiplier = 1.0f)
 {
-    float temp_effect = 1.0f + 0.050f * std::max(0.0f, delta_temp_c);
+    float temp_effect = 1.0f + 0.0275f * std::max(0.0f, delta_temp_c);
     float wind_effect = 1.0f + 0.250f * std::max(-0.5f, wind_multiplier - 1.0f);
     return std::clamp(temp_effect * wind_effect, 0.5f, 2.5f);
 }

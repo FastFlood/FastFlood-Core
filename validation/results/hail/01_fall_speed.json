@@ -1,0 +1,23 @@
+{
+ "case": "hail/01_fall_speed",
+ "status": "partly",
+ "finding": "The model is 5 to 8% slower than the table that roof tests are based on. The growth with size is right.",
+ "checks": [
+  {
+   "name": "fall speed of a 5 cm stone",
+   "model": 29.787456512451172,
+   "reference": 32.004000000000005,
+   "unit": "m/s",
+   "limit": "\u00b15%",
+   "ok": false
+  },
+  {
+   "name": "largest difference over all sizes",
+   "model": 7.929445309468585,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 10 %",
+   "ok": true
+  }
+ ]
+}

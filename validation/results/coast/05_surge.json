@@ -1,0 +1,23 @@
+{
+ "case": "coast/05_surge",
+ "status": "pass",
+ "finding": "The surge fills the low land up to its own level. The first push runs a little higher.",
+ "checks": [
+  {
+   "name": "height of the land that is reached",
+   "model": 1.9300000000000002,
+   "reference": 2.0,
+   "unit": "m",
+   "limit": "\u00b10.4 m",
+   "ok": true
+  },
+  {
+   "name": "level of the sea at the end",
+   "model": 2.0,
+   "reference": 2.0,
+   "unit": "m",
+   "limit": "\u00b10.1 m",
+   "ok": true
+  }
+ ]
+}

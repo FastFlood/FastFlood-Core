@@ -1,0 +1,47 @@
+{
+ "case": "wildfire/03_ellipse",
+ "status": "pass",
+ "finding": "The fire is round without wind and grows long in the wind, with the proportions that Behave gives.",
+ "checks": [
+  {
+   "name": "length / width in a wind of 0 m/s",
+   "model": 1.0,
+   "reference": 1.0,
+   "unit": "",
+   "limit": "\u00b112%",
+   "ok": true
+  },
+  {
+   "name": "length / width in a wind of 3 m/s",
+   "model": 1.3398058252427185,
+   "reference": 1.3333,
+   "unit": "",
+   "limit": "\u00b112%",
+   "ok": true
+  },
+  {
+   "name": "length / width in a wind of 6 m/s",
+   "model": 1.8923076923076922,
+   "reference": 1.8803,
+   "unit": "",
+   "limit": "\u00b112%",
+   "ok": true
+  },
+  {
+   "name": "length / width in a wind of 10 m/s",
+   "model": 3.1621621621621623,
+   "reference": 3.0943,
+   "unit": "",
+   "limit": "\u00b112%",
+   "ok": true
+  },
+  {
+   "name": "the last one from fires in the field (Alexander)",
+   "model": 3.7005786672386556,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

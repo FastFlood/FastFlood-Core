@@ -72,10 +72,10 @@ void FHRegisterModelPieceTools()
             std::vector<GeoMapf *> res;
             if(ctx.args.GetText("method","infinite_slope") == "iterative_failure")
             {
-                res = AS_SlopeStabilityIFM(dem,SD,COH,IFA,DENS,WH,sfmax,(int)(ctx.args.GetNumber("iterations",10)),true,1.0f,1.0f);
+                res = AS_SlopeStabilityIFM(dem,SD,COH,IFA,DENS,WH,SoilWater::Table,sfmax,(int)(ctx.args.GetNumber("iterations",10)),true,1.0f,1.0f);
             }else
             {
-                res = AS_SlopeStabilityISS(dem,SD,COH,IFA,DENS,WH,PGA,sfmax,true,1.0f,1.0f);
+                res = AS_SlopeStabilityISS(dem,SD,COH,IFA,DENS,WH,SoilWater::Table,PGA,sfmax,true,1.0f,1.0f);
             }
             if(res.size() < 2) { for(GeoMapf * x : res) delete x; ctx.error = "The stability could not be computed"; return false; }
             GeoMapf * fs = OnGrid(res[0],dem0);

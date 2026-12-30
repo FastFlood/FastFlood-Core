@@ -1,0 +1,31 @@
+{
+ "case": "drought/03_kansas_2011",
+ "status": "pass",
+ "finding": "The hot summer of 2011 stands out, with the driest month and the lack of water that the station recorded.",
+ "checks": [
+  {
+   "name": "largest difference of the driest month",
+   "model": 0.0038636531281253106,
+   "reference": null,
+   "unit": "",
+   "limit": "at most 0.1",
+   "ok": true
+  },
+  {
+   "name": "lack of water in 2011",
+   "model": 486.7,
+   "reference": 475.0654248494101,
+   "unit": "mm",
+   "limit": "\u00b125%",
+   "ok": true
+  },
+  {
+   "name": "months in drought in 2011",
+   "model": 3.0,
+   "reference": null,
+   "unit": "",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

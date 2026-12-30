@@ -1,0 +1,23 @@
+{
+ "case": "coast/03_beach_run_up",
+ "status": "pass",
+ "finding": "The waves reach as high as in the wave flumes, and higher waves reach higher.",
+ "checks": [
+  {
+   "name": "mean difference with Hunt's rule",
+   "model": 9.14639669819541,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 25 %",
+   "ok": true
+  },
+  {
+   "name": "waves of 1 m",
+   "model": 1.1,
+   "reference": 1.2495239060264087,
+   "unit": "m",
+   "limit": "\u00b125%",
+   "ok": true
+  }
+ ]
+}

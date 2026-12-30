@@ -91,6 +91,36 @@ std::string EventsSince(Session & s)
     return os.str();
 }
 
+ToolParam StormParam()
+{
+    ToolParam p = ParamText("storm","A storm over time in place of the constant rain and wind, to its last row: rows of minutes, rain (mm/h), wind (m/s), direction (degrees), with ; between them (empty: the constant rain and wind)","");
+    p.optional = true;
+    p.editor = "storm";
+    return p;
+}
+
+// the storm of the argument "storm", in place of the constant rain and wind; none: they stay
+bool StormOf(ToolContext & ctx, MHSettings & S)
+{
+    std::string text = ctx.args.GetText("storm","");
+    if(text.empty()) return true;
+    Storm storm;
+    if(!Storm::Parse(text,storm,ctx.error)) return false;
+    S.SetStorm(storm);
+    return true;
+}
+
+// the rain, the wind and the failed soil over the run, and what happened, for the player of the frames
+void Record(const MultiHazard & m, const std::vector<double> & times, const std::vector<double> & failed, fhalg::History & h)
+{
+    std::vector<double> wt, wind;
+    for(double t : times) { double dir; wt.push_back(t); wind.push_back(m.WindAt(t,dir)); }
+    std::vector<double> rt = m.S.rain_t, rain = m.S.rain;
+    if(rt.back() < m.S.duration) { rt.push_back(m.S.duration); rain.push_back(rain.back()); }
+    h.curves = {{"Rain","mm/h",rt,rain,true},{"Wind","m/s",wt,wind,false},{"Failed soil","m3",times,failed,false}};
+    for(const MHEvent & e : m.events) h.events.push_back({e.t,e.x,e.y,e.kind,e.text});
+}
+
 bool RunMultiHazard(ToolContext & ctx)
 {
     GeoMapf * dem = NeedMap(ctx,"dem","elevation model");
@@ -103,18 +133,21 @@ bool RunMultiHazard(ToolContext & ctx)
     S.bodies = Has(proc,"bodies");
     S.material = ctx.args.GetText("material","landslide (saturated soil)");
     S.duration = ctx.args.GetNumber("duration",3600.0);
-    S.rain = ctx.args.GetNumber("rain",0.0);
-    S.rain_duration = ctx.args.GetNumber("rain_duration",-1.0);
+    S.SetRain(ctx.args.GetNumber("rain",0.0),ctx.args.GetNumber("rain_duration",-1.0));
     S.wind_speed = {ctx.args.GetNumber("wind_speed",25.0)};
     S.wind_dir = {ctx.args.GetNumber("wind_direction",270.0)};
+    if(!StormOf(ctx,S)) return false;
     S.wind_every = ctx.args.GetNumber("wind_every",600.0);
     S.wind_coarsen = (int)(ctx.args.GetNumber("wind_coarsen",2.0));
     S.slope.soil_depth = ctx.args.GetNumber("soil_depth",1.5);
-    S.slope.cohesion = ctx.args.GetNumber("cohesion",2500.0);
+    S.slope.cohesion = ctx.args.GetNumber("cohesion",6500.0);
     S.slope.friction_deg = ctx.args.GetNumber("friction_angle",33.0);
     S.slope.wetness0 = ctx.args.GetNumber("wetness",0.5);
     S.slope.ks = ctx.args.GetNumber("infiltration",20.0) / 3.6e6;
     S.slope_every = ctx.args.GetNumber("slope_every",120.0);
+    S.release_alpha = ctx.args.GetNumber("solid_fraction",-1.0);
+    S.release_pore = ctx.args.GetNumber("pore_pressure",-1.0);
+    S.manning = ctx.args.GetNumber("manning",-1.0);
     S.boulders_per_release = (int)(ctx.args.GetNumber("boulders_per_release",3.0));
     S.boulder_size = ctx.args.GetNumber("boulder_size",1.0);
     std::string gpu = ctx.args.GetText("gpu","auto");
@@ -123,7 +156,7 @@ bool RunMultiHazard(ToolContext & ctx)
     if(S.trees && canopy == nullptr) { ctx.Log("No canopy height map: no trees"); S.trees = false; }
     MultiHazard m;
     m.log = [&](const std::string & l) { ctx.Log(l); };
-    if(!m.Setup(dem,canopy,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("release"),S)) { ctx.error = m.error; return false; }
+    if(!m.Setup(dem,canopy,ctx.args.GetData<GeoMapf>("buildings"),ctx.args.GetData<GeoMapf>("release"),S,ctx.args.GetData<GeoMapf>("soil_depth_map"))) { ctx.error = m.error; return false; }
     //frames for the time slider
     int frames = (int)(ctx.args.GetNumber("frames",31));
     std::string folder = ctx.args.GetText("folder","");
@@ -135,8 +168,13 @@ bool RunMultiHazard(ToolContext & ctx)
         std::error_code ec;
         std::filesystem::create_directories(anim->folder,ec);
     }
+    std::vector<double> times, failed;
     auto frame = [&]()
     {
+        times.push_back(m.flow.time);
+        failed.push_back(m.released_volume);
+        double dir, wind = m.WindAt(m.flow.time,dir);
+        ctx.AddSeriesRow("Storm",{{"Time (min)",m.flow.time / 60.0},{"Rain (mm/h)",m.RainAt(m.flow.time)},{"Wind (m/s)",wind},{"Failed soil (m3)",m.released_volume}});
         if(!anim) return;
         std::vector<double> speed = mp::MPSpeed(m.flow), solids(m.flow.h.size(),0.0);
         for(size_t i = 0; i < solids.size(); i++) if(m.flow.h[i] > 0.001) solids[i] = m.flow.hs[i] / m.flow.h[i];
@@ -163,6 +201,7 @@ bool RunMultiHazard(ToolContext & ctx)
     for(double & f : fos) if(f >= 99.0) f = 99.0;
     ctx.Output(mp::MPFieldMap(m.flow,dem,m.flow.h_max,true,&m.flow.h_max).release(),"max_depth","Peak depth of the flow (m)",src);
     ctx.Output(mp::MPFieldMap(m.flow,dem,m.flow.v_max,true,&m.flow.h_max).release(),"max_velocity","Peak velocity (m/s)",src);
+    ctx.Output(mp::MPFieldMap(m.flow,dem,m.flow.a_peak,true,&m.flow.h_max).release(),"solids_at_peak","Solid fraction at the moment of the peak depth (0 to 1)",src);
     ctx.Output(mp::MPFieldMap(m.flow,dem,m.flow.h,true,&m.flow.h).release(),"deposit","Depth of the flow and its deposits at the end (m)",src);
     if(S.landslides)
     {
@@ -180,6 +219,7 @@ bool RunMultiHazard(ToolContext & ctx)
     }
     if(anim)
     {
+        Record(m,times,failed,anim->history);
         std::string path = anim->Save();
         if(path.empty()) ctx.Log("The frames could not be written: " + anim->error);
         else ctx.Log(std::to_string(anim->Frames()) + " frames in " + path);
@@ -208,9 +248,9 @@ void RegisterSessionTools()
          num("rain","Rain (mm/h)",0.0),num("wind_speed","Wind speed at 10 m (m/s; 0: no wind)",0.0),num("wind_direction","Wind direction (degrees, where it comes from)",270.0),
          ParamChoice("material","The flow material",MaterialNames(),"landslide (saturated soil)"),
          ParamData("canopy","Canopy height (m; optional)","Map",true),ParamData("buildings","Heights of buildings (m; optional)","Map",true),
-         ParamData("release","Material released at the start (m; optional)","Map",true),
-         num("soil_depth","Soil depth on gentle slopes (m)",1.5),num("cohesion","Soil cohesion (Pa)",2500.0),num("wetness","Soil wetness at the start (0 to 1)",0.5),
-         num("infiltration","Infiltration capacity (mm/h)",20.0)},
+         ParamData("release","Material released at the start (m; optional)","Map",true),ParamData("soil_depth_map","Soil depth (m; optional: a map in place of the one depth)","Map",true),
+         num("soil_depth","Soil depth on gentle slopes (m)",1.5),num("cohesion","Soil cohesion with roots (Pa)",6500.0),num("wetness","Soil wetness at the start (0 to 1)",0.5),
+         num("infiltration","Infiltration capacity (mm/h)",20.0),StormParam()},
         {},
         [](ToolContext & ctx)
         {
@@ -227,15 +267,16 @@ void RegisterSessionTools()
             double ws = ctx.args.GetNumber("wind_speed",0.0);
             S.wind = Has(proc,"wind") || ws > 0.0;
             S.wind_speed = {ws}; S.wind_dir = {ctx.args.GetNumber("wind_direction",270.0)};
-            S.rain = ctx.args.GetNumber("rain",0.0);
+            S.SetRain(ctx.args.GetNumber("rain",0.0));
             S.material = ctx.args.GetText("material","landslide (saturated soil)");
             S.slope.soil_depth = ctx.args.GetNumber("soil_depth",1.5);
-            S.slope.cohesion = ctx.args.GetNumber("cohesion",2500.0);
+            S.slope.cohesion = ctx.args.GetNumber("cohesion",6500.0);
             S.slope.wetness0 = ctx.args.GetNumber("wetness",0.5);
             S.slope.ks = ctx.args.GetNumber("infiltration",20.0) / 3.6e6;
+            if(!StormOf(ctx,S)) return false;
             S.duration = 1e12;
             S.gpu = FHWithFastGpu;
-            if(!s->m.Setup(s->dem.get(),s->canopy.get(),s->buildings.get(),s->release.get(),S)) { ctx.error = s->m.error; return false; }
+            if(!s->m.Setup(s->dem.get(),s->canopy.get(),s->buildings.get(),s->release.get(),S,ctx.args.GetData<GeoMapf>("soil_depth_map"))) { ctx.error = s->m.error; return false; }
             std::lock_guard<std::mutex> l(SessionsLock());
             static int next = 1;
             int key = next++;
@@ -368,9 +409,9 @@ void RegisterSessionTools()
             return true;
         });
     fhgis::Add("ExperimentalSimulationField","A live field of a running model (experimental)",cat,
-        "EXPERIMENTAL: a map of the state of a running model now: depth, velocity, solids (fraction), bed, bed_change, fos (factor of safety), wetness, wind_speed, gust, trees_fallen, blocked, released, max_depth or max_velocity.",
+        "EXPERIMENTAL: a map of the state of a running model now: depth, velocity, solids (fraction), bed, bed_change, fos (factor of safety), wetness, wind_speed, gust, trees_fallen, blocked, released, max_depth, max_velocity or solids_at_peak (the solid fraction at the moment of the peak depth).",
         {"experimental","field","map","script"},
-        {id(),ParamChoice("name","The field",{"depth","velocity","solids","bed","bed_change","fos","wetness","wind_speed","gust","trees_fallen","blocked","released","max_depth","max_velocity"},"depth")},
+        {id(),ParamChoice("name","The field",{"depth","velocity","solids","bed","bed_change","fos","wetness","wind_speed","gust","trees_fallen","blocked","released","max_depth","max_velocity","solids_at_peak"},"depth")},
         {ToolOutput("field","Map","The field")},
         [](ToolContext & ctx)
         {
@@ -504,19 +545,25 @@ void FHRegisterExperimentalTools()
     RegisterGustTools();
     std::vector<ToolParam> ps = {ParamData("dem","The elevation model","Map"),
                                  ParamText("processes","The processes, a list of: landslides, wind, trees, bodies (the flow of water and material always runs)","landslides,wind,trees,bodies"),
-                                 ParamNumber("duration","Simulated time (s)",3600.0,1.0,1e7,"s"),
-                                 ParamNumber("rain","Rain (mm/h)",50.0,0.0,1000.0,"mm/h"),
-                                 ParamNumber("wind_speed","Wind speed at 10 m (m/s)",25.0,0.0,100.0,"m/s"),
-                                 ParamNumber("wind_direction","Wind direction (degrees, where it comes from)",270.0,0.0,360.0,"degrees")};
+                                 ShownIf(ParamNumber("duration","Simulated time (s)",3600.0,1.0,1e7,"s"),"storm="),
+                                 ShownIf(ParamNumber("rain","Rain (mm/h)",50.0,0.0,1000.0,"mm/h"),"storm="),
+                                 ShownIf(ParamNumber("wind_speed","Wind speed at 10 m (m/s)",25.0,0.0,100.0,"m/s"),"storm="),
+                                 ShownIf(ParamNumber("wind_direction","Wind direction (degrees, where it comes from)",270.0,0.0,360.0,"degrees"),"storm="),
+                                 StormParam()};
+    for(ToolParam & p : ps) if(p.type != ParamType::Data) p.group = "Main";
     auto grp = [](ToolParam p, const char * g, bool adv = true) { p.group = g; p.advanced = adv; return p; };
     ps.push_back(grp(ParamData("canopy","Canopy height (m): trees where it is 3 m or more (optional)","Map",true),"Custom data",false));
     ps.push_back(grp(ParamData("buildings","Heights of buildings above the terrain (m; optional): walls of the flow, static bodies","Map",true),"Custom data",false));
     ps.push_back(grp(ParamData("release","Depth of material released at the start (m; optional)","Map",true),"Custom data",false));
-    ps.push_back(grp(ParamNumber("rain_duration","Rain duration (s; negative: the whole run)",-1.0,-1.0,1e7,"s"),"Climate"));
+    ps.push_back(grp(ParamData("soil_depth_map","Soil depth (m; optional: a map in place of the soil depth below, for example of the tool SoilDepth)","Map",true),"Custom data",false));
+    ps.push_back(grp(ShownIf(ParamNumber("rain_duration","Rain duration (s; negative: the whole run)",-1.0,-1.0,1e7,"s"),"storm="),"Climate"));
     ps.push_back(grp(ParamNumber("wind_every","Wind field updated every (s)",600.0,60.0,1e6,"s"),"Climate"));
     ps.push_back(grp(ParamChoice("material","The flow material (its friction, grains and pore pressure)",MaterialNames(),"landslide (saturated soil)"),"Material"));
-    ps.push_back(grp(ParamNumber("soil_depth","Soil depth on gentle slopes (m; thinner on steep slopes)",1.5,0.1,20.0,"m"),"Material"));
-    ps.push_back(grp(ParamNumber("cohesion","Soil cohesion (Pa)",2500.0,0.0,1e6,"Pa"),"Material"));
+    ps.push_back(grp(ParamNumber("solid_fraction","Solid fraction of the soil that fails: less is more water in it (-1: of the material)",-1.0,-1.0,0.65),"Material"));
+    ps.push_back(grp(ParamNumber("pore_pressure","Pore pressure of the soil that fails relative to hydrostatic: above 1 it is liquefied and runs far (-1: of the material)",-1.0,-1.0,3.0),"Material"));
+    ps.push_back(grp(ParamNumber("manning","Manning's n of the bed; steep streams with boulders have 0.08 or more (-1: of the material)",-1.0,-1.0,1.0),"Material"));
+    ps.push_back(grp(ParamNumber("soil_depth","Soil depth (m; thinner on slopes over 40 degrees)",1.5,0.1,20.0,"m"),"Material"));
+    ps.push_back(grp(ParamNumber("cohesion","Soil cohesion with roots (Pa)",6500.0,0.0,1e6,"Pa"),"Material"));
     ps.push_back(grp(ParamNumber("friction_angle","Soil friction angle (degrees)",33.0,5.0,60.0,"degrees"),"Material"));
     ps.push_back(grp(ParamNumber("wetness","Soil wetness at the start (0 dry to 1 saturated)",0.5,0.0,1.0),"Material"));
     ps.push_back(grp(ParamNumber("infiltration","Infiltration capacity (mm/h)",20.0,0.0,1000.0,"mm/h"),"Material"));
@@ -527,10 +574,10 @@ void FHRegisterExperimentalTools()
     ps.push_back(grp(ParamNumber("boulder_size","Boulder diameter (m)",1.0,0.1,20.0,"m"),"Bodies"));
     ps.push_back(grp(ParamText("paths","File for the paths of the bodies (GeoJSON; empty: none)",""),"Outputs"));
     ps.push_back(grp(ParamInteger("frames","Frames for the time slider",31,0,1000),"Outputs"));
-    ps.push_back(grp(ParamText("folder","Folder of the frames",""),"Outputs"));
+    ps.push_back(grp(ParamText("folder","Folder of the frames (history.json for the time slider)","multi_hazard"),"Outputs"));
     fhgis::Add("ExperimentalMultiHazard","Multi-hazard (experimental)","Experimental",
         "EXPERIMENTAL: the live multi-hazard model, every process on one grid with its own clock. Rain infiltrates into the soil and runs off as the flow; slopes whose soil becomes too wet fail and run out as debris flows (the dynamic multiphase model); the wind field (RANS) is updated every 10 minutes and its stress drives the water; trees fall in the gusts on exposed ridges and in strong flows, and those that fall into water become logs; boulders from the failures, logs and cars move with Jolt Physics, carried by the flow and taking momentum from it. The names, parameters and results may change.",
         {"experimental","multi-hazard","landslide","debris flow","wind","windthrow","trees","boulders","rigid bodies","Jolt","rain"},
-        ps,{ToolOutput("max_depth","Map","Peak depth of the flow (m)"),ToolOutput("max_velocity","Map","Peak velocity (m/s)"),ToolOutput("deposit","Map","Depth at the end (m)")},
+        ps,{ToolOutput("max_depth","Map","Peak depth of the flow (m)"),ToolOutput("max_velocity","Map","Peak velocity (m/s)"),ToolOutput("solids_at_peak","Map","Solid fraction at the moment of the peak depth (0 to 1)"),ToolOutput("deposit","Map","Depth at the end (m)")},
         RunMultiHazard);
 }

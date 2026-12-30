@@ -1,0 +1,31 @@
+{
+ "case": "wildfire/06_crown_fire",
+ "status": "partly",
+ "finding": "Where the crowns burn, the fire is as fast as in the Canadian system, which rests on experiments and real fires: typically 0.92 times. But they catch fire in only 44% of these winds and forests. The fire on the ground below them (fuel TU5) stays too weak, a known weakness of all models that start from Rothermel's equation.",
+ "checks": [
+  {
+   "name": "speed over the speed in Canada where the crowns burn, typical",
+   "model": 0.9227437575701647,
+   "reference": null,
+   "unit": "",
+   "limit": "0.67 to 1.5",
+   "ok": true
+  },
+  {
+   "name": "winds and forests where the crowns catch fire, as they did in Canada",
+   "model": 44.44444444444444,
+   "reference": null,
+   "unit": "%",
+   "limit": "at least 75 %",
+   "ok": false
+  },
+  {
+   "name": "largest difference of the speed where the crowns burn",
+   "model": 19.646028741802912,
+   "reference": null,
+   "unit": "%",
+   "limit": "",
+   "ok": true
+  }
+ ]
+}

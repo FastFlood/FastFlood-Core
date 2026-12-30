@@ -1,0 +1,39 @@
+{
+ "case": "tsunami/06_tohoku_2011",
+ "status": "pass",
+ "finding": "The top of the wave passes the four buoys within 3 minutes of the measured time, after up to an hour and a half. Its height is 1.03 times the measured one on average. After the wave the sea goes back to its level.",
+ "checks": [
+  {
+   "name": "largest error of the time of the top",
+   "model": 2.553354824765833,
+   "reference": null,
+   "unit": "min",
+   "limit": "at most 5 min",
+   "ok": true
+  },
+  {
+   "name": "height of the top, model over buoy, mean of four",
+   "model": 1.0338766684260765,
+   "reference": null,
+   "unit": "",
+   "limit": "0.75 to 1.25",
+   "ok": true
+  },
+  {
+   "name": "largest error of a single top",
+   "model": 32.535733377239765,
+   "reference": null,
+   "unit": "%",
+   "limit": "at most 40 %",
+   "ok": true
+  },
+  {
+   "name": "level at the end of the run, mean of the four",
+   "model": 0.002002136781811714,
+   "reference": null,
+   "unit": "m",
+   "limit": "-0.1 to 0.1 m",
+   "ok": true
+  }
+ ]
+}
