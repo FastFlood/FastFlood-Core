@@ -434,7 +434,6 @@ class Builder:
         for f in sorted((ROOT / "documentation" / "cli").glob("*.md")):
             text = f.read_text(encoding="utf-8")
             text = "\n".join(l for l in text.splitlines() if "FastHazard Logo" not in l)   # (the header has the logo)
-            text = text.replace("](../image/", "](../assets/doc-images/")
             # (the house icon of the model: a small picture beside the title)
             text = re.sub(r"^!\[([^\]]*?) Logo\]\(([^)]+)\)\s*$", r"![\1](\2){ .fh-icon }", text, flags=re.M)
             text = re.sub(r"^# (.*) CLI Documentation\s*$", r"# \1", text, count=1, flags=re.M)
@@ -466,32 +465,36 @@ class Builder:
 
     # --- developers
     def fix_links(self, text, page, source):
-        """Links of a repository document: to another document that is a page, to that page; to other files, to the
-        file on GitHub."""
+        """Links and images of a repository document: to another document that is a page, to that page; an image of the
+        documentation, to its copy in the site; to other files, to the file on GitHub. The text of a link can be an
+        image."""
         base = Path(source).parent
+        image = r"!\[[^\]]*\]\([^)\s]+\)"
 
         def repl(m):
-            label, url = m.group(1), m.group(2)
+            bang, label, url = m.groups()
+            label = re.sub(link, repl, label)
             if re.match(r"^(https?:|mailto:|#)", url):
-                return m.group(0)
+                return f"{bang}[{label}]({url})"
             path, _, frag = url.partition("#")
             target = os.path.normpath(base / path).replace("\\", "/")
+            if bang:
+                copy = re.match(r"^documentation/image/(.+)$", target)
+                return f"![{label}]({rel('assets/doc-images/' + copy.group(1), page) if copy else f'{REPO_URL}/raw/{REF}/{target}'})"
             if target in REPO_PAGES:
                 return f"[{label}]({rel(REPO_PAGES[target], page)}{'#' + frag if frag else ''})"
             if re.match(r"^documentation/cli/[^/]+\.md$", target):     # another command line program: its page
                 return f"[{label}]({rel('cli/' + Path(target).name, page)}{'#' + frag if frag else ''})"
             kind = "tree" if (ROOT / target).is_dir() else "blob"
             return f"[{label}]({REPO_URL}/{kind}/{REF}/{target}{'#' + frag if frag else ''})"
-        return re.sub(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)", repl, text)
+        link = rf"(!?)\[((?:{image}|[^\]])*)\]\(([^)\s]+)\)"
+        return re.sub(link, repl, text)
 
     def build_develop(self):
         for source, page in REPO_PAGES.items():
             f = ROOT / source
             if f.exists():
                 text = f.read_text(encoding="utf-8")
-                # images of the README and the documents: the copies in the site, else on GitHub
-                text = re.sub(r"!\[([^\]]*)\]\((?:\.\./)?(?:documentation/)?image/([^)]+)\)",
-                              lambda m: f"![{m.group(1)}]({rel('assets/doc-images/' + m.group(2), page)})", text)
                 write(self.src / page, github_lists(self.fix_links(text, page, source)))
         self.code_map()
         api = ["# API reference", "",
