@@ -51,7 +51,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tools
         run: |
@@ -61,7 +61,7 @@ jobs:
           sudo apt-get install -y ninja-build sqlite3
 
       - name: Emscripten
-        uses: mymindstorm/setup-emsdk@v14
+        uses: mymindstorm/setup-emsdk@v16
         with:
           version: ${{ env.EMSDK_VERSION }}
 
@@ -95,7 +95,7 @@ jobs:
           node wasm/smoke_test.mjs build-wasm/wasm/toolbox
           node wasm/run_examples.mjs build-wasm/wasm/toolbox
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wasm-deps
           path: external/wasm-deps
