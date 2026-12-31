@@ -177,8 +177,8 @@ void FHShell::DrawCompareBar()
     FHCompareState & st = mw->m_Compare;
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f);
-    float left = m_MapMin.x + LayersOnSide();
+    float right = m_MapMax.x;
+    float left = m_MapMin.x;
     ImGui::SetNextWindowPos(ImVec2(0.5f * (left + right) - 30.0f * s,m_MapMin.y + 12.0f * s),ImGuiCond_Always,ImVec2(0.5f,0.0f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0.0f),ImVec2(std::max(320.0f * s,right - left - 120.0f * s),FLT_MAX));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,10.0f * s);
@@ -480,8 +480,8 @@ void FHShell::DrawCompareOverlay()
         dl->AddText(ImVec2(a.x + pad,a.y + pad * 0.7f),IM_COL32(255,255,255,255),t.c_str());
     };
     float top = m_MapMin.y + 64.0f * s;
-    float left_x = m_MapMin.x + LayersOnSide() + 12.0f * s;
-    float right_x = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 60.0f * s;
+    float left_x = m_MapMin.x + 12.0f * s;
+    float right_x = m_MapMax.x - 60.0f * s;
     if(st.mode == FHCMP_DIFF)
     {
         dl->PopClipRect();

@@ -1,5 +1,6 @@
 #include "graphicsmanager.h"
 #include "ui/fhmodule.h"
+#include "ui/fhui.h"
 #include <algorithm>
 #include "../common/defines.h"
 #if FF_HAS_VISUAL
@@ -26,14 +27,14 @@ GraphicsManager::~GraphicsManager()
 
 }
 
-// the window in the background colour of the theme (FHUI::SetTheme), before the interface draws
+// the window in the background colour of the theme, before the interface draws
 static void ClearWindow(GLFWwindow * window)
 {
-    const bool light = GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","light") != "dark";
+    const ImVec4 c = FHUI::ThemeBackground(FHUI::SavedThemeIsLight());
     int w = 0, h = 0;
     glfwGetFramebufferSize(window,&w,&h);
     glad_glViewport(0,0,w,h);
-    glad_glClearColor(light? 0.945f : 0.067f,light? 0.961f : 0.094f,light? 0.976f : 0.153f,1.0f);
+    glad_glClearColor(c.x,c.y,c.z,1.0f);
     glad_glClear(GL_COLOR_BUFFER_BIT);
     glfwSwapBuffers(window);
 }

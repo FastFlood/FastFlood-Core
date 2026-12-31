@@ -85,6 +85,7 @@ public:
 
     nanogui::Window * m_Root = nullptr;
     Ref<MapWidget> m_MapWidget = nullptr;
+    nanogui::Vector2f m_MapPlacedFor = {0.0f,0.0f};      // the size of the window the map got its place for (UpdateLayout)
     std::unique_ptr<FHShell> m_Shell;
     double m_UIScale = 1.0;
 
@@ -180,7 +181,8 @@ public:
     // the layers of tile archives, by the id of the layer (UILayer::GetUID)
     std::map<size_t,FHTileLayerInfo> m_TileLayers;
     void SetBaseMap(const std::string & name);
-    void Set3D(bool on);
+    // the 3D view or the 2D map: at once (scripts, projects), or one rising out of the other (animate)
+    void Set3D(bool on, bool animate = false);
     bool Screenshot(const std::string & file);
     // a part of the window as an image (window pixels; w or h 0: the whole window)
     bool ScreenshotRect(const std::string & file, float x, float y, float w, float h, int max_side = 0, bool map_only = false);

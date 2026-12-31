@@ -87,7 +87,7 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
     //the scale of the interface from the pixel density of the screen the window is on (96 dpi is 1); followed when the
     //window moves to another screen (Frame)
     m_Scale = FHScreenUIScale(glfw);
-    bool light = GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","light") != "dark";
+    m_RibbonPinned = GeneralSettingsManager::getInstance().getSetting<std::string>("RibbonPinned","0") == "1";
     FHUI::SetImageContext(nvg);
     //the size of the interface chosen in the settings, on top of the size of the monitor
     // a touch screen, as the page says: FH_TOUCH=1, wasm/app/index.html; larger by default, and fingers get room
@@ -100,7 +100,7 @@ FHShell::FHShell(FFUIWindow * window, GLFWwindow * glfw, NVGcontext * nvg) : m_W
         m_UserScale = touch? 1.05f : 0.75f;
     }
     m_UserScale = std::max(0.5f,std::min(2.0f,m_UserScale));
-    FHUI::Init(m_Scale * m_UserScale,light);
+    FHUI::Init(m_Scale * m_UserScale,FHUI::SavedThemeIsLight());
     //the remembered credentials of services (Copernicus) into the services
     FHCredentialsLoad();
 
@@ -235,11 +235,19 @@ FHShell::~FHShell()
 void FHShell::SetLightTheme(bool light)
 {
     FHUI::SetTheme(light);
+    FHRequestFrames(0.3);        // (the window around the panels, and the map, follow in the next frame)
     GeneralSettingsManager::getInstance().setSetting<std::string>("Theme",light? "light" : "dark");
     for(EditorTab & t : m_EditorTabs)
     {
         t.editor->SetPalette(light? TextEditor::GetLightPalette() : TextEditor::GetDarkPalette());
     }
+}
+
+void FHShell::SetRibbonPinned(bool pinned)
+{
+    m_RibbonPinned = pinned;
+    m_RibbonOpen = false;
+    GeneralSettingsManager::getInstance().setSetting<std::string>("RibbonPinned",pinned? "1" : "0");
 }
 
 bool FHShell::IsLightTheme() const
@@ -918,13 +926,11 @@ void FHShell::FrameContents()
     float s = FHUI::Scale();
     LayoutForScreen();
     // (a small screen: the bar at the top and the places at the bottom, fhsmallscreen.cpp)
-    m_RibbonHeight = m_FullPage? 46.0f * s : (m_Small? TabHeight() + 42.0f * s : 116.0f * s);
+    if(m_FullPage) m_RibbonOpen = false;
+    m_RibbonHeight = m_FullPage? 46.0f * s : TabHeight() + (m_RibbonPinned? RibbonBodyHeight() + PanelGap() : 0.0f);
     m_StatusHeight = (m_FullPage? 52.0f : (m_Small? 24.0f : 28.0f)) * s;
-    // (the script editor and the agent beside the map: not on a narrow screen, where they cover it)
-    float editor_w = m_FullPage? 0.0f : (m_ShowEditor? m_EditorWidth : 0.0f) + (m_ShowAgent? m_AgentWidth : 0.0f);
-    //the map: everything between the ribbon and the status bar, left of the script editor
-    m_MapMin = ImVec2(0.0f,m_RibbonHeight);
-    m_MapMax = ImVec2(std::max(100.0f,io.DisplaySize.x - editor_w),std::max(m_RibbonHeight + 50.0f,io.DisplaySize.y - m_StatusHeight));
+    LayoutPanels();
+    if(Ref<MapWidget> mw = m_Window->GetMapWidget()) mw->SetTurnAllowed(m_MapTool == MapTool::Navigate && !mw->m_Compare.active);
     // (the pages a panel came from: only while it is a page)
     if(m_Drawer == Drawer::None || !m_FullPage) m_DrawerBack.clear();
     TouchScroll();
@@ -963,6 +969,10 @@ void FHShell::FrameContents()
         if(m_Drawer == Drawer::Hazards || m_Drawer == Drawer::Menu) ShowDrawer(Drawer::None);
         DrawRibbon();
         DrawStatusBar();
+        // (what the ribbon opened or closed has its place in this frame)
+        LayoutPanels();
+        // the map as a card too, as the panels beside it
+        FHUI::RoundCorners(ImGui::GetBackgroundDrawList(),m_MapMin,m_MapMax,10.0f * s,FHUI::Colors().background);
     }
     // an export of the map as on the screen: one frame without the panels
     bool clean = ExportHidesPanels();
@@ -1067,7 +1077,7 @@ void FHShell::FrameContents()
     }
     MapInput();
     //F1 outside the editor: the help of the open tool or panel
-    if(!m_ShowEditor && ImGui::IsKeyPressed(ImGuiKey_F1,false))
+    if(!m_ShowEditor && !io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F1,false))
     {
         OpenDoc(m_Drawer == Drawer::Tool && !m_DrawerHelp.empty()? m_DrawerHelp : (m_Drawer == Drawer::Adaptation? std::string("topic:adaptation") : m_DocKey));
     }
@@ -1117,6 +1127,65 @@ void FHShell::FrameContents()
 
 }
 
+// the panels beside the map as they are open: the layers at its left, the drawer, the agent and the script editor at its
+// right, and the map between them. The map keeps some room, whatever the widths they were dragged to
+void FHShell::LayoutPanels()
+{
+    const ImVec2 d = ImGui::GetIO().DisplaySize;
+    const float s = FHUI::Scale(), gap = PanelGap();
+    const float y0 = m_RibbonHeight, y1 = std::max(m_RibbonHeight + 50.0f,d.y - m_StatusHeight);
+    float x0 = gap, x1 = std::max(100.0f,d.x - gap);
+    if(m_FullPage)
+    {
+        m_LayersRect = m_DrawerRect = ImRect(0.0f,0.0f,d.x,PageHeight());
+        m_EditorRect = m_AgentRect = ImRect(0.0f,y0,d.x,y1);
+    }else
+    {
+        auto at_right = [&](bool shown, float & width, float least, float most, ImRect & r)
+        {
+            if(!shown) return;
+            width = std::max(least * s,std::min(width,most));
+            r = ImRect(x1 - width,y0,x1,y1);
+            x1 -= width + gap;
+        };
+        at_right(m_ShowEditor,m_EditorWidth,300.0f,d.x * 0.7f,m_EditorRect);
+        at_right(m_ShowAgent,m_AgentWidth,320.0f,d.x * 0.5f,m_AgentRect);
+        at_right(m_Drawer != Drawer::None,m_DrawerWidth,280.0f,(x1 - x0) * 0.6f,m_DrawerRect);
+        if(m_ShowLayers)
+        {
+            m_LayersWidth = std::max(220.0f * s,std::min(m_LayersWidth,(x1 - x0) * 0.7f));
+            m_LayersRect = ImRect(x0,y0,x0 + m_LayersWidth,y1);
+            x0 += m_LayersWidth + gap;
+        }
+    }
+    m_LayoutSize = d;
+    m_MapMin = ImVec2(x0,y0);
+    m_MapMax = ImVec2(std::max(x0 + 100.0f,x1),y1);
+}
+
+void FHShell::BeginPanel(const char * id, const ImRect & place, const ImVec2 & padding, ImGuiWindowFlags flags)
+{
+    ImGui::SetNextWindowPos(place.Min);
+    ImGui::SetNextWindowSize(place.GetSize());
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,padding);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,m_FullPage? 0.0f : 10.0f * FHUI::Scale());
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
+    ImGui::Begin(id,nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | flags);
+    ImGui::PopStyleVar(3);
+}
+
+// the left edge of the panel being drawn: dragged, the panel gets wider or narrower (LayoutPanels keeps it in bounds)
+void FHShell::PanelEdge(float & width)
+{
+    if(m_FullPage) return;
+    const ImVec2 before = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(0,0));
+    ImGui::InvisibleButton("##edge",ImVec2(5.0f * FHUI::Scale(),ImGui::GetWindowHeight()));
+    if(ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+    if(ImGui::IsItemActive()) width -= ImGui::GetIO().MouseDelta.x;
+    ImGui::SetCursorPos(before);
+}
+
 // --- ribbon -------------------------------------------------------------------------------------------------------------
 
 // the icon of a hazard in a menu (its picture is on the buttons)
@@ -1159,11 +1228,11 @@ void FHShell::DrawRibbon()
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
     ImGui::SetNextWindowPos(ImVec2(0,0));
-    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,m_RibbonHeight));
+    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,TabHeight()));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.background);
     ImGui::Begin("##ribbon",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
     ImDrawList * dl = ImGui::GetWindowDrawList();
     float tab_h = TabHeight();
@@ -1171,7 +1240,7 @@ void FHShell::DrawRibbon()
     //logo (or the name of the program)
     const FHAppConfig & cfg = FHGetAppConfig();
     ImVec2 lsz(0,0);
-    ImTextureID logo = cfg.logo.empty()? (ImTextureID)(0) : FHUI::Image(cfg.logo.c_str(),&lsz);
+    ImTextureID logo = cfg.logo.empty()? (ImTextureID)(0) : FHUI::ThemeImage(cfg.logo,&lsz);
     float lx = 12.0f * s;
     if(logo != 0 && lsz.y > 0)
     {
@@ -1227,12 +1296,9 @@ void FHShell::DrawRibbon()
         {
             for(const char * t : tabs)
             {
-                if(ImGui::MenuItem(fhi18n::Label(t).c_str(),nullptr,m_Tab == t))
-                {
-                    SelectTab(t);
-                }
+                if(ImGui::MenuItem(fhi18n::Label(t).c_str(),nullptr,m_Tab == t)) OpenRibbon(t);
             }
-            // a narrow window: the theme and the shortcuts are here, not in the top row
+            // a narrow window: the theme, the shortcuts, the settings and the help are here, not in the top row
             if(TopRowNarrow())
             {
                 ImGui::Separator();
@@ -1244,6 +1310,8 @@ void FHShell::DrawRibbon()
                 {
                     m_ShowShortcuts = !m_ShowShortcuts;
                 }
+                if(ImGui::MenuItem(ICON_LC_SETTINGS "  Settings",nullptr,m_Drawer == Drawer::Settings)) ToggleDrawer(Drawer::Settings);
+                if(ImGui::MenuItem(ICON_LC_CIRCLE_HELP "  Help",nullptr,m_ShowDocs)) ToggleDocs();
             }
             ImGui::EndPopup();
         }
@@ -1258,57 +1326,80 @@ void FHShell::DrawRibbon()
         ImVec2 ts = ImGui::CalcTextSize(tt.c_str());
         float w = ts.x + 24.0f * s;
         ImGui::SetCursorPos(ImVec2(x,0));
-        bool active = m_Tab == t;
+        const bool active = m_Tab == t && (m_RibbonPinned || m_RibbonOpen);
+        // a click opens the buttons of the tab over the map (again: closes them), a double click keeps them open
         if(ImGui::InvisibleButton(t,ImVec2(w,tab_h)))
         {
-            SelectTab(t);
+            if(m_RibbonOpen && active) m_RibbonOpen = false;
+            else OpenRibbon(t);
         }
-        bool hov = ImGui::IsItemHovered();
-        ImVec4 tc = active? c.accent : (hov? c.text : c.text_secondary);
-        dl->AddText(ImVec2(x + 12.0f * s,(tab_h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(tc),tt.c_str());
-        if(active)
+        const bool hov = ImGui::IsItemHovered();
+        if(hov && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
-            dl->AddRectFilled(ImVec2(x + 8.0f * s,tab_h - 3.0f * s),ImVec2(x + w - 8.0f * s,tab_h),ImGui::ColorConvertFloat4ToU32(c.accent),2.0f * s);
+            SetRibbonPinned(!m_RibbonPinned);
+            ImGui::ClearActiveID();
         }
+        if(active || hov) dl->AddRectFilled(ImVec2(x + 2.0f * s,6.0f * s),ImVec2(x + w - 2.0f * s,tab_h - 6.0f * s),ImGui::ColorConvertFloat4ToU32(active? c.surface_pushed : c.surface),7.0f * s);
+        dl->AddText(ImVec2(x + 12.0f * s,(tab_h - ts.y) * 0.5f),ImGui::ColorConvertFloat4ToU32(active || hov? c.text : c.text_secondary),tt.c_str());
         x += w;
     }
     ImGui::PopFont();
 
     DrawRibbonRight();
 
-    //separator between the tabs and the buttons, and the bottom border
-    dl->AddLine(ImVec2(0,tab_h),ImVec2(io.DisplaySize.x,tab_h),ImGui::ColorConvertFloat4ToU32(c.border));
-    dl->AddRectFilled(ImVec2(0,tab_h + 1),ImVec2(io.DisplaySize.x,m_RibbonHeight),ImGui::ColorConvertFloat4ToU32(c.light? ImVec4(0.973f,0.980f,0.988f,1.0f) : c.surface));
-    dl->AddLine(ImVec2(0,m_RibbonHeight - 1),ImVec2(io.DisplaySize.x,m_RibbonHeight - 1),ImGui::ColorConvertFloat4ToU32(c.border));
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
 
-    //the buttons of the tab: the groups that fit, the others in the "More" menu at the right (FHUI::RibbonLayoutBegin);
-    //the same drawing code makes both, so every tab (also those of modules) works this way
-    auto draw_tab = [this]() { DrawRibbonTab(m_Tab); };
-    float body_h = m_RibbonHeight - tab_h - 2.0f;
-    // the Home tab keeps Layers, Settings and Help at the right edge, never in the "More" menu
-    float pinned_w = m_Tab == "Home"? RibbonPinnedWidth() : 0.0f;
-    float body_w = io.DisplaySize.x - 24.0f * s - pinned_w;
-    ImGui::SetCursorPos(ImVec2(0,tab_h + 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg,ImVec4(0,0,0,0));
-    ImGui::BeginChild("##ribbonbody",ImVec2(io.DisplaySize.x,body_h),ImGuiChildFlags_None,ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBackground);
+    if(m_RibbonPinned || m_RibbonOpen) DrawRibbonBody();
+}
+
+void FHShell::OpenRibbon(const std::string & tab)
+{
+    SelectTab(tab);
+    m_RibbonOpen = !m_RibbonPinned;
+}
+
+//the buttons of the tab: the groups that fit, the others in the "More" menu at the right (FHUI::RibbonLayoutBegin);
+//the same drawing code makes both, so every tab (also those of modules) works this way
+void FHShell::DrawRibbonBody()
+{
+    const FHUI::Palette & c = FHUI::Colors();
+    ImGuiIO & io = ImGui::GetIO();
+    const float s = FHUI::Scale();
+    const bool over = !m_RibbonPinned;               // over the map and the panels, until something is chosen
+    const ImVec2 p(PanelGap(),TabHeight()), size(io.DisplaySize.x - 2.0f * PanelGap(),RibbonBodyHeight());
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,over? c.raised : c.surface);
+    BeginPanel("##ribbonbody",ImRect(p,ImVec2(p.x + size.x,p.y + size.y)),ImVec2(0,0),ImGuiWindowFlags_NoScrollWithMouse | (over? 0 : ImGuiWindowFlags_NoBringToFrontOnFocus));
+    if(over && ImGui::IsWindowAppearing()) ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
     // the ribbon never scrolls: focusing a field or a keyboard move to a button outside it shifted the whole ribbon
     ImGui::SetScrollX(0.0f);
     ImGui::SetScrollY(0.0f);
-    ImGui::SetCursorPos(ImVec2(12.0f * s,5.0f * s));
+
+    // at the right edge: kept open or not, and closed
+    const float bs = (m_Small? 20.0f : 28.0f) * s, edge_w = bs + 10.0f * s;
+    ImGui::SetCursorPos(ImVec2(size.x - bs - 5.0f * s,(m_Small? 2.0f : 8.0f) * s));
+    if(FHUI::IconButton(over? ICON_LC_PIN : ICON_LC_PIN_OFF,over? "Keep the ribbon open (Ctrl+F1, or a double click on a tab)" : "Open the ribbon only when it is needed (Ctrl+F1)",false,bs)) SetRibbonPinned(over);
+    if(over)
+    {
+        ImGui::SetCursorPos(ImVec2(size.x - bs - 5.0f * s,size.y - bs - (m_Small? 2.0f : 8.0f) * s));
+        if(FHUI::IconButton(ICON_LC_X,"Close (Esc)",false,bs)) m_RibbonOpen = false;
+    }
+
+    const float top = (m_Small? 6.0f : 7.0f) * s;
+    ImGui::SetCursorPos(ImVec2(12.0f * s,top));
     FHUI::SetRibbonArea(true);
-    FHUI::RibbonLayoutBegin(m_Tab,body_w,FHUI::RibbonInRibbon);
-    draw_tab();
-    bool overflow = FHUI::RibbonLayoutEnd();
-    if(overflow)
+    FHUI::RibbonLayoutBegin(m_Tab,size.x - edge_w - 12.0f * s,FHUI::RibbonInRibbon);
+    DrawRibbonTab(m_Tab);
+    if(FHUI::RibbonLayoutEnd())
     {
         //the "More" button at the right, with the groups that do not fit
-        float mw = FHUI::RibbonMoreWidth();
-        ImGui::SetCursorPos(ImVec2(io.DisplaySize.x - pinned_w - mw - 8.0f * s,5.0f * s));
+        ImGui::SetCursorPos(ImVec2(size.x - edge_w - FHUI::RibbonMoreWidth(),top));
         if(FHUI::RibbonButton(ICON_LC_CHEVRONS_RIGHT,"More",ImGui::IsPopupOpen("##ribbonmore"),"The buttons that do not fit in the window"))
         {
             ImGui::OpenPopup("##ribbonmore");
         }
-        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 8.0f * s,tab_h + body_h),ImGuiCond_Always,ImVec2(1.0f,0.0f));
+        ImGui::SetNextWindowPos(ImVec2(p.x + size.x,p.y + size.y),ImGuiCond_Always,ImVec2(1.0f,0.0f));
         FHUI::CapNextWindow();
         // at most the window wide: the buttons wrap (FHUI::RibbonButton in the menu)
         float menu_w = io.DisplaySize.x - 16.0f * s;
@@ -1320,7 +1411,7 @@ void FHShell::DrawRibbon()
         {
             FHUI::RibbonLayoutBegin(m_Tab,menu_w - ImGui::GetStyle().WindowPadding.x,FHUI::RibbonInMenu);
             int popups = GImGui->OpenPopupStack.Size;
-            draw_tab();
+            DrawRibbonTab(m_Tab);
             FHUI::RibbonLayoutEnd();
             // closed after a click on a button, unless the button opened a menu of its own
             if(ImGui::IsMouseReleased(ImGuiMouseButton_Left) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && GImGui->OpenPopupStack.Size == popups)
@@ -1330,17 +1421,21 @@ void FHShell::DrawRibbon()
             ImGui::EndPopup();
         }
     }
-    if(pinned_w > 0.0f)
-    {
-        DrawRibbonPinned(io.DisplaySize.x - pinned_w - 8.0f * s,5.0f * s);
-    }
     FHUI::SetRibbonArea(false);
-    ImGui::EndChild();
-    ImGui::PopStyleColor();
-
     ImGui::End();
     ImGui::PopStyleColor();
-    ImGui::PopStyleVar(3);
+
+    // over the map it closes once something was chosen (a button, or an entry of a menu), and with a click beside it;
+    // not while a menu of it is open, or a field is typed in
+    const bool popup = GImGui->OpenPopupStack.Size > 0;
+    if(over && !popup)
+    {
+        const bool inside = ImGui::IsMouseHoveringRect(p,ImVec2(p.x + size.x,p.y + size.y),false), tabs = io.MousePos.y < p.y;
+        const bool chosen = inside && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && GImGui->ActiveIdPreviousFrame != 0 && GImGui->ActiveId == 0;
+        const bool beside = !inside && !tabs && (m_RibbonHadPopup || ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right));
+        if(chosen || beside) m_RibbonOpen = false;
+    }
+    m_RibbonHadPopup = popup;
 }
 
 void FHShell::DrawRibbonTab(const std::string & tab)
@@ -1413,10 +1508,10 @@ float FHShell::RibbonRightWidth()
     ImGuiIO & io = ImGui::GetIO();
     float s = FHUI::Scale();
     float bs = 30.0f * s;
-    float w = 12.0f * s + 120.0f * s + bs + 8.0f * s + 2.0f * bs + 12.0f * s;
+    float w = 12.0f * s + 120.0f * s + 5.0f * (bs + 4.0f * s) + 12.0f * s;
     if(io.DisplaySize.x < 1000.0f * s)
     {
-        w = 12.0f * s + (TopRowNarrow()? 2.0f : 4.0f) * (bs + 8.0f * s) + bs;
+        w = 12.0f * s + (TopRowNarrow()? 3.0f : 7.0f) * (bs + 4.0f * s);
     }else
     {
         w += std::min(320.0f * s,std::max(140.0f * s,io.DisplaySize.x * 0.18f)) + 12.0f * s;
@@ -1462,49 +1557,29 @@ void FHShell::DrawRibbonRight()
         ImGui::PopFont();
     }
 
-    //theme and the keyboard shortcuts (in the menu of the tabs on a narrow window)
-    if(!TopRowNarrow())
+    // from the right: help, settings, the layers, the theme and the keyboard shortcuts (on a narrow window all but the
+    // layers in the menu of the tabs)
+    auto button = [&](const char * icon, const std::string & tip, bool active)
     {
-        right -= bs + 8.0f * s;
+        right -= bs + 4.0f * s;
         ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-        if(FHUI::IconButton(FHUI::IsLight()? ICON_LC_MOON : ICON_LC_SUN,FHUI::IsLight()? "Dark theme" : "Light theme",false,bs))
-        {
-            m_Window->Command(std::string("UITheme(\"") + (FHUI::IsLight()? "dark" : "light") + "\")");
-        }
-
-        right -= bs + 8.0f * s;
-        ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-        if(FHUI::IconButton(ICON_LC_KEYBOARD,FHTip("Keyboard shortcuts","shortcuts").c_str(),m_ShowShortcuts,bs))
-        {
-            m_ShowShortcuts = !m_ShowShortcuts;
-        }
-    }
-
-    //2D / 3D
-    right -= 2.0f * bs + 4.0f * s + 8.0f * s;
-    ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-    bool is3d = m_Window->m_Is3D;
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing,ImVec2(2.0f * s,0));
-    if(FHUI::IconButton(ICON_LC_MAP,"2D map",!is3d,bs))
+        return FHUI::IconButton(icon,tip.c_str(),active,bs);
+    };
+    const bool narrow = TopRowNarrow();
+    right -= 4.0f * s;
+    if(!narrow && button(ICON_LC_CIRCLE_HELP,"Guides, the hazards and every function, with examples (F1)",m_ShowDocs)) ToggleDocs();
+    if(!narrow && button(ICON_LC_SETTINGS,"Settings of the program",m_Drawer == Drawer::Settings)) ToggleDrawer(Drawer::Settings);
+    if(button(ICON_LC_LAYERS,FHTip("The layers on the map","layers"),m_ShowLayers)) m_ShowLayers = !m_ShowLayers;
+    if(!narrow && button(FHUI::IsLight()? ICON_LC_MOON : ICON_LC_SUN,FHUI::IsLight()? "Dark theme" : "Light theme",false))
     {
-        m_Window->Command("Map3D(false)");
+        m_Window->Command(std::string("UITheme(\"") + (FHUI::IsLight()? "dark" : "light") + "\")");
     }
-    ImGui::SameLine();
-    if(FHUI::IconButton(ICON_LC_BOX,"3D view",is3d,bs))
-    {
-        m_Window->Command("Map3D(true)");
-    }
-    ImGui::PopStyleVar();
+    if(!narrow && button(ICON_LC_KEYBOARD,FHTip("Keyboard shortcuts","shortcuts"),m_ShowShortcuts)) m_ShowShortcuts = !m_ShowShortcuts;
 
     //search (an icon on narrow windows)
     if(io.DisplaySize.x < 1000.0f * s)
     {
-        right -= bs + 8.0f * s;
-        ImGui::SetCursorPos(ImVec2(right,(tab_h - bs) * 0.5f));
-        if(FHUI::IconButton(ICON_LC_SEARCH,FHTip("Search everything","search").c_str(),m_PaletteOpen,bs))
-        {
-            OpenPalette();
-        }
+        if(button(ICON_LC_SEARCH,FHTip("Search everything","search"),m_PaletteOpen)) OpenPalette();
         m_TopRightLeft = right;
         return;
     }
@@ -1554,6 +1629,16 @@ struct FHRibbonItem
     bool enabled = true;
 };
 
+static void FHMenuItems(const std::vector<FHRibbonItem> & items)
+{
+    for(const FHRibbonItem & it : items)
+    {
+        if(it.label.empty()) { ImGui::Separator(); continue; }
+        if(ImGui::MenuItem((std::string(it.icon) + "  " + it.label).c_str(),nullptr,it.active,it.enabled) && it.act) it.act();
+        if(!it.tip.empty() && ImGui::IsItemHovered()) FHUI::Tooltip(it.tip.c_str());
+    }
+}
+
 // a ribbon button with a menu of related actions below it
 static void FHRibbonMenu(const char * icon, const char * label, const char * tip, const char * id, const std::vector<FHRibbonItem> & items, bool active = false)
 {
@@ -1580,12 +1665,7 @@ static void FHRibbonMenu(const char * icon, const char * label, const char * tip
     ImGui::SetNextWindowPos(ImVec2(a.x,b.y + 2.0f),ImGuiCond_Appearing);
     if(FHBeginRibbonPopup(id))
     {
-        for(const FHRibbonItem & it : items)
-        {
-            if(it.label.empty()) { ImGui::Separator(); continue; }
-            if(ImGui::MenuItem((std::string(it.icon) + "  " + it.label).c_str(),nullptr,it.active,it.enabled) && it.act) it.act();
-            if(!it.tip.empty() && ImGui::IsItemHovered()) FHUI::Tooltip(it.tip.c_str());
-        }
+        FHMenuItems(items);
         FHEndRibbonPopup();
     }
 }
@@ -1631,9 +1711,9 @@ std::vector<FHRibbonItem> FHShell::OnlineDataItems(bool common, bool sources)
     std::vector<FHRibbonItem> v;
     if(common)
     {
-        if(cfg.datasets) v.push_back({ICON_LC_CLOUD_DOWNLOAD,"Datasets for an area","Elevation, land use, soils, population, discharge, rainfall and climate data of FastHazard",[this](){ ShowDrawer(m_Drawer == Drawer::Sources? Drawer::None : Drawer::Sources); },m_Drawer == Drawer::Sources});
+        if(cfg.datasets) v.push_back({ICON_LC_CLOUD_DOWNLOAD,"Datasets for an area","Elevation, land use, soils, population, discharge, rainfall and climate data of FastHazard",[this](){ ToggleDrawer(Drawer::Sources); },m_Drawer == Drawer::Sources});
         v.push_back({ICON_LC_MOUNTAIN,"Elevation","The FastFlood elevation model for an area: global elevation with national lidar blended in, optional terrain filter, river enforcement, hydrological cut and fill",[this](){ OpenTool("FastFloodElevation"); },m_Drawer == Drawer::Tool && m_DrawerHelp == "FastFloodElevation"});
-        if(cfg.climate) v.push_back({ICON_LC_THERMOMETER,"Climate","The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF and design storms",[this](){ ShowDrawer(m_Drawer == Drawer::Climate? Drawer::None : Drawer::Climate); },m_Drawer == Drawer::Climate});
+        if(cfg.climate) v.push_back({ICON_LC_THERMOMETER,"Climate","The climate of a place (monthly normals, evaporation, aridity), extremes and climate change: wind (12 directions), heat, hail, river discharge, rainfall IDF and design storms",[this](){ ToggleDrawer(Drawer::Climate); },m_Drawer == Drawer::Climate});
         v.push_back({ICON_LC_CLOUD_SUN,"Weather","The forecast of the coming days on the map: rain, wind (moving) and temperature, with a timeline to play it and the forecast of a place",[this](){ m_WeatherOpen = !m_WeatherOpen; },m_WeatherOpen});
         v.push_back({ICON_LC_RADIO_TOWER,"Stations","Measuring stations on the map: rainfall (IDF curves), river discharge (return periods), heat and wind; click a station for its charts",[this](){ m_OpenStationsMenu = true; }});
     }
@@ -1658,6 +1738,47 @@ void FHShell::DrawStationsMenuWhenAsked()
         ImGui::OpenPopup("##stations");
     }
     DrawStationsMenu();
+}
+
+std::vector<FHRibbonItem> FHShell::MapToolItems()
+{
+    std::vector<FHRibbonItem> tools;
+    tools.push_back({ICON_LC_SQUARE_DASHED,"Draw area",FHTip("Draw an area on the map (used by the models; again: stop drawing)","drawarea"),[this](){ if(m_MapTool == MapTool::DrawArea) { StopMapTool(); return; } StartMapTool(MapTool::DrawArea); m_DrawTarget.clear(); },m_MapTool == MapTool::DrawArea});
+    tools.push_back({ICON_LC_MOUSE_POINTER_2,"Select",FHTip("Select features of vector layers: click, Shift+click to add, drag a box; then their attributes, zoom, a new layer","select"),[this](){ if(m_MapTool == MapTool::Select) StopMapTool(); else StartSelect(); },m_MapTool == MapTool::Select});
+    tools.push_back({ICON_LC_RULER,"Measure",FHTip("Measure distances and areas on the map (geodesic, on the ellipsoid)","measure"),[this](){ if(m_MapTool == MapTool::Measure) StopMapTool(); else StartMeasure(false); },m_MapTool == MapTool::Measure});
+    tools.push_back({ICON_LC_CHART_SPLINE,"Profile",FHTip("Draw a line on the map for a profile of a layer (elevation, water height, ...) or of the live simulation","profile"),[this](){ StartProfileOfTop(); },m_MapTool == MapTool::Profile});
+    tools.push_back({});
+    tools.push_back({ICON_LC_BOX,"3D view",FHTip("Tilts the map, or lays it flat again. By hand: drag the map with the right mouse button, or up with two fingers","view3d"),[this](){ Toggle3D(); },m_Window->m_Is3D});
+    return tools;
+}
+
+std::vector<FHRibbonItem> FHShell::CompareItems()
+{
+    //compare: the two layers on top (B the upper one) as a swipe, or the runs of a model
+    Ref<MapWidget> cmw = m_Window->GetMapWidget();
+    bool on = cmw && cmw->m_Compare.active;
+    std::vector<FHRibbonItem> ways;
+    ways.push_back({ICON_LC_LAYERS_2,"Two layers","The two layers on top: swipe, lens, side by side, or their difference computed live (layer menu: Compare with...); again: stop",[this,on]()
+    {
+        if(on)
+        {
+            StopCompare();
+            return;
+        }
+        std::vector<std::string> top;
+        std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
+        for(int i = (int)(ls.size()) - 1; i >= 0 && top.size() < 2; i--)
+        {
+            const std::shared_ptr<UILayer> & l = ls[(size_t)(i)];
+            if(l && l != m_Window->m_BaseLayer && l->IsActive() && !l->GetName().empty()) top.push_back(l->GetName());
+        }
+        StartCompare(top.size() > 1? top[1] : std::string(),top.empty()? std::string() : top[0],FHCMP_SWIPE);
+    },on && m_Drawer != Drawer::Scenarios});
+    ways.push_back({ICON_LC_GIT_COMPARE_ARROWS,"Scenarios","The runs of a model next to each other: with and without a dike, today and 2050. A slider between them, and what it means in numbers",[this]()
+    {
+        ToggleDrawer(Drawer::Scenarios);
+    },m_Drawer == Drawer::Scenarios});
+    return ways;
 }
 
 // the start of the work, in its order: a project and data, a hazard, the map. What a tab has in full (data, models) is
@@ -1706,7 +1827,6 @@ void FHShell::DrawRibbonHome()
     }
 
     FHUI::RibbonGroupBegin();
-    // Layers: in the pinned buttons at the right, DrawRibbonPinned
     if(FHUI::RibbonButton(ICON_LC_MAP,"Basemap",false,"Background map"))
     {
         ImGui::OpenPopup("basemap");
@@ -1724,41 +1844,8 @@ void FHShell::DrawRibbonHome()
     {
         OpenExport();
     }
-    {
-        std::vector<FHRibbonItem> tools;
-        tools.push_back({ICON_LC_SQUARE_DASHED,"Draw area",FHTip("Draw an area on the map (used by the models; again: stop drawing)","drawarea"),[this](){ if(m_MapTool == MapTool::DrawArea) { StopMapTool(); return; } StartMapTool(MapTool::DrawArea); m_DrawTarget.clear(); },m_MapTool == MapTool::DrawArea});
-        tools.push_back({ICON_LC_MOUSE_POINTER_2,"Select",FHTip("Select features of vector layers: click, Shift+click to add, drag a box; then their attributes, zoom, a new layer","select"),[this](){ if(m_MapTool == MapTool::Select) StopMapTool(); else StartSelect(); },m_MapTool == MapTool::Select});
-        tools.push_back({ICON_LC_RULER,"Measure",FHTip("Measure distances and areas on the map (geodesic, on the ellipsoid)","measure"),[this](){ if(m_MapTool == MapTool::Measure) StopMapTool(); else StartMeasure(false); },m_MapTool == MapTool::Measure});
-        tools.push_back({ICON_LC_CHART_SPLINE,"Profile",FHTip("Draw a line on the map for a profile of a layer (elevation, water height, ...) or of the live simulation","profile"),[this](){ StartProfileOfTop(); },m_MapTool == MapTool::Profile});
-        FHRibbonMenu(ICON_LC_PENCIL_RULER,"Map tools","Draw an area, select features, measure, profiles","##maptools",tools);
-    }
-    {
-        //compare: the two layers on top (B the upper one) as a swipe, or the runs of a model
-        Ref<MapWidget> cmw = m_Window->GetMapWidget();
-        bool on = cmw && cmw->m_Compare.active;
-        std::vector<FHRibbonItem> ways;
-        ways.push_back({ICON_LC_LAYERS_2,"Two layers","The two layers on top: swipe, lens, side by side, or their difference computed live (layer menu: Compare with...); again: stop",[this,on]()
-        {
-            if(on)
-            {
-                StopCompare();
-                return;
-            }
-            std::vector<std::string> top;
-            std::vector<std::shared_ptr<UILayer>> ls = m_Window->Layers();
-            for(int i = (int)(ls.size()) - 1; i >= 0 && top.size() < 2; i--)
-            {
-                const std::shared_ptr<UILayer> & l = ls[(size_t)(i)];
-                if(l && l != m_Window->m_BaseLayer && l->IsActive() && !l->GetName().empty()) top.push_back(l->GetName());
-            }
-            StartCompare(top.size() > 1? top[1] : std::string(),top.empty()? std::string() : top[0],FHCMP_SWIPE);
-        },on && m_Drawer != Drawer::Scenarios});
-        ways.push_back({ICON_LC_GIT_COMPARE_ARROWS,"Scenarios","The runs of a model next to each other: with and without a dike, today and 2050. A slider between them, and what it means in numbers",[this]()
-        {
-            ShowDrawer(m_Drawer == Drawer::Scenarios? Drawer::None : Drawer::Scenarios);
-        },m_Drawer == Drawer::Scenarios});
-        FHRibbonMenu(ICON_LC_COLUMNS_2,"Compare","Compare two layers, or the runs of a model as scenarios","##compare",ways,on);
-    }
+    FHRibbonMenu(ICON_LC_PENCIL_RULER,"Map tools","Draw an area, select features, measure, profiles","##maptools",MapToolItems());
+    FHRibbonMenu(ICON_LC_COLUMNS_2,"Compare","Compare two layers, or the runs of a model as scenarios","##compare",CompareItems());
     FHUI::RibbonGroupEnd("Map");
 
     //the groups of the modules
@@ -1773,7 +1860,7 @@ void FHShell::DrawRibbonHome()
             ImGui::PopID();
         }
     }
-    // Layers, Settings and Help: the pinned buttons at the right, DrawRibbonPinned
+    // (Layers, Settings and Help: always there, in the top row, DrawRibbonRight)
 }
 
 void FHShell::DrawRunsButton()
@@ -1782,7 +1869,7 @@ void FHShell::DrawRunsButton()
     const std::string label = running > 0? "Runs (" + std::to_string(running) + ")" : "Runs";
     if(FHUI::RibbonButton(ICON_LC_LIST_CHECKS,label.c_str(),m_Drawer == Drawer::Runs,"Tools and models that run or ran: progress, log and results"))
     {
-        ShowDrawer(m_Drawer == Drawer::Runs? Drawer::None : Drawer::Runs);
+        ToggleDrawer(Drawer::Runs);
     }
 }
 
@@ -1793,39 +1880,20 @@ size_t FHShell::RunningCount() const
     return n;
 }
 
-// the pinned buttons of the Home tab: always in the ribbon, whatever the width of the window
-static const char * const g_PinnedLabels[] = {"Layers","Settings","Help"};
-float FHShell::RibbonPinnedWidth() const
+void FHShell::ToggleDrawer(Drawer d)
 {
-    float s = FHUI::Scale();
-    float w = 17.0f * s;
-    ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
-    for(const char * l : g_PinnedLabels) w += (FHUI::Compact()? 34.0f * s : std::max(56.0f * s,ImGui::CalcTextSize(l).x + 16.0f * s)) + 2.0f * s;
-    ImGui::PopFont();
-    return w;
+    ShowDrawer(m_Drawer == d? Drawer::None : d);
 }
-void FHShell::DrawRibbonPinned(float x, float y)
+
+void FHShell::Toggle3D()
 {
-    float s = FHUI::Scale();
-    ImDrawList * dl = ImGui::GetWindowDrawList();
-    ImVec2 o = ImGui::GetWindowPos();
-    // a line between the other groups and the pinned buttons
-    dl->AddLine(ImVec2(o.x + x + 4.0f * s,o.y + y + 4.0f * s),ImVec2(o.x + x + 4.0f * s,o.y + y + (FHUI::Compact()? 28.0f : 66.0f) * s),ImGui::ColorConvertFloat4ToU32(FHUI::Colors().border),1.0f);
-    ImGui::SetCursorPos(ImVec2(x + 17.0f * s,y));
-    ImGui::PushID("##pinned");
-    if(FHUI::RibbonButton(ICON_LC_LAYERS,"Layers",m_ShowLayers,"The layers on the map"))
-    {
-        m_ShowLayers = !m_ShowLayers;
-    }
-    if(FHUI::RibbonButton(ICON_LC_SETTINGS,"Settings",m_Drawer == Drawer::Settings,"Settings of the program"))
-    {
-        ShowDrawer(m_Drawer == Drawer::Settings? Drawer::None : Drawer::Settings);
-    }
-    if(FHUI::RibbonButton(ICON_LC_CIRCLE_HELP,"Help",m_ShowDocs,"Guides, the hazards and every function, with examples (F1)"))
-    {
-        if(m_ShowDocs) m_ShowDocs = false; else OpenDoc(m_DocKey.empty()? "topic:getting-started" : m_DocKey);
-    }
-    ImGui::PopID();
+    m_Window->Set3D(!m_Window->m_Is3D,true);
+}
+
+void FHShell::ToggleDocs()
+{
+    if(m_ShowDocs) m_ShowDocs = false;
+    else OpenDoc(m_DocKey.empty()? "topic:getting-started" : m_DocKey);
 }
 
 void FHShell::DrawRibbonModels()
@@ -1894,7 +1962,7 @@ void FHShell::DrawRibbonModels()
     }
     if(FHUI::RibbonButton(ICON_LC_SHIELD,"Adaptation",m_Drawer == Drawer::Adaptation,"Measures (levees, retention, green roofs, forest, ...) on the map, used by the next runs; with indicative costs"))
     {
-        ShowDrawer(m_Drawer == Drawer::Adaptation? Drawer::None : Drawer::Adaptation);
+        ToggleDrawer(Drawer::Adaptation);
         if(m_Form)
         {
             std::string hz = FHHazardOfTool(m_Form->tool.id);
@@ -1903,7 +1971,7 @@ void FHShell::DrawRibbonModels()
     }
     if(FHUI::RibbonButton(ICON_LC_BRIDGE,"Structures",m_Drawer == Drawer::Structures,"Levees, walls, buildings, bridges and 3D objects: the models flow around them, and their loads from the results"))
     {
-        ShowDrawer(m_Drawer == Drawer::Structures? Drawer::None : Drawer::Structures);
+        ToggleDrawer(Drawer::Structures);
     }
     // the programs of the hazard models: not where programs can not be started, the browser
     if(fhplatform::Caps().run_programs && FHUI::RibbonButton(ICON_LC_SETTINGS_2,"Model setup",false,"Folder of the model programs, folder for runs, cores"))
@@ -1951,7 +2019,15 @@ void FHShell::DrawRibbonTools()
     FHUI::RibbonGroupBegin();
     ImGui::BeginGroup();
     ImGui::Dummy(ImVec2(1,4.0f * s));
-    if(FHUI::SearchField("##toolsearch",m_ToolSearch,"Find a tool",220.0f * s))
+    bool typed = FHUI::SearchField("##toolsearch",m_ToolSearch,"Find a tool",220.0f * s);
+    if(m_RibbonOpen && ImGui::IsItemActivated())
+    {
+        // the ribbon is over the panels: the search goes on in the list of tools, the ribbon out of its way
+        m_ToolCategory.clear();
+        m_FocusToolSearch = true;
+        m_RibbonOpen = false;
+        ShowDrawer(Drawer::ToolList);
+    }else if(typed)
     {
         m_ToolCategory.clear();
         m_DrawerKeepFocus = m_Drawer != Drawer::ToolList;
@@ -2026,7 +2102,7 @@ void FHShell::DrawRibbonTools()
     {
         m_ToolCategory.clear();
         m_ToolSearch.clear();
-        ShowDrawer(m_Drawer == Drawer::ToolList? Drawer::None : Drawer::ToolList);
+        ToggleDrawer(Drawer::ToolList);
     }
     // the categories by name, without those that say the same as a menu of the common tools or as the Models tab, and
     // without the ones that say nothing (they are in the list of all tools)
@@ -2069,11 +2145,11 @@ void FHShell::DrawRibbonData()
     if(FHUI::RibbonButton(ICON_LC_FOLDER_OPEN,"Open data",false,FHTip("Open rasters, vectors, images, tile archives and tables","open").c_str())) AskOpenData();
     if(FHUI::RibbonButton(ICON_LC_FOLDER,"Files",m_Drawer == Drawer::Files,"Browse folders and files on disk, open data/scripts, set script working directory"))
     {
-        ShowDrawer(m_Drawer == Drawer::Files? Drawer::None : Drawer::Files);
+        ToggleDrawer(Drawer::Files);
     }
     if(FHUI::RibbonButton(ICON_LC_DATABASE,"Loaded data",m_Drawer == Drawer::Catalog,FHTip("All data of this session: show, inspect, save in any format","catalog").c_str()))
     {
-        ShowDrawer(m_Drawer == Drawer::Catalog? Drawer::None : Drawer::Catalog);
+        ToggleDrawer(Drawer::Catalog);
     }
     FHUI::RibbonGroupEnd("Your data");
     FHUI::RibbonGroupBegin();
@@ -2319,11 +2395,11 @@ void FHShell::DrawRibbonScript()
     }
     if(FHUI::RibbonButton(ICON_LC_TERMINAL,"Console",m_Drawer == Drawer::Console))
     {
-        ShowDrawer(m_Drawer == Drawer::Console? Drawer::None : Drawer::Console);
+        ToggleDrawer(Drawer::Console);
     }
     if(FHUI::RibbonButton(ICON_LC_FOLDER,"Files",m_Drawer == Drawer::Files,"Browse files and set script working directory"))
     {
-        ShowDrawer(m_Drawer == Drawer::Files? Drawer::None : Drawer::Files);
+        ToggleDrawer(Drawer::Files);
     }
     FHUI::RibbonGroupEnd("Run");
     FHUI::RibbonGroupBegin();
@@ -2415,10 +2491,8 @@ void FHShell::DrawStatusBar()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,0));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.background);
     ImGui::Begin("##status",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
-    ImDrawList * dl = ImGui::GetWindowDrawList();
-    dl->AddLine(ImVec2(0,io.DisplaySize.y - m_StatusHeight),ImVec2(io.DisplaySize.x,io.DisplaySize.y - m_StatusHeight),ImGui::ColorConvertFloat4ToU32(c.border));
     ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
     float ty = (m_StatusHeight - ImGui::GetFontSize()) * 0.5f;
     // the right of the bar (the running tasks and the bell) is kept free: the items at the left are shown while they fit
@@ -2551,14 +2625,94 @@ void FHShell::DrawStatusBar()
 
 // --- map controls -------------------------------------------------------------------------------------------------------
 
+void FHShell::DrawBaseMapPopup()
+{
+    if(!FHBeginRibbonPopup("##bgpick")) return;
+    ImGui::PushFont(FHUI::Font(FHUI::FontBold));
+    ImGui::TextUnformatted("Background map");
+    ImGui::PopFont();
+    ImGui::Separator();
+    DrawBaseMapMenu();
+    FHEndRibbonPopup();
+}
+
+// what is done on the map most, one click away also while the ribbon is closed: a menu under the zoom buttons
+void FHShell::DrawMapToolsMenu()
+{
+    if(!FHBeginRibbonPopup("##maptoolsmenu")) return;
+    std::vector<FHRibbonItem> items = MapToolItems();
+    if(m_ShowArea) items.insert(items.begin() + 1,{ICON_LC_X,"Clear the area","Remove the drawn area from the map (Esc)",[this](){ ClearArea(); }});
+    items.push_back({ICON_LC_SCAN,"Zoom to data",FHTip("Show all data on the map","zoomdata"),[this](){ m_Window->Command("MapZoomToData()"); }});
+    for(FHRibbonItem & way : CompareItems())
+    {
+        way.label = "Compare: " + way.label;
+        items.push_back(way);
+    }
+    items.push_back({});
+    items.push_back({ICON_LC_IMAGE_DOWN,"Export the map",FHTip("The map as an image or PDF: as on the screen, or a figure for print with axes, color bar and projections of the world","export"),[this](){ OpenExport(); }});
+    FHMenuItems(items);
+    FHEndRibbonPopup();
+}
+
+// the compass of a tilted or turned map, a button of the map: its needle points to the north, a click lays the map flat
+// again
+void FHShell::DrawCompass(float size)
+{
+    const FHUI::Palette & c = FHUI::Colors();
+    const bool clicked = FHUI::IconButton("","Back to the flat map, the north up",false,size);
+    const ImVec2 a = ImGui::GetItemRectMin(), m(a.x + 0.5f * size,a.y + 0.5f * size);
+    const double b = m_Window->GetMapWidget()->GetBearing() * M_PI/180.0;
+    const ImVec2 north(-(float)(std::sin(b)),-(float)(std::cos(b))), side(-north.y,north.x);
+    auto half = [&](float length, const ImVec4 & color)
+    {
+        const float w = 0.13f * size;
+        ImGui::GetWindowDrawList()->AddTriangleFilled(ImVec2(m.x + length * north.x,m.y + length * north.y),ImVec2(m.x + w * side.x,m.y + w * side.y),ImVec2(m.x - w * side.x,m.y - w * side.y),ImGui::ColorConvertFloat4ToU32(color));
+    };
+    half(0.34f * size,c.accent);
+    half(-0.34f * size,c.text_disabled);
+    if(clicked) m_Window->Set3D(false,true);
+}
+
+void FHShell::ClearArea()
+{
+    m_ShowArea = false;
+    m_Area = BoundingBox();
+    if(!m_Form) return;
+    // the forms that use it have no area either
+    for(ToolForm * form : {m_Form.get(),m_Form->custom_form.get()})
+    {
+        if(!form) continue;
+        for(const ToolParam & p : form->tool.params)
+        {
+            auto it = form->fields.find(p.name);
+            if(p.type == ParamType::Region && it != form->fields.end()) it->second.has_region = it->second.set = false;
+        }
+    }
+}
+
+// the cross at the top right corner of the drawn area
+void FHShell::DrawAreaCross(const ImVec2 & corner)
+{
+    const float s = FHUI::Scale(), bs = 24.0f * s;
+    if(!ImRect(m_MapMin,m_MapMax).Contains(corner)) return;
+    // (inside the map, also when the area ends at its edge)
+    ImGui::SetNextWindowPos(ImVec2(std::min(corner.x + 8.0f * s,m_MapMax.x - bs - 4.0f * s),std::max(corner.y - bs - 4.0f * s,m_MapMin.y + 4.0f * s)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize,ImVec2(bs,bs));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,6.0f * s);
+    ImGui::Begin("##areacross",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus);
+    ImGui::PopStyleVar(3);
+    if(FHUI::IconButton(ICON_LC_X,"Remove the drawn area from the map (Esc)",false,bs)) ClearArea();
+    ImGui::End();
+}
+
 void FHShell::DrawMapControls()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImDrawList * fg = ImGui::GetBackgroundDrawList();
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f);
+    float right = m_MapMax.x;
     ImU32 card = ImGui::ColorConvertFloat4ToU32(c.surface);
-    ImU32 border = ImGui::ColorConvertFloat4ToU32(c.border);
 
     //zoom buttons (top right of the map, as on the website)
     float bs = 32.0f * s;
@@ -2580,22 +2734,25 @@ void FHShell::DrawMapControls()
     {
         m_Window->ZoomToWorld();
     }
+    // (only while the map is tilted or turned)
+    if(m_Window->m_Is3D) DrawCompass(bs);
     //the background map, as in web maps
     if(FHUI::IconButton(ICON_LC_MAP,"Background map",false,bs))
     {
         ImGui::OpenPopup("##bgpick");
     }
-    if(FHBeginRibbonPopup("##bgpick"))
+    // (on a small screen the tools are in the menu page)
+    if(!m_FullPage && FHUI::IconButton(ICON_LC_PENCIL_RULER,"Map tools: draw an area, select, measure, profile, compare, export",m_MapTool != MapTool::Navigate || ImGui::IsPopupOpen("##maptoolsmenu"),bs))
     {
-        ImGui::PushFont(FHUI::Font(FHUI::FontBold));
-        ImGui::TextUnformatted("Background map");
-        ImGui::PopFont();
-        ImGui::Separator();
-        DrawBaseMapMenu();
-        FHEndRibbonPopup();
+        ImGui::OpenPopup("##maptoolsmenu");
     }
     ImGui::End();
     ImGui::PopStyleVar(3);
+    // (their menus: with the spacing of a menu, not that of the buttons)
+    ImGui::Begin("##zoom");
+    DrawBaseMapPopup();
+    DrawMapToolsMenu();
+    ImGui::End();
 
     //scale bar (bottom left)
     double lon0,lat0,lon1,lat1;
@@ -2684,6 +2841,8 @@ void FHShell::DrawMapControls()
                 }
             }
             ok = LonLatToScreen(b.GetMinX(),b.GetMaxY(),p0) && LonLatToScreen(b.GetMaxX(),b.GetMinY(),p1);
+            ImVec2 corner;
+            if(LonLatToScreen(b.GetMaxX(),b.GetMaxY(),corner)) DrawAreaCross(corner);
             if(view3d)
             {
                 //in 3D: the area draped over the terrain, a fill of small parts and the outline along the ground
@@ -2832,7 +2991,6 @@ void FHShell::DrawMapControls()
         ImGui::PopStyleColor(2);
         ImGui::PopStyleVar(3);
     }
-    (void)border;
 }
 
 // --- toasts -------------------------------------------------------------------------------------------------------------
@@ -2847,7 +3005,7 @@ void FHShell::DrawToasts()
         m_Toasts.pop_front();
     }
     float y = MapBottom() - 16.0f * s;
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth + 12.0f * s : 0.0f) - 16.0f * s;
+    float right = m_MapMax.x - 16.0f * s;
 
     //work with a progress (opening files, the display caches of large layers): a card with a bar and the time left,
     //below the messages, while it runs
@@ -3091,7 +3249,7 @@ void FHShell::ReopenLastSession()
 
 float FHShell::TabHeight() const
 {
-    return (m_Small? 32.0f : 40.0f) * FHUI::Scale();
+    return (m_Small? 36.0f : 44.0f) * FHUI::Scale();
 }
 
 // the layout for the size of the window and the kind of screen: the setting "InterfaceLayout" (auto, full, compact),
@@ -3216,7 +3374,7 @@ void FHShell::DrawStart()
 
     //the header: the logo and the title, close on the right
     ImVec2 lsz;
-    ImTextureID logo = FHUI::Image("fasthazard.png",&lsz);
+    ImTextureID logo = FHUI::ThemeImage("fasthazard.png",&lsz);
     if(logo != 0 && lsz.y > 0)
     {
         float h = 44.0f * s;
@@ -3819,7 +3977,7 @@ void FHShell::UseLayerAsTerrain(const std::string & name)
     terr.Invalidate();
     if(!m_Window->m_Is3D)
     {
-        Message("3D view","The heights of the 3D view are now " + name + " (Map > 3D)",0);
+        Message("3D view","The heights of the 3D view are now " + name + " (key 3, or drag the map with the right mouse button)",0);
     }
 }
 
@@ -4074,6 +4232,7 @@ void FHShell::DrawMapContextMenu()
             m_Window->Command(o.str());
         }
     }
+    if(m_ShowArea && ImGui::MenuItem(ICON_LC_X "  Clear the area")) ClearArea();
     if(ImGui::MenuItem(ICON_LC_SQUARE_DASHED "  Area of 5 km around this point"))
     {
         double dlat = 2500.0/111320.0, dlon = dlat/std::max(0.05,std::cos(lat * M_PI/180.0));
@@ -4422,7 +4581,7 @@ void FHShell::DrawLegend()
     }
     //a card above the scale bar
     float w = 220.0f * s;
-    float x0 = m_MapMin.x + LayersOnSide() + 14.0f * s;
+    float x0 = m_MapMin.x + 14.0f * s;
     float y1 = MapBottom() - 52.0f * s;
     ImGui::SetNextWindowPos(ImVec2(x0,y1),ImGuiCond_Always,ImVec2(0.0f,1.0f));
     ImGui::SetNextWindowSize(ImVec2(w,0));

@@ -1315,7 +1315,7 @@ void FHShell::DrawResultCard()
         ImGui::SetNextWindowSizeConstraints(ImVec2(mw,0),ImVec2(mw,std::max(110.0f * s,(m_ResultCardMore? 0.4f : 0.3f) * mh)));
     }else
     {
-        float x = m_MapMin.x + LayersOnSide() + 12.0f * s;
+        float x = m_MapMin.x + 12.0f * s;
         ImGui::SetNextWindowPos(ImVec2(x,m_MapMax.y - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
         ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f * s,0),ImVec2(380.0f * s,FLT_MAX));
     }

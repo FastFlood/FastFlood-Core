@@ -453,6 +453,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
                                        (float) mSize[1]) * pixelRatio).cast<int>();
 
     this->m_TargetSize = size;
+    Update3D();
 
     //so, we have our own little domain, lets see what we can do
 
@@ -477,7 +478,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
         glad_glClearColor(0.961,0.963,0.966,1.0);
     }else
     {
-        glad_glClearColor(0.886,0.910,0.937,1.0);
+        glad_glClearColor(m_EmptyColor.r(),m_EmptyColor.g(),m_EmptyColor.b(),1.0);
     }
     glad_glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glad_glDisable(GL_DEPTH_TEST);
@@ -564,7 +565,7 @@ void MapWidget::drawGL(NVGcontext *ctx) {
             glad_glClearColor(0.961,0.963,0.966,1.0);
         }else
         {
-            glad_glClearColor(0.886,0.910,0.937,1.0);
+            glad_glClearColor(m_EmptyColor.r(),m_EmptyColor.g(),m_EmptyColor.b(),1.0);
         }
         glad_glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glad_glDisable(GL_DEPTH_TEST);
@@ -1122,15 +1123,117 @@ bool MapWidget::mouseDragEvent(const nanogui::Vector2i &p, const nanogui::Vector
     }
     FinishZoom();
 
-    //3D: the right mouse button (or ctrl) turns and tilts the view
-    if(m_Mode == MAPWIDGET3D && ((button & (1 << GLFW_MOUSE_BUTTON_RIGHT)) || (modifiers & GLFW_MOD_CONTROL)))
+    //the right mouse button (or ctrl) turns and tilts the view; the 2D map becomes the 3D view when it does: dragged up
+    //or sideways (not down: it lies flat already), a little more than a hand that shakes
+    if((button & (1 << GLFW_MOUSE_BUTTON_RIGHT)) || (modifiers & GLFW_MOD_CONTROL))
     {
-        SetBearing(m_Bearing - rel[0] * 0.4);
-        SetPitch(m_Pitch - rel[1] * 0.3);
-        return true;
+        if(m_Mode == MAPWIDGET3D)
+        {
+            Turn(rel[0],rel[1]);
+            return true;
+        }
+        if(m_TurnAllowed)
+        {
+            m_TurnDrag[0] += rel[0];
+            m_TurnDrag[1] = std::min(0.0f,m_TurnDrag[1] + rel[1]);
+            if(m_TurnDrag[1] < -6.0f || std::fabs(m_TurnDrag[0]) > 10.0f) Want3D();
+            return true;
+        }
     }
     PanPixels(rel[0],rel[1]);
     return true;
+}
+
+bool MapWidget::mouseButtonEvent(const nanogui::Vector2i &p, int button, bool down, int modifiers)
+{
+    m_TurnDrag = nanogui::Vector2f(0.0f,0.0f);
+    if(!down) Settle3D();
+    return nanogui::GLCanvas::mouseButtonEvent(p,button,down,modifiers);
+}
+
+// turns (sideways) and tilts (up and down) the 3D view by a drag; an animation of it ends, the hand leads
+void MapWidget::Turn(double dx, double dy)
+{
+    m_PitchTarget = -1.0;
+    m_Leaving3D = false;
+    SetBearing(m_Bearing - dx * 0.4);
+    SetPitch(m_Pitch - dy * 0.3);
+}
+
+// the 2D map is tilted or turned by hand: the 3D view, which follows the hand from there
+bool MapWidget::Want3D()
+{
+    if(m_On3DWanted) m_On3DWanted(true);
+    m_PitchTarget = -1.0;
+    return m_Mode == MAPWIDGET3D;
+}
+
+void MapWidget::Start3D(double pitch, bool animate)
+{
+    m_Leaving3D = false;
+    if(m_Mode != MAPWIDGET3D)
+    {
+        m_Mode = MAPWIDGET3D;
+        m_CamValid = false;
+        m_Last3DTime = glfwGetTime();
+        m_Pitch = m_Bearing = m_Rise3D = m_Relief = 0.0;
+    }
+    m_PitchTarget = pitch;
+    if(!animate)
+    {
+        SetPitch(pitch);
+        m_PitchTarget = -1.0;
+        m_Rise3D = m_Relief = 1.0;
+    }
+}
+
+void MapWidget::End3D()
+{
+    m_Mode = MAPWIDGET2D;
+    m_Leaving3D = false;
+    m_CamValid = false;
+}
+
+// left almost flat and straight: on to the 2D map
+void MapWidget::Settle3D()
+{
+    const double turned = std::min(m_Bearing,360.0 - m_Bearing);
+    if(m_Mode == MAPWIDGET3D && m_PitchTarget < 0.0 && m_Pitch < 8.0 && turned < 12.0) Leave3D();
+}
+
+// the transitions, once a frame
+void MapWidget::Update3D()
+{
+    const double now = glfwGetTime(), dt = std::max(0.0,std::min(0.1,now - m_Last3DTime));
+    m_Last3DTime = now;
+    // (the fingers do not say that they are gone)
+    if(m_Touch.last > 0.0 && now - m_Touch.last > 0.25)
+    {
+        m_Touch = {};
+        Settle3D();
+    }
+    if(m_Mode != MAPWIDGET3D) return;
+    const double step = dt/0.35, ease = 1.0 - std::exp(-dt/0.08);
+    if(m_Leaving3D)
+    {
+        const double b = m_Bearing > 180.0? m_Bearing - 360.0 : m_Bearing;
+        SetPitch(m_Pitch * (1.0 - ease));
+        SetBearing(b * (1.0 - ease));
+        m_Rise3D = std::max(0.0,m_Rise3D - step);
+        if(m_Pitch < 0.03 && std::fabs(b) < 0.03 && m_Rise3D <= 0.0)
+        {
+            if(m_On3DWanted) m_On3DWanted(false);
+            else End3D();
+        }
+        return;
+    }
+    m_Rise3D = std::min(1.0,m_Rise3D + step);
+    if(m_PitchTarget >= 0.0)
+    {
+        SetPitch(m_Pitch + (m_PitchTarget - m_Pitch) * ease);
+        if(std::fabs(m_Pitch - m_PitchTarget) < 0.05) m_PitchTarget = -1.0;
+    }
+    if(m_Terrain.Has() && m_HeightTex != 0) m_Relief = std::min(1.0,m_Relief + step);
 }
 
 void MapWidget::FinishZoom()
@@ -1188,16 +1291,28 @@ void MapWidget::TouchGesture(double px, double py, double dx, double dy, double 
         return;
     }
     FinishZoom();
+    const double now = glfwGetTime();
+    if(now - m_Touch.last > 0.25) m_Touch = {};
+    m_Touch.last = now;
+    if(m_Mode != MAPWIDGET3D && m_TurnAllowed)
+    {
+        //the 2D map: a clear twist, or both fingers going up together without spreading, turns or tilts it
+        m_Touch.dx += dx;
+        m_Touch.dy += dy;
+        m_Touch.zoom += std::log(scale);
+        m_Touch.rotate += rotate;
+        const bool twist = std::fabs(m_Touch.rotate) > 15.0;
+        const bool up = m_Touch.dy < -24.0 && std::fabs(m_Touch.dx) < -0.4 * m_Touch.dy && std::fabs(m_Touch.zoom) < 0.05;
+        if(twist || up) Want3D();
+    }
     if(m_Mode == MAPWIDGET3D)
     {
-        //zoom around the center of the view (as the wheel does in 3D), turn with the twist, and the drag of both fingers
-        //as the right button
+        //zoom around the center of the view, turn with the twist, and the drag of both fingers as the right button
         if(std::fabs(scale - 1.0) > 1e-6)
         {
             ZoomAt(1.0/scale,0.5 * size()[0],0.5 * size()[1],false);
         }
-        SetBearing(m_Bearing - rotate - dx * 0.4);
-        SetPitch(m_Pitch - dy * 0.3);
+        Turn(dx + rotate/0.4,dy);
         return;
     }
     //a flat map: the place under the fingers stays under them, it moves with them and zooms around them
@@ -1223,14 +1338,21 @@ bool MapWidget::scrollEvent(const nanogui::Vector2i &p, const nanogui::Vector2f 
     }
     //zoom around the cursor, smoothly: one step of the wheel is 20 percent
     double factor = std::max(0.01,std::min(100.0,std::pow(0.8,(double)rel[1])));
-    //in 3D the view zooms around its center (the place under the cursor is not on a flat map)
-    if(m_Mode == MAPWIDGET3D)
+    double px = CompareDrawX((double)(p[0] - mPos.x())), py = (double)(p[1] - mPos.y());
+    if(Is3DView())
     {
-        ZoomAt(factor,0.5 * size()[0],0.5 * size()[1],true);
-    }else
-    {
-        ZoomAt(factor,CompareDrawX((double)(p[0] - mPos.x())),(double)(p[1] - mPos.y()),true);
+        //the ground under the cursor, as a pixel of the flat map around the same center: zooming around it keeps it under
+        //the cursor of the tilted view too (far away, near the horizon, and on the globe: around the center)
+        const double w = size()[0], h = size()[1];
+        double x,y;
+        const bool ground = !m_CamCurved && ScreenToMapView(px,py,x,y) && MapToScreen(x,y,px,py) && std::fabs(px - 0.5 * w) < w && std::fabs(py - 0.5 * h) < w;
+        if(!ground)
+        {
+            px = 0.5 * w;
+            py = 0.5 * h;
+        }
     }
+    ZoomAt(factor,px,py,true);
     return true;
 }
 
@@ -1269,8 +1391,13 @@ void MapWidget::CamPoint(double x, double y, double h, double * p) const
 {
     const double R = 6378137.0;
     double dh = (h - m_CamHC) * m_CamExag;
+    // on the flat plane: heights are meters on the ground (the map is mercator, scaled by kscale)
+    p[0] = (x - m_CamCX) * m_CamK;
+    p[1] = (y - m_CamCY) * m_CamK;
+    p[2] = dh/R;
     if(m_CamCurved)
     {
+        const double flat[3] = {p[0],p[1],p[2]};
         double lon = x/R, lat = 2.0 * std::atan(std::exp(y/R)) - M_PI * 0.5;
         double dl = lon - m_CamLon0, lat0 = m_CamLat0;
         p[0] = std::cos(lat) * std::sin(dl);
@@ -1278,11 +1405,7 @@ void MapWidget::CamPoint(double x, double y, double h, double * p) const
         p[2] = std::sin(lat0) * std::sin(lat) + std::cos(lat0) * std::cos(lat) * std::cos(dl);
         for(int i = 0; i < 3; i++) p[i] *= 1.0 + dh/R;
         p[2] -= 1.0;
-    }else
-    {
-        p[0] = (x - m_CamCX) * m_CamK;
-        p[1] = (y - m_CamCY) * m_CamK;
-        p[2] = dh/6378137.0;          // heights are meters on the ground (the map is mercator, scaled by kscale)
+        for(int i = 0; i < 3; i++) p[i] = flat[i] + (p[i] - flat[i]) * m_CamRise;
     }
 }
 
@@ -1304,7 +1427,7 @@ bool MapWidget::MapToScreenView(double x, double y, double & px, double & py) co
         return false;
     }
     // the far side of the globe is not on the screen
-    if(m_CamCurved && p[2] + 1.0 < 0.0)
+    if(m_CamCurved && m_CamRise > 0.5 && p[2] + 1.0 < 0.0)
     {
         return false;
     }
@@ -1344,7 +1467,8 @@ static bool FHMat4Inverse(const float * a, double * inv)
 
 bool MapWidget::ScreenToMapView(double px, double py, double & x, double & y) const
 {
-    if(!Is3DView())
+    // (while the view rises out of the 2D map or sinks back, for a moment, the nearest of the two)
+    if(!Is3DView() || m_CamRise < (m_CamCurved? 0.5 : 0.02))
     {
         return ScreenToMap(px,py,x,y);
     }
@@ -1413,6 +1537,24 @@ BoundingBox MapWidget::ViewExtent() const
 double MapWidget::UnitsPerPixel() const
 {
     return (double)m_MapSpaceSize[0]/std::max(1,size()[0]);
+}
+
+void MapWidget::KeepPlaces(const nanogui::Vector2i & move, const nanogui::Vector2i & new_size)
+{
+    // (the first layout of the window: there is no map on the screen yet)
+    if(size()[0] < 3 || size()[1] < 3) return;
+    const double width = size()[0], ratio = (double)(new_size[1])/std::max(1,new_size[0]);
+    auto keep = [&](nanogui::Vector2f & pos, nanogui::Vector2f & sz)
+    {
+        // the position is the lower left corner of the view
+        const double unit = sz[0]/width;
+        pos[0] += (float)(unit * move[0]);
+        pos[1] -= (float)(unit * (move[1] + new_size[1] - size()[1]));
+        sz[0] = (float)(unit * new_size[0]);
+        sz[1] = (float)(sz[0] * ratio);
+    };
+    keep(m_MapSpacePosition,m_MapSpaceSize);
+    if(m_Animating) keep(m_TargetSpacePosition,m_TargetSpaceSize);
 }
 
 void MapWidget::ZoomAt(double factor, double px, double py, bool animate)
@@ -1509,7 +1651,7 @@ uniform vec4 texext;     // extent drawn in the texture
 uniform vec2 center_m;   // center of the view (web mercator)
 uniform vec2 center_ll;  // longitude and latitude of the center (radians)
 uniform float kscale;    // web mercator meters to ground at the center (radians on the unit sphere)
-uniform float curved;    // on the globe or on a flat plane (close by)
+uniform float curved;    // 1: on the globe, 0: on a flat plane (close by), between them: on the way
 uniform float worldtex;  // the texture is the whole world
 uniform sampler2D htex;  // terrain heights (m) over hext
 uniform vec4 hext;
@@ -1538,7 +1680,7 @@ void main()
         h = (texture(htex,huv).r - hc) * hexag;
     }
     tuv = vec2((mx - texext.x)/(texext.z - texext.x),(my - texext.y)/(texext.w - texext.y));
-    if(curved > 0.5)
+    if(curved > 0.0)
     {
         float lon = mx/R;
         float lat = 2.0 * atan(exp(my/R)) - 1.5707963;
@@ -1547,6 +1689,7 @@ void main()
             //the grid in latitude, so it closes at the poles (beyond the map the edge of the map is used)
             lat = mix(-1.5707963,1.5707963,uv.y);
             float myl = R * log(tan(0.78539816 + 0.5 * clamp(lat,-1.5533430,1.5533430)));
+            my = myl;
             tuv = vec2((mx - texext.x)/(texext.z - texext.x),clamp((myl - texext.y)/(texext.w - texext.y),0.0,1.0));
             //beyond the poles of the map: the edge of the map
             float ylo = (-20037508.34 - texext.y)/(texext.w - texext.y), yhi = (20037508.34 - texext.y)/(texext.w - texext.y);
@@ -1559,6 +1702,8 @@ void main()
                  cos(lat0) * sin(lat) - sin(lat0) * cos(lat) * cos(dl),
                  sin(lat0) * sin(lat) + cos(lat0) * cos(lat) * cos(dl) - 1.0);
         p += normalize(p + vec3(0.0,0.0,1.0)) * (h/R);
+        //flat, curved or between them (from the 2D map to the globe)
+        p = mix(vec3((mx - center_m.x) * kscale,(my - center_m.y) * kscale,h/R),p,curved);
     }else
     {
         p = vec3((mx - center_m.x) * kscale,(my - center_m.y) * kscale,h/R);
@@ -1583,8 +1728,9 @@ uniform vec2 htexel;     // size of a height cell (m)
 uniform vec3 eye;
 uniform vec3 fogcolor;
 uniform vec2 fog;        // start and end distance (0: none)
-uniform float globe;
+uniform float globe;     // 0: flat, 1: the globe
 uniform float worldtex;
+uniform float shade;     // the light on the slopes: 0 none (as the 2D map), 1 all
 out vec4 color;
 void main()
 {
@@ -1607,15 +1753,15 @@ void main()
         float hy = (texture(htex,huv - vec2(0.0,ts.y)).r - texture(htex,huv + vec2(0.0,ts.y)).r)/(2.0 * htexel.y);
         vec3 n = normalize(vec3(-hx * hexag,-hy * hexag,1.0));
         float l = dot(n,normalize(vec3(-0.6,0.6,0.9)));
-        c.rgb *= clamp(0.62 + 0.45 * l,0.45,1.15);
+        c.rgb *= mix(1.0,clamp(0.62 + 0.45 * l,0.45,1.15),shade);
     }
-    if(globe > 0.5)
+    if(globe > 0.0)
     {
         //darker toward the edge of the globe
         vec3 n = normalize(wpos + vec3(0.0,0.0,1.0));
         vec3 v = normalize(eye - wpos);
         float l = clamp(dot(n,v),0.0,1.0);
-        c.rgb *= 0.55 + 0.45 * pow(l,0.35);
+        c.rgb *= mix(1.0,0.55 + 0.45 * pow(l,0.35),globe);
     }
     if(fog.y > 0.0)
     {
@@ -1729,6 +1875,10 @@ void MapWidget::Draw3DComposite(const BoundingBox & ext, double cx, double cy, d
     FHPerspective(fovy,aspect,(float)(near_d),(float)(far_d),proj);
     FHLookAt(eye,target,up,viewm);
     FHMat4Mul(proj,viewm,mvp);
+    //all that stands up (relief, buildings, fields) rises with the view out of the 2D map (never quite flat: the matrix
+    //has an inverse); looking straight down at a flat plane this camera shows exactly the area of the 2D map
+    const double rise = Rise3D();
+    for(int i = 8; i < 12; i++) mvp[i] *= (float)(std::max(0.01,rise));
 
     //terrain: heights for the area of the mesh (fetched on a thread, used when they are there)
     bool hon = false;
@@ -1759,19 +1909,25 @@ void MapWidget::Draw3DComposite(const BoundingBox & ext, double cx, double cy, d
             hc = std::isfinite(hcv)? hcv : 0.0;
         }
     }
-    float exag = m_Terrain.exaggeration;
+    float exag = m_Terrain.exaggeration * (float)(m_Relief);
     //the camera of this frame, for points on the screen
     for(int i = 0; i < 16; i++) m_CamMVP[i] = mvp[i];
     m_CamCX = cx; m_CamCY = cy; m_CamK = kscale; m_CamHC = hon? hc : 0.0;
     m_CamLon0 = lon0; m_CamLat0 = lat0; m_CamCurved = curved;
     m_CamExag = hon? exag : 0.0f;
+    m_CamRise = rise;
     m_CamValid = true;
 
     //background: sky close by, space when the globe is in view
     float sky[3] = {0.886f,0.910f,0.937f};
     float space[3] = {0.067f,0.090f,0.137f};
     float t = (float)(std::max(0.0,std::min(1.0,(view_width - 1.0e6)/4.0e6)));
-    float bg[3] = {sky[0] + (space[0] - sky[0]) * t,sky[1] + (space[1] - sky[1]) * t,sky[2] + (space[2] - sky[2]) * t};
+    float bg[3];
+    for(int i = 0; i < 3; i++)
+    {
+        const float far_color = sky[i] + (space[i] - sky[i]) * t;
+        bg[i] = m_EmptyColor[i] + (far_color - m_EmptyColor[i]) * (float)(rise);
+    }
     glad_glViewport(vx,vy,vw,vh);
     glad_glEnable(GL_SCISSOR_TEST);
     glad_glScissor(vx,vy,vw,vh);
@@ -1794,9 +1950,10 @@ void MapWidget::Draw3DComposite(const BoundingBox & ext, double cx, double cy, d
     glad_glUniform2f(glad_glGetUniformLocation(m_Prog3D,"center_m"),(float)cx,(float)cy);
     glad_glUniform2f(glad_glGetUniformLocation(m_Prog3D,"center_ll"),(float)lon0,(float)lat0);
     glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"kscale"),(float)kscale);
-    glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"curved"),curved? 1.0f : 0.0f);
+    glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"curved"),curved? (float)(rise) : 0.0f);
+    glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"shade"),(float)(rise * m_Relief));
     glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"worldtex"),globe? 1.0f : 0.0f);
-    glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"globe"),curved? 1.0f : 0.0f);
+    glad_glUniform1f(glad_glGetUniformLocation(m_Prog3D,"globe"),curved? (float)(rise) : 0.0f);
     glad_glUniform3f(glad_glGetUniformLocation(m_Prog3D,"eye"),(float)eye[0],(float)eye[1],(float)eye[2]);
     glad_glUniform3f(glad_glGetUniformLocation(m_Prog3D,"fogcolor"),bg[0],bg[1],bg[2]);
     if(p > 0.05 && view_width < 3.0e6)

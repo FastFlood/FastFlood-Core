@@ -5,6 +5,7 @@
 #if FF_HAS_VISUAL
 
 #include "fhui.h"
+#include "../../util/platform/generalsettingsmanager.h"
 #include <filesystem>
 #include <fstream>
 #include <cstdlib>
@@ -245,39 +246,53 @@ static void LoadFonts(float scale)
     io.FontDefault = s_Fonts[FontRegular];
 }
 
+bool SavedThemeIsLight()
+{
+    return GeneralSettingsManager::getInstance().getSetting<std::string>("Theme","dark") == "light";
+}
+
+ImVec4 ThemeBackground(bool light)
+{
+    return light? Hex(0xE9ECEE) : Hex(0x131517);
+}
+
 void SetTheme(bool light)
 {
     Palette & p = s_Palette;
     p.light = light;
+    p.background = ThemeBackground(light);
     if(light)
     {
-        //the website: white surfaces, slate grays, FastHazard blue
-        p.accent = Hex(0x3DA1E3);
-        p.accent_hover = Hex(0x2B8FD1);
-        p.accent_soft = Hex(0xE6F4FB);
-        p.accent_pressed = Hex(0x1F7DBE);
-        p.background = Hex(0xF1F5F9);
+        p.accent = Hex(0x1A6FAE);
+        p.accent_hover = Hex(0x155D93);
+        p.accent_soft = Hex(0xE1EEF8);
+        p.accent_pressed = Hex(0x104B78);
+        p.on_accent = Hex(0xFFFFFF);
         p.surface = Hex(0xFFFFFF);
-        p.surface_hover = Hex(0xF1F5F9);
-        p.surface_pushed = Hex(0xE2E8F0);
-        p.border = Hex(0xE2E8F0);
-        p.text = Hex(0x1E293B);
-        p.text_secondary = Hex(0x64748B);
-        p.text_disabled = Hex(0x94A3B8);
+        p.raised = Hex(0xFFFFFF);
+        p.field = Hex(0xF0F2F4);
+        p.surface_hover = Hex(0xE9EDF0);
+        p.surface_pushed = Hex(0xDCE2E6);
+        p.border = Hex(0xE1E5E8);
+        p.text = Hex(0x1D2329);
+        p.text_secondary = Hex(0x56616B);
+        p.text_disabled = Hex(0x858F97);
     }else
     {
-        p.accent = Hex(0x3DA1E3);
-        p.accent_hover = Hex(0x66BCE9);
-        p.accent_soft = Hex(0x183F59);
-        p.accent_pressed = Hex(0x2B8FD1);
-        p.background = Hex(0x111827);
-        p.surface = Hex(0x1F2937);
-        p.surface_hover = Hex(0x374151);
-        p.surface_pushed = Hex(0x4B5563);
-        p.border = Hex(0x374151);
-        p.text = Hex(0xF3F4F6);
-        p.text_secondary = Hex(0x9CA3AF);
-        p.text_disabled = Hex(0x6B7280);
+        p.accent = Hex(0x4FA8E0);
+        p.accent_hover = Hex(0x6FBBEA);
+        p.accent_soft = Hex(0x223848);
+        p.accent_pressed = Hex(0x3A93CC);
+        p.on_accent = Hex(0x0B1822);
+        p.surface = Hex(0x1B1E21);
+        p.raised = Hex(0x22262A);
+        p.field = Hex(0x2C3237);
+        p.surface_hover = Hex(0x343A40);
+        p.surface_pushed = Hex(0x40474E);
+        p.border = Hex(0x2F353A);
+        p.text = Hex(0xE6E8EA);
+        p.text_secondary = Hex(0xAEB5BB);
+        p.text_disabled = Hex(0x7E878F);
     }
     p.success = Hex(0x22C55E);
     p.warning = Hex(0xF59E0B);
@@ -296,7 +311,7 @@ void SetTheme(bool light)
     st.WindowBorderSize = 1;
     st.ChildBorderSize = 1;
     st.PopupBorderSize = 1;
-    st.FrameBorderSize = 1;
+    st.FrameBorderSize = 0;
     st.TabBorderSize = 0;
     st.WindowRounding = 10;
     st.ChildRounding = 8;
@@ -323,36 +338,36 @@ void SetTheme(bool light)
         st.TouchExtraPadding = ImVec2(6.0f,6.0f);
     }
     st.ScaleAllSizes(s_Scale);
-    // (scaled down, a line of one pixel became none: buttons and fields without their outline)
-    for(float * line : {&st.WindowBorderSize,&st.ChildBorderSize,&st.PopupBorderSize,&st.FrameBorderSize}) *line = std::max(1.0f,*line);
+    // (scaled down, a line of one pixel became none)
+    for(float * line : {&st.WindowBorderSize,&st.ChildBorderSize,&st.PopupBorderSize}) *line = std::max(1.0f,*line);
 
     ImVec4 * c = st.Colors;
     c[ImGuiCol_Text] = p.text;
     c[ImGuiCol_TextDisabled] = p.text_disabled;
     c[ImGuiCol_WindowBg] = p.surface;
     c[ImGuiCol_ChildBg] = ImVec4(0,0,0,0);
-    c[ImGuiCol_PopupBg] = p.surface;
+    c[ImGuiCol_PopupBg] = p.raised;
     c[ImGuiCol_Border] = p.border;
     // the hover of buttons and the press: a step darker each, so a click is seen
     c[ImGuiCol_BorderShadow] = ImVec4(0,0,0,0);
-    c[ImGuiCol_FrameBg] = light? Hex(0xF8FAFC) : Hex(0x111827);
+    c[ImGuiCol_FrameBg] = p.field;
     // fields: a clearer hover, and a tint of the accent while they are used
-    c[ImGuiCol_FrameBgHovered] = light? Hex(0xEEF2F7) : Hex(0x1B2433);
-    c[ImGuiCol_FrameBgActive] = Mix(c[ImGuiCol_FrameBg],p.accent,light? 0.07f : 0.14f);
+    c[ImGuiCol_FrameBgHovered] = Mix(p.field,p.surface_hover,0.6f);
+    c[ImGuiCol_FrameBgActive] = Mix(c[ImGuiCol_FrameBg],p.accent,light? 0.08f : 0.14f);
     c[ImGuiCol_TitleBg] = p.surface;
     c[ImGuiCol_TitleBgActive] = p.surface;
     c[ImGuiCol_TitleBgCollapsed] = p.surface;
     c[ImGuiCol_MenuBarBg] = p.surface;
     c[ImGuiCol_ScrollbarBg] = ImVec4(0,0,0,0);
-    c[ImGuiCol_ScrollbarGrab] = light? Hex(0xCBD5E1) : Hex(0x4B5563);
-    c[ImGuiCol_ScrollbarGrabHovered] = light? Hex(0x94A3B8) : Hex(0x6B7280);
+    c[ImGuiCol_ScrollbarGrab] = p.surface_pushed;
+    c[ImGuiCol_ScrollbarGrabHovered] = p.text_disabled;
     c[ImGuiCol_ScrollbarGrabActive] = p.accent;
     c[ImGuiCol_CheckMark] = p.accent;
     // a checked box: the soft accent with the check in the accent (the default of ImGui is a dark box in both themes)
     c[ImGuiCol_CheckboxSelectedBg] = p.accent_soft;
     c[ImGuiCol_SliderGrab] = p.accent;
     c[ImGuiCol_SliderGrabActive] = p.accent_pressed;
-    c[ImGuiCol_Button] = p.surface;
+    c[ImGuiCol_Button] = p.field;
     c[ImGuiCol_ButtonHovered] = p.surface_hover;
     c[ImGuiCol_ButtonActive] = p.surface_pushed;
     c[ImGuiCol_Header] = p.accent_soft;
@@ -374,17 +389,17 @@ void SetTheme(bool light)
     c[ImGuiCol_PlotLinesHovered] = p.accent_hover;
     c[ImGuiCol_PlotHistogram] = p.accent;
     c[ImGuiCol_PlotHistogramHovered] = p.accent_hover;
-    c[ImGuiCol_TableHeaderBg] = light? Hex(0xF8FAFC) : Hex(0x111827);
+    c[ImGuiCol_TableHeaderBg] = p.field;
     c[ImGuiCol_TableBorderStrong] = p.border;
     c[ImGuiCol_TableBorderLight] = p.border;
     c[ImGuiCol_TableRowBg] = ImVec4(0,0,0,0);
-    c[ImGuiCol_TableRowBgAlt] = light? Hex(0xF8FAFC) : Hex(0x111827,0.5f);
+    c[ImGuiCol_TableRowBgAlt] = ImVec4(p.field.x,p.field.y,p.field.z,0.4f);
     c[ImGuiCol_TextSelectedBg] = ImVec4(p.accent.x,p.accent.y,p.accent.z,0.30f);
     c[ImGuiCol_DragDropTarget] = p.accent;
     c[ImGuiCol_NavCursor] = p.accent;
     // the caret: the defaults are white, invisible on the light theme
     c[ImGuiCol_InputTextCursor] = p.accent;
-    c[ImGuiCol_ModalWindowDimBg] = light? Hex(0x0F172A,0.25f) : Hex(0x000000,0.45f);
+    c[ImGuiCol_ModalWindowDimBg] = Hex(0x000000,light? 0.25f : 0.45f);
 }
 
 void Init(float scale, bool light)
@@ -455,8 +470,26 @@ struct IconSource
 };
 static std::map<ImTextureID,IconSource> s_IconSources;
 
+// a picture for the dark theme: black lines and letters become light, and dark colors lighter
+static void ForDarkTheme(Pixels & px)
+{
+    for(size_t i = 0; i + 3 < px.rgba.size(); i += 4)
+    {
+        uint8_t * p = &px.rgba[i];
+        const float light = 0.30f * p[0] + 0.59f * p[1] + 0.11f * p[2];
+        const int spread = std::max({p[0],p[1],p[2]}) - std::min({p[0],p[1],p[2]});
+        if(spread < 24 && light < 128.0f)
+        {
+            for(int k = 0; k < 3; k++) p[k] = (uint8_t)(std::min(255,250 - p[k]));
+            continue;
+        }
+        const float mix = std::max(0.0f,(140.0f - light) / (255.0f - light)) * 0.75f;
+        for(int k = 0; k < 3; k++) p[k] = (uint8_t)(p[k] + (255.0f - p[k]) * mix);
+    }
+}
+
 // reads an image file as a texture, once for a key
-static ImTextureID LoadImageOnce(const std::string & key, const std::string & path, ImVec2 * size)
+static ImTextureID LoadImageOnce(const std::string & key, const std::string & path, ImVec2 * size, bool dark = false)
 {
     auto it = s_Images.find(key);
     if(it == s_Images.end())
@@ -469,6 +502,7 @@ static ImTextureID LoadImageOnce(const std::string & key, const std::string & pa
         {
             Pixels px{w,h,std::vector<uint8_t>(data,data + (size_t)(w) * (size_t)(h) * 4)};
             stbi_image_free(data);
+            if(dark) ForDarkTheme(px);
             id = Upload(px,NVG_IMAGE_GENERATE_MIPMAPS);
             if(id != 0)
             {
@@ -490,6 +524,12 @@ ImTextureID Image(const std::string & name, ImVec2 * size)
 {
     const std::string data = DataFolder();
     return LoadImageOnce(name,data.empty()? std::string() : (std::filesystem::path(data) / "img" / name).string(),size);
+}
+
+ImTextureID ThemeImage(const std::string & name, ImVec2 * size)
+{
+    if(IsLight()) return Image(name,size);
+    return LoadImageOnce("dark:" + name,(std::filesystem::path(DataFolder()) / "img" / name).string(),size,true);
 }
 
 ImTextureID ImageFile(const std::string & path, ImVec2 * size)
@@ -568,7 +608,7 @@ ImTextureID HazardImage(const std::string & hazard, ImVec2 * size)
     {
         if(t.find(k.first) != std::string::npos)
         {
-            return Image(k.second,size);
+            return ThemeImage(k.second,size);
         }
     }
     return 0;
@@ -585,6 +625,18 @@ ImVec4 Mix(const ImVec4 & a, const ImVec4 & b, float t)
 {
     t = std::clamp(t,0.0f,1.0f);
     return ImVec4(a.x + (b.x - a.x) * t,a.y + (b.y - a.y) * t,a.z + (b.z - a.z) * t,a.w + (b.w - a.w) * t);
+}
+
+void RoundCorners(ImDrawList * dl, const ImVec2 & min, const ImVec2 & max, float radius, const ImVec4 & color)
+{
+    const float pi = 3.14159265f;
+    const struct { ImVec2 at; float x, y, angle; } corners[] = {{min,1.0f,1.0f,pi},{ImVec2(max.x,min.y),-1.0f,1.0f,1.5f * pi},{max,-1.0f,-1.0f,0.0f},{ImVec2(min.x,max.y),1.0f,-1.0f,0.5f * pi}};
+    for(const auto & c : corners)
+    {
+        dl->PathLineTo(c.at);
+        dl->PathArcTo(ImVec2(c.at.x + c.x * radius,c.at.y + c.y * radius),radius,c.angle,c.angle + 0.5f * pi);
+        dl->PathFillConvex(Col(color));          // (a fan from the corner: it sees the whole arc)
+    }
 }
 
 // the values of the animations by item, with the frame they were last used (unused ones are dropped)
@@ -832,7 +884,7 @@ void RibbonGroupEnd(const char * name)
         ImGui::PushFont(Font(FontSmall));
         ImVec2 ts = ImGui::CalcTextSize(name);
         float y = max.y + 1.0f * s_Scale;
-        dl->AddText(ImVec2((min.x + max.x - ts.x) * 0.5f,y),Col(s_Palette.text_disabled),name);
+        dl->AddText(ImVec2((min.x + max.x - ts.x) * 0.5f,y),Col(s_Palette.text_secondary),name);
         ImGui::PopFont();
     }
     float x = max.x + 8.0f * s_Scale;
@@ -975,12 +1027,6 @@ static bool RibbonButtonImpl(const char * id, const IconPainter & draw_icon, con
         bg = Mix(bg,held? Mix(s_Palette.accent_soft,s_Palette.accent,0.12f) : s_Palette.accent_soft,on);
         dl->AddRectFilled(pos,ImVec2(pos.x + size.x,pos.y + size.y),Col(bg),6.0f * s);
     }
-    if(on > 0.01f)
-    {
-        // the active one: a short bar of the accent at the bottom, growing from the middle
-        float bw = size.x * 0.36f * on, by = pos.y + size.y - 1.5f * s;
-        dl->AddLine(ImVec2(pos.x + (size.x - bw) * 0.5f,by),ImVec2(pos.x + (size.x + bw) * 0.5f,by),Col(s_Palette.accent),2.0f * s);
-    }
     // pressed: the icon and the label move down a little, as a pushed key
     if(held && enabled) pos.y += 1.0f * s;
     if(small)
@@ -1009,7 +1055,7 @@ static IconPainter FontIcon(const char * icon, bool active, bool enabled)
 {
     return [icon, active, enabled](ImDrawList * dl, const ImVec2 & c, const ImVec2 & box)
     {
-        const ImVec4 col = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : (s_Palette.light? ImVec4(0.278f,0.333f,0.412f,1.0f) : s_Palette.text));
+        const ImVec4 col = !enabled? s_Palette.text_disabled : (active? s_Palette.accent : s_Palette.text);
         DrawIcon(dl,c,Font(FontIconLarge)->LegacySize * std::min(1.0f,box.y / (24.0f * s_Scale)),Col(col),icon);
     };
 }
@@ -1076,12 +1122,11 @@ bool PrimaryButton(const char * label, const ImVec2 & size)
     ImGui::PushStyleColor(ImGuiCol_Button,s_Palette.accent);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,s_Palette.accent_hover);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive,s_Palette.accent_pressed);
-    ImGui::PushStyleColor(ImGuiCol_Text,ImVec4(1,1,1,1));
-    ImGui::PushStyleColor(ImGuiCol_Border,s_Palette.accent);
+    ImGui::PushStyleColor(ImGuiCol_Text,s_Palette.on_accent);
     ImGui::PushFont(Font(FontBold));
     bool r = ImGui::Button(fhi18n::Label(label).c_str(),size);
     ImGui::PopFont();
-    ImGui::PopStyleColor(5);
+    ImGui::PopStyleColor(4);
     return r;
 }
 
@@ -1329,12 +1374,6 @@ bool ListRow(const char * icon, const char * title, const char * right, bool sel
         ImVec4 bg = Mix(ImVec4(hov.x,hov.y,hov.z,0.0f),hov,ah);
         bg = Mix(bg,s_Palette.accent_soft,on);
         dl->AddRectFilled(pos,ImVec2(pos.x + w,pos.y + h),Col(bg),6.0f * s);
-    }
-    if(on > 0.01f)
-    {
-        // the selected row: a bar of the accent at its left, growing from the middle
-        float bh = (h - 10.0f * s) * on, cy = pos.y + h * 0.5f;
-        dl->AddRectFilled(ImVec2(pos.x + 1.0f * s,cy - bh * 0.5f),ImVec2(pos.x + 4.0f * s,cy + bh * 0.5f),Col(s_Palette.accent),2.0f * s);
     }
     float x = pos.x + 8.0f * s;
     float ty = pos.y + (h - ImGui::GetFontSize()) * 0.5f;

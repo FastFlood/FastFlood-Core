@@ -705,6 +705,12 @@ inline void UIScriptTheme(const std::string & name)
     UIInvoke([&](){ if(h.set_theme) h.set_theme(name); });
 }
 
+inline void UIScriptRibbon(bool always_open)
+{
+    UIScriptHost & h = GetUIScriptHost();
+    UIInvoke([&](){ if(h.set_ribbon) h.set_ribbon(always_open); });
+}
+
 inline void UIScriptAutoShow(bool v)
 {
     UIScriptHost & h = GetUIScriptHost();
@@ -2112,6 +2118,7 @@ void RegisterUIScriptAPI(asIScriptEngine * engine)
     reg("void UITool(const string &in id)",FH_SCRIPT_PTR_FUNCTION(UIScriptTool),"Interface/Panels","Opens the form of a tool.");
     reg("void UIMessage(const string &in title, const string &in text)",FH_SCRIPT_PTR_FUNCTION(UIScriptMessage),"Interface/Panels","Shows a message.");
     reg("void UITheme(const string &in name)",FH_SCRIPT_PTR_FUNCTION(UIScriptTheme),"Interface/Panels","Sets the theme: light or dark.");
+    reg("void UIRibbon(bool always_open)",FH_SCRIPT_PTR_FUNCTION(UIScriptRibbon),"Interface/Panels","Keeps the ribbon open, or opens it over the map when a tab is clicked.");
     reg("void UIAutoShow(bool on)",FH_SCRIPT_PTR_FUNCTION(UIScriptAutoShow),"Interface/Panels","Shows the map outputs of tools on the map when they finish.");
     reg("array<string>@ RunHazard(const string &in hazard, const Region &in area, const string &in process = \"\", const string &in detail = \"\", double return_period = 0, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptRunHazard),"Hazard","Runs the automatic workflow of a hazard model (flood, landslide, wind, heat, ...) for an area; process, detail and return period as on the website, options (name=value; ...) for anything else, including replacing single inputs (for example rain=series.tif). Returns the names of the results.");
     reg("uint64 RunHazardAsync(const string &in hazard, const Region &in area, const string &in process = \"\", const string &in detail = \"\", double return_period = 0, const string &in options = \"\")",FH_SCRIPT_PTR_FUNCTION(UIScriptRunHazardAsync),"Hazard","RunHazard in the background (shows in the runs panel), returns the number of the run.");

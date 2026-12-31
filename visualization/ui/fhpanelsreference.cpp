@@ -976,38 +976,18 @@ void FHShell::DrawEditor()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
-    float h = io.DisplaySize.y - m_RibbonHeight - m_StatusHeight;
-    m_EditorWidth = m_FullPage? io.DisplaySize.x : std::max(300.0f * s,std::min(m_EditorWidth,io.DisplaySize.x * 0.7f));
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - m_EditorWidth,m_RibbonHeight));
-    ImGui::SetNextWindowSize(ImVec2(m_EditorWidth,h));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(0,0));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
-    ImGui::Begin("##editor",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(3);
+    LayoutPanels();
+    const float width = m_EditorRect.GetWidth(), h = m_EditorRect.GetHeight();
+    BeginPanel("##editor",m_EditorRect,ImVec2(0,0),ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImVec2 wp = ImGui::GetWindowPos();
     ImDrawList * dl = ImGui::GetWindowDrawList();
-    dl->AddLine(wp,ImVec2(wp.x,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
-
-    //resize from the left edge
-    ImGui::SetCursorPos(ImVec2(0,0));
-    ImGui::InvisibleButton("##edsize",ImVec2(5.0f * s,h));
-    if(ImGui::IsItemHovered() || ImGui::IsItemActive())
-    {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    }
-    if(ImGui::IsItemActive())
-    {
-        m_EditorWidth -= io.MouseDelta.x;
-    }
+    PanelEdge(m_EditorWidth);
 
     //header: tabs and buttons
     float bar_h = 40.0f * s;
     float bs = 28.0f * s;
     ImGui::SetCursorPos(ImVec2(10.0f * s,(bar_h - bs) * 0.5f));
-    float tabs_w = m_EditorWidth - 4.0f * (bs + 4.0f * s) - 30.0f * s;
+    float tabs_w = width - 4.0f * (bs + 4.0f * s) - 30.0f * s;
     ImGui::BeginChild("##edtabs",ImVec2(tabs_w,bs + 4.0f * s),ImGuiChildFlags_None,ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
     int close = -1;
     if(ImGui::BeginTabBar("##tabs",ImGuiTabBarFlags_Reorderable | ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_NoTooltip))
@@ -1033,7 +1013,7 @@ void FHShell::DrawEditor()
     }
     m_EditorSelect = -1;
     ImGui::EndChild();
-    ImGui::SameLine(m_EditorWidth - 4.0f * (bs + 4.0f * s) - 8.0f * s);
+    ImGui::SameLine(width - 4.0f * (bs + 4.0f * s) - 8.0f * s);
     ImGui::SetCursorPosY((bar_h - bs) * 0.5f);
     ImGui::PushStyleColor(ImGuiCol_Text,c.success);
     bool dbg_paused = FHScriptDebugger::Get().Paused();
@@ -1060,7 +1040,7 @@ void FHShell::DrawEditor()
     {
         m_ShowEditor = false;
     }
-    dl->AddLine(ImVec2(wp.x,wp.y + bar_h),ImVec2(wp.x + m_EditorWidth,wp.y + bar_h),ImGui::ColorConvertFloat4ToU32(c.border));
+    dl->AddLine(ImVec2(wp.x,wp.y + bar_h),ImVec2(wp.x + width,wp.y + bar_h),ImGui::ColorConvertFloat4ToU32(c.border));
 
     if(close >= 0)
     {
@@ -1129,7 +1109,7 @@ void FHShell::DrawEditor()
         FHUI::Tooltip("The working directory: file names in the script (dem.tif) are in this folder, results are saved here");
         ImGui::SameLine(0, 4.0f * s);
         float btns_w = 64.0f * s;
-        ImGui::SetNextItemWidth(std::max(80.0f * s, m_EditorWidth - ImGui::GetCursorPosX() - btns_w - 10.0f * s));
+        ImGui::SetNextItemWidth(std::max(80.0f * s, width - ImGui::GetCursorPosX() - btns_w - 10.0f * s));
         if(ImGui::InputTextWithHint("##scriptwd", "Optional working directory...", m_WorkingDirBuf, sizeof(m_WorkingDirBuf), ImGuiInputTextFlags_EnterReturnsTrue))
         {
             m_Window->Command("SetScriptWorkingDir(" + ScriptQuote(m_WorkingDirBuf) + ")");
@@ -1152,7 +1132,7 @@ void FHShell::DrawEditor()
         }
         ImGui::PopStyleVar();
         ImGui::PopFont();
-        dl->AddLine(ImVec2(wp.x, wp.y + h - foot_h - wd_h), ImVec2(wp.x + m_EditorWidth, wp.y + h - foot_h - wd_h), ImGui::ColorConvertFloat4ToU32(c.border));
+        dl->AddLine(ImVec2(wp.x, wp.y + h - foot_h - wd_h), ImVec2(wp.x + width, wp.y + h - foot_h - wd_h), ImGui::ColorConvertFloat4ToU32(c.border));
     }
 
     //the debugger: its buttons while a script of the editor runs, its variables while it stands still
@@ -1163,7 +1143,7 @@ void FHShell::DrawEditor()
     {
         ImGui::SetCursorPos(ImVec2(8.0f * s,bar_h + 3.0f * s));
         DrawDebugControls(24.0f * s);
-        dl->AddLine(ImVec2(wp.x,wp.y + bar_h + dbar_h),ImVec2(wp.x + m_EditorWidth,wp.y + bar_h + dbar_h),ImGui::ColorConvertFloat4ToU32(c.border));
+        dl->AddLine(ImVec2(wp.x,wp.y + bar_h + dbar_h),ImVec2(wp.x + width,wp.y + bar_h + dbar_h),ImGui::ColorConvertFloat4ToU32(c.border));
     }
     //a script from elsewhere (fhscripttrust.h): a warning above it until it is trusted
     float trust_h = (tab != nullptr && tab->foreign)? ImGui::GetFrameHeight() + 8.0f * s : 0.0f;
@@ -1172,7 +1152,7 @@ void FHShell::DrawEditor()
         ImVec2 p0(wp.x,wp.y + bar_h + dbar_h);
         ImVec4 wc = c.warning;
         wc.w = 0.14f;
-        dl->AddRectFilled(p0,ImVec2(p0.x + m_EditorWidth,p0.y + trust_h),ImGui::ColorConvertFloat4ToU32(wc));
+        dl->AddRectFilled(p0,ImVec2(p0.x + width,p0.y + trust_h),ImGui::ColorConvertFloat4ToU32(wc));
         ImGui::SetCursorPos(ImVec2(8.0f * s,bar_h + dbar_h + 4.0f * s));
         float trust_bw = ImGui::CalcTextSize("Trust this script").x + 20.0f * s;
         ImGui::AlignTextToFramePadding();
@@ -1184,7 +1164,7 @@ void FHShell::DrawEditor()
         {
             FHUI::Tooltip(tab->foreign_reason.c_str());
         }
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 6.0f * s,m_EditorWidth - trust_bw - 8.0f * s));
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 6.0f * s,width - trust_bw - 8.0f * s));
         if(FHUI::SecondaryButton("Trust this script",ImVec2(trust_bw,0)))
         {
             fhtrust::Store::Get().Add(tab->editor->GetText(),tab->path);
@@ -1197,7 +1177,7 @@ void FHShell::DrawEditor()
     if(tab != nullptr)
     {
         ImGui::PushFont(FHUI::Font(FHUI::FontMono));
-        tab->editor->Render("##code",ImVec2(m_EditorWidth - 6.0f * s,h - bar_h - dbar_h - trust_h - dpanel_h - wd_h - foot_h - err_h - use_h - 1.0f));
+        tab->editor->Render("##code",ImVec2(width - 6.0f * s,h - bar_h - dbar_h - trust_h - dpanel_h - wd_h - foot_h - err_h - use_h - 1.0f));
         ImGui::PopFont();
         if(dpanel_h > 0.0f)
         {
@@ -1208,9 +1188,9 @@ void FHShell::DrawEditor()
         {
             ImGui::SetCursorPos(ImVec2(0,h - foot_h - wd_h - err_h - use_h));
             ImGui::PushStyleColor(ImGuiCol_ChildBg,ImVec4(c.accent.x,c.accent.y,c.accent.z,0.06f));
-            ImGui::BeginChild("##usages",ImVec2(m_EditorWidth,use_h),ImGuiChildFlags_AlwaysUseWindowPadding);
+            ImGui::BeginChild("##usages",ImVec2(width,use_h),ImGuiChildFlags_AlwaysUseWindowPadding);
             ImGui::TextColored(c.accent,ICON_LC_SEARCH "  Usages of '%s' (%zu)",m_UsagesSymbol.c_str(),m_ScriptUsages.size());
-            ImGui::SameLine(m_EditorWidth - 28.0f * s);
+            ImGui::SameLine(width - 28.0f * s);
             if(FHUI::IconButton(ICON_LC_X,"Close usages",false,18.0f * s))
             {
                 m_UsagesSymbol.clear();
@@ -1243,7 +1223,7 @@ void FHShell::DrawEditor()
         {
             ImGui::SetCursorPos(ImVec2(0,h - foot_h - wd_h - err_h));
             ImGui::PushStyleColor(ImGuiCol_ChildBg,ImVec4(c.error.x,c.error.y,c.error.z,0.08f));
-            ImGui::BeginChild("##errors",ImVec2(m_EditorWidth,err_h),ImGuiChildFlags_AlwaysUseWindowPadding);
+            ImGui::BeginChild("##errors",ImVec2(width,err_h),ImGuiChildFlags_AlwaysUseWindowPadding);
             for(size_t i = 0; i < m_ScriptErrors.size(); i++)
             {
                 ImGui::PushID((int)(i));
@@ -1272,13 +1252,13 @@ void FHShell::DrawEditor()
     }
 
     //footer
-    dl->AddLine(ImVec2(wp.x,wp.y + h - foot_h),ImVec2(wp.x + m_EditorWidth,wp.y + h - foot_h),ImGui::ColorConvertFloat4ToU32(c.border));
+    dl->AddLine(ImVec2(wp.x,wp.y + h - foot_h),ImVec2(wp.x + width,wp.y + h - foot_h),ImGui::ColorConvertFloat4ToU32(c.border));
     ImGui::SetCursorPos(ImVec2(12.0f * s,h - foot_h + (foot_h - ImGui::GetFontSize() * 0.85f) * 0.5f - 1.0f));
     ImGui::PushFont(FHUI::Font(FHUI::FontSmall));
     ImGui::TextColored(c.text_disabled,"F5 run    Ctrl+S save    Ctrl+Shift+F format    Ctrl+Space complete    %s",tab != nullptr && !tab->path.empty()? tab->path.c_str() : "");
     if(!run_state.empty())
     {
-        ImGui::SameLine(m_EditorWidth - ImGui::CalcTextSize(run_state.c_str()).x - 16.0f * s);
+        ImGui::SameLine(width - ImGui::CalcTextSize(run_state.c_str()).x - 16.0f * s);
         ImGui::TextColored(run_state == "Failed"? c.error : (run_state == "Done"? c.success : c.accent),"%s",run_state.c_str());
     }
     ImGui::PopFont();

@@ -508,7 +508,7 @@ inline int FHSegmented(const char * id, const std::vector<std::string> & items, 
     ImVec2 p = ImGui::GetCursorScreenPos();
     float h = ImGui::GetFrameHeight();
     ImDrawList * dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p,ImVec2(p.x + w,p.y + h + 4.0f * s),ImGui::ColorConvertFloat4ToU32(c.background),8.0f * s);
+    dl->AddRectFilled(p,ImVec2(p.x + w,p.y + h + 4.0f * s),ImGui::ColorConvertFloat4ToU32(c.field),8.0f * s);
     int ret = -1;
     for(size_t i = 0; i < items.size(); i++)
     {
@@ -523,8 +523,7 @@ inline int FHSegmented(const char * id, const std::vector<std::string> & items, 
         ImGui::PopID();
         if((int)(i) == selected)
         {
-            dl->AddRectFilled(a,ImVec2(a.x + bw,a.y + h),ImGui::ColorConvertFloat4ToU32(c.surface),6.0f * s);
-            dl->AddRect(a,ImVec2(a.x + bw,a.y + h),ImGui::ColorConvertFloat4ToU32(c.border),6.0f * s);
+            dl->AddRectFilled(a,ImVec2(a.x + bw,a.y + h),ImGui::ColorConvertFloat4ToU32(c.light? c.surface : c.surface_pushed),6.0f * s);
         }
         std::string itx = fhi18n::Text(items[i].c_str());
         ImVec2 ts = ImGui::CalcTextSize(itx.c_str());

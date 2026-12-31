@@ -179,11 +179,31 @@ public:
     bool MapToScreen(double x, double y, double & px, double & py) const;
     // zooms by a factor (smaller than 1 zooms in) around a pixel of the widget, animated when asked
     void ZoomAt(double factor, double px, double py, bool animate = true);
+    // the widget gets another place (moved by move) and size: the places on the map stay where they are on the screen
+    void KeepPlaces(const nanogui::Vector2i & move, const nanogui::Vector2i & new_size);
+    // where the map has no layer (yet)
+    nanogui::Color m_EmptyColor = nanogui::Color(0.886f,0.910f,0.937f,1.0f);
     // two fingers on the map (wasm/app/touch.js): around their midpoint px, py (a pixel of the widget), moved by dx, dy
     // pixels, spread by scale (larger than 1: apart, zooms in) and twisted by rotate degrees (clockwise). On a flat map
     // they pan and zoom together; in 3D they zoom, the twist turns the view, and dragging them turns (sideways) and
     // tilts (up and down) it, as the right mouse button does
     void TouchGesture(double px, double py, double dx, double dy, double scale, double rotate);
+    /// The end of a drag: a 3D view that was laid flat again becomes the 2D map
+    virtual bool mouseButtonEvent(const nanogui::Vector2i &p, int button, bool down, int modifiers) override;
+
+    // --- from the 2D map to the 3D view and back ---
+    // both have a drawing of their own; looking straight down with the north up, without relief and curvature, they show
+    // the same picture, and there one takes over from the other. A drag with the right mouse button (or ctrl), or two
+    // fingers that turn or go up, tilts and turns the map: the 2D map asks for the 3D view, which rises out of it. Laid
+    // (almost) flat and straight again it settles, and the 2D map comes back
+    std::function<void(bool)> m_On3DWanted;         // the window switches (its projection, its state), see FFUIWindow::Set3D
+    // off: the right button moves the map as the others do (a tool uses the left one, or a comparison is drawn)
+    inline void SetTurnAllowed(bool x) { m_TurnAllowed = x; }
+    // the 3D view begins: animated from the 2D map to pitch degrees, or at once
+    void Start3D(double pitch, bool animate);
+    // back to the 2D map, animated (then m_On3DWanted(false)), and at once
+    void Leave3D() { if(m_Mode == MAPWIDGET3D) { m_Leaving3D = true; m_PitchTarget = -1.0; } }
+    void End3D();
     // the visible area (projection of the map)
     BoundingBox ViewExtent() const;
     // map coordinates under the cursor
@@ -236,6 +256,21 @@ private:
     // 3D view: the 2D map is drawn into a texture and then on a tilted plane (zoomed in) or on a globe (zoomed out)
     double m_Pitch = 50.0;              // degrees from looking straight down
     double m_Bearing = 0.0;             // degrees, rotation of the view around the vertical
+    // the transition (Start3D, Leave3D): how much of the relief, the buildings and the curvature is there (0: as the 2D
+    // map, 1: all), the pitch it goes to (none: below 0), and the relief, which rises when its heights are there
+    double m_Rise3D = 0.0;
+    double m_PitchTarget = -1.0;
+    double m_Relief = 1.0;
+    bool m_Leaving3D = false;
+    double m_Last3DTime = 0.0;
+    bool m_TurnAllowed = true;
+    nanogui::Vector2f m_TurnDrag = {0.0f,0.0f};         // the drag that may become a turn, on the 2D map
+    struct { double last = 0.0, dx = 0.0, dy = 0.0, zoom = 0.0, rotate = 0.0; } m_Touch;     // the gesture of two fingers
+    double Rise3D() const { return m_Rise3D * m_Rise3D * (3.0 - 2.0 * m_Rise3D); }
+    void Turn(double dx, double dy);
+    bool Want3D();
+    void Settle3D();
+    void Update3D();
     unsigned int m_Prog3D = 0;
     unsigned int m_VAO3D = 0;
     unsigned int m_VBO3D = 0;
@@ -259,6 +294,7 @@ private:
     double m_CamCX = 0.0, m_CamCY = 0.0, m_CamK = 1.0, m_CamHC = 0.0, m_CamLon0 = 0.0, m_CamLat0 = 0.0;
     bool m_CamCurved = false;
     float m_CamExag = 1.0f;
+    double m_CamRise = 1.0;             // of the curvature (the heights: in the matrix)
     void CamPoint(double x, double y, double h, double * p) const;
 public:
     FHTerrain & Terrain() { return m_Terrain; }

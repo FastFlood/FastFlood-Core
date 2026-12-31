@@ -912,7 +912,7 @@ void FHShell::MapInput()
     {
         FHScriptDebugger & dbg = FHScriptDebugger::Get();
         //F1: the help page of the name at the cursor
-        if(ImGui::IsKeyPressed(ImGuiKey_F1,false))
+        if(!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F1,false))
         {
             std::string word;
             if(EditorTab * t = ActiveEditor())
@@ -959,7 +959,8 @@ void FHShell::MapInput()
     }
     //the shortcuts of the application and the map (the list and its window: fhshortcuts.h)
     bool typing = io.WantTextInput;
-    if((ImGui::IsKeyPressed(ImGuiKey_F1,false) && !m_ShowEditor) || (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Slash,false)))
+    if(io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_F1,false)) SetRibbonPinned(!m_RibbonPinned);
+    if((ImGui::IsKeyPressed(ImGuiKey_F1,false) && !io.KeyCtrl && !m_ShowEditor) || (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Slash,false)))
     {
         m_ShowShortcuts = !m_ShowShortcuts;
     }
@@ -995,6 +996,7 @@ void FHShell::MapInput()
     if(!typing && !io.KeyCtrl && !io.KeyAlt)
     {
         if(ImGui::IsKeyPressed(ImGuiKey_Home,false)) m_Window->Command("MapZoomToData()");
+        if(ImGui::IsKeyPressed(ImGuiKey_3,false) || ImGui::IsKeyPressed(ImGuiKey_Keypad3,false)) Toggle3D();
         if(ImGui::IsKeyPressed(ImGuiKey_M,false)) StartMeasure(io.KeyShift);
         if(ImGui::IsKeyPressed(ImGuiKey_S,false)) StartSelect();
         if(ImGui::IsKeyPressed(ImGuiKey_P,false)) StartProfileOfTop();
@@ -1013,7 +1015,10 @@ void FHShell::MapInput()
 // what is open on top of the map, the last first: Escape closes one at a time
 bool FHShell::CloseTop()
 {
-    if(m_ShowShortcuts)
+    if(m_RibbonOpen)
+    {
+        m_RibbonOpen = false;
+    }else if(m_ShowShortcuts)
     {
         m_ShowShortcuts = false;
     }else if(!m_SelFeatures.empty())
@@ -1031,6 +1036,9 @@ bool FHShell::CloseTop()
     }else if(m_Drawer != Drawer::None)
     {
         DrawerBack();
+    }else if(m_ShowArea)
+    {
+        ClearArea();
     }else
     {
         return false;
@@ -1055,7 +1063,7 @@ void FHShell::DrawerBack()
 bool FHShell::CanGoBack() const
 {
     return m_MapTool != MapTool::Navigate || m_ShowShortcuts || !m_SelFeatures.empty() || (m_MeasureOn && !m_MeasureDrawing) ||
-           m_ShowStart || m_ShowSeries || m_Drawer != Drawer::None || (m_FullPage && (m_ShowLayers || m_ShowEditor || m_ShowAgent || m_ResultCard));
+           m_ShowStart || m_ShowSeries || m_ShowArea || m_Drawer != Drawer::None || (m_FullPage && (m_ShowLayers || m_ShowEditor || m_ShowAgent || m_ResultCard));
 }
 
 bool FHShell::Back()
@@ -1119,21 +1127,9 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    float h = m_MapMax.y - m_MapMin.y;
-    ImGuiIO & io = ImGui::GetIO();
     // a page over the whole screen on a phone or a small window, else at the side of the map
     const bool page = m_FullPage;
-    if(page)
-    {
-        h = PageHeight();
-        ImGui::SetNextWindowPos(ImVec2(0,0));
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x,h));
-    }else
-    {
-        m_DrawerWidth = std::min(m_DrawerWidth,std::max(280.0f * s,(m_MapMax.x - m_MapMin.x) * 0.6f));
-        ImGui::SetNextWindowPos(ImVec2(m_MapMax.x - m_DrawerWidth,m_MapMin.y));
-        ImGui::SetNextWindowSize(ImVec2(m_DrawerWidth,h));
-    }
+    LayoutPanels();
     // a page that steps aside while one of its map tools waits for the map (the bar of the tool says what to do there):
     // an empty window out of sight, the panel keeps its state
     if(PageHidden())
@@ -1143,47 +1139,14 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
         ImGui::Begin("##drawer",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoFocusOnAppearing);
         return false;
     }
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,page? ImVec2(16.0f * s,12.0f * s) : ImVec2(18.0f * s,14.0f * s));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
     // opened from a search field of the ribbon: it appears without taking the focus, so the typing goes on there
-    ImGuiWindowFlags keep = m_DrawerKeepFocus? ImGuiWindowFlags_NoFocusOnAppearing : 0;
-    ImGui::Begin("##drawer",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | keep);
+    BeginPanel("##drawer",m_DrawerRect,page? ImVec2(16.0f * s,12.0f * s) : ImVec2(18.0f * s,14.0f * s),
+               ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | (m_DrawerKeepFocus? ImGuiWindowFlags_NoFocusOnAppearing : 0));
     m_DrawerKeptFocus = m_DrawerKeepFocus && ImGui::IsWindowAppearing();
     if(!ImGui::IsWindowAppearing()) m_DrawerKeepFocus = false;
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(3);
-    ImDrawList * dl = ImGui::GetWindowDrawList();
-    ImVec2 wp = ImGui::GetWindowPos();
-    if(page)
-    {
-        // (a page is above the map and the ribbon: it is brought to the front when it appears)
-        if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
-    }else
-    {
-    //a shadow and a border on the left side
-    for(int i = 1; i <= 6; i++)
-    {
-        float a = 0.05f * (1.0f - i/7.0f);
-        ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(wp.x - i * s,wp.y),ImVec2(wp.x - (i - 1) * s,wp.y + h),ImGui::ColorConvertFloat4ToU32(ImVec4(0,0,0,a)));
-    }
-    dl->AddLine(wp,ImVec2(wp.x,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
-
-    //resize from the left edge
-    ImVec2 cur = ImGui::GetCursorPos();
-    ImGui::SetCursorPos(ImVec2(0,0));
-    ImGui::InvisibleButton("##drawersize",ImVec2(5.0f * s,h));
-    if(ImGui::IsItemHovered() || ImGui::IsItemActive())
-    {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    }
-    if(ImGui::IsItemActive())
-    {
-        m_DrawerWidth = std::max(300.0f * s,m_DrawerWidth - ImGui::GetIO().MouseDelta.x);
-    }
-    ImGui::SetCursorPos(cur);
-    }
+    // (a page is above the map and the ribbon: it is brought to the front when it appears)
+    if(page && ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
+    PanelEdge(m_DrawerWidth);
 
     //header (a page: the arrow back to the page before it, or to the map, instead of the icon)
     float bs = ImGui::GetFrameHeight();
@@ -1195,7 +1158,7 @@ bool FHShell::BeginDrawer(const char * title, const char * icon)
     }else
     {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(c.accent,"%s",icon);
+        ImGui::TextColored(c.text_secondary,"%s",icon);
     }
     ImGui::SameLine(0,10.0f * s);
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
@@ -1296,6 +1259,8 @@ void FHShell::DrawToolList()
         EndDrawer();
         return;
     }
+    if(m_FocusToolSearch) ImGui::SetKeyboardFocusHere();
+    m_FocusToolSearch = false;
     FHUI::SearchField("##toolfind",m_ToolSearch,m_ToolCategory.empty()? "Find a tool" : ("Find in " + m_ToolCategory).c_str());
     bool enter_open = ImGui::IsItemDeactivated() && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter)) && !m_ToolSearch.empty();
     ImGui::Spacing();

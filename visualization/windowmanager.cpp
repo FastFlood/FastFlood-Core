@@ -145,6 +145,7 @@ FFUIWindow::FFUIWindow(GLFWwindow * w, std::shared_ptr<GraphicsManager> g) : Scr
 
     //web mercator, as the tile servers: the background tiles need no reprojection
     m_MapWidget->SetProjection(GeoProjection::GetFromEPSG(3857));
+    m_MapWidget->m_On3DWanted = [this](bool on){ Set3D(on,on); };
     ZoomToWorld();
 
     performLayout();
@@ -282,7 +283,6 @@ void FFUIWindow::initNanogui(GLFWwindow *w)
     glfwMakeContextCurrent(w);
     nanogui::Screen::SetCallBacksInternal(w, true);
     nanogui::Screen::initialize(w, false);
-    setBackground(nanogui::Color(0.886f,0.910f,0.937f,1.0f));
 }
 
 // the map gets the area that the interface leaves
@@ -296,11 +296,20 @@ void FFUIWindow::UpdateLayout()
     m_Shell->MapRect(x,y,wd,ht);
     const float ratio = InterfacePerWidgetPixel();
     m_Root->setPosition(nanogui::Vector2i(0,0));
+    // a panel beside the map opened, closed or got wider: the places on the map stay where they are on the screen (not
+    // when the window itself got another size: the map shows the same area then)
+    const ImVec2 window = m_Shell->LayoutSize();
+    const bool keep_places = window.x > 0.0f && window.x == m_MapPlacedFor[0] && window.y == m_MapPlacedFor[1];
+    m_MapPlacedFor = nanogui::Vector2f(window.x,window.y);
     m_Root->setSize(size());
+    const ImVec4 & bg = FHUI::Colors().background;
+    setBackground(nanogui::Color(bg.x,bg.y,bg.z,1.0f));
+    m_MapWidget->m_EmptyColor = FHUI::IsLight()? nanogui::Color(0.886f,0.910f,0.937f,1.0f) : nanogui::Color(0.227f,0.263f,0.290f,1.0f);
     nanogui::Vector2i pos((int)(x/ratio),(int)(y/ratio));
     nanogui::Vector2i sz(std::max(1,(int)(wd/ratio)),std::max(1,(int)(ht/ratio)));
     if(m_MapWidget->position() != pos || m_MapWidget->size() != sz)
     {
+        if(keep_places) m_MapWidget->KeepPlaces(pos - m_MapWidget->position(),sz);
         m_MapWidget->setPosition(pos);
         m_MapWidget->setSize(sz);
         m_MapWidget->setFixedSize(sz);
@@ -1039,8 +1048,14 @@ void FFUIWindow::SetBaseMap(const std::string & name_in)
     m_MapWidget->UnLockLayers();
 }
 
-void FFUIWindow::Set3D(bool on)
+void FFUIWindow::Set3D(bool on, bool animate)
 {
+    if(!on && m_Is3D && animate)
+    {
+        // it sinks back first, then calls this again (m_On3DWanted)
+        m_MapWidget->Leave3D();
+        return;
+    }
     //the 3D view (with the globe when far away) is in pseudo mercator, which covers the whole world; another system
     //of the 2D map comes back when the 3D view ends
     GeoProjection merc = GeoProjection::GetFromEPSG(3857);
@@ -1059,7 +1074,8 @@ void FFUIWindow::Set3D(bool on)
         m_MapCrs2D.clear();
     }
     m_Is3D = on;
-    m_MapWidget->m_Mode = on? MapWidget::DrawMode::MAPWIDGET3D : MapWidget::DrawMode::MAPWIDGET2D;
+    if(on) m_MapWidget->Start3D(50.0,animate);
+    else m_MapWidget->End3D();
 }
 
 // an image file as a color image: its bands (red, green, blue and alpha; a palette or grey expanded to them) in the
@@ -2872,6 +2888,7 @@ void FFUIWindow::setupScriptHost()
     h.show_feature_card = [this](const std::string & layer, int feature){ return m_Shell? m_Shell->ShowFeatureCard(layer,feature) : false; };
     h.open_tool = [this](const std::string & id){ return m_Shell && m_Shell->OpenTool(id); };
     h.message = [this](const std::string & t, const std::string & m){ if(m_Shell) m_Shell->Message(t,m,0); };
+    h.set_ribbon = [this](bool always_open){ if(m_Shell) m_Shell->SetRibbonPinned(always_open); };
     h.set_theme = [this](const std::string & name){ if(m_Shell) m_Shell->SetLightTheme(name != "dark"); };
     h.set_auto_show = [this](bool v){ if(m_Shell) m_Shell->m_AutoShow = v; };
     h.sim_start = [this](const std::string & type, const std::string & args)

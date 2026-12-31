@@ -5,14 +5,14 @@
  * The interface of the FastHazard application
  *
  * The map fills the window. Around it:
- *  - the ribbon at the top: tabs (Home, Models, Data, Tools, Script, Agent) with large buttons, search, 2D/3D, theme
+ *  - the ribbon at the top: tabs (Home, Models, Data, Tools, Script, Agent) with large buttons, search, theme
  *    and the account,
  *  - the layer list on the left (hidden until asked for),
  *  - one drawer on the right for the current task: a model or tool form, a list of tools, the data catalog, the
  *    reference, the runs, the simulation, the console, the account,
  *  - the script editor docked on the right (with the Script tab),
  *  - the status bar at the bottom: cursor position, projection, messages and running tasks,
- *  - controls on the map: zoom, 2D/3D, scale bar and attribution, drawing an area, probing a location.
+ *  - controls on the map: zoom, the compass of a tilted map, scale bar and attribution, drawing an area, probing a location.
  *
  * On a small screen (m_FullPage, fhsmallscreen.cpp) the map has a bar with the search at the top and one with the pages
  * (Map, Layers, Hazards, Runs, Menu) at the bottom; a drawer is then a page of the whole window, that Back closes. The
@@ -38,6 +38,7 @@
 #include "imgui.h"
 #include "../../common/registry/toolregistry.h"
 #include "fhmodule.h"
+#include "fhui.h"
 #include "../../common/registry/datacatalog.h"
 #include "../../model/simulation.h"
 #include "../../geospatial/shape/boundingbox.h"
@@ -170,6 +171,7 @@ private:
     // the drawer opens without taking the keyboard focus (opened from a search field in the ribbon: the typing goes on there)
     bool m_DrawerKeepFocus = false;
     bool m_DrawerKeptFocus = false;
+    bool m_FocusToolSearch = false;           // the list of tools opens with its search field ready to type in
     bool m_OpenWebLayer = false;              // the menu "Add data" of the layers opens the web layer popup
     float m_DrawerWidth = 380.0f;
     float m_EditorWidth = 520.0f;
@@ -183,8 +185,6 @@ private:
     bool m_Small = false;
     bool m_FullPage = false;
     float TabHeight() const;
-    // the panel at the side of the map (not a page over it)
-    bool DrawerOnSide() const { return m_Drawer != Drawer::None && !m_FullPage; }
     // a page is hidden now: a map tool waits for the map
     bool PageHidden() const { return m_FullPage && m_MapTool != MapTool::Navigate; }
     // the pages before the one shown (full page): Back goes to them
@@ -197,9 +197,16 @@ private:
     // bottom of the map goes above it (MapBottom)
     float m_ResultDockHeight = 0.0f;
     float MapBottom() const { return m_MapMax.y - m_ResultDockHeight; }
-    // the width of the layers at the left side of the map (none when they are a page, or closed)
-    float LayersOnSide() const { return m_ShowLayers && !m_FullPage? m_LayersWidth : 0.0f; }
     void LayoutForScreen();
+    // the places of the open panels, and of the map between them (m_MapMin, m_MapMax)
+    void LayoutPanels();
+    ImVec2 m_LayoutSize = ImVec2(0,0);        // the size of the window they were made for
+    ImRect m_LayersRect, m_DrawerRect, m_EditorRect, m_AgentRect;
+    // the room between the panels, the map and the edge of the window (none on a small screen, where they are pages)
+    float PanelGap() const { return m_FullPage? 0.0f : 6.0f * FHUI::Scale(); }
+    // a panel: a card beside the map, or a page. ImGui::End ends it; width: dragged with its left edge
+    void BeginPanel(const char * id, const ImRect & place, const ImVec2 & padding, ImGuiWindowFlags flags = 0);
+    void PanelEdge(float & width);
     void TouchScroll();
     ImVec2 m_MapMin = ImVec2(0,0);
     ImVec2 m_MapMax = ImVec2(0,0);
@@ -477,8 +484,23 @@ private:
     void DrawRibbonTab(const std::string & tab);
     void DrawRibbonHome();
     // the buttons of the Home tab that never go into the "More" menu (Layers, Settings, Help), at the right edge
-    float RibbonPinnedWidth() const;
-    void DrawRibbonPinned(float x, float y);
+    // the buttons of the tab: in a card under the tabs when the ribbon is kept open (m_RibbonPinned), else over the map
+    // from a click on a tab until something is chosen
+    void DrawRibbonBody();
+    float RibbonBodyHeight() const { return (m_Small? 44.0f : 84.0f) * FHUI::Scale(); }
+    bool m_RibbonPinned = false, m_RibbonOpen = false, m_RibbonHadPopup = false;
+    void OpenRibbon(const std::string & tab);
+    // the tools of the map, and the ways to compare: in the ribbon and in the menu on the map
+    std::vector<FHRibbonItem> MapToolItems();
+    std::vector<FHRibbonItem> CompareItems();
+    void DrawMapToolsMenu();
+    void ClearArea();
+    void DrawCompass(float size);
+    void Toggle3D();
+    void DrawAreaCross(const ImVec2 & corner);
+    void DrawBaseMapPopup();
+    void ToggleDrawer(Drawer d);
+    void ToggleDocs();
     void DrawRibbonModels();
     void DrawRunsButton();
     // the tools, models and simulations that run now
@@ -801,6 +823,7 @@ private:
 public:
     std::string AgentState();
     ImVec2 MapMin() const { return m_MapMin; }
+    ImVec2 LayoutSize() const { return m_LayoutSize; }
     ImVec2 MapMax() const { return m_MapMax; }
 private:
     // the view of 3D fields (fhfield3dview.cpp)
@@ -1060,6 +1083,8 @@ public:
     bool m_ScenariosShown = false;       // the maps of the panel are on the map
     bool m_CompareBlocked = false;       // the map does not move while the divider is dragged
     void SetLightTheme(bool light);
+    void SetRibbonPinned(bool pinned);
+    bool RibbonPinned() const { return m_RibbonPinned; }
     bool IsLightTheme() const;
     void ShowToolCategory(const std::string & category);
     void OpenScript(const std::string & path, const std::string & text = "");

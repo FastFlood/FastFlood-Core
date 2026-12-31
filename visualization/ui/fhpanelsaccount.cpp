@@ -601,6 +601,10 @@ void FHShell::DrawSettings()
         m_Window->Command(std::string("UITheme(\"") + (t == 0? "light" : "dark") + "\")");
     }
     ImGui::Spacing();
+    FHFieldLabel("Ribbon","The buttons of the tabs at the top: over the map after a click on a tab, or always there",false);
+    const int rb = FHSegmented("##ribbon",{"Opens when needed","Always open"},RibbonPinned()? 1 : 0);
+    if(rb >= 0 && (rb == 1) != RibbonPinned()) m_Window->Command(std::string("UIRibbon(") + (rb == 1? "true" : "false") + ")");
+    ImGui::Spacing();
     FHFieldLabel("Interface size","Smaller shows more of the map",false);
     // M is compact: most room for the map
     static const float sizes[] = {0.62f,0.75f,0.9f,1.05f,1.3f};

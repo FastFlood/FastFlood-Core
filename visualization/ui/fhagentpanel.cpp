@@ -365,7 +365,7 @@ static void FHAgentText(FHShell * sh, const std::string & text, int msg, int par
         size_t b = nl == std::string::npos? std::string::npos : text.find("```",nl);
         std::string code = nl == std::string::npos? std::string() : text.substr(nl + 1,(b == std::string::npos? text.size() : b) - nl - 1);
         ImGui::PushID(msg * 1000 + part * 50 + block++);
-        ImGui::PushStyleColor(ImGuiCol_ChildBg,c.light? ImVec4(0.94f,0.95f,0.97f,1.0f) : ImVec4(0.07f,0.09f,0.12f,1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ChildBg,c.background);
         float lines = (float)(std::count(code.begin(),code.end(),'\n') + 1);
         ImGui::BeginChild("##code",ImVec2(-1.0f,std::min(260.0f,lines * ImGui::GetTextLineHeightWithSpacing() + 34.0f)),true,ImGuiWindowFlags_HorizontalScrollbar);
         if(ImGui::SmallButton(ICON_LC_SQUARE_PEN " To the editor")) sh->OpenScript("",code);
@@ -389,26 +389,9 @@ void FHShell::DrawAgent()
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
     ImGuiIO & io = ImGui::GetIO();
-    float h = io.DisplaySize.y - m_RibbonHeight - m_StatusHeight;
-    m_AgentWidth = m_FullPage? io.DisplaySize.x : std::max(320.0f * s,std::min(m_AgentWidth,io.DisplaySize.x * 0.5f));
-    float right = io.DisplaySize.x - (m_ShowEditor && !m_FullPage? m_EditorWidth : 0.0f);
-    ImGui::SetNextWindowPos(ImVec2(right - m_AgentWidth,m_RibbonHeight));
-    ImGui::SetNextWindowSize(ImVec2(m_AgentWidth,h));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
-    ImGui::Begin("##agent",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(2);
-    ImVec2 wp = ImGui::GetWindowPos();
-    ImGui::GetWindowDrawList()->AddLine(wp,ImVec2(wp.x,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
-    // resize from the left edge
-    ImVec2 cur = ImGui::GetCursorPos();
-    ImGui::SetCursorPos(ImVec2(0,0));
-    ImGui::InvisibleButton("##agsize",ImVec2(5.0f * s,h));
-    if(ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    if(ImGui::IsItemActive()) m_AgentWidth -= io.MouseDelta.x;
-    ImGui::SetCursorPos(cur);
+    LayoutPanels();
+    BeginPanel("##agent",m_AgentRect,ImGui::GetStyle().WindowPadding);
+    PanelEdge(m_AgentWidth);
 
     //the header: provider, model, key
     FHAgentProvider prov = (FHAgentProvider)(u.provider);

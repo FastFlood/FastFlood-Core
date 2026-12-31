@@ -1579,8 +1579,8 @@ void FHShell::DrawProfile()
     UpdateProfile();
 
     //the panel at the bottom of the map
-    float left = m_MapMin.x + LayersOnSide() + 12.0f * s;
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f) - 12.0f * s;
+    float left = m_MapMin.x + 12.0f * s;
+    float right = m_MapMax.x - 12.0f * s;
     float w = std::max(360.0f * s,std::min(900.0f * s,right - left));
     float h = std::min(t.profile_height * s,(m_MapMax.y - m_MapMin.y) * 0.6f);
     ImGui::SetNextWindowPos(ImVec2(left,MapBottom() - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));
@@ -2621,7 +2621,7 @@ void FHShell::DrawRasterEdit()
     }
 
     //the panel
-    float left = m_MapMin.x + LayersOnSide() + 12.0f * s;
+    float left = m_MapMin.x + 12.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMin.y + 12.0f * s),ImGuiCond_Appearing);
     ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(300.0f * s,0.0f)));
     FHUI::CapNextWindow();
@@ -3220,7 +3220,7 @@ void FHShell::DrawVectorEdit()
     fg->PopClipRect();
 
     //the panel
-    float left = m_MapMin.x + LayersOnSide() + 12.0f * s;
+    float left = m_MapMin.x + 12.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,m_MapMin.y + 12.0f * s),ImGuiCond_Appearing);
     ImGui::SetNextWindowSize(FHUI::FitScreen(ImVec2(320.0f * s,0.0f)));
     FHUI::CapNextWindow();

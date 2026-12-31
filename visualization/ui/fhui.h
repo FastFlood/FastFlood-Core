@@ -4,8 +4,9 @@
 /*
  * Look of the FastHazard application (Dear ImGui)
  *
- * The colors, fonts and shapes of the FastHazard website: Inter for text, Lucide for icons, the slate gray scale with
- * the FastHazard blue (#3DA1E3), rounded cards with thin borders. A light and a dark theme, both scaled to the screen.
+ * Quiet, so that the map has the attention: Inter for text, Lucide for icons, neutral grays with one blue, panels as
+ * rounded cards on the background, fields and buttons as filled areas without outlines. A dark theme (the default) and a
+ * light one, both scaled to the screen.
  * Small helpers draw the recurring elements (ribbon buttons, section headers, icon buttons, cards, badges).
  */
 
@@ -39,8 +40,11 @@ struct Palette
     ImVec4 accent_hover;
     ImVec4 accent_soft;      // light tint of the accent (selected rows)
     ImVec4 accent_pressed;   // the accent while pressed
-    ImVec4 background;
-    ImVec4 surface;
+    ImVec4 on_accent;        // text and icons on the accent
+    ImVec4 background;       // the window, between the panels
+    ImVec4 surface;          // the panels
+    ImVec4 raised;           // what opens over them: menus, dialogs, the ribbon while it is not kept open
+    ImVec4 field;            // fields and buttons
     ImVec4 surface_hover;
     ImVec4 surface_pushed;
     ImVec4 border;
@@ -57,6 +61,12 @@ struct Palette
 void Init(float scale, bool light);
 // switch theme at runtime
 void SetTheme(bool light);
+// the theme of the settings (dark when none was chosen), and the background of a theme: known before the interface is
+// there, for the window at the start
+bool SavedThemeIsLight();
+ImVec4 ThemeBackground(bool light);
+// gives an area that was drawn already (the map) round corners: what is outside them gets the colour
+void RoundCorners(ImDrawList * dl, const ImVec2 & min, const ImVec2 & max, float radius, const ImVec4 & color);
 bool IsLight();
 const Palette & Colors();
 float Scale();
@@ -81,6 +91,8 @@ std::string DataFolder();
 
 // images of data/img as textures (cached), 0 when the image is not there
 ImTextureID Image(const std::string & name, ImVec2 * size = nullptr);
+// the same for a picture with dark lines or letters (the logo, the hazards): lighter in the dark theme
+ImTextureID ThemeImage(const std::string & name, ImVec2 * size = nullptr);
 // an image file as a texture (cached by its path and time), 0 when it can not be read
 ImTextureID ImageFile(const std::string & path, ImVec2 * size = nullptr);
 // draws one of them, sharp: on whole pixels of the screen, an icon from a copy of exactly its size

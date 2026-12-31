@@ -133,6 +133,7 @@ void FHShell::DrawPalette()
             {ICON_LC_TERMINAL,"Console","console","script log commands",[this](){ ShowDrawer(Drawer::Console); }},
             {ICON_LC_IMAGE_DOWN,"Export the map","export","image pdf figure print",[this](){ OpenExport(); }},
             {ICON_LC_SCAN,"Zoom to data","zoomdata","view extent",[this](){ m_Window->Command("MapZoomToData()"); }},
+            {ICON_LC_BOX,"3D view","view3d","2d flat tilt globe terrain perspective",[this](){ Toggle3D(); }},
             {ICON_LC_RULER,"Measure a distance","measure","length",[this](){ StartMeasure(false); }},
             {ICON_LC_RULER,"Measure an area","measure","area surface",[this](){ StartMeasure(true); }},
             {ICON_LC_CHART_LINE,"Profile along a line","profile","cross section",[this](){ StartProfileOfTop(); }},

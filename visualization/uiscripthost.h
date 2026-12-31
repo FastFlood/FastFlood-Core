@@ -57,6 +57,7 @@ struct UIScriptHost
     std::function<bool(const std::string &)> open_tool;
     std::function<void(const std::string &, const std::string &)> message;
     std::function<void(const std::string &)> set_theme;
+    std::function<void(bool)> set_ribbon;
     std::function<void(bool)> set_auto_show;
     // simulations
     std::function<bool(const std::string &, const std::string &)> sim_start;

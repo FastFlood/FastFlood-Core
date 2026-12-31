@@ -1,5 +1,5 @@
 // The frame of the program on a phone or a small window (FHShell::m_FullPage), as in an app: a bar at the top (search,
-// 2D or 3D, the notifications, the account), the places of the program at the bottom with their names (the map, its
+// the notifications, the account), the places of the program at the bottom with their names (the map, its
 // layers, the hazards, the runs, the menu), and between them the map or a page. The pages of the hazards and of the menu
 // draw the ribbon of a large window with every button as a row (FHUI::RibbonInPage): the name, and what it does, which a
 // finger can not ask for by hovering. Nothing is left out, and what is added to the ribbon is here too.
@@ -42,7 +42,7 @@ void FHShell::DrawTopBar()
     ImDrawList * dl = ImGui::GetWindowDrawList();
     dl->AddLine(ImVec2(0,h - 1),ImVec2(w,h - 1),ImGui::ColorConvertFloat4ToU32(c.border));
 
-    // at the right, from the edge: the account, the notifications, the view
+    // at the right, from the edge: the account, the notifications
     float right = w - 6.0f * s;
     auto button = [&](const char * icon, const char * tip, bool active)
     {
@@ -61,13 +61,11 @@ void FHShell::DrawTopBar()
     ImGui::SetCursorPos(ImVec2(right,y));
     DrawNoticesButton(bs);
     right -= 2.0f * s;
-    const bool is3d = m_Window->m_Is3D;
-    if(button(is3d? ICON_LC_MAP : ICON_LC_BOX,is3d? "2D map" : "3D view",is3d)) m_Window->Command(is3d? "Map3D(false)" : "Map3D(true)");
 
     // the logo (when there is room), and the search of everything over the rest
     float x = 10.0f * s;
     ImVec2 lsz(0,0);
-    ImTextureID logo = cfg.logo.empty()? (ImTextureID)(0) : FHUI::Image(cfg.logo.c_str(),&lsz);
+    ImTextureID logo = cfg.logo.empty()? (ImTextureID)(0) : FHUI::ThemeImage(cfg.logo,&lsz);
     if(logo != 0 && lsz.y > 0.0f)
     {
         const float lh = 30.0f * s, lw = lh * lsz.x / lsz.y;

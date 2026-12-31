@@ -802,7 +802,7 @@ void FHShell::DrawLayerStyle(const std::shared_ptr<UILayer> & l, bool full)
             {
                 if(ImGui::Checkbox("Stand up in 3D",&st->m_Extrude3D) && st->m_Extrude3D && !m_Window->m_Is3D)
                 {
-                    Message("3D view","The shapes stand up in the 3D view (Map > 3D)",0);
+                    Message("3D view","The shapes stand up in the 3D view (key 3, or drag the map with the right mouse button)",0);
                 }
                 FHUI::Tooltip("In the 3D view polygons become blocks, lines walls and points columns, as high as an attribute or one height (scripts: MapVectorStyle(layer, \"extrude=height\"))");
                 if(st->m_Extrude3D)
@@ -974,7 +974,7 @@ void FHShell::DrawPMTilesStyle(const std::shared_ptr<UILayer> & l, MapPMTilesLay
     //standing up in the 3D view (the heights of the style; off: heights found in the data, as buildings)
     if(ImGui::Checkbox("Stand up in 3D",&st->m_Extrude3D) && st->m_Extrude3D && !m_Window->m_Is3D)
     {
-        Message("3D view","The shapes stand up in the 3D view (Map > 3D)",0);
+        Message("3D view","The shapes stand up in the 3D view (key 3, or drag the map with the right mouse button)",0);
     }
     FHUI::Tooltip("In the 3D view polygons become blocks, as high as an attribute or one height. Off: the heights in the data (render_height, height, levels), if any");
     if(st->m_Extrude3D)
@@ -1099,27 +1099,14 @@ void FHShell::DrawLayers()
 {
     const FHUI::Palette & c = FHUI::Colors();
     float s = FHUI::Scale();
-    float h = m_MapMax.y - m_MapMin.y;
     // a page over the screen on a phone or a small window (out of the way while a map tool waits for the map), else at
     // the left side of the map
     const bool page = m_FullPage;
     if(PageHidden()) return;
-    // (on a small screen it leaves some of the map)
-    if(m_Small && !page) m_LayersWidth = std::min(m_LayersWidth,std::max(220.0f * s,(m_MapMax.x - m_MapMin.x) * 0.85f));
-    const float lw = page? ImGui::GetIO().DisplaySize.x : m_LayersWidth;
-    if(page) h = PageHeight();
-    ImGui::SetNextWindowPos(page? ImVec2(0,0) : m_MapMin);
-    ImGui::SetNextWindowSize(ImVec2(lw,h));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(12.0f * s,12.0f * s));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding,0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
-    ImGui::PushStyleColor(ImGuiCol_WindowBg,c.surface);
-    ImGui::Begin("##layers",nullptr,ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar(3);
-    ImVec2 wp = ImGui::GetWindowPos();
-    if(!page) ImGui::GetWindowDrawList()->AddLine(ImVec2(wp.x + lw - 1,wp.y),ImVec2(wp.x + lw - 1,wp.y + h),ImGui::ColorConvertFloat4ToU32(c.border));
-    else if(ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
+    LayoutPanels();
+    const float lw = m_LayersRect.GetWidth(), h = m_LayersRect.GetHeight();
+    BeginPanel("##layers",m_LayersRect,ImVec2(12.0f * s,12.0f * s));
+    if(page && ImGui::IsWindowAppearing()) ImGui::SetWindowFocus();
     bool panel_hovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
 
     // (a page: the arrow back to the map instead of the icon, and no close button)
@@ -1129,7 +1116,7 @@ void FHShell::DrawLayers()
     }else
     {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(c.accent,"%s",ICON_LC_LAYERS);
+        ImGui::TextColored(c.text_secondary,"%s",ICON_LC_LAYERS);
     }
     ImGui::SameLine(0,10.0f * s);
     ImGui::PushFont(FHUI::Font(FHUI::FontTitle));
@@ -1290,11 +1277,7 @@ void FHShell::DrawLayers()
         bool hov = ImGui::IsMouseHoveringRect(p,ImVec2(p.x + w,p.y + rh)) && ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
         if(sel || hov)
         {
-            dl->AddRectFilled(p,ImVec2(p.x + w,p.y + rh),ImGui::ColorConvertFloat4ToU32(sel? c.accent_soft : c.surface_hover),6.0f * s);
-        }
-        if(sel)
-        {
-            dl->AddRectFilled(p,ImVec2(p.x + 3.0f * s,p.y + rh),ImGui::ColorConvertFloat4ToU32(c.accent),2.0f * s);
+            dl->AddRectFilled(p,ImVec2(p.x + w,p.y + rh),ImGui::ColorConvertFloat4ToU32(sel? c.field : c.surface_hover),7.0f * s);
         }
         //open or closed: the style and the actions under it
         ImGui::SetCursorScreenPos(ImVec2(p.x + 3.0f * s,p.y + 3.0f * s));
@@ -1322,10 +1305,11 @@ void FHShell::DrawLayers()
         bool is_raster = dynamic_cast<MapRasterLayer *>(l.get()) != nullptr && !l->GetStyleRP()->m_IsRasterDualVector && l != m_Window->m_LiveLayer;
         bool terrain_btn = terrain || ((hov || sel) && is_raster);
         bool row_btns = hov || sel;
-        // the buttons on the right: always the menu; zoom and remove on hover or for the selected layer; the space is
-        //the same with or without them, so nothing moves under the mouse
-        int right_n = 1 + 2 + (is_raster || terrain? 1 : 0);
+        // the buttons on the right: always the menu; zoom and remove on hover or for the selected layer
+        int right_n = 1 + 2 + (terrain_btn? 1 : 0);
         ImGui::SameLine(0,6.0f * s);
+        // (the name has their room while they are not shown: it is cut on hovering, it does not move)
+        if(!row_btns) right_n -= 2;
         float name_w = w - (ImGui::GetCursorScreenPos().x - p.x) - fh * right_n - 4.0f * s * right_n - 8.0f * s;
         ImVec2 np = ImGui::GetCursorScreenPos();
         bool open_menu = false;

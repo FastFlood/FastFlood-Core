@@ -375,8 +375,8 @@ void FHShell::DrawSelection()
     {
         return;
     }
-    float left = m_MapMin.x + LayersOnSide() + 12.0f * s;
-    float right = m_MapMax.x - (DrawerOnSide()? m_DrawerWidth : 0.0f) - 12.0f * s;
+    float left = m_MapMin.x + 12.0f * s;
+    float right = m_MapMax.x - 12.0f * s;
     float w = std::max(360.0f * s,std::min(1000.0f * s,right - left));
     float h = m_SelTable? std::min(300.0f * s,(m_MapMax.y - m_MapMin.y) * 0.5f) : ImGui::GetFrameHeightWithSpacing() + 18.0f * s;
     ImGui::SetNextWindowPos(ImVec2(left,MapBottom() - 12.0f * s),ImGuiCond_Always,ImVec2(0.0f,1.0f));

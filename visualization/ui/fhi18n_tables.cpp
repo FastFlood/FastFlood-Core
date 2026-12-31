@@ -283,6 +283,9 @@ static const Row kRows[] = {
     {{"Program","Programma","Programm","Programme","Programa","Programa","Programma","\347\250\213\345\272\217","\343\203\227\343\203\255\343\202\260\343\203\251\343\203\240"}},
     {{"Project and map","Project en kaart","Projekt und Karte","Projet et carte","Proyecto y mapa","Projeto e mapa","Progetto e mappa","\351\241\271\347\233\256\345\222\214\345\234\260\345\233\276","\343\203\227\343\203\255\343\202\270\343\202\247\343\202\257\343\203\210\343\201\250\345\234\260\345\233\263"}},
     {{"Two fingers move and zoom the map","Twee vingers verplaatsen en zoomen de kaart","Zwei Finger verschieben und zoomen die Karte","Deux doigts d\303\251placent et zooment la carte","Dos dedos mueven y ampl\303\255an el mapa","Dois dedos movem e ampliam o mapa","Due dita spostano e ingrandiscono la mappa","\345\217\214\346\214\207\347\247\273\345\212\250\345\222\214\347\274\251\346\224\276\345\234\260\345\233\276","2\346\234\254\346\214\207\343\201\247\345\234\260\345\233\263\343\202\222\347\247\273\345\213\225\343\203\273\346\213\241\345\244\247\347\270\256\345\260\217"}},
+    {{"Ribbon","Lint","Men\303\274band","Ruban","Cinta de opciones","Faixa de op\303\247\303\265es","Barra multifunzione","\345\212\237\350\203\275\345\214\272","\343\203\252\343\203\234\343\203\263"}},
+    {{"Opens when needed","Opent wanneer nodig","\303\226ffnet bei Bedarf","S'ouvre au besoin","Se abre cuando hace falta","Abre quando necess\303\241rio","Si apre quando serve","\351\234\200\350\246\201\346\227\266\346\211\223\345\274\200","\345\277\205\350\246\201\343\201\252\343\201\250\343\201\215\343\201\253\351\226\213\343\201\217"}},
+    {{"Always open","Altijd open","Immer offen","Toujours ouvert","Siempre abierta","Sempre aberta","Sempre aperta","\345\247\213\347\273\210\346\211\223\345\274\200","\345\270\270\343\201\253\351\226\213\343\201\217"}},
 };
 const Row * TableRows(size_t & count)
 {
