@@ -1,0 +1,25 @@
+var structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth =
+[
+    [ "month_index", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a4b7cecb379ac960eb0117d0307f164aa", null ],
+    [ "month_label", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a85d4f9a44482312620787a4f5e733212", null ],
+    [ "baseline_precip", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a31389bfdcb734b4790fbbc0e3c863a6a", null ],
+    [ "scenario_precip", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#aa11a198d8dd7dac177c8aedd9e1f9d30", null ],
+    [ "baseline_pet", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#adac482d6c6e843a198207e65ce6ca769", null ],
+    [ "scenario_pet", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#ade3746906b02eab44ea5b51ea9ef0a3d", null ],
+    [ "baseline_deficit", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a926c735d712227b392c2118c377181d0", null ],
+    [ "scenario_deficit", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a00c08f7cd065e5505a5fc46d86ac9dbc", null ],
+    [ "baseline_spei", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a4198d0d3ad40704041a1c457f7f1c260", null ],
+    [ "scenario_spei", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a3d66c6b026c8614d7d2be20a8ff40c9b", null ],
+    [ "baseline_soil_moisture", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#af1bbf604d3b14073b590fff069cc32a7", null ],
+    [ "scenario_soil_moisture", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a0d12a3a843fd93bd5e3cb61510773c3b", null ],
+    [ "baseline_soil_buffer_mm", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a82eb9d585d9a61ae49d4d3b312fb68d4", null ],
+    [ "scenario_soil_buffer_mm", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a805104a07f1d80ba64e7bd0a71bc7930", null ],
+    [ "baseline_agri_deficit", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#add4ad11acb9d82b2a177ec2a041c1e07", null ],
+    [ "scenario_agri_deficit", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a651ea2e40852d2a50aeb15dfa400ba56", null ],
+    [ "baseline_agri_spei", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#aaebb7c9a0023a5aa0b9f18b9dc1c7ee0", null ],
+    [ "scenario_agri_spei", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#ab5d6471dd9e8f82e4124301c1725ff27", null ],
+    [ "is_drought_base", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#a6473ebc3902cdafea060337b12c32800", null ],
+    [ "is_drought_scen", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#adc3066b3a0e1846df67756c8d191a178", null ],
+    [ "is_agri_drought_base", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#abf2add1d3c4d3e47e26761ae48cd701b", null ],
+    [ "is_agri_drought_scen", "structFastDrought_1_1EvaluatedEventScenario_1_1EvaluatedMonth.html#af3c672744d397189c04f5d9be019d963", null ]
+];

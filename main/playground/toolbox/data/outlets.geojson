@@ -1,0 +1,53 @@
+{
+ "type": "FeatureCollection",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::32631"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 1,
+    "name": "Upper station"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691505.0,
+     5698677.382163715
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 2,
+    "name": "Town station"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692905.0,
+     5697739.023455485
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 3,
+    "name": "Outlet"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     693945.0,
+     5697630.676043436
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+var structFHField3D =
+[
+    [ "At", "structFHField3D.html#aa2f473f863d954fa1804b137b6e1c5f6", null ],
+    [ "HasVectors", "structFHField3D.html#ac63d6f1c1270698c6433afaaa4da08d7", null ],
+    [ "CellWidth", "structFHField3D.html#a4a6c5e8cba1e6cb05366bf61ffffcc7d", null ],
+    [ "CellHeight", "structFHField3D.html#a687f3168da36914dc20585f6f358a7ae", null ],
+    [ "name", "structFHField3D.html#a15ddccfbf9898e65e47060c820ed2f1f", null ],
+    [ "nx", "structFHField3D.html#a8485ca7e2512b9aa1648eab2e07d75e9", null ],
+    [ "ny", "structFHField3D.html#a1ac5ae51c88b1f29ad60ae6e6f205589", null ],
+    [ "nz", "structFHField3D.html#afb606da4373b42e7b4f4053ad20efe46", null ],
+    [ "levels", "structFHField3D.html#a25de151a7ee41d3a4688cbb40cbd95c0", null ],
+    [ "terrain_following", "structFHField3D.html#a7a8920f187df3cd319fcdfb2f0687613", null ],
+    [ "values", "structFHField3D.html#a2a174f5b85263e41526802fe95c96a0c", null ],
+    [ "ground", "structFHField3D.html#ac20f0a36ee8cf2a1438318fa739ef43b", null ],
+    [ "width_m", "structFHField3D.html#a06463fffe5568029d2364ca9c8730873", null ],
+    [ "height_m", "structFHField3D.html#a23a642eef452a89c76826629cdc767a5", null ],
+    [ "vmin", "structFHField3D.html#ab57e7c9003444131b724595835569be8", null ],
+    [ "vmax", "structFHField3D.html#aedec5dc26d4a271e42d6ed842c9cd74a", null ],
+    [ "x0", "structFHField3D.html#a954f74ed7038f460484cce253da2b584", null ],
+    [ "y0", "structFHField3D.html#a55c6ee6ed46d3e7ff6c87dc5ea9d3b83", null ],
+    [ "dx", "structFHField3D.html#a15739f2d1aad4ac8fc91716d1f1a14fb", null ],
+    [ "dy", "structFHField3D.html#a19cf3430819bc23b1d1c5f5adb48f336", null ],
+    [ "u", "structFHField3D.html#ac1c676c72f3817c4034b38870b4d5035", null ],
+    [ "v", "structFHField3D.html#a080919d3039c4a451b5de0f2c50e146f", null ],
+    [ "w", "structFHField3D.html#a6b8bf0b18e5251874a0cac513d08bd23", null ]
+];

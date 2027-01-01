@@ -1,0 +1,235 @@
+{
+ "type": "FeatureCollection",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::32631"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 0,
+    "name": "Gauge 1",
+    "rain_mm": 61.4,
+    "elevation": 65.3
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     693776.9281715896,
+     5698434.053753085
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 1,
+    "name": "Gauge 2",
+    "rain_mm": 58.7,
+    "elevation": 57.4
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691926.0459289781,
+     5698404.061318619
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 2,
+    "name": "Gauge 3",
+    "rain_mm": 73.9,
+    "elevation": 97.6
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691317.8610927159,
+     5697067.47221004
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 3,
+    "name": "Gauge 4",
+    "rain_mm": 65.6,
+    "elevation": 71.8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692836.0207517172,
+     5696896.773223837
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 4,
+    "name": "Gauge 5",
+    "rain_mm": 68.1,
+    "elevation": 71.4
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     690201.9059430488,
+     5699709.343568923
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 5,
+    "name": "Gauge 6",
+    "rain_mm": 73.1,
+    "elevation": 99.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     693651.8757560108,
+     5699680.306499814
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 6,
+    "name": "Gauge 7",
+    "rain_mm": 59.6,
+    "elevation": 56.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692448.2279393047,
+     5698256.837799756
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 7,
+    "name": "Gauge 8",
+    "rain_mm": 80.8,
+    "elevation": 106.1
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692907.349691729,
+     5699703.082372775
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 8,
+    "name": "Gauge 9",
+    "rain_mm": 65.7,
+    "elevation": 74.7
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691287.647814976,
+     5699638.3270769445
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 9,
+    "name": "Gauge 10",
+    "rain_mm": 59.8,
+    "elevation": 68.3
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692794.1874583043,
+     5698592.8931527315
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 10,
+    "name": "Gauge 11",
+    "rain_mm": 59.6,
+    "elevation": 60.2
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     693323.1219718328,
+     5698082.078088603
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 11,
+    "name": "Gauge 12",
+    "rain_mm": 62.3,
+    "elevation": 78.8
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692029.5985798938,
+     5697348.683744819
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 12,
+    "name": "Gauge 13",
+    "rain_mm": 75.9,
+    "elevation": 99.7
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691149.889320581,
+     5697062.563060018
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": 13,
+    "name": "Gauge 14",
+    "rain_mm": 58.0,
+    "elevation": 64.0
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     691498.4127327782,
+     5699166.977871135
+    ]
+   }
+  }
+ ]
+}

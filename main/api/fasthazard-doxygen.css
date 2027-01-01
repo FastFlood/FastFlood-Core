@@ -1,0 +1,38 @@
+/* The API reference (Doxygen) in the FastHazard house style: the navy title bar with the strip of the house style,
+   navy headings, Aptos/Inter, orange as the one accent. On top of the default Doxygen style. */
+
+body, table, div, p, dl, td, th { font-family: "Aptos", "Inter", "Segoe UI", Arial, sans-serif; }
+code, pre, .fragment, div.line, .memname, .memproto { font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace; }
+
+#titlearea { background: #0E2A4E; border-bottom: none; position: relative; padding-bottom: 4px; }
+#titlearea::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, #2D729F 0%, #8AA3BA 55%, #FF6600 100%);
+}
+#projectlogo img { max-height: 48px; padding: 6px 10px; }
+#projectname { color: #FFFFFF; font-weight: 700; font-size: 1.6em; }
+#projectbrief { color: #DCE7F1; }
+#projectalign { padding-left: .3em; }
+
+.title { color: #0E2A4E; font-weight: 700; }
+h1, h2, h3, h2.groupheader { color: #0E2A4E; }
+h2.groupheader { border-bottom: 1px solid #C9D6E2; }
+a, a.el, a:visited { color: #2D729F; }
+a:hover { color: #FF6600; }
+
+#nav-tree, #side-nav { background: #EEF4F9; }
+#nav-tree .selected { background-image: none; background-color: #0E2A4E; text-shadow: none; }
+#nav-tree .selected a { color: #FFFFFF; }
+
+.memtitle, .memproto { background-image: none; background-color: #EEF4F9; border-color: #C9D6E2; }
+.memdoc { border-color: #C9D6E2; }
+.memname { color: #0E2A4E; font-weight: 600; }
+
+div.fragment, pre.fragment { background: #EEF4F9; border: 1px solid #C9D6E2; border-radius: 6px; }
+div.header { background-image: none; background-color: #FFFFFF; border-bottom: 1px solid #C9D6E2; }
+.navpath ul { background-image: none; background-color: #0E2A4E; border: none; }
+.navpath li.navelem a, .navpath li.footer { color: #FFFFFF; text-shadow: none; }
+.navpath li.navelem { background-image: none; }
+
+table.directory tr.even { background: #F5F9FC; }
+.memSeparator { border-bottom-color: #DCE7F1; }

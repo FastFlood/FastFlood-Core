@@ -1,0 +1,27 @@
+var classLSMMultiPoint =
+[
+    [ "LSMMultiPoint", "classLSMMultiPoint.html#afae30941b4fa98d227b07445aafdbdfb", null ],
+    [ "Add", "classLSMMultiPoint.html#af0448337643f77f25aa4c1aba1830920", null ],
+    [ "GetPointCount", "classLSMMultiPoint.html#a369fbaa5db9a8f0506f9c7bb3196557b", null ],
+    [ "GetPoint", "classLSMMultiPoint.html#ade7bab6d681bc20c1d888e3415f1a313", null ],
+    [ "GetVertexCount", "classLSMMultiPoint.html#a96f95df9d4d6b5ff9b2a4e3026ab0601", null ],
+    [ "SetVertex", "classLSMMultiPoint.html#a0571b76754f7c318c90b071b680dc6da", null ],
+    [ "GetVertex", "classLSMMultiPoint.html#a83e996093f8717d049de5ec31df111c1", null ],
+    [ "GetVertexP", "classLSMMultiPoint.html#aa27f4d26399286f52c35fd386657b242", null ],
+    [ "RemoveVertex", "classLSMMultiPoint.html#a2a8b5c23a7b938959f3e7c762a2be255", null ],
+    [ "Copy", "classLSMMultiPoint.html#afdbf6fbbeb0f79a52084eabfd36e9904", null ],
+    [ "Destroy", "classLSMMultiPoint.html#af43757c765fd5e779822ed49618a7ce9", null ],
+    [ "GetClosestEdgeLocationP", "classLSMMultiPoint.html#ac147f1c84b3d49500f10e1ca9805837a", null ],
+    [ "GetClosestVertexP", "classLSMMultiPoint.html#ab00828b58994b238fa39a0001b4f2cca", null ],
+    [ "MoveVertex", "classLSMMultiPoint.html#a07e80113bd84c5f4a0990342117ada31", null ],
+    [ "Move", "classLSMMultiPoint.html#a65667605cef1bf5f4428dc94733b2385", null ],
+    [ "GetClosestEdgeLocation", "classLSMMultiPoint.html#aca330ff4be5444d725286f28d1e688dc", null ],
+    [ "GetClosestVertex", "classLSMMultiPoint.html#a248f2a93140a0df0c67898fd3dbd8c0e", null ],
+    [ "GetCentroid", "classLSMMultiPoint.html#a9d36693fac00e08001026a6e7c9071fa", null ],
+    [ "GetBoundingBox", "classLSMMultiPoint.html#aaf2d77e432f2131db1b8d160342b7344", null ],
+    [ "Contains", "classLSMMultiPoint.html#a0ad9b307426426fef5634a59ce33ef34", null ],
+    [ "AS_AddRef", "classLSMMultiPoint.html#a1150cb365a076874c73b404a2cf84d7d", null ],
+    [ "AS_ReleaseRef", "classLSMMultiPoint.html#a69c4cebcc435d2a87662cf538f42e2b4", null ],
+    [ "AS_Assign", "classLSMMultiPoint.html#acb9afebdc24a143ba02da9de8f0f82f3", null ],
+    [ "AS_refcount", "classLSMMultiPoint.html#afabd99a62a96740e7382b0b2a9c24f7a", null ]
+];

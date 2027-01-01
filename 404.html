@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Page not found - FastHazard documentation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<body style="font: 16px/1.5 system-ui, sans-serif; max-width: 40em; margin: 4em auto; padding: 0 1em; color: #0E2A4E">
+<h1>Page not found</h1>
+<p id="text">This page is not in the documentation.</p>
+<p><a id="home" href="/FastFlood-Core/main/">Go to the documentation</a></p>
+<script>
+// (a link from before the versions, /tools/x/: the same page in main/; a page missing from a version: its start)
+(async () => {
+    const base = "/FastFlood-Core/";
+    if (!location.pathname.startsWith(base)) return;
+    const rest = location.pathname.slice(base.length);
+    const first = rest.split('/')[0];
+    let names = ['main'];
+    try { names = (await (await fetch(base + 'versions.json')).json()).map((v) => v.version); } catch (e) {}
+    if (!names.includes(first)) { location.replace(base + 'main/' + rest + location.search + location.hash); return; }
+    document.getElementById('text').textContent = 'This page is not in the documentation of ' + first + '.';
+    document.getElementById('home').href = base + first + '/';
+})();
+</script>
+</body></html>
