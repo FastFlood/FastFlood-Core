@@ -25,6 +25,7 @@ The models also run online, in the browser, for any area on Earth: [www.fastfloo
   <a class="fh-card" href="tools/"><img src="assets/images/icon_chart.svg" alt=""><strong>Tools</strong><span>Every tool with its parameters, outputs, example and picture.</span></a>
   <a class="fh-card" href="scripting/"><img src="assets/images/icon_api.svg" alt=""><strong>Scripting</strong><span>The functions and types of the scripting language.</span></a>
   <a class="fh-card" href="cli/"><img src="assets/images/icon_server.svg" alt=""><strong>Command line</strong><span>The hazard programs for batch runs and servers.</span></a>
+  <a class="fh-card" href="validation/"><img src="assets/images/icon_chart.svg" alt=""><strong>Validation</strong><span>Every model against exact solutions, laboratories and real disasters, with maps and numbers.</span></a>
   <a class="fh-card" href="develop/"><img src="assets/images/icon_people.svg" alt=""><strong>For developers</strong><span>Architecture, building, the code map, the API and contributing.</span></a>
   <a class="fh-card" href="https://www.fastflood.org"><img src="assets/images/icon_wave.svg" alt=""><strong>FastFlood online</strong><span>The models in the browser: www.fastflood.org.</span></a>
   <a class="fh-card" href="develop/security/"><img src="assets/images/icon_shield.svg" alt=""><strong>Security</strong><span>How to report a problem privately.</span></a>

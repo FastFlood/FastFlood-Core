@@ -68,6 +68,20 @@ REPO_PAGES = {
     "CONTRIBUTORS.md": "develop/contributors.md",
     "THIRD_PARTY_NOTICES.md": "develop/third-party.md",
 }
+# the validation (its reports are written by validation/run.py), with a page for every hazard: see build_validation
+VALIDATION_PAGES = {
+    "validation/README.md": "validation/index.md",
+    "validation/results/RESULTS.md": "validation/results.md",
+    "validation/results/OPEN.md": "validation/open.md",
+    "validation/FIXES.md": "validation/repairs.md",
+    "validation/examples/README.md": "validation/examples.md",
+    "validation/data/README.md": "validation/data.md",
+}
+# folders of images that are copied into the site
+IMAGE_FOLDERS = {
+    "documentation/image/": "assets/doc-images/",
+    "validation/results/": "assets/validation/",
+}
 DEV_TITLES = {
     "develop/overview.md": "Overview",
     "develop/build.md": "Building from source",
@@ -109,6 +123,10 @@ def slug(key):
 def rel(target, source):
     """A link from the page source to the page target (both paths in the docs folder)."""
     return os.path.relpath(target, os.path.dirname(source)).replace("\\", "/")
+
+
+def read(path):
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 def write(path, text):
@@ -160,6 +178,10 @@ class Builder:
             self.pages.setdefault(tid, f"tools/{slug(tid)}.md")
         self.cli = {}
         self.nav = {}
+        # the hazards of the validation, in the order of its results
+        self.validated = re.findall(r"\]\((\w+)/README\.md\)", read(ROOT / "validation" / "results" / "RESULTS.md"))
+        self.repo_pages = {**REPO_PAGES, **VALIDATION_PAGES,
+                           **{f"validation/results/{h}/README.md": f"validation/{h}.md" for h in self.validated}}
 
     # --- links
     def link(self, key, from_page, label=None):
@@ -334,6 +356,7 @@ class Builder:
                                           "also a script function; see the guide [Scripts](../guides/scripts.md).",
                                           script)},
             {"Command line": self.cli_nav()},
+            {"Validation": self.build_validation()},
             {"For developers": self.build_develop()},
         ] + ([{"In the browser": "browser.md"}] if self.playground else []) + [
             {"www.fastflood.org": FASTFLOOD},
@@ -439,7 +462,7 @@ class Builder:
             text = re.sub(r"^# (.*) CLI Documentation\s*$", r"# \1", text, count=1, flags=re.M)
             # (links to the documents of the repository: to their pages, else to GitHub)
             text = self.fix_links(text, f"cli/{f.name}", f"documentation/cli/{f.name}")
-            write(self.src / "cli" / f.name, github_lists(text))
+            write(self.src / "cli" / f.name, github_markdown(text))
             self.cli[f.stem] = f"cli/{f.name}"
             names[f.stem] = f.stem
         img = ROOT / "documentation" / "image"
@@ -465,8 +488,8 @@ class Builder:
 
     # --- developers
     def fix_links(self, text, page, source):
-        """Links and images of a repository document: to another document that is a page, to that page; an image of the
-        documentation, to its copy in the site; to other files, to the file on GitHub. The text of a link can be an
+        """Links and images of a repository document: to another document that is a page, to that page; an image of
+        IMAGE_FOLDERS, to its copy in the site; to other files, to the file on GitHub. The text of a link can be an
         image."""
         base = Path(source).parent
         image = r"!\[[^\]]*\]\([^)\s]+\)"
@@ -479,10 +502,10 @@ class Builder:
             path, _, frag = url.partition("#")
             target = os.path.normpath(base / path).replace("\\", "/")
             if bang:
-                copy = re.match(r"^documentation/image/(.+)$", target)
-                return f"![{label}]({rel('assets/doc-images/' + copy.group(1), page) if copy else f'{REPO_URL}/raw/{REF}/{target}'})"
-            if target in REPO_PAGES:
-                return f"[{label}]({rel(REPO_PAGES[target], page)}{'#' + frag if frag else ''})"
+                copy = next((site + target[len(folder):] for folder, site in IMAGE_FOLDERS.items() if target.startswith(folder)), None)
+                return f"![{label}]({rel(copy, page) if copy else f'{REPO_URL}/raw/{REF}/{target}'})"
+            if target in self.repo_pages:
+                return f"[{label}]({rel(self.repo_pages[target], page)}{'#' + frag if frag else ''})"
             if re.match(r"^documentation/cli/[^/]+\.md$", target):     # another command line program: its page
                 return f"[{label}]({rel('cli/' + Path(target).name, page)}{'#' + frag if frag else ''})"
             kind = "tree" if (ROOT / target).is_dir() else "blob"
@@ -490,12 +513,28 @@ class Builder:
         link = rf"(!?)\[((?:{image}|[^\]])*)\]\(([^)\s]+)\)"
         return re.sub(link, repl, text)
 
+    def repo_page(self, source, page):
+        """A document of the repository as a page of the site (nothing when there is no such document)."""
+        text = read(ROOT / source)
+        if text:
+            write(self.src / page, github_markdown(self.fix_links(text, page, source)))
+        return [page] if text else []
+
+    def build_validation(self):
+        """The validation: every case with its description, map or plot and numbers, on the page of its hazard."""
+        results = ROOT / "validation" / "results"
+        for f in results.rglob("*.png"):
+            copy = self.src / "assets" / "validation" / f.relative_to(results)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, copy)
+        page = {source: self.repo_page(source, target) for source, target in self.repo_pages.items() if source.startswith("validation/")}
+        hazards = sum((page[f"validation/results/{h}/README.md"] for h in self.validated), [])
+        first, more = list(VALIDATION_PAGES)[:2], list(VALIDATION_PAGES)[2:]
+        return sum((page[s] for s in first), []) + [{"The cases": hazards}] + sum((page[s] for s in more), [])
+
     def build_develop(self):
         for source, page in REPO_PAGES.items():
-            f = ROOT / source
-            if f.exists():
-                text = f.read_text(encoding="utf-8")
-                write(self.src / page, github_lists(self.fix_links(text, page, source)))
+            self.repo_page(source, page)
         self.code_map()
         api = ["# API reference", "",
                "The classes, functions and files of the code, generated by Doxygen from the headers and sources "
@@ -569,10 +608,11 @@ class Builder:
         write(self.out / "mkdocs.yml", cfg)
 
 
-def github_lists(text):
-    """Markdown written for GitHub as Python-Markdown reads it: a list right after a line of text (without a blank line
+def github_markdown(text):
+    """Markdown written for GitHub as Python-Markdown reads it: the text inside <details> is markdown too, and a list right after a line of text (without a blank line
     between) is a list on GitHub, but part of the paragraph for Python-Markdown; the blank line is added. Code blocks
     are left as they are."""
+    text = text.replace("<details>", '<details markdown="1">')
     out, fence, prev = [], False, ""
     item = re.compile(r"^\s{0,3}([-*+]|\d+[.)])\s+\S")
     for line in text.splitlines():
